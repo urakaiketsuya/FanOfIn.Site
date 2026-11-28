@@ -92,6 +92,12 @@ export const cardTrivia: Readonly<Partial<Record<string, CardTriviaEntry>>> = {
     text: "In Inferno, Virgil points out the fiery tombs of Epicurus and his followers in Dis. Grand Archive’s Epicurean Institute is where Dr. Beatrice Othniel treats Dante for Aenean Disorder.",
     sources: [infernoCanto(10), epicureanInstitute],
   },
+  "forese-fervid-cantor": {
+    text: "In Purgatorio, Dante recognizes his old friend Forese Donati by his voice. Forese is among the souls on the terrace of gluttony, who sing a psalm as they endure hunger and thirst. The scene gives the card’s title, Fervid Cantor, a literary echo.",
+    sources: [
+      { label: "Purgatorio canto 23", url: "https://dante.princeton.edu/cgi-bin/dante/DispSummaryByTitOrId.pl?INP_TITLE=S+Purg+XXIII" },
+    ],
+  },
   "guan-yu-prime-exemplar": peachGarden,
   "guo-jia-blessed-scion": guoJia,
   "guo-jia-chosen-disciple": guoJia,
