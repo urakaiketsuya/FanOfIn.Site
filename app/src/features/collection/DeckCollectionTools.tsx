@@ -6,8 +6,10 @@ import { OWNERSHIP_COVERAGE_NOTE } from "./CollectionStatus";
 import { subscribeCollectionChanges } from "../../lib/collectionEvents";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import SavedDeckLocations from "./SavedDeckLocations";
+import DeckAssignmentReview from "./DeckAssignmentReview";
+import { useCardCatalog } from "../cards/useCardCatalog";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Card, CollectionEntry, CollectionUpdateLine, CollectionUpdateMode, OmnidexDecklist } from "@gatcg/shared";
+import type { Card, CollectionEntry, CollectionUpdateLine, CollectionUpdateMode, OmnidexDecklist, SavedDeck } from "@gatcg/shared";
 import { collectionCompletionLines, computeDeckCollectionStatus } from "@gatcg/shared";
 import { Link } from "react-router-dom";
 import { accountApi, AccountApiError } from "../../lib/accountApi";
@@ -21,8 +23,9 @@ import { deckCollectionLines } from "./collectionBatch";
 
 const linkClass = "inline-flex min-h-12 items-center rounded-lg px-3 text-sm text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue";
 
-export default function DeckCollectionTools({ decklist, cardsByName, source, ownerDeckId, showSummary = false, onActionsChange, onCollectionChange, onIncludeSideboardChange, onLocationIssuesChange }: {
+export default function DeckCollectionTools({ decklist, cardsByName, source, ownerDeckId, showSummary = false, onActionsChange, onCollectionChange, onIncludeSideboardChange, onLocationIssuesChange, onReview }: {
   ownerDeckId?: string; showSummary?: boolean; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; source: string;
+  onReview?: (filter: "missing" | "location") => void;
   onLocationIssuesChange?: (issues: ReadonlyMap<string, string> | undefined) => void;
   onActionsChange?: (open: boolean) => void;
   onCollectionChange?: (entries: CollectionEntry[] | null) => void; onIncludeSideboardChange?: (include: boolean) => void;
@@ -31,6 +34,12 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
   const [includeSideboard, setIncludeSideboard] = useState(!showSummary);
   const [showActions, setShowActions] = useState(false);
   const actionsId = useId();
+  const collectionToolsButton = useRef<HTMLButtonElement>(null);
+  const assignmentTrigger = useRef<HTMLButtonElement | null>(null);
+  const [assignment, setAssignment] = useState<{ deck: SavedDeck; decks: SavedDeck[]; entries: CollectionEntry[] }>();
+  const [assignmentLoading, setAssignmentLoading] = useState(false);
+  const [assignmentError, setAssignmentError] = useState("");
+  const catalog = useCardCatalog(Boolean(assignment));
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [shopping, setShopping] = useState(false);
@@ -42,7 +51,12 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
   const [signedOut, setSignedOut] = useState(false);
 
   const locations = useCardLocations(collection !== null && !signedOut);
-  const readiness = useMemo(() => deckLocationSummary(decklist, [...cardsByName.values()], collection ?? [], locations.records, includeSideboard, ownerDeckId), [decklist, cardsByName, collection, locations.records, includeSideboard, ownerDeckId]);
+  const deckCards = useMemo(() => [...cardsByName.values()], [cardsByName]);
+  const readiness = useMemo(() => deckLocationSummary(decklist, deckCards, collection ?? [], locations.records, includeSideboard, ownerDeckId), [decklist, deckCards, collection, locations.records, includeSideboard, ownerDeckId]);
+  const fullDeckReadiness = useMemo(() => {
+    if (!showSummary || !ownerDeckId || includeSideboard || !decklist.sideboard.length) return readiness;
+    return deckLocationSummary(decklist, deckCards, collection ?? [], locations.records, true, ownerDeckId);
+  }, [showSummary, ownerDeckId, includeSideboard, decklist, deckCards, collection, locations.records, readiness]);
 
   const locationsKnown = locations.ready && !locations.error && collection !== null && !signedOut && !loadError;
   useEffect(() => {
@@ -99,7 +113,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
   }, [refresh, invalidateRead, markSignedOut]);
 
   const status = useMemo(() => collection ? computeDeckCollectionStatus(decklist, collection, includeSideboard) : null, [decklist, collection, includeSideboard]);
-  const required = useMemo(() => deckCollectionLines(decklist, [...cardsByName.values()], includeSideboard), [decklist, cardsByName, includeSideboard]);
+  const required = useMemo(() => deckCollectionLines(decklist, deckCards, includeSideboard), [decklist, deckCards, includeSideboard]);
   const missingLines = status?.lines.filter(line => line.missing > 0) ?? [];
   const missingCost = missingLines.reduce((sum, line) => sum + (priceByName.get(line.card) ?? 0) * line.missing, 0);
   const unresolved = Math.max(0, (status?.lines.length ?? 0) - required.length);
@@ -158,10 +172,36 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     finally { mutationBusy.current = false; setBusy(false); }
   }
 
+  async function openAssignment(trigger: HTMLButtonElement) {
+    if (!ownerDeckId || assignmentLoading || assignment) return;
+    assignmentTrigger.current = trigger;
+    setAssignmentLoading(true);
+    setAssignmentError("");
+    try {
+      if (!await locations.refresh()) throw new Error("Could not refresh card locations. Please try again.");
+      const [inventory, { decks }] = await Promise.all([accountApi.collection(), accountApi.decks()]);
+      const deck = decks.find(item => item.id === ownerDeckId);
+      if (!deck) throw new Error("This saved deck is unavailable.");
+      setAssignment({ deck, decks, entries: inventory.entries });
+    } catch (reason) {
+      setAssignmentError(reason instanceof Error ? reason.message : "Could not load card locations.");
+    } finally {
+      setAssignmentLoading(false);
+    }
+  }
+
   if (signedOut) return <Panel as="aside" data-component="DeckCollectionTools"><h3 className="font-semibold">Your collection</h3><p className="mt-1 text-sm text-ctp-subtext1">Sign in to check and update the cards you own for this deck.</p><Link to="/decks/edit" className={linkClass}>Sign in</Link></Panel>;
   if (!collection || !status) return <Panel as="aside" data-component="DeckCollectionTools"><p role={loadError ? "alert" : "status"} className="text-sm text-ctp-subtext1">{loadError ?? "Loading collection…"}</p>{loadError && <Button className="mt-2" disabled={busy} onClick={() => void retry()}>Retry</Button>}</Panel>;
 
   const availabilityKnown = locations.ready && !locations.error && !loadError && !error;
+  const canAssign = ownerDeckId && availabilityKnown && !fullDeckReadiness.unresolved && !fullDeckReadiness.reconcile
+    && fullDeckReadiness.available === fullDeckReadiness.required && fullDeckReadiness.move === 0
+    && fullDeckReadiness.lines.some(line => line.assignedHere < line.quantity);
+  const nextReview = !loadError && status.missingCopies > 0 ? "missing"
+    : locationsKnown && (readiness.blocked > 0 || readiness.move > 0) ? "location"
+    : undefined;
+  const assignmentIsPrimary = showSummary && !nextReview && canAssign;
+
   const sideboardControl = decklist.sideboard.length > 0 && (
     <label className="flex min-h-control items-center gap-2 text-sm">
       <input type="checkbox" checked={includeSideboard} disabled={busy} onChange={event => {
@@ -189,9 +229,17 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
         <p role="alert" className="text-sm text-ctp-red">{loadError || error}</p>
         <Button disabled={busy} onClick={() => void retry()}>Refresh ownership</Button>
       </div>}
-      <Button aria-expanded={showActions} aria-controls={actionsId} onClick={() => { setShowActions(!showActions); onActionsChange?.(!showActions); }}>
-        Collection tools <DisclosureChevron className={showActions ? "rotate-180" : ""} />
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {nextReview && onReview && <Button variant="primary" onClick={() => onReview(nextReview)}>
+          {nextReview === "missing" ? "Review missing cards" : "Review locations"}
+        </Button>}
+        {assignmentIsPrimary && <Button variant="primary" aria-disabled={assignmentLoading} onClick={event => void openAssignment(event.currentTarget)}>
+          {assignmentLoading ? "Loading locations…" : "Assign copies"}
+        </Button>}
+        <Button ref={collectionToolsButton} aria-expanded={showActions} aria-controls={actionsId} onClick={() => { setShowActions(!showActions); onActionsChange?.(!showActions); }}>
+          Collection tools <DisclosureChevron className={showActions ? "rotate-180" : ""} />
+        </Button>
+      </div>
     </div>}
     <div id={actionsId} hidden={showSummary && !showActions}>
       {showSummary && <Link to="/collection" className={linkClass}>Open collection</Link>}
@@ -200,7 +248,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       {!showSummary && (locations.error ? <div className="mt-2"><p role="alert" className="text-sm text-ctp-yellow">Availability could not be refreshed. Your ownership quantities are separate.</p><Button onClick={() => void locations.refresh()}>Retry availability</Button></div> : !locations.ready && <p role="status" className="mt-2 text-xs text-ctp-subtext1">Checking locations and loans…</p>)}
       {!showSummary && decklist.sideboard.length > 0 && <div className="mt-2">{sideboardControl}</div>}
       <div className="mt-3 flex flex-wrap gap-2">
-        {!status.complete && <Button variant="primary" disabled={busy || !!unresolved || !required.length} onClick={() => void ownAll()}>{busy ? "Saving…" : "I own all these cards"}</Button>}
+        {!status.complete && <Button variant={showSummary ? "secondary" : "primary"} disabled={busy || !!unresolved || !required.length} onClick={() => void ownAll()}>{busy ? "Saving…" : "I own all these cards"}</Button>}
         {missingLines.length > 0 && <Button onClick={() => setShopping(true)}>Shop missing cards</Button>}
         <Button disabled={busy || !required.length} onClick={() => setEditing(true)}>Edit owned quantities</Button>
       </div>
@@ -211,8 +259,21 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       {(error || loadError) && <div className="mt-3"><p role="alert" className="text-sm text-ctp-red">{error || loadError}</p><Button className="mt-2" disabled={busy} onClick={() => void retry()}>Refresh ownership</Button></div>}
       {(!showSummary || showActions) && <DeckCollectionCards lines={status.lines} entries={collection} cardsByName={cardsByName} busy={busy} onAcquire={name => void acquired(name)} />}
       <details className="group mt-2"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded text-sm focus-visible:outline-2 focus-visible:outline-ctp-blue">More collection actions<DisclosureChevron className="group-open:rotate-180" /></summary><p className="my-2 text-xs text-ctp-subtext1">Add another full copy of this deck to your existing inventory{includeSideboard ? ", including sideboard" : ""}.</p><Button disabled={busy || !!unresolved || !required.length} onClick={() => void update("add", required)}>Add another copy of this deck</Button></details>
-      {ownerDeckId && (!showSummary || showActions) && <SavedDeckLocations decklist={decklist} deckId={ownerDeckId} cards={[...cardsByName.values()]} locations={locations} />}
+      {ownerDeckId && (!showSummary || showActions) && <SavedDeckLocations decklist={decklist} deckId={ownerDeckId} locations={locations} loading={assignmentLoading} onAssign={assignmentIsPrimary ? undefined : openAssignment} />}
     </div>
+    {assignmentError && <p role="alert" className="mt-2 text-sm text-ctp-red">{assignmentError}</p>}
+    {assignment && <DeckAssignmentReview {...assignment} cards={catalog.length ? catalog : deckCards}
+      records={locations.records}
+      onSave={async changes => {
+        await locations.saveBatch(changes);
+        notify({ message: "Card locations saved.", key: "locations" });
+      }}
+      onDismiss={() => {
+        setAssignment(undefined);
+        requestAnimationFrame(() => {
+          if (!assignmentTrigger.current?.isConnected) collectionToolsButton.current?.focus();
+        });
+      }} />}
     {editing && <DeckOwnershipEditor required={required} entries={collection} cardsByName={cardsByName} onSave={lines => update("set", lines)} onDismiss={() => setEditing(false)} />}
     {shopping && <MissingCardsReview lines={missingLines} cardsByName={cardsByName} estimatedCost={missingCost} onAcquire={name => void acquired(name)} onDismiss={() => setShopping(false)} busy={busy} error={error}
       blocked={unresolved ? "Some cards are unavailable in the catalog. You can shop now; adding is available when every card resolves." : undefined}

@@ -71,7 +71,7 @@ export function deckLocationSummary(decklist: OmnidexDecklist, cards: { name: st
     const owned = Math.min(need.quantity, state.owned);
     const available = Math.min(need.quantity, state.available);
     return {...need, cardUuid: uuid, resolved: !!card, owned, available, missing: need.quantity - owned, blocked: owned - available,
-      lent: state.lent, reserved: state.reserved, assignedElsewhere: state.assigned - here,
+      lent: state.lent, reserved: state.reserved, assignedHere: here, assignedElsewhere: state.assigned - here,
       move: Math.max(0, available - here - state.unassigned), reconcile: state.excess > 0};
   });
   const sum = (key: 'quantity' | 'owned' | 'available' | 'missing' | 'blocked' | 'move') => lines.reduce((total, line) => total + line[key], 0);

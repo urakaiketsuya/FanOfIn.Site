@@ -9,7 +9,7 @@ import MenuDetails from "../../components/ui/MenuDetails";
 import DeckLegalityWarning from "../../components/deck-editor/DeckLegalityWarning";
 import { locationCardKey, sortDeckCardsByElement } from "@gatcg/shared";
 import DisclosureChevron from "../../components/DisclosureChevron";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Card, DeckCollectionLine, DeckFormat, OmnidexDecklist, OmnidexDecklistCardLine } from "@gatcg/shared";
 import { VisualCommunityGate, type VisualFieldVisibility } from "../../components/VisualCardTile";
@@ -50,7 +50,7 @@ export default function DecklistView({
   toolbarActions,
   showActions = true,
   collectionControl,
-  collectionPanel,
+  renderCollectionPanel,
 }: {
   decklist: OmnidexDecklist;
   deckTitle?: string;
@@ -77,7 +77,7 @@ export default function DecklistView({
   toolbarActions?: ReactNode;
   showActions?: boolean;
   collectionControl?: ReactNode;
-  collectionPanel?: ReactNode;
+  renderCollectionPanel?: (review: (filter: "missing" | "location") => void) => ReactNode;
 }) {
   const displayPrefs = useDecklistDisplayPrefs();
   const showCardWinRates = displayPrefs.winRate && format !== "PANTHEON";
@@ -101,6 +101,12 @@ export default function DecklistView({
   const setDisplayMode = displayPrefs.setDisplayMode;
   const [collectionFilter, setCollectionFilter] = useState<"all" | "missing" | "location">("all");
   const showMissingOnly = collectionFilter === "missing";
+  const collectionFilters = useRef<HTMLDivElement>(null);
+  const collectionPanel = renderCollectionPanel?.(filter => {
+    setCollectionFilter(filter);
+    collectionFilters.current?.querySelector<HTMLButtonElement>(`[data-collection-filter="${filter}"]`)?.focus();
+  });
+
 
   const deckPrice = computeSectionPrice([...decklist.main, ...decklist.material], priceByName);
   const sideboardPrice = computeSectionPrice(decklist.sideboard, priceByName);
@@ -210,9 +216,9 @@ export default function DecklistView({
       {showPrices && <div className="mb-3 text-sm text-ctp-subtext1"><span className="font-medium text-ctp-text">Estimated price: {formatUsd(deckPrice.total + sideboardPrice.total)}</span><span className="ml-2 text-xs">Main + Material {formatUsd(deckPrice.total)} · Sideboard {formatUsd(sideboardPrice.total)}</span>{missingCount > 0 && <span className="ml-2 text-xs">{missingCount} card{missingCount === 1 ? "" : "s"} without prices</span>}</div>}
       {collectionPanel && <div className="mb-3">{collectionPanel}</div>}
       {collectionFilterScope && ownershipByName && <div className="mb-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter deck cards">
+        <div ref={collectionFilters} className="flex flex-wrap gap-2" role="group" aria-label="Filter deck cards">
           {([["all", "All cards"], ["missing", "Missing"], ["location", "Location issues"]] as const).map(([value, label]) => (
-            <Button key={value} aria-pressed={collectionFilter === value} variant={collectionFilter === value ? "primary" : "secondary"}
+            <Button key={value} data-collection-filter={value} aria-pressed={collectionFilter === value} variant={collectionFilter === value ? "primary" : "secondary"}
               disabled={value === "location" && !collectionFilterScope.locationIssues && !inPlaceLocation}
               onClick={() => setCollectionFilter(value)}>{label}</Button>
           ))}

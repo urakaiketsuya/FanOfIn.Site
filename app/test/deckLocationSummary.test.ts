@@ -22,7 +22,7 @@ test('location flags include surplus copies and exclude this deck and returned l
  const saved = deckLocationSummary(deck,cards,surplus,[tracking],false,'current');
  const tournament = deckLocationSummary(deck,cards,surplus,[tracking],false);
  assert.deepEqual([saved.blocked,saved.move],[0,0]);
- assert.deepEqual([saved.lines[0].lent,saved.lines[0].reserved,saved.lines[0].assignedElsewhere],[1,1,2]);
+ assert.deepEqual([saved.lines[0].lent,saved.lines[0].reserved,saved.lines[0].assignedHere,saved.lines[0].assignedElsewhere],[1,1,1,2]);
  assert.equal(tournament.lines[0].assignedElsewhere,3);
 });
 test('returned loans restore availability without changing ownership; proxies never fill a shortage', () => {
