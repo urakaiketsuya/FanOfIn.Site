@@ -1,8 +1,11 @@
+import { parseFilterQuery } from "@gatcg/shared";
+import { RaritySortOptions } from "../../components/filters/CardRarityControls";
+import { applyRarity, isRaritySort } from "../cards/rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
 import GroupedCardResults from "../../components/GroupedCardResults";
 import { useUrlFilters, CARD_FILTER_PARAMS } from "../../components/filters/useUrlFilters";
 import { type Card, type CollectionEntry, type CollectionUpdateLine } from "@gatcg/shared";
-import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useRef, type ReactNode, useTransition } from "react";
 import { Link } from "react-router-dom";
 import Tabs from "../../components/ui/Tabs";
 import Button from "../../components/ui/Button";
@@ -11,7 +14,7 @@ import CollectionCardSheet from "./CollectionCardSheet";
 
 import CollectionPurchase from "./CollectionPurchase";
 import CollectionCardFilters from "./CollectionCardFilters";
-import { emptyFilterState, filterCards, matchesEdition } from "../cards/filters";
+import { emptyFilterState, eligibleRarities, filterCards, matchesEdition } from "../cards/filters";
 import { completePlaysetLine, playsetProgress, playsetTarget, supportsPlayset } from "./collectionPlaysets";
 
 export default function CollectionBrowser({ cards, entries, savedEntries = entries, busy = false, preview = false, quickBuy = false, ownershipReady = false, onUpdate, renderTracking, renderStatus, focusCardUuid, onReviewDraft }: {
@@ -34,6 +37,7 @@ export default function CollectionBrowser({ cards, entries, savedEntries = entri
     setView("all"); setCardFilters({ ...emptyFilterState(), name: focusedCardName });
     setEditing(focusCardUuid);
   }, [focusCardUuid, focusedCardName, setCardFilters, setView]);
+  const [sortPending, startSortTransition] = useTransition();
   const [sort, setSort] = useBrowseState('collection/CollectionBrowser.sort', "name");
   const quantities = useMemo(() => {
     const result = new Map<string, number>();
@@ -50,8 +54,13 @@ export default function CollectionBrowser({ cards, entries, savedEntries = entri
     return result;
   }, [savedEntries]);
   // Keep saved cards visible through removal drafts; additions remain in the full catalog.
-  const matchingCards = filteredPool.filter(card => view === "all" || (savedQuantities.get(card.uuid) ?? 0) > 0 || (quantities.get(card.uuid) ?? 0) > 0)
-    .sort((a, b) => sort === "owned" ? (savedQuantities.get(b.uuid) ?? 0) - (savedQuantities.get(a.uuid) ?? 0) || a.name.localeCompare(b.name) : sort === "name-desc" ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name));
+  const matchingCards = useMemo(() => {
+    const matching = filteredPool.filter(card => view === "all" || (savedQuantities.get(card.uuid) ?? 0) > 0 || (quantities.get(card.uuid) ?? 0) > 0)
+      .sort((a, b) => sort === "owned" ? (savedQuantities.get(b.uuid) ?? 0) - (savedQuantities.get(a.uuid) ?? 0) || a.name.localeCompare(b.name) : sort === "name-desc" ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name));
+    if (!isRaritySort(sort)) return matching;
+    const parsed = parseFilterQuery(cardFilters.name);
+    return applyRarity(matching, card => eligibleRarities(card, cardFilters, undefined, parsed), { rarity: "", sort });
+  }, [filteredPool, view, sort, savedQuantities, quantities, cardFilters]);
   function art(card: Card): Card {
     const preferred = card.editions.find(edition => matchesEdition(edition, cardFilters));
     return preferred ? { ...card, editions: [preferred, ...card.editions.filter(edition => edition !== preferred)] } : card;
@@ -62,7 +71,7 @@ export default function CollectionBrowser({ cards, entries, savedEntries = entri
     <div role={quickBuy ? undefined : "tabpanel"} id={quickBuy ? undefined : `collection-cards-panel-${view}`} aria-labelledby={quickBuy ? undefined : `collection-cards-tab-${view}`} tabIndex={quickBuy ? undefined : 0}>
     <CollectionPurchase catalog={cards} quantities={quantities} cards={matchingCards} preview={preview} quickBuy={quickBuy} ownershipReady={ownershipReady}>{shopping => <>
     <CollectionCardFilters  cards={pool} filters={cardFilters} onChange={value => { setCardFilters(value); }}>
-      <div className="grid gap-2">            <select aria-label="Sort cards" value={sort} onChange={event => setSort(event.target.value)} className="min-h-12 max-w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-sm"><option value="name">A–Z</option><option value="name-desc">Z–A</option>{!preview && !quickBuy && <option value="owned">Most owned</option>}</select></div>
+      <div className="grid gap-2">            <select aria-label="Sort cards" value={sort} onChange={event => startSortTransition(() => setSort(event.target.value))} className="min-h-12 max-w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-sm"><option value="name">A–Z</option><option value="name-desc">Z–A</option>{!preview && !quickBuy && <option value="owned">Most owned</option>}<RaritySortOptions /></select></div>
 
 
       {shopping.controls}
@@ -74,6 +83,7 @@ export default function CollectionBrowser({ cards, entries, savedEntries = entri
     {!preview && !quickBuy && Boolean(cardFilters.sets.size > 0 || cardFilters.subtypes.size > 0 || cardFilters.name || cardFilters.printingSets?.size || cardFilters.rarities?.size) && <div className="my-2 text-sm text-ctp-subtext1"><p>{ownedMatches} / {filteredPool.length} owned · {filteredPool.length - ownedMatches} missing · {playsets.complete} playsets</p><progress aria-label="Matching card completion" value={ownedMatches} max={filteredPool.length || 1} className="w-full accent-ctp-blue"/><span className="text-xs">Any physical printing counts</span></div>}
       {!preview && !quickBuy && !entries.some(entry => entry.ownedQuantity > 0) && <p className="my-2 text-sm text-ctp-subtext1">Start with a card below. Add copies, then save your quantities together.</p>}
       {!matchingCards.length && <div className="my-6 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-4"><p role="status" className="font-semibold">{view === "owned" ? "No owned cards match." : "No cards match these filters."}</p><p className="mt-1 text-sm text-ctp-subtext1">Search again or switch to All cards to add to your collection.</p><Button className="mt-3" onClick={() => { setCardFilters(emptyFilterState()); setView("all"); }}>Clear filters</Button></div>}
+      {sortPending && <p role="status" className="text-sm text-ctp-subtext1">Recalculating…</p>}
       <GroupedCardResults resultKey={JSON.stringify([view, sort, matchingCards.map(card => card.uuid)])} items={matchingCards} cardFor={card => card}>{visible => <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-3 lg:grid-cols-4">{visible.map(card => {
         const quantity = quantities.get(card.uuid) ?? 0;
         const complete = quantity >= playsetTarget(card);

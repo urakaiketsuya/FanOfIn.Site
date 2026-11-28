@@ -1,3 +1,5 @@
+import CardRarityControls from "../../components/filters/CardRarityControls";
+import { applyRarity, cardRarities, DEFAULT_RARITY_CONTROLS } from "./rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
 import CardQueryInput from "../../components/CardQueryInput";
 import { emptyFilterState, filterCards, searchCardPrintings } from "./filters";
@@ -53,6 +55,7 @@ export default function CardTagging() {
   useDocumentTitle("Contribute card tags");
   const [params] = useSearchParams();
   const [draft, setDraft] = useState(() => initialDraft(params));
+  const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
   const [search, setSearch] = useBrowseState('cards/CardTagging.search', "");
   const [set, setSet] = useBrowseState('cards/CardTagging.set', "");
   const [untagged, setUntagged] = useBrowseState('cards/CardTagging.untagged', false);
@@ -83,17 +86,18 @@ export default function CardTagging() {
     return !!tags?.has(tagName);
   }, [lookup, tagName, gameplay]);
   const showOnlyTagged = draft.action === "remove" && !!tagName;
-  const rows = useMemo(() => cards.flatMap<{ card: Card; edition?: Card["editions"][number] }>(card => {
+  const rows = useMemo(() => applyRarity(cards.flatMap<{ card: Card; edition?: Card["editions"][number] }>(card => {
     const list: { card: Card; edition?: Card["editions"][number] }[] = isPreviewCard(card) && !card.editions.length
       ? (!set || previewCardSet(card) === set)
         && (!untagged || !lookup?.cards.get(card.uuid)?.size)
+        && (!rarityControls.rarity || cardRarities(card).includes(Number(rarityControls.rarity)))
         && filterCards([card], { ...emptyFilterState(), name: search }, lookup).length
         ? [{ card }] : []
-      : searchCardPrintings(card, search, lookup).filter(edition => (!set || edition.set.prefix === set) && (!untagged || !lookup?.editions.get(edition.uuid)?.size)).map(edition => ({ card, edition }));
+      : searchCardPrintings(card, search, lookup).filter(edition => (!set || edition.set.prefix === set) && (!untagged || !lookup?.editions.get(edition.uuid)?.size) && (!rarityControls.rarity || String(edition.rarity) === rarityControls.rarity)).map(edition => ({ card, edition }));
     const filtered = showOnlyTagged ? list.filter(row => targetHasTag({ cardUuid: card.uuid, editionUuid: row.edition?.uuid ?? null })) : list;
     // A gameplay tag belongs to the card, so one tile stands for every printing.
     return gameplay ? filtered.slice(0, 1) : filtered;
-  }), [cards, search, set, untagged, lookup, showOnlyTagged, targetHasTag, gameplay]);
+  }), row => row.edition ? [row.edition.rarity] : cardRarities(row.card), rarityControls), [cards, search, set, untagged, lookup, showOnlyTagged, targetHasTag, gameplay, rarityControls]);
   useEffect(() => {
     try { sessionStorage.setItem(draftKey, JSON.stringify(draft)); setStorageError(false); }
     catch { setStorageError(true); }
@@ -182,7 +186,7 @@ export default function CardTagging() {
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-6">
       <div className="min-w-0">
         <div className="my-4 flex flex-wrap gap-3">
-          <label className="flex min-w-0 flex-col gap-1 text-sm">Find cards<CardQueryInput tagsAvailable className={tagControl} value={search} onChange={event => { const value = event.target.value; startTransition(() => { setSearch(value); setLimit(24); }); }} /></label>
+          <label className="flex min-w-0 flex-col gap-1 text-sm">Find cards<CardQueryInput tagsAvailable className={tagControl} value={search} onChange={event => { const value = event.target.value; startTransition(() => { setSearch(value); setLimit(24); }); }} /></label><CardRarityControls value={rarityControls} onChange={value => startTransition(() => { setRarityControls(value); setLimit(24); })} />
           <label className="flex flex-col gap-1 text-sm">Printing set<select className={tagControl} value={set} onChange={event => { setSet(event.target.value); setLimit(24); }}><option value="">All sets</option>{sets.map(prefix => <option key={prefix}>{prefix}</option>)}</select></label>
           <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" checked={untagged} disabled={!data} onChange={event => { setUntagged(event.target.checked); setLimit(24); }} />Only untagged</label>
         </div>

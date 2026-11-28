@@ -1,3 +1,5 @@
+import CardRarityControls from "../../components/filters/CardRarityControls";
+import { isRaritySort, type RarityControlsState } from "./rarities";
 import CardQueryInput from "../../components/CardQueryInput";
 import { searchCardPool } from "./filters";
 import { useMemo } from "react";
@@ -22,6 +24,8 @@ export default function Banlist() {
   const format = params.get("format") === "PANTHEON" ? "PANTHEON" : "STANDARD";
   const view = params.get("view") === "unavailable" ? "unavailable" : "bans";
   const query = params.get("q") ?? "";
+  const rawSort = params.get("sort") ?? "";
+  const rarityControls: RarityControlsState = { rarity: params.get("rarity") ?? "", sort: isRaritySort(rawSort) ? rawSort : "" };
   function update(key: string, value: string, replace = false) {
     setParams(previous => { const next = new URLSearchParams(previous); if (value) next.set(key, value); else next.delete(key); return next; }, { replace });
   }
@@ -29,7 +33,7 @@ export default function Banlist() {
   const bans = announcedBans(format);
   const unavailable = useMemo(() => otherUnavailableCards(cards, format), [cards, format]);
   const names = view === "bans" ? bans : unavailable.map(card => card.name);
-  const shown = searchCardPool(names.map(name => ({ name })), byName, query).map(card => card.name);
+  const shown = searchCardPool(names.map(name => ({ name })), byName, query, rarityControls).map(card => card.name);
   const loading = progress.phase === "idle" || progress.phase === "syncing";
   return <PageLayout width="wide">
     <PageHeader title="Banlist" />
@@ -43,7 +47,7 @@ export default function Banlist() {
         <option value="STANDARD">Standard · {announcedBans("STANDARD").length} bans</option>
         <option value="PANTHEON">Pantheon · {announcedBans("PANTHEON").length} bans</option>
       </select></label>
-      <label className="text-sm">Find a card<CardQueryInput type="search" value={query} onChange={event => update("q", event.target.value, true)} placeholder="Card name" className={controlClass} /></label>
+      <label className="text-sm">Find a card<CardQueryInput type="search" value={query} onChange={event => update("q", event.target.value, true)} placeholder="Card name" className={controlClass} /></label><CardRarityControls value={rarityControls} onChange={value => update(value.rarity !== rarityControls.rarity ? "rarity" : "sort", value.rarity !== rarityControls.rarity ? value.rarity : value.sort)} />
     </div>
     <Tabs baseId="banlist" label="Card availability" active={view} onChange={value => update("view", value)} wrap tabs={[{ key: "bans", label: `Banned (${bans.length})` }, { key: "unavailable", label: "Other unavailable cards" }]} />
     {progress.phase === "error" && <div role="alert" className="my-4 flex flex-wrap items-center gap-3 text-sm text-ctp-red">
@@ -52,7 +56,7 @@ export default function Banlist() {
     <TabPanel baseId="banlist" tab={view} active={view}>
       <p role="status" className="my-4 text-sm text-ctp-subtext1">{view === "unavailable" && loading ? "Updating card availability…" : `${shown.length} ${view === "bans" ? "banned" : "unavailable"} ${shown.length === 1 ? "card" : "cards"}`}</p>
       {view === "unavailable" && <p className="mb-4 text-xs text-ctp-subtext1">Catalog restrictions · not listed in the reviewed B&amp;R.</p>}
-      {shown.length === 0 && (view === "bans" || (!loading && progress.phase !== "error")) && <p>{query.trim() ? "No cards match your search." : view === "bans" ? "No announced bans in this format." : "No other unavailable cards in this format."}</p>}
+      {shown.length === 0 && (view === "bans" || (!loading && progress.phase !== "error")) && <p>{query.trim() || rarityControls.rarity ? "No cards match your search." : view === "bans" ? "No announced bans in this format." : "No other unavailable cards in this format."}</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {shown.map(name => <CardResult key={name} card={byName.get(name)} name={name}>
           <span className={`inline-block rounded px-2 py-1 text-xs ${view === "bans" ? "bg-ctp-red/10 text-ctp-red" : "bg-ctp-surface0 text-ctp-subtext1"}`}>{view === "unavailable" ? "Not format-legal" : SEASONAL_BANS.includes(name) ? "Seasonal · PRD" : "Banned"}</span>

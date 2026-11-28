@@ -1,3 +1,5 @@
+import CardRarityControls from "../../components/filters/CardRarityControls";
+import { DEFAULT_RARITY_CONTROLS } from "../cards/rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
 import CardQueryInput from "../../components/CardQueryInput";
 import { searchCardPool } from "../cards/filters";
@@ -41,6 +43,7 @@ export default function ReferenceStrategies({ published = false }: {
     const [store, setStore] = useState(initial.store), [error, setError] = useState(initial.error), [edit, setEdit] = useState<CuratedStrategy | null>(null), [baseline, setBaseline] = useState('');
     const [query, setQuery] = useBrowseState('archetypes/ReferenceStrategies.query', ''), [filter, setFilter] = useBrowseState('archetypes/ReferenceStrategies.filter', 'all'), [limit, setLimit] = useState(24), [pending, startTransition] = useTransition();
     const [cardQuery, setCardQuery] = useState('');
+  const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
     const [cardTarget, setCardTarget] = useState<'anyCards' | 'allCards' | 'excludeCards' | 'preview'>('anyCards');
     const [fieldVersion, setFieldVersion] = useState(0);
     const [live, setLive] = useState(false), [typeError, setTypeError] = useState('');
@@ -118,8 +121,8 @@ export default function ReferenceStrategies({ published = false }: {
  <label className="my-3 block">Strategy description<textarea className={`${control} w-full`} value={edit.description} onChange={e => setEdit({ ...edit, description: e.target.value })}/></label>
  <details><summary className="flex min-h-12 cursor-pointer items-center gap-2"><DisclosureChevron />Find and add cards</summary>
  <label className="my-3 block">Add card to<select className={`${control} w-full`} value={cardTarget} onChange={e => setCardTarget(e.target.value as typeof cardTarget)}><option value="anyCards">Any-of rule</option><option value="allCards">All-of rule</option><option value="excludeCards">Exclusions</option><option value="preview">Preview cards</option></select></label>
- <label className="my-3 block">Search card catalog<CardQueryInput className={`${control} w-full`} value={cardQuery} onChange={e => setCardQuery(e.target.value)}/></label>
- <div className="grid grid-cols-2 gap-2">{cardQuery && searchCardPool(cards, cards, cardQuery).slice(0, 8).map(c => <CardResult key={c.name} card={c} name={c.name} onSelect={() => { if (cardTarget === 'preview')
+ <label className="my-3 block">Search card catalog<CardQueryInput className={`${control} w-full`} value={cardQuery} onChange={e => setCardQuery(e.target.value)}/></label><CardRarityControls value={rarityControls} onChange={setRarityControls} />
+ <div className="grid grid-cols-2 gap-2">{(cardQuery || rarityControls.rarity || rarityControls.sort) && searchCardPool(cards, cards, cardQuery, rarityControls).slice(0, 8).map(c => <CardResult key={c.name} card={c} name={c.name} onSelect={() => { if (cardTarget === 'preview')
             setEdit({ ...edit, coreCards: [...new Set([...edit.coreCards, c.name])] });
         else
             changeRule({ ...edit.definition.rule, [cardTarget]: [...new Set([...edit.definition.rule[cardTarget], c.name])] }); setFieldVersion(v => v + 1); setCardQuery(''); }}/>)}</div></details>

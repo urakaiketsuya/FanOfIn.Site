@@ -1,9 +1,11 @@
+import { RaritySortOptions } from "../../components/filters/CardRarityControls";
+import { Select } from "../../components/ui/FormControl";
 import { useMemo, useState } from "react";
 import { collectionTotalsByCard, locationCardKey, type Card, type CollectionEntry, type DeckCollectionLine } from "@gatcg/shared";
 import CardResult from "../../components/CardResult";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import Button from "../../components/ui/Button";
-import { rarityOptions } from "../cards/rarities";
+import { applyRarity, cardRarities, isRaritySort, rarityOptions, type RaritySort } from "../cards/rarities";
 
 export default function DeckCollectionCards({ lines, entries, cardsByName, busy, onAcquire }: {
   lines: DeckCollectionLine[];
@@ -13,16 +15,14 @@ export default function DeckCollectionCards({ lines, entries, cardsByName, busy,
   onAcquire: (name: string) => void;
 }) {
   const [rarity, setRarity] = useState("");
+  const [sort, setSort] = useState<"" | RaritySort>("");
   const [missingOnly, setMissingOnly] = useState(false);
   const totals = useMemo(() => collectionTotalsByCard(entries), [entries]);
   const catalog = useMemo(() => new Map([...cardsByName.values()].map(card => [locationCardKey(card.name), card])), [cardsByName]);
   const rows = lines.map(line => ({ line, card: catalog.get(locationCardKey(line.card)) }));
   const options = rarityOptions(rows.flatMap(({ card }) => card ? [card] : []));
   const selectedRarity = options.some(option => option.value === rarity) ? rarity : "";
-  const filtered = rows.filter(({ line, card }) =>
-    (!missingOnly || line.missing > 0) &&
-    (!selectedRarity || card?.editions.some(edition => String(edition.rarity) === selectedRarity)),
-  );
+  const filtered = applyRarity(rows.filter(({ line }) => !missingOnly || line.missing > 0), ({ card }) => cardRarities(card), { rarity: selectedRarity, sort });
 
   if (!lines.length) return null;
   return <section className="mt-3" aria-label="Deck collection cards">
@@ -37,6 +37,7 @@ export default function DeckCollectionCards({ lines, entries, cardsByName, busy,
           <DisclosureChevron className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
         </span>
       </label>
+      <Select aria-label="Sort cards" value={sort} onChange={event => setSort(isRaritySort(event.target.value) ? event.target.value : "")}><option value="">Most missing first</option><RaritySortOptions /></Select>
       <label className="flex min-h-12 items-center gap-2 text-sm">
         <input type="checkbox" checked={missingOnly} onChange={event => setMissingOnly(event.target.checked)} className="h-5 w-5" />
         Missing only

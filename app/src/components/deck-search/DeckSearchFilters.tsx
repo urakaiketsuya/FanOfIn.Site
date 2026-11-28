@@ -1,3 +1,5 @@
+import CardRarityControls from "../filters/CardRarityControls";
+import { DEFAULT_RARITY_CONTROLS } from "../../features/cards/rarities";
 import CardQueryInput from "../CardQueryInput";
 import { searchCardPool } from "../../features/cards/filters";
 import { useMemo, useState, useTransition, type ReactNode } from 'react';
@@ -20,20 +22,22 @@ export default function DeckSearchFilters({ cards, onCardsChange, champion, onCh
 }) {
   const catalog = useCardCatalog();
   const [picker, setPicker] = useState<'cards' | 'champion' | null>(null);
+  const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
   const [query, setQuery] = useState('');
   const [pending, startTransition] = useTransition();
   const byName = useMemo(() => new Map(catalog.map(card => [card.name, card])), [catalog]);
   const options = useMemo(() => {
     const names = new Set<string>();
-    return searchCardPool(catalog, catalog, query).filter(card => {
+    const alphabetical = [...catalog].sort((a, b) => a.name.localeCompare(b.name));
+    return searchCardPool(alphabetical, catalog, query, rarityControls).filter(card => {
       if (picker === 'champion' && (!card.types.includes('CHAMPION') || card.subtypes.includes('SPIRIT'))) return false;
       const key = picker === 'champion' ? deckSearchChampion(card.name) : card.name;
       if (names.has(key)) return false;
       names.add(key);
       return true;
-    }).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 24);
-  }, [catalog, picker, query]);
-  function open(next: 'cards' | 'champion') { setQuery(''); setPicker(next); }
+    }).slice(0, 24);
+  }, [catalog, picker, query, rarityControls]);
+  function open(next: 'cards' | 'champion') { setQuery(''); setRarityControls(DEFAULT_RARITY_CONTROLS); setPicker(next); }
   const selectedCards: ActiveDeckFilter[] = cards.map(value => ({
     key: `card:${value}`, label: `${value.startsWith('-') ? 'Excludes' : 'Includes'}: ${filterValue(value)}`,
     cardName: filterValue(value), card: byName.get(filterValue(value)),
@@ -43,7 +47,7 @@ export default function DeckSearchFilters({ cards, onCardsChange, champion, onCh
   const pickerBody = <>
       {picker === 'cards' && <><ActiveDeckFilters items={selectedCards} limit={3} />{cards.length > 0 && <Button variant="ghost" onClick={() => startTransition(() => onCardsChange([]))}>Clear cards</Button>}<p className="my-2 text-xs text-ctp-subtext0">Includes: match all{allowExclude && ' · Excludes: match none'}</p></>}
       {picker === 'champion' && champion && <Button variant="ghost" onClick={() => onChampionChange?.('')}>Clear champion</Button>}
-      <CardQueryInput className="w-full" autoFocus aria-label={picker === 'champion' ? 'Find champion' : 'Find included card'} placeholder="Search by name" value={query} onChange={event => setQuery(event.target.value)} />
+      <CardQueryInput className="w-full" autoFocus aria-label={picker === 'champion' ? 'Find champion' : 'Find included card'} placeholder="Search by name" value={query} onChange={event => setQuery(event.target.value)} /><CardRarityControls value={rarityControls} onChange={setRarityControls} />
       {!catalog.length && <p role="status">Card catalog unavailable. Existing filters are kept.</p>}
       {catalog.length > 0 && !options.length && <p role="status">No matching cards.</p>}
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{options.map(card => <CardResult key={card.name} name={card.name} card={card} selected={picker === 'champion' ? deckSearchChampion(champion) === deckSearchChampion(card.name) : cards.includes(card.name)} onSelect={() => startTransition(() => {

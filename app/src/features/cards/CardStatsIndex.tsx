@@ -1,10 +1,12 @@
+import { RarityFilter } from "../../components/filters/CardRarityControls";
+import { isRaritySort, RARITY_SORT_LABELS, type RaritySort } from "./rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
 import GroupedCardResults from "../../components/GroupedCardResults";
 import FilterQuery from "../../components/filters/FilterQuery";
-import { filterCardNames } from "./filters";
+import { searchCardPool } from "./filters";
 import { cardAdoption, formatFilterQuery } from "@gatcg/shared";
 import { cardImagePath } from "../../lib/previewCards";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { Link } from "react-router-dom";
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_ORDER, type TopCardsBySection } from "@gatcg/shared";
 import { useCardStatsData, useKeywordStatsData, useCompositionWinRateData } from "../archetypes/data";
@@ -35,7 +37,7 @@ const STATS_TABS: { key: StatsView; label: string }[] = [
   { key: "composition", label: "Composition" },
 ];
 
-type SortMode = "usage" | "adjusted" | "raw" | "hot" | "hype";
+type SortMode = "usage" | "adjusted" | "raw" | "hot" | "hype" | RaritySort;
 
 const SORT_LABELS: Record<SortMode, string> = {
   usage: "Usage",
@@ -43,6 +45,7 @@ const SORT_LABELS: Record<SortMode, string> = {
   raw: "Win rate (raw)",
   hot: "Adoption change",
   hype: "Hype gap",
+  ...RARITY_SORT_LABELS,
 };
 
 const MIN_DECKS_OPTIONS = [0, 5, 10, 20];
@@ -75,6 +78,7 @@ export default function CardStatsIndex() {
   // cards.json (already fetched on this page) publishes this directly – avoids fetching the
   // ~10MB deck-popularity-index.json/deck-sightings.json just for their own .length.
   const totalTournamentDecks = cardStatsData?.decksConsidered ?? 0;
+  const [sortPending, startSortTransition] = useTransition();
   const [sortMode, setSortMode] = useBrowseState<SortMode>('cards/CardStatsIndex.sortMode', "usage");
   const [minDecks, setMinDecks] = useBrowseState('cards/CardStatsIndex.minDecks', 5);
   const [category, setCategory] = useBrowseState<string | null>('cards/CardStatsIndex.category', null);
@@ -125,11 +129,12 @@ export default function CardStatsIndex() {
 
   const adoptionPeriods = category ? cardStatsData?.adoptionPeriodsByCategory?.[category] : cardStatsData?.adoptionPeriods;
 
+  const [rarity, setRarity] = useBrowseState("cards/CardStatsIndex.rarity", "");
   const rows = useMemo(() => {
     if (!cardStatsData) return [];
     const source = category ? (cardStatsData.byCategory[category] ?? []) : cardStatsData.cards;
-    const matchingNames = new Set(filterCardNames(source.map(card => card.name), catalogByName, search));
-    const filtered = source.filter((c) => c.deckCount >= minDecks && matchingNames.has(c.name));
+    const raritySort = isRaritySort(sortMode) ? sortMode : "";
+    const filtered = searchCardPool(source.filter(c => c.deckCount >= minDecks), catalogByName, search, { rarity, sort: raritySort });
     // "Hype gap" – community popularity minus tournament popularity, two different real
     // percentages of two different populations (brewers optimizing for fun/budget/theme vs
     // tournament players optimizing for winning), not a performance judgment. Community usage
@@ -142,6 +147,7 @@ export default function CardStatsIndex() {
       const tournamentPercent = totalTournamentDecks > 0 ? c.deckCount / totalTournamentDecks : 0;
       return { ...c, adoption: cardAdoption(c, adoptionPeriods), communityPercent, hypeGap: communityPercent !== null ? communityPercent - tournamentPercent : null };
     });
+    if (raritySort) return withHype;
     return withHype.sort((a, b) => {
       switch (sortMode) {
         case "adjusted":
@@ -158,7 +164,7 @@ export default function CardStatsIndex() {
           return b.deckCount - a.deckCount;
       }
     });
-  }, [cardStatsData, adoptionPeriods, sortMode, minDecks, category, search, catalogByName, communityByName, totalTournamentDecks]);
+  }, [cardStatsData, adoptionPeriods, sortMode, minDecks, category, search, rarity, catalogByName, communityByName, totalTournamentDecks]);
 
   const showCombination = view === "combinations" && selectedCards.length > 0;
   const combination = useCardCombination(selectedCards, showCombination);
@@ -204,7 +210,8 @@ export default function CardStatsIndex() {
 
       <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="sm:col-span-2"><FilterQuery text={search} facets={{}} allowed={["classes", "types", "subtypes", "elements", "sets", "printingSets", "rarities"]} onChange={(text, facets) => setSearch(formatFilterQuery(text, facets))} /></div>
-        <select value={sortMode} onChange={(e) => setSortMode(e.target.value as SortMode)} aria-label="Sort cards" className="min-h-control min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-2 py-2.5 text-sm text-ctp-text">
+        <RarityFilter value={rarity} onChange={value => startSortTransition(() => setRarity(value))} />
+        <select value={sortMode} onChange={event => startSortTransition(() => setSortMode(event.target.value as SortMode))} aria-label="Sort cards" className="min-h-control min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-2 py-2.5 text-sm text-ctp-text">
           {(Object.keys(SORT_LABELS) as SortMode[]).map((mode) => <option key={mode} value={mode}>{SORT_LABELS[mode]}</option>)}
         </select>
         <select value={category ?? ""} onChange={(e) => setCategory(e.target.value || null)} aria-label="Tournament type" className="min-h-control min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-2 py-2.5 text-sm text-ctp-text">
@@ -219,6 +226,7 @@ export default function CardStatsIndex() {
         </label>
       </div>
 
+      {sortPending && <p role="status" className="text-sm text-ctp-subtext1">Recalculating…</p>}
       {sortMode === "hot" && cardStatsData && (
         <section aria-label="Adoption periods" className="mt-4 rounded-xl border border-ctp-surface1 p-3">
           <h2 className="font-semibold">Deck inclusion · 30-day change</h2>

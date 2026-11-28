@@ -1,3 +1,5 @@
+import CardRarityControls from "../../components/filters/CardRarityControls";
+import { applyRarity, DEFAULT_RARITY_CONTROLS } from "./rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
 import CardQueryInput from "../../components/CardQueryInput";
 import { searchCardPrintings } from "./filters";
@@ -30,6 +32,7 @@ export default function TagGallery() {
   const catalogStatus = useSyncProgress();
   const catalogReady = cards.some(card => !isPreviewCard(card));
   const resultLabel = tag && cardTagCategory(tag) !== "Gameplay" ? "printings" : "cards";
+  const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
   const [search, setSearch] = useBrowseState('cards/TagGallery.search', "");
   const [set, setSet] = useBrowseState('cards/TagGallery.set', "");
   const [view, setView] = useBrowseState<View>('cards/TagGallery.view', "popular");
@@ -37,12 +40,13 @@ export default function TagGallery() {
   const [pending, startTransition] = useTransition();
   const matches = useMemo(() => {
     if (!tag) return [];
-    return cards.filter(card => lookup?.cards.get(card.uuid)?.has(tag)).flatMap(card => {
-      const editions = searchCardPrintings(card, search, lookup).filter(edition => lookup?.editions.get(edition.uuid)?.has(tag) && (!set || edition.set.prefix === set));
+    const results = cards.filter(card => lookup?.cards.get(card.uuid)?.has(tag)).flatMap(card => {
+      const editions = searchCardPrintings(card, search, lookup).filter(edition => lookup?.editions.get(edition.uuid)?.has(tag) && (!set || edition.set.prefix === set) && (!rarityControls.rarity || String(edition.rarity) === rarityControls.rarity));
       if (cardTagCategory(tag) === "Gameplay") return editions.slice(0, 1).map(edition => ({ card, edition }));
       return editions.map(edition => ({ card, edition }));
     });
-  }, [cards, lookup, tag, search, set]);
+    return applyRarity(results, row => [row.edition.rarity], rarityControls);
+  }, [cards, lookup, tag, search, set, rarityControls]);
   const listed = useMemo(() => {
     if (!data) return [];
     const q = search.toLowerCase();
@@ -65,6 +69,7 @@ export default function TagGallery() {
         {tag ? <label className="flex min-w-0 flex-col gap-1 text-sm">Printing set<select className={tagControl} value={set} onChange={event => { setSet(event.target.value); setLimit(36); }}><option value="">All sets</option>{sets.map(prefix => <option key={prefix}>{prefix}</option>)}</select></label>
           : <label className="flex min-w-0 flex-col gap-1 text-sm">Sort and filter tags<select className={tagControl} value={view} onChange={event => setView(event.target.value as View)}>{VIEWS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
       </div>
+      {tag && <CardRarityControls value={rarityControls} onChange={value => startTransition(() => { setRarityControls(value); setLimit(36); })} />}
       {pending && <p role="status">Recalculating…</p>}
       {!tag ? <>
         {(view === "recent" ? [null] : CARD_TAG_CATEGORIES).map(category => {

@@ -1,3 +1,4 @@
+import { compareRarities, isRaritySort, parseRarityCode, type RaritySort } from "../features/cards/rarities";
 import { groupCardResults, type CardGrouping } from "./cardResultGroups";
 import { parseFilterQuery } from "@gatcg/shared";
 import { searchCardPool } from "../features/cards/filters";
@@ -48,8 +49,9 @@ export function groupSpoilers<T extends { name: string; setPrefix: string; added
 }
 
 
-export type SpoilerSort = "newest" | "oldest" | "name" | "name-desc";
-export function sortSpoilers<T extends { name: string; addedAt: string }>(cards: readonly T[], sort: SpoilerSort) {
+export type SpoilerSort = "newest" | "oldest" | "name" | "name-desc" | RaritySort;
+export function sortSpoilers<T extends { name: string; addedAt: string; rarity?: string | null }>(cards: readonly T[], sort: SpoilerSort) {
+  if (isRaritySort(sort)) return [...cards].sort((a, b) => compareRarities(parseRarityCode(a.rarity), parseRarityCode(b.rarity), sort));
   return [...cards].sort((a, b) => sort === "name" || sort === "name-desc"
     ? (sort === "name-desc" ? -1 : 1) * a.name.localeCompare(b.name)
     : (sort === "oldest" ? 1 : -1) * (Date.parse(a.addedAt) - Date.parse(b.addedAt)));

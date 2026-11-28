@@ -1,3 +1,5 @@
+import { RarityFilter, RaritySortOptions } from "../../../components/filters/CardRarityControls";
+import { applyRarity, cardRarities, isRaritySort, rarityLabel } from "../rarities";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { stapleAdoption, blendCardStaples, findStapleCohort, stapleChampionBuilds, staplePopulation, selectStapleRows, type CardStaplesData, type StapleFilters, type StaplePeriod, type StapleSection } from "@gatcg/shared";
@@ -6,9 +8,10 @@ import PageLayout from "../../../components/layout/PageLayout";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
 import Tabs, { TabPanel } from "../../../components/ui/Tabs";
+import { useSyncProgress } from "../../../lib/sync/SyncProvider";
 import { usePublishedData, usePublishedDataStatus } from "../../../lib/sync/usePublishedData";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
-import { useCardsByNames } from "../../events/useCardsByNames";
+import { useCardCatalog } from "../useCardCatalog";
 import StapleCardGrid from "./StapleCardGrid";
 import StaplesFilters, { FilterField } from "./StaplesFilters";
 import { fieldClass, titleCase } from "./staplesPresentation";
@@ -56,11 +59,20 @@ export default function CardStaples() {
   const stats = cohort?.sections[section];
   const adoption = useMemo(() => data && adoptionView ? stapleAdoption(data, section, filters, format || null, champion || null, build || null) : undefined, [data, adoptionView, section, filters, format, champion, build]);
   const adoptionByCard = useMemo(() => new Map(adoption?.rows.map(item => [item.row[0], item.result]) ?? []), [adoption]);
-  const rows = useMemo(() => adoption ? adoption.rows.map(item => item.row) : selectStapleRows(data?.cards ?? [], stats?.rows ?? [], filters), [data, stats, filters, adoption]);
+  const rankedRows = useMemo(() => adoption ? adoption.rows.map(item => item.row) : selectStapleRows(data?.cards ?? [], stats?.rows ?? [], filters), [data, stats, filters, adoption]);
+  const catalog = useCardCatalog();
+  const catalogStatus = useSyncProgress();
+  const art = useMemo(() => new Map(catalog.map(card => [card.name, card])), [catalog]);
+  const rarity = params.get("rarity") ?? "";
+  const rawSort = params.get("sort") ?? "";
+  const raritySort = isRaritySort(rawSort) ? rawSort : "";
+  const hasRarityData = catalog.some(card => card.editions.length > 0);
+  const rarityLoading = Boolean((rarity || raritySort) && !hasRarityData && (catalogStatus.phase === "idle" || catalogStatus.phase === "syncing"));
+  const rarityUnavailable = Boolean((rarity || raritySort) && !hasRarityData && catalogStatus.phase === "error");
+  const rows = useMemo(() => applyRarity(rankedRows, row => cardRarities(art.get(data?.cards[row[0]]?.name ?? "")), { rarity, sort: raritySort }), [rankedRows, art, data, rarity, raritySort]);
   const population = useMemo(() => data && stats ? staplePopulation(data, stats, filters) : null, [data, stats, filters]);
   const count = pagination.key === key ? pagination.count : PAGE_SIZE;
   const visible = rows.slice(0, count);
-  const art = useCardsByNames(visible.map(row => data!.cards[row[0]].name));
   const optionPeriod = adoptionView ? "all" : period;
   const champions = useMemo(() => [...new Set([...(data?.cohorts.flatMap(c => c.period === optionPeriod && c.format === (format || null) && c.champion ? [c.champion] : []) ?? []), ...(champion ? [champion] : [])])].sort(), [data, optionPeriod, format, champion]);
   const builds = useMemo(() => data && champion ? stapleChampionBuilds(data, optionPeriod, format || null, champion) : [], [data, optionPeriod, format, champion]);
@@ -79,6 +91,7 @@ export default function CardStaples() {
     startTransition(() => setParams(next, { replace: name === "q" }));
   }
   const chips: { key: string; value: string; label: string }[] = [
+    ...(rarity ? [{ key: "rarity", value: rarity, label: rarityLabel(rarity) }] : []),
     ...filters.elements.map(value => ({ key: "element", value, label: titleCase(value) })),
     ...filters.keywords.map(value => ({ key: "keyword", value, label: value })),
     ...(champion ? [{ key: "champion", value: champion, label: `${champion} decks` }] : []),
@@ -121,7 +134,8 @@ export default function CardStaples() {
     <div className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
       <div className="min-w-0 flex-1"><FilterField label="Champion"><select className={fieldClass} value={champion} onChange={e => change("champion", e.target.value)}><option value="">All champions</option>{champions.map(name => <option key={name} value={name}>{name}</option>)}</select></FilterField></div>
       {champion && <div className="min-w-0 flex-1"><FilterField label="Build"><select className={fieldClass} value={build} onChange={e => change("build", e.target.value)}><option value="">All {champion} builds</option>{builds.map(item => <option key={item.card} value={item.card}>{buildLabel(item.card)} ({item.decks.toLocaleString()})</option>)}{build && !builds.some(item => item.card === build) && <option value={build}>{buildLabel(build)}</option>}</select></FilterField></div>}
-      {!adoptionView && <div className="min-w-0 flex-1"><FilterField label="Rank by"><select className={fieldClass} value={filters.sort} onChange={e => change("sort", e.target.value)}><option value="usage">Most played</option>{!community && <option value="winning">Adjusted win rate</option>}<option value="quantity">Average copies</option></select></FilterField></div>}
+      <div className="min-w-0 flex-1"><FilterField label="Rank by"><select className={fieldClass} value={raritySort || (adoptionView ? "usage" : filters.sort)} onChange={e => change("sort", e.target.value)}><option value="usage">{adoptionView ? "Largest adoption changes" : "Most played"}</option>{!adoptionView && <>{!community && <option value="winning">Adjusted win rate</option>}<option value="quantity">Average copies</option></>}<RaritySortOptions /></select></FilterField></div>
+      <div className="min-w-0"><RarityFilter value={rarity} onChange={value => change("rarity", value)} /></div>
     </div>
     {(chips.length > 0 || filters.search) && <div className="mt-3 flex flex-wrap gap-2" aria-label="Active filters">
       {chips.map(chip => <Button size="sm" key={`${chip.key}:${chip.value}`} aria-label={`Remove ${chip.label} filter`} onClick={() => change(chip.key, ["element", "keyword"].includes(chip.key) ? params.getAll(chip.key).filter(value => value !== chip.value) : "")}>{chip.label} ×</Button>)}
@@ -131,14 +145,15 @@ export default function CardStaples() {
     {(community || blended) && <PublishedSourceStatus label="Community staples" status={communityStatus} hasData={!!communityData} />}
     <TabPanel baseId="staples" tab={section} active={section} className="mt-5 focus-visible:outline-2 focus-visible:outline-ctp-blue">
       <div aria-live="polite" className="mb-4 text-sm text-ctp-subtext1">
-        {pending ? "Recalculating…" : adoptionView ? `${rows.length} cards · ${format ? titleCase(format) : "All formats"} · Largest adoption changes` : data ? `${rows.length.toLocaleString()} cards · ${population === null ? "Population unavailable" : `${population.toLocaleString()} matching ${section} sections`}${champion ? ` · ${build ? buildLabel(build) : champion}` : ""}` : ""}
+        {pending ? "Recalculating…" : rarityLoading ? "Loading card rarities…" : adoptionView ? `${rows.length} cards · ${format ? titleCase(format) : "All formats"}${raritySort ? "" : " · Largest adoption changes"}` : data ? `${rows.length.toLocaleString()} cards · ${population === null ? "Population unavailable" : `${population.toLocaleString()} matching ${section} sections`}${champion ? ` · ${build ? buildLabel(build) : champion}` : ""}` : ""}
         {data && !adoptionView && <span className="mt-1 block">{format ? titleCase(format) : "All formats"} · {blended ? "Tournament entries + unique community lists · Full archive" : community ? "Unique community lists · Full archive" : period === "all" ? "All recorded results" : `Last ${period} days`}</span>}
         {data && community && <span className="mt-1 block text-xs text-ctp-subtext0">ShoutAtYourDecks · Sleeved · TcgArchitect{section === "sideboard" ? ` · ${stats?.decks ?? 0} of ${cohort?.decks ?? 0} lists report a sideboard` : ""}</span>}
         {!adoptionView && data?.throughDate && <span className="mt-1 block text-xs text-ctp-subtext0">Results through {data.throughDate}{section === "sideboard" ? ` · ${stats?.decks ?? 0} of ${cohort?.decks ?? 0} decks report a sideboard` : ""}</span>}
       </div>
-      {data && rows.length === 0 && <div role="status" className="rounded-xl border border-ctp-surface1 p-5"><p>No cards match this selection.</p><Button className="mt-3" onClick={clearFilters}>Clear card filters</Button></div>}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={pending}>
-        {data && <StapleCardGrid data={data} rows={visible} population={population} art={art} unit={community ? "unique lists" : "decks"} showCopies={!blended && !adoptionView} adoption={adoptionView ? adoptionByCard : undefined} />}
+      {rarityUnavailable && <p role="alert" className="mb-3 text-sm text-ctp-red">Card rarities could not be loaded.</p>}
+      {data && rows.length === 0 && !rarityLoading && !rarityUnavailable && <div role="status" className="rounded-xl border border-ctp-surface1 p-5"><p>No cards match this selection.</p><Button className="mt-3" onClick={clearFilters}>Clear card filters</Button></div>}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={pending || rarityLoading}>
+        {data && <StapleCardGrid data={data} rows={visible} population={population} art={art} rarity={rarity} raritySort={raritySort} unit={community ? "unique lists" : "decks"} showCopies={!blended && !adoptionView} adoption={adoptionView ? adoptionByCard : undefined} />}
       </div>
       {rows.length > count && <Button className="mt-5 w-full" onClick={() => setPagination({ key, count: count + PAGE_SIZE })}>Show more cards</Button>}
     </TabPanel>

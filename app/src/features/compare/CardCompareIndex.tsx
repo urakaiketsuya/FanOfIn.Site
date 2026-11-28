@@ -1,3 +1,4 @@
+import CardSearchPicker from "../../components/CardSearchPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useCardCatalog } from "../cards/useCardCatalog";
@@ -95,26 +96,7 @@ export default function CardCompareIndex() {
         ))}
       </div>
 
-      <input
-        type="text"
-        list="card-compare-options"
-        aria-label="Card name"
-        value={input}
-        onChange={(e) => {
-          setInput(e.target.value);
-          if (cardNameSet.has(e.target.value)) addCard(e.target.value);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && cardNameSet.has(input)) addCard(input);
-        }}
-        placeholder="Type a card name…"
-        className="mt-2 w-full max-w-sm rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-1.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none"
-      />
-      <datalist id="card-compare-options">
-        {cardNames.map((n) => (
-          <option key={n} value={n} />
-        ))}
-      </datalist>
+      <CardSearchPicker options={cardNames} value={input} onChange={setInput} onSelect={addCard} ariaLabel="Card name" className="mt-2 max-w-md" />
 
       {hint && <p role="status" className="mt-1.5 text-xs text-ctp-subtext0">{hint}</p>}
 

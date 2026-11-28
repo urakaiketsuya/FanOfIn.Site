@@ -1,3 +1,5 @@
+import CardRarityControls from "../../components/filters/CardRarityControls";
+import { applyRarity, DEFAULT_RARITY_CONTROLS, RARITY_SORT_LABELS } from "../cards/rarities";
 import CardQueryInput from "../../components/CardQueryInput";
 import { searchCardPrintings } from "../cards/filters";
 import { useEffect, useMemo, useState } from 'react';
@@ -112,10 +114,11 @@ export default function Artists() {
       : account === 'none' ? candidate.links.length === 0
         : candidate.links.some(link => link.platform === account))
   ));
-  const visibleCards = artist?.cards.flatMap(entry => {
-    const editions = searchCardPrintings(entry.card, cardSearch).filter(edition => entry.editions.some(printing => printing.uuid === edition.uuid));
+  const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
+  const visibleCards = applyRarity(artist?.cards.flatMap(entry => {
+    const editions = searchCardPrintings(entry.card, cardSearch).filter(edition => entry.editions.some(printing => printing.uuid === edition.uuid) && (!rarityControls.rarity || String(edition.rarity) === rarityControls.rarity));
     return editions.length ? [{ ...entry, editions }] : [];
-  }) ?? [];
+  }) ?? [], entry => entry.editions.map(edition => edition.rarity), rarityControls);
   if (identity && slug !== identity.slug) {
     return <Navigate replace to={`${artistPagePath(identity)}${location.search}${location.hash}`} />;
   }
@@ -139,8 +142,8 @@ export default function Artists() {
       </section>}
       {artist && <>
         <p className="mt-4 text-ctp-subtext1">{artworkCounts(artist.cards.length, artist.printingCount)}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ctp-subtext1"><p role="status">{popularity ? 'Most played first' : popularityStatus.phase === 'error' ? 'Popularity unavailable · Name A–Z' : 'Loading popularity…'}</p>{!popularity && popularityStatus.phase === 'error' && <Button onClick={popularityStatus.retry}>Retry popularity</Button>}</div>
-        <label className="mt-5 block max-w-lg text-sm">Search cards<CardQueryInput type="search" value={cardSearch} onChange={event => setSearch(event.target.value)} className="mt-2 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue" /></label>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ctp-subtext1"><p role="status">{rarityControls.sort ? RARITY_SORT_LABELS[rarityControls.sort] : popularity ? 'Most played first' : popularityStatus.phase === 'error' ? 'Popularity unavailable · Name A–Z' : 'Loading popularity…'}</p>{!popularity && popularityStatus.phase === 'error' && <Button onClick={popularityStatus.retry}>Retry popularity</Button>}</div>
+        <label className="mt-5 block max-w-lg text-sm">Search cards<CardQueryInput type="search" value={cardSearch} onChange={event => setSearch(event.target.value)} className="mt-2 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue" /></label><CardRarityControls value={rarityControls} onChange={setRarityControls} />
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">{visibleCards.map(entry => <ArtistArtwork key={entry.card.uuid} entry={entry} />)}</div>
         {!visibleCards.length && <p role="status" className="mt-6">No cards match your search.</p>}
       </>}

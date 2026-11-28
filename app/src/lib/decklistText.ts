@@ -1,3 +1,4 @@
+import { RARITY_CODES } from "../features/cards/rarities";
 import { printingCardLine, type Card, type OmnidexDecklist, type OmnidexDecklistCardLine } from "@gatcg/shared";
 
 /** Plain-text export with "# Section" headers and "4 Card Name" lines – round-trips with the Compare tool's paste parser. */
@@ -24,16 +25,12 @@ function formatDecklistText(decklist: OmnidexDecklist, extraSections: { title: s
 export const buildEditableDeckText = (deck: OmnidexDecklist) => buildDecklistText(deck, [], true);
 
 
-const rarityCodes: Readonly<Record<number, string>> = {
-  1: "C", 2: "U", 3: "R", 4: "SR", 5: "UR", 6: "PR", 7: "CSR", 8: "CUR", 9: "CPR",
-};
-
 export function buildRarityDecklistText(decklist: OmnidexDecklist, cardsByName: ReadonlyMap<string, Card>, extraSections: { title: string; lines: OmnidexDecklistCardLine[] }[] = []): string {
   return formatDecklistText(decklist, extraSections, line => {
     const editions = cardsByName.get(line.card)?.editions ?? [];
     const codes = [...new Set(editions.map(edition => edition.rarity))]
       .sort((a, b) => a - b)
-      .flatMap(rarity => rarityCodes[rarity] ?? []);
+      .flatMap(rarity => RARITY_CODES[rarity] ?? []);
     const quantities = new Map<string, number>();
     const add = (label: string, quantity: number) => {
       quantities.set(label, (quantities.get(label) ?? 0) + quantity);
@@ -41,7 +38,7 @@ export function buildRarityDecklistText(decklist: OmnidexDecklist, cardsByName: 
     let remaining = line.quantity;
     for (const printing of line.printings ?? []) {
       const edition = editions.find(candidate => candidate.uuid === printing.editionUuid);
-      add(edition ? rarityCodes[edition.rarity] ?? "" : "", printing.quantity);
+      add(edition ? RARITY_CODES[edition.rarity] ?? "" : "", printing.quantity);
       remaining -= printing.quantity;
     }
     if (remaining > 0) add(codes.join(" / "), remaining);

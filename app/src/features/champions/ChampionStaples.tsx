@@ -1,3 +1,5 @@
+import CardRarityControls from "../../components/filters/CardRarityControls";
+import { applyRarity, cardRarities, DEFAULT_RARITY_CONTROLS } from "../cards/rarities";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { DEFAULT_STAPLE_FILTERS, findStapleCohort, stapleChampionBuilds, staplePopulation, selectStapleRows, type CardStaplesData, type StapleSection } from "@gatcg/shared";
@@ -6,7 +8,7 @@ import Section from "../../components/ui/Section";
 import { InlineState } from "../../components/ui/ContentState";
 import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { usePublishedData, usePublishedDataStatus } from "../../lib/sync/usePublishedData";
-import { useCardsByNames } from "../events/useCardsByNames";
+import { useCardCatalog } from "../cards/useCardCatalog";
 import StapleCardGrid from "../cards/staples/StapleCardGrid";
 
 const PAGE_SIZE = 8;
@@ -47,16 +49,19 @@ export default function ChampionStaples({ championName, embedded = false }: { ch
   const build = requested;
   const cohort = data ? findStapleCohort(data, "all", FORMAT, championName, build || null) : undefined;
   const stats = cohort?.sections[section];
-  const rows = useMemo(() => data && stats ? selectStapleRows(data.cards, stats.rows, DEFAULT_STAPLE_FILTERS) : [], [data, stats]);
+  const rankedRows = useMemo(() => data && stats ? selectStapleRows(data.cards, stats.rows, DEFAULT_STAPLE_FILTERS) : [], [data, stats]);
+  const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
+  const catalog = useCardCatalog();
+  const art = useMemo(() => new Map(catalog.map(card => [card.name, card])), [catalog]);
+  const rows = useMemo(() => applyRarity(rankedRows, row => cardRarities(art.get(data?.cards[row[0]]?.name ?? "")), rarityControls), [rankedRows, art, data, rarityControls]);
   const population = data && stats ? staplePopulation(data, stats, DEFAULT_STAPLE_FILTERS) : null;
   const visible = rows.slice(0, count);
-  const art = useCardsByNames(visible.map(row => data!.cards[row[0]].name));
   const levelOf = (name: string) => data?.cards.find(card => card.name === name)?.championLevel;
   function chooseBuild(next: string) {
     setCount(PAGE_SIZE);
     startTransition(() => setParams(prev => { const value = new URLSearchParams(prev); if (next) value.set("build", next); else value.delete("build"); return value; }, { replace: true }));
   }
-  const link = `/cards/staples?${new URLSearchParams({ champion: championName, ...(build ? { build } : {}), section, period: "all" })}`;
+  const link = `/cards/staples?${new URLSearchParams({ champion: championName, ...(build ? { build } : {}), section, period: "all", ...(rarityControls.rarity && { rarity: rarityControls.rarity }), ...(rarityControls.sort && { sort: rarityControls.sort }) })}`;
   const viewAll = <Link to={link} className="inline-flex min-h-control items-center rounded-md px-3 text-sm text-ctp-blue hover:underline focus-visible:outline-2 focus-visible:outline-ctp-blue">View all staples &rarr;</Link>;
   const content = <div ref={wrapper}>
       <PublishedSourceStatus label="Tournament staples" status={status} hasData={!!data} />
@@ -67,12 +72,13 @@ export default function ChampionStaples({ championName, embedded = false }: { ch
       <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Deck section">
         {SECTIONS.map(item => <Button key={item.key} size="sm" className={optionClass} aria-pressed={section === item.key} onClick={() => { setSection(item.key); setCount(PAGE_SIZE); }}>{section === item.key && "✓ "}{item.label}</Button>)}
       </div>
+      <CardRarityControls value={rarityControls} onChange={value => startTransition(() => { setRarityControls(value); setCount(PAGE_SIZE); })} />
       {pending && <p role="status" className="mt-3 text-sm">Recalculating…</p>}
       {data && !cohort && <InlineState className="mt-4 text-sm">No standard-format tournament decks recorded{build ? ` for ${build}` : " for this selection"}. {build && "Choose All builds to reset."}</InlineState>}
       {data && cohort && <p aria-live="polite" className="mt-3 text-sm text-ctp-subtext1">{rows.length.toLocaleString()} cards · {population === null ? "Population unavailable" : `${population.toLocaleString()} ${section} sections`} · Standard, all recorded results · at least {DEFAULT_STAPLE_FILTERS.minDecks} decks</p>}
-      {data && cohort && rows.length === 0 && <InlineState className="mt-4 text-sm">No cards reach the minimum sample size.</InlineState>}
+      {data && cohort && rows.length === 0 && <InlineState className="mt-4 text-sm">{rarityControls.rarity ? "No cards match this rarity." : "No cards reach the minimum sample size."}</InlineState>}
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={pending}>
-        {data && <StapleCardGrid data={data} rows={visible} population={population} art={art} heading="h3" />}
+        {data && <StapleCardGrid data={data} rows={visible} population={population} art={art} rarity={rarityControls.rarity} raritySort={rarityControls.sort} heading="h3" />}
       </div>
       {rows.length > count && <Button className="mt-4" onClick={() => setCount(count + PAGE_SIZE)}>Show more cards</Button>}
   </div>;

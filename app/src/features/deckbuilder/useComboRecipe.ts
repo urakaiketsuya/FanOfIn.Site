@@ -1,3 +1,4 @@
+import { cardRarities } from "../cards/rarities";
 import { useEffect, useMemo, useState } from "react";
 import type { Card } from "@gatcg/shared";
 import { matchesComboRequirement, printedKeywords, type ComboRequirementKind } from "../../lib/comboRequirements";
@@ -24,6 +25,7 @@ export interface RecipePickerOption {
   label: string;
   group: "Cards" | "Types and subtypes" | "Keywords";
   copies: number;
+  rarities?: number[];
 }
 
 export function useComboRecipe({ mainLines, catalogByName, initialRecipe, onRecipeChange }: {
@@ -59,7 +61,7 @@ export function useComboRecipe({ mainLines, catalogByName, initialRecipe, onReci
       return card && matchesComboRequirement(card, requirement) ? sum + line.quantity : sum;
     }, 0);
     return [
-      ...mainLines.map((line) => ({ kind: "cards" as const, value: line.name, label: line.name, group: "Cards" as const, copies: line.quantity })),
+      ...mainLines.map((line) => ({ kind: "cards" as const, value: line.name, label: line.name, group: "Cards" as const, copies: line.quantity, rarities: cardRarities(catalogByName.get(line.name)) })),
       ...[...attributes].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ kind: "attribute" as const, value, label: label.replace("Subtype · ", "Any ").replace("Type · ", "Any "), group: "Types and subtypes" as const, copies: countMatches({ kind: "attribute", cards: [], value }) })),
       ...[...keywords].sort().map((value) => ({ kind: "keyword" as const, value, label: `Keyword · ${value}`, group: "Keywords" as const, copies: countMatches({ kind: "keyword", cards: [], value }) })),
     ];

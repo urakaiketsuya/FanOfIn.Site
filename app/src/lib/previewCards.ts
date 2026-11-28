@@ -1,16 +1,19 @@
 import { searchSetFamily, previewCardSlug, previewCardId, type Card } from '@gatcg/shared';
 
 export interface PreviewCardRecord {
-  image?: string; setPrefix?: string;
+  image?: string; setPrefix?: string; rarity?: string | null;
   name: string; aliases?: string[]; types: string[]; subtypes: string[]; classes: string[]; elements: string[];
   durability?: number | null;
   level: number | null; life: number | null; power: number | null; speed: string | null;
   cost: { type: string; value: string | null }; effect: string; flavor?: string;
 }
 export const PREVIEW_SET = { prefix: "CBL", name: "Asphodel/Cantabile" };
-type PreviewCard = Card & { previewImage?: string; previewSetPrefix?: string };
+type PreviewCard = Card & { previewImage?: string; previewSetPrefix?: string; previewRarity?: string | null };
 export function previewCardSet(card: Card): string | undefined {
   return isPreviewCard(card) ? (card as PreviewCard).previewSetPrefix : undefined;
+}
+export function previewCardRarity(card: Card | undefined): string | null | undefined {
+  return isPreviewCard(card) ? (card as PreviewCard).previewRarity : undefined;
 }
 export function catalogSetOptions(cards: Card[]) {
   const sets = new Map(cards.flatMap(card => card.editions.map(edition => { const family = searchSetFamily(edition.set); return [family.prefix, family.name] as const; })));
@@ -35,6 +38,7 @@ export function mergePreviewCards(official: Card[], previews: PreviewCardRecord[
     const costType = card.cost.type;
     const preview: PreviewCard = {
       previewSetPrefix: card.setPrefix,
+      previewRarity: card.rarity,
       previewImage: card.image && /^[a-zA-Z0-9_-]+\.(webp|png|jpg|jpeg)$/.test(card.image) ? `/images/spoilers/${card.image}` : undefined,
       uuid: previewCardId(card.name), slug, name: card.name, types: card.types, subtypes: card.subtypes,
       classes: card.classes, elements: card.elements, element: card.elements[0] ?? 'NORM',

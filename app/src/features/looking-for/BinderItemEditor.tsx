@@ -1,3 +1,5 @@
+import CardRarityControls from "../../components/filters/CardRarityControls";
+import { DEFAULT_RARITY_CONTROLS } from "../cards/rarities";
 import CardQueryInput from "../../components/CardQueryInput";
 import { searchCardPool } from "../cards/filters";
 import { CARD_FINISHES, finishLabel, type CardFinish } from "@gatcg/shared";
@@ -16,6 +18,7 @@ export default function BinderItemEditor({ cards, collection, item, onDismiss, o
 }) {
   const [kind, setKind] = useState(item?.kind ?? "available");
   const [query, setQuery] = useState("");
+  const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
   const [chosen, setChosen] = useState<{ uuid: string; name: string } | null>(item ? { uuid: item.cardUuid, name: item.cardName } : null);
   const [editionUuid, setEditionUuid] = useState(item?.editionUuid ?? "");
   const [finish, setFinish] = useState<CardFinish>(item?.finish ?? "unspecified");
@@ -32,7 +35,7 @@ export default function BinderItemEditor({ cards, collection, item, onDismiss, o
   const options = useMemo(() => kind === "available"
     ? [...new Map(collection.filter(entry => entry.ownedQuantity > 0).map(entry => [entry.cardUuid, { uuid: entry.cardUuid, name: entry.cardName }])).values()]
     : cards.map(card => ({ uuid: card.uuid, name: card.name })), [cards, collection, kind]);
-  const results = useMemo(() => searchCardPool(options, cards, query).slice(0, 12), [options, cards, query]);
+  const results = useMemo(() => searchCardPool(options, cards, query, rarityControls).slice(0, 12), [options, cards, query, rarityControls]);
   const card = cards.find(card => card.uuid === chosen?.uuid);
   const ownedPool = collection.find(row => row.cardUuid === chosen?.uuid && (row.editionUuid ?? "") === editionUuid && (row.finish ?? "unspecified") === finish);
   function choose(value: { uuid: string; name: string }) { setChosen(value); setFinish(kind === "available" ? collection.find(row => row.cardUuid === value.uuid && row.ownedQuantity > 0)?.finish ?? "unspecified" : "unspecified"); setEditionUuid(kind === "available" ? collection.find(row => row.cardUuid === value.uuid && row.ownedQuantity > 0)?.editionUuid ?? "" : ""); setOpen(false); setSaved(false); setQuery(value.name); setDirty(true); }
@@ -65,6 +68,7 @@ export default function BinderItemEditor({ cards, collection, item, onDismiss, o
         if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setOpen(true); setActive(index => (index + (event.key === "ArrowDown" ? 1 : -1) + Math.max(1, results.length)) % Math.max(1, results.length)); }
         if (event.key === "Enter" && open && results[active]) { event.preventDefault(); choose(results[active]); }
       }} />
+      <div onChange={event => event.stopPropagation()}><CardRarityControls value={rarityControls} onChange={value => { setRarityControls(value); setActive(0); }} /></div>
       {open && <div id={`${id}-results`} role="listbox" aria-label="Matching cards" className="mt-2 max-h-72 overflow-y-auto rounded-lg border border-ctp-surface1">
         {results.map((result, index) => <div key={result.uuid} id={`${id}-${index}`} role="option" aria-selected={active === index} onMouseDown={event => event.preventDefault()} onClick={() => choose(result)} className={`flex min-h-12 cursor-pointer items-center gap-3 p-2 ${active === index ? "bg-ctp-surface1" : ""}`}><div className="w-12 shrink-0"><CardArtTile card={cards.find(card => card.uuid === result.uuid)} name={result.name} /></div><span className="text-sm">{result.name}</span></div>)}
         {!results.length && <p role="status" className="p-3 text-sm">{options.length ? "No matching cards." : kind === "available" ? "No owned cards recorded. Add copies in your collection first." : "Card catalog unavailable. Sync cards and try again."}</p>}

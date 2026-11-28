@@ -36,3 +36,12 @@ test('printing searches distinguish sets without losing same-name artwork', () =
   assert.deepEqual(rec.map(p => p.collectorNumber), ['016']);
   assert.deepEqual(searchSpoilers('power>=', printings), []);
 });
+
+test('spoiler rarity search and sort use the revealed printing', () => {
+  const [common, collector, ultra] = expandSpoilerPrintings(spoilers.cards).filter(p => p.name === "Casella, Sky's Cantatrice");
+  const unknown = { ...common, rarity: null };
+  const records = [unknown, collector, common, ultra];
+  assert.deepEqual(searchSpoilers('rarity:7', records), [collector]);
+  assert.deepEqual(sortSpoilers(records, 'rarity'), [common, collector, ultra, unknown]);
+  assert.deepEqual(sortSpoilers(records, 'rarity-desc'), [ultra, collector, common, unknown]);
+});

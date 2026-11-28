@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {Card} from '@gatcg/shared';
-import {emptyFilterState, filterCards, matchesEdition} from '../src/features/cards/filters';
-import {emptyCatalogFilters, filterCatalog} from '../src/components/deck-editor/catalogFilters';
+import {emptyFilterState, filterCards, matchesEdition, searchCardPool} from '../src/features/cards/filters';
+import {emptyCatalogFilters, filterCatalog, sortCatalogNames} from '../src/components/deck-editor/catalogFilters';
 import {rarityOptions} from '../src/features/cards/rarities';
 const card = {name:'Test', editions:[{rarity:1,set:{prefix:'DOA'},illustrator:'Alpha'},{rarity:7,set:{prefix:'DOA 1st'},illustrator:'Beta'},{rarity:3,set:{prefix:'MRC'},illustrator:'Gamma'}]} as Card;
 test('rarity and set restrictions must match the same printing',()=>{
@@ -37,4 +37,16 @@ test('search includes names and rules text on reverse faces', () => {
  assert.equal(filterCards([doubleSided], { ...emptyFilterState(), name: 'reverse face' }).length, 1);
  assert.equal(filterCards([doubleSided], { ...emptyFilterState(), name: 'reverse rules' }).length, 1);
  assert.equal(filterCatalog([doubleSided], 'reverse face', emptyCatalogFilters()).length, 1);
+});
+
+test('rarity orders by the lowest eligible printing and keeps unknown cards last', () => {
+ const rare = { ...card, name: 'Rare Card', editions: [{ ...card.editions[2] }] };
+ const unknown = { name: 'Unknown' };
+ const pool = [unknown, rare, card];
+ const catalog = new Map([card, rare].map(item => [item.name, item]));
+ assert.deepEqual(searchCardPool(pool, catalog, '', { rarity: '', sort: 'rarity' }), [card, rare, unknown]);
+ assert.deepEqual(searchCardPool(pool, catalog, '', { rarity: '', sort: 'rarity-desc' }), [rare, card, unknown]);
+ assert.deepEqual(searchCardPool(pool, catalog, 'edition:"DOA 1st"', { rarity: '1', sort: '' }), []);
+ assert.deepEqual(searchCardPool(pool, catalog, 'edition:"DOA 1st"', { rarity: '7', sort: '' }), [card]);
+ assert.deepEqual(sortCatalogNames(pool.map(item => item.name), catalog, 'rarity-desc'), [rare.name, card.name, unknown.name]);
 });

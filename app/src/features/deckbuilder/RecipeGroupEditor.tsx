@@ -1,3 +1,6 @@
+import { useState } from "react";
+import CardRarityControls from "../../components/filters/CardRarityControls";
+import { applyRarity, DEFAULT_RARITY_CONTROLS } from "../cards/rarities";
 import type { Dispatch, SetStateAction } from "react";
 import type { RecipeGroup, RecipePickerOption } from "./useComboRecipe";
 
@@ -108,10 +111,13 @@ function RecipeSearchPicker({ options, search, onSearchChange, onSelect, onDone 
   onSelect: (option: RecipePickerOption) => void;
   onDone: () => void;
 }) {
+  const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
+  const visible = applyRarity(options, option => option.rarities ?? [], rarityControls);
   return <div className="absolute z-20 mt-2 w-[min(34rem,calc(100%-1.5rem))] rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl">
     <input autoFocus type="search" value={search} onChange={(event) => onSearchChange(event.target.value)} placeholder="Search cards, Fractal, Ally, Reservable…" className="block min-h-10 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 py-2 text-sm text-ctp-text focus:border-ctp-blue focus:outline-none" />
-    <div className="mt-2 max-h-64 overflow-y-auto">{options.length ? (["Types and subtypes", "Keywords", "Cards"] as const).map((optionGroup) => {
-      const grouped = options.filter((option) => option.group === optionGroup).slice(0, optionGroup === "Cards" ? 30 : 15);
+    <CardRarityControls value={rarityControls} onChange={setRarityControls} />
+    <div className="mt-2 max-h-64 overflow-y-auto">{visible.length ? (["Types and subtypes", "Keywords", "Cards"] as const).map((optionGroup) => {
+      const grouped = visible.filter((option) => option.group === optionGroup).slice(0, optionGroup === "Cards" ? 30 : 15);
       return grouped.length ? <div key={optionGroup}><p className="px-2 pb-1 pt-2 text-[9px] font-bold uppercase tracking-wide text-ctp-subtext0">{optionGroup}</p>{grouped.map((option) => <button key={`${option.kind}:${option.value}`} type="button" onClick={() => onSelect(option)} className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-xs text-ctp-text hover:bg-ctp-surface0"><span>{option.label}</span><span className="text-[10px] text-ctp-subtext0">{option.copies} {option.copies === 1 ? "copy" : "copies"}</span></button>)}</div> : null;
     }) : <p className="px-2 py-4 text-center text-xs text-ctp-subtext0">No matches in this Main Deck.</p>}</div>
     <button type="button" onClick={onDone} className="mt-2 w-full rounded-md border border-ctp-surface1 py-1.5 text-xs text-ctp-subtext1">Done</button>

@@ -1,3 +1,4 @@
+import { applyRarity, cardRarities, DEFAULT_RARITY_CONTROLS, type RarityControlsState } from "./rarities";
 import { previewCardSet, PREVIEW_SET } from "../../lib/previewCards";
 import { matchesSearchExpression, matchesNumericSearch, type ParsedFilterQuery, matchesSearchClauses, includeFilterValue, matchesFilterValues, filterValue, parseFilterQuery } from "@gatcg/shared";
 import { canonicalCardTag } from "@gatcg/shared";
@@ -80,17 +81,33 @@ export function filterCards(cards: Card[], filters: CardFilterState, tagLookup?:
 /** Restrict displayed printings while retaining the card's full reverse-face text. */
 export function searchCardPrintings(card: Card, query: string, tagLookup?: CardTagLookup): Card['editions'] {
   if (cardQueryError(query, !!tagLookup)) return [];
-  const parsed = parseFilterQuery(query);
-  const faces = card.editions.flatMap(edition => edition.other_orientations ?? []);
-  return card.editions.filter(edition => filterParsedCards([{ ...card, editions: [{ ...edition, other_orientations: faces }] }], emptyFilterState(), parsed, tagLookup).length > 0);
+  return eligibleCardEditions(card, { ...emptyFilterState(), name: query }, tagLookup);
 }
 
-/** Search an existing result pool without changing its order, quantities or eligibility. */
-export function searchCardPool<T extends { name: string }>(pool: readonly T[], catalog: ReadonlyMap<string, Card> | Card[], query: string): T[] {
+/** Match the full query on one printing while retaining reverse-face text. */
+export function eligibleCardEditions(card: Card, filters: CardFilterState, tagLookup?: CardTagLookup, parsed = parseFilterQuery(filters.name)): Card["editions"] {
+  const faces = card.editions.flatMap(edition => edition.other_orientations ?? []);
+  return card.editions.filter(edition => filterParsedCards([{ ...card, editions: [{ ...edition, other_orientations: faces }] }], filters, parsed, tagLookup).length > 0);
+}
+
+export function eligibleRarities(card: Card | undefined, filters: CardFilterState, tagLookup?: CardTagLookup, parsed = parseFilterQuery(filters.name)): number[] {
+  if (!card?.editions.length) return cardRarities(card);
+  const printingFacet = (key: "sets" | "printingSets" | "rarities") => filters[key]?.size || parsed.facets[key]?.size;
+  if (!parsed.expression && !parsed.clauses.some(clause => clause.field === "artist") && !filters.artist
+    && !printingFacet("sets") && !printingFacet("printingSets") && !printingFacet("rarities")) return cardRarities(card);
+  return eligibleCardEditions(card, filters, tagLookup, parsed).map(edition => edition.rarity);
+}
+
+/** Search an existing result pool, preserving row identity and default order. */
+export function searchCardPool<T extends { name: string }>(pool: readonly T[], catalog: ReadonlyMap<string, Card> | Card[], query: string, rarity: RarityControlsState = DEFAULT_RARITY_CONTROLS): T[] {
   if (cardQueryError(query)) return [];
   const byName = Array.isArray(catalog) ? new Map(catalog.map(card => [card.name, card])) : catalog;
-  const matches = new Set(filterCardNames(pool.map(item => item.name), byName, query));
-  return pool.filter(item => matches.has(item.name));
+  const matches = query.trim() ? new Set(filterCardNames(pool.map(item => item.name), byName, query)) : undefined;
+  const matched = pool.filter(item => !matches || matches.has(item.name));
+  if (!rarity.rarity && !rarity.sort) return matched;
+  const filters = { ...emptyFilterState(), name: query };
+  const parsed = parseFilterQuery(query);
+  return applyRarity(matched, item => eligibleRarities(byName.get(item.name), filters, undefined, parsed), rarity);
 }
 
 /** Metadata unavailable on these compact pickers must not silently satisfy a negation. */
@@ -170,7 +187,9 @@ function filterParsedCards(cards: Card[], filters: CardFilterState, parsed: Pars
     if (filters.elements.size && !matchesFilterValues(card.elements, filters.elements)) return false;
     if (filters.sets.size || filters.printingSets?.size || filters.rarities?.size || filters.artist.trim() || artistClauses.length) {
       const previewPrefix = previewCardSet(card);
-      const previewMatches = previewPrefix && !filters.rarities?.size && !filters.artist.trim() && !artistClauses.length
+      const previewRarities = previewPrefix ? cardRarities(card).map(String) : [];
+      const previewMatches = previewPrefix && !filters.artist.trim() && !artistClauses.length
+        && (!filters.rarities?.size || (previewRarities.length > 0 && matchesFilterValues(previewRarities, filters.rarities)))
         && matchesFilterValues([PREVIEW_SET.prefix, previewPrefix], filters.sets)
         && matchesFilterValues([previewPrefix], filters.printingSets ?? new Set());
       if (!previewMatches && !card.editions.some(eligibleEdition)) return false;

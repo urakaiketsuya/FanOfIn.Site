@@ -1,3 +1,4 @@
+import { RARITY_SORT_LABELS, rarityOptions } from "./rarities";
 import { useBrowseParams } from "../../lib/useBrowseParams";
 import "./CardSpoilers.css";
 import type { CSSProperties } from "react";
@@ -29,11 +30,12 @@ import { mergePreviewCards } from "../../lib/previewCards";
 const facets = ["classes", "types", "subtypes", "elements"] as const;
 const allowed: SearchFacet[] = [...facets, "sets", "printingSets", "rarities"];
 const facetOptions = Object.fromEntries(facets.map(key => [key, [...new Set(spoilers.cards.flatMap(card => card[key]))].sort().map(value => ({ value, text: value }))]));
-const sortOptions = { newest: "Newest added", oldest: "Oldest added", name: "Name A to Z", "name-desc": "Name Z to A" } as const;
+const sortOptions = { ...RARITY_SORT_LABELS, newest: "Newest added", oldest: "Oldest added", name: "Name A to Z", "name-desc": "Name Z to A" } as const;
 const printings = expandSpoilerPrintings(spoilers.cards);
 const sets = groupSpoilers(printings);
 // A reveal can be a new printing of an official card: retain the revealed art.
 const artwork = new Map(printings.map(printing => [printing.printingId, mergePreviewCards([], [printing], true)[0]]));
+const spoilerRarityOptions = rarityOptions([...artwork.values()]);
 const addedDate = (value: string) => new Date(value.length === 10 ? `${value}T12:00:00-05:00` : value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
 
 export default function CardSpoilers() {
@@ -81,6 +83,9 @@ export default function CardSpoilers() {
     </div>
     {filtersOpen && <DialogSheet title="Filter spoilers" onDismiss={() => setFiltersOpen(false)} footer={<Button variant="primary" onClick={() => setFiltersOpen(false)}>Show {shown.length} printings</Button>}>
       <div className="space-y-4 [&_button]:min-h-12 [&_button]:min-w-12">
+        <MultiSelectFilter label="Rarity" options={spoilerRarityOptions} selected={parsed.facets.rarities ?? new Set()} onToggle={value => update("q", formatFilterQuery(parsed.text, {
+          ...parsed.facets, rarities: toggleSetValue(parsed.facets.rarities ?? new Set(), value),
+        }))} />
         {facets.map(key => {
           const props = {
             label: { classes: "Class", types: "Type", subtypes: "Subtype", elements: "Element" }[key],

@@ -1,11 +1,12 @@
-import { filterCardNames } from "../../features/cards/filters";
+import { RaritySortOptions } from "../filters/CardRarityControls";
+import { eligibleRarities, filterCardNames } from "../../features/cards/filters";
 import { useCardWinRates } from "../../features/cards/useCardWinRates";
 import WinRateSortStatus from "../WinRateSortStatus";
 import FilterGroup from "../filters/FilterGroup";
 import { catalogSetOptions } from "../../lib/previewCards";
 import FilterQuery from "../filters/FilterQuery";
 import SearchSelectFilter from "../filters/SearchSelectFilter";
-import { toggleFilterValue, type SearchFacet } from "@gatcg/shared";
+import { parseFilterQuery, toggleFilterValue, type SearchFacet } from "@gatcg/shared";
 import { formatUsd } from "../../lib/format";
 import PriceSortStatus from "../PriceSortStatus";
 import { useDeckPriceByNameState } from "../../features/pricing/useDeckPriceByName";
@@ -21,7 +22,7 @@ import FilterPanel from "../filters/FilterPanel";
 import MultiSelectFilter from "../filters/MultiSelectFilter";
 import DisclosureChevron from "../DisclosureChevron";
 import CardSearchResults from "./CardSearchResults";
-import { emptyCatalogFilters, filterCatalog, isFullCardName, sortCatalogNames, type CatalogSort, type CatalogFilters } from "./catalogFilters";
+import { catalogSearchFilters, emptyCatalogFilters, filterCatalog, isFullCardName, sortCatalogNames, type CatalogSort, type CatalogFilters } from "./catalogFilters";
 
 export default function CardBrowser({ format = "UNKNOWN", query, onQuery, destination, onDestination, names, catalog, deck, onEdit, onAdded, owned, collectionStatus, identityElements, suggestedNames, evidence, suppressResults = false, sourceControl, renderStats, statsControls, suggestionStatus }: {
   format?: DeckFormat;
@@ -55,7 +56,9 @@ export default function CardBrowser({ format = "UNKNOWN", query, onQuery, destin
       deckDestinationEligibility(catalog.get(name), destination === "automatic" ? automaticDeckSection(catalog.get(name)) : destination).allowed
     );
     const missing = new Set(filterCardNames(pool.filter(name => !catalog.has(name)), new Map(), query));
-    return sortCatalogNames(pool.filter(name => allowed.has(name) || (!catalog.has(name) && !Object.values(filters).some(Boolean) && missing.has(name))), catalog, sort === "recommended" && activeSuggestions === undefined ? "name" : sort, prices, winRates);
+    const searchFilters = catalogSearchFilters(cards, query, filters);
+    const parsed = parseFilterQuery(searchFilters.name);
+    return sortCatalogNames(pool.filter(name => allowed.has(name) || (!catalog.has(name) && !Object.values(filters).some(Boolean) && missing.has(name))), catalog, sort === "recommended" && activeSuggestions === undefined ? "name" : sort, prices, winRates, card => eligibleRarities(card, searchFilters, undefined, parsed));
   }, [cards, query, filters, owned, identityElements, activeSuggestions, names, catalog, sort, prices, winRates, deck, destination]);
   const active = Object.entries(filters).filter(([key, value]) => !["class", "set", "edition", "element", "type", "subtype", "rarity"].includes(key) && Boolean(value)) as [keyof CatalogFilters, string | boolean][];
   const labels: Record<keyof CatalogFilters, string> = { class: "Class", set: "Set", edition: "Printing set", rarity: "Rarity", element: "Element", type: "Type", subtype: "Subtype", costType: "Cost", maxCost: "Maximum cost", ownedOnly: "Owned only", availableElements: "Available elements" };
@@ -90,7 +93,7 @@ export default function CardBrowser({ format = "UNKNOWN", query, onQuery, destin
 
     <FilterPanel activeCount={active.length + Object.values(facets).reduce((n, values) => n + values.size, 0)} onClear={() => setFilters(emptyCatalogFilters())} resultLabel={`Show ${matches.length} cards`}>
     <FilterGroup label="Sort">
-    <label className="mt-2 flex items-center justify-between gap-2 text-sm">Sort<span className="relative min-w-0"><select aria-label="Sort cards" value={sort === "recommended" && activeSuggestions === undefined ? "name" : sort} onChange={event=>setSort(event.target.value as CatalogSort)} className="min-h-12 max-w-full min-w-0 appearance-none rounded-lg border border-ctp-surface1 bg-ctp-base pl-3 pr-10!">{suggestedNames !== undefined && <option value="recommended">Recommendation order</option>}<option value="win-rate">Win rate high to low</option><option value="name">Name A–Z</option><option value="name-desc">Name Z–A</option><option value="cost">Cost low to high</option><option value="cost-desc">Cost high to low</option><option value="element">Element</option><option value="price">Price low to high</option><option value="price-desc">Price high to low</option></select><DisclosureChevron className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" /></span></label>
+    <label className="mt-2 flex items-center justify-between gap-2 text-sm">Sort<span className="relative min-w-0"><select aria-label="Sort cards" value={sort === "recommended" && activeSuggestions === undefined ? "name" : sort} onChange={event=>setSort(event.target.value as CatalogSort)} className="min-h-12 max-w-full min-w-0 appearance-none rounded-lg border border-ctp-surface1 bg-ctp-base pl-3 pr-10!">{suggestedNames !== undefined && <option value="recommended">Recommendation order</option>}<option value="win-rate">Win rate high to low</option><option value="name">Name A–Z</option><option value="name-desc">Name Z–A</option><option value="cost">Cost low to high</option><option value="cost-desc">Cost high to low</option><option value="element">Element</option><option value="price">Price low to high</option><option value="price-desc">Price high to low</option><RaritySortOptions /></select><DisclosureChevron className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" /></span></label>
     </FilterGroup>
     {statsControls}
       <div className="space-y-3 pb-3">
