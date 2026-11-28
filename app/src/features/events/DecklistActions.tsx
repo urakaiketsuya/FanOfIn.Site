@@ -1,3 +1,4 @@
+import CopyRarityDecklistButton from "../../components/deck-export/CopyRarityDecklistButton";
 import { Link } from "react-router-dom";
 import { buildDeckBuilderPath, deckBuilderParamsFromDecklist } from "../../lib/deckBuilderLink";
 import DeckExportActions from "../../components/deck-export/DeckExportActions";
@@ -59,6 +60,7 @@ export default function DecklistActions({ decklist, cardsByName, deckTitle, deck
 
   return <>
           <Button variant="secondary" size="sm" onClick={() => void handleCopy()} className={`min-h-control ${copyState === "failed" ? "border-ctp-red text-ctp-red" : ""}`}>{copyState === "copied" ? "Copied!" : copyState === "failed" ? "Couldn't copy" : "Copy decklist"}</Button>
+          <CopyRarityDecklistButton decklist={decklist} cardsByName={cardsByName} extraSections={[...extraSections, ...trailingSections]} />
           <DeckExportActions ownerName={deckOwner} title={deckTitle ?? `${findDeckChampionName(decklist.material, cardsByName) ?? "Untitled"} deck`} cardsByName={cardsByName} sections={[...extraSections, { title: "Material Deck", lines: decklist.material }, { title: "Main Deck", lines: decklist.main }, { title: "Sideboard", lines: decklist.sideboard }, ...trailingSections]} />
               {builder && <Link className="flex min-h-control items-center rounded px-3 text-sm text-ctp-blue" to={buildDeckBuilderPath(builder.championName, builder.spiritFilter, builder.lockedCards, builder.lockedSections, { printings: builder.printings })}>Create editable copy</Link>}
               {toolbarActions}

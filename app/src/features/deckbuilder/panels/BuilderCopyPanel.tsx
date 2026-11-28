@@ -1,3 +1,4 @@
+import CopyRarityDecklistButton from "../../../components/deck-export/CopyRarityDecklistButton";
 import { cardImagePath } from "../../../lib/previewCards";
 import { useEffect, useState } from "react";
 import { accountApi } from "../../../lib/accountApi";
@@ -101,6 +102,7 @@ export default function BuilderCopyPanel({
       <details className="mt-4 rounded-xl border border-ctp-surface1 p-3">
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-sm font-medium text-ctp-subtext1">More export & collection options<DisclosureChevron /></summary>
         {[...decklist.main, ...decklist.material, ...decklist.sideboard, ...(decklist.song ?? [])].some(line => line.printings?.length) && <div className="space-y-2"><p className="text-xs text-ctp-subtext1">Standard copy and external exports omit printing choices. Your saved deck and share link retain them.</p><Button onClick={() => { void navigator.clipboard.writeText(buildEditableDeckText(decklist)).then(() => notify({ message: "Copied with printings. Paste into Fan of Insight to restore them." })).catch(() => notify({ tone: "error", message: "Could not copy. Try again." })); }}>Copy with printings (Fan of Insight)</Button></div>}
+        <CopyRarityDecklistButton decklist={decklist} cardsByName={catalogByName} />
         <DeckCollectionTools decklist={decklist} cardsByName={catalogByName} source={`${championName ?? "Untitled"} deck builder`} />
         <div className="mt-2 flex flex-wrap gap-2">
         {deckBuilderDestinations.map((destination) => (
