@@ -1,0 +1,93 @@
+--- a/Global.lua
++++ b/Global.lua
+@@ -2052,6 +2052,38 @@
+   end
+ 
+   return firstSpawned
++end
++
++-- Adapt FanOfIn's public deck response to the existing Fracturized importer.
++local function adaptFanOfInDeck(response)
++  local deck = response.deck
++  if type(deck) ~= "table" or type(deck.main) ~= "table" or type(deck.material) ~= "table" then
++    return nil, "FanOfIn returned invalid deck data."
++  end
++
++  local cards = {}
++  local missing = {}
++  for _, section in ipairs({"main", "material", "sideboard", "song"}) do
++    cards[section] = {}
++    for _, line in ipairs(deck[section] or {}) do
++      if type(line.imageUrl) ~= "string" or line.imageUrl == "" then
++        table.insert(missing, line.name)
++      else
++        local card = { name = line.name, quantity = line.quantity, image = line.imageUrl }
++        if type(line.backImageUrl) == "string" and line.backImageUrl ~= "" then
++          card.orientation = "front"
++          card.orientations = {
++            { name = line.name, orientation = "back", image = line.backImageUrl },
++          }
++        end
++        table.insert(cards[section], card)
++      end
++    end
++  end
++  if #missing > 0 then
++    return nil, "FanOfIn card art unavailable: " .. table.concat(missing, ", ")
++  end
++  return { cards = cards }
+ end
+ 
+ function importDeckFromURL(deck_url, player, value, index)
+@@ -2067,7 +2099,17 @@
+       or deck_url:find("/deckbuilder/json/", 1, true) ~= nil
+ 
+     local site = ""
+-    if isDungeonGuideUrl then
++    local host = deck_url:match("^https?://([^/]+)")
++    if host == "fanofin.site" or host == "www.fanofin.site" then
++      local cleanUrl = deck_url:match("^[^?#]+"):gsub("/$", "")
++      local slug = cleanUrl:match("^https?://[^/]+/decks/(%x+)$")
++      if not slug or #slug ~= 32 then
++        broadcastToColor("Use a published FanOfIn deck link: fanofin.site/decks/<slug>.", player.color, {255,0,0})
++        return true
++      end
++      deck_url = "https://accounts.fanofin.site/v1/tts/decks/" .. slug:lower()
++      site = "fanofin.site"
++    elseif isDungeonGuideUrl then
+       deck_url = deck_url:gsub("/deck/", "/json/")
+       deck_url = deck_url:gsub("/deckbuilder/deck/", "/deckbuilder/json/")
+       site = "dungeonguide"
+@@ -2135,6 +2177,16 @@
+     end
+ 
+     WebRequest.get(deck_url, function(req)
++      if site == "fanofin.site" then
++        local status = tonumber(req.response_code or req.status_code or 0)
++        if status == 403 or status == 404 then
++          broadcastToColor("This published FanOfIn deck is unavailable.", player.color, {255,0,0})
++          return
++        elseif req.is_error or (status and status >= 400) then
++          broadcastToColor("Could not load the FanOfIn deck. Please try again.", player.color, {255,0,0})
++          return
++        end
++      end
+       if req.is_error then
+         log(req.error)
+       else
+@@ -2154,6 +2206,15 @@
+           return false
+         end
+ 
++        if site == "fanofin.site" and json.error == nil then
++          local adapted, message = adaptFanOfInDeck(json)
++          if not adapted then
++            broadcastToColor(message, player.color, {255,0,0})
++            return
++          end
++          json = adapted
++        end
++
+         if json.error ~= nil then
+           log(json.error)
+           if json.error == "silvie/bad-request" then

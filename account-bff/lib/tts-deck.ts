@@ -1,17 +1,24 @@
 import type { Card, CardEdition } from "../../shared/src/api-types.js";
 import type { OmnidexDecklistCardLine } from "../../shared/src/omnidex-types.js";
 import type { PublicDeck } from "../../shared/src/saved-deck-types.js";
+import spoilerCatalog from "../../data/reference/card-spoilers-2026-11-01.json" with { type: "json" };
 import { readBytes } from "./http-response.js";
 
 const IMAGE_PATH = /^\/cards\/images\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/;
 const CARD_API = "https://api.gatcg.com";
-const SECTIONS = ["main", "material", "sideboard"] as const;
+const SECTIONS = ["main", "material", "sideboard", "song"] as const;
 const LOOKUP_CONCURRENCY = 6;
+const SPOILER_IMAGES = new Map(
+  spoilerCatalog.cards
+    .filter(card => card.image && /^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(card.image))
+    .flatMap(card => [card.name, ...("aliases" in card && Array.isArray(card.aliases) ? card.aliases : [])]
+      .map(name => [name.toLowerCase(), `https://fanofin.site/images/spoilers/${card.image}`] as const)),
+);
 
 export interface TtsDeckCard {
   name: string;
   quantity: number;
-  /** Catalog-owned image URL. Null when the card is not in the catalog. */
+  /** Official or editorial spoiler image URL, when available. */
   imageUrl: string | null;
   /** Back face of a flip card. Null for single-faced cards. */
   backImageUrl: string | null;
@@ -26,6 +33,7 @@ export interface TtsDeck {
   main: TtsDeckCard[];
   material: TtsDeckCard[];
   sideboard: TtsDeckCard[];
+  song: TtsDeckCard[];
 }
 
 type Face = { image: string; back: string | null };
@@ -78,7 +86,7 @@ function expand(lines: OmnidexDecklistCardLine[] | undefined, resolved: Map<stri
       remaining -= quantity;
     }
     if (remaining > 0) result.push({
-      name: line.card, quantity: remaining, imageUrl: url(card?.fallback.image ?? null),
+      name: line.card, quantity: remaining, imageUrl: url(card?.fallback.image ?? null) ?? SPOILER_IMAGES.get(line.card.toLowerCase()) ?? null,
       backImageUrl: url(card?.fallback.back ?? null), cardId: card?.cardId ?? null,
     });
   }
@@ -105,5 +113,6 @@ export async function buildTtsDeck(deck: PublicDeck, fetcher: typeof fetch = fet
     main: expand(deck.decklist.main, resolved),
     material: expand(deck.decklist.material, resolved),
     sideboard: expand(deck.decklist.sideboard, resolved),
+    song: expand(deck.decklist.song, resolved),
   };
 }

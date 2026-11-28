@@ -41,10 +41,27 @@ test("buildTtsDeck keeps chosen printings, falls back safely and skips empty lin
     { name: "Flip", quantity: 1, imageUrl: "https://api.gatcg.com/cards/images/ed-f.jpg", backImageUrl: "https://api.gatcg.com/cards/images/ed-fb.jpg", cardId: "card-f" },
   ]);
   assert.deepEqual(result.sideboard, []);
+  assert.deepEqual(result.song, []);
 });
 
 test("a failing card lookup gives a null image, not an error", async () => {
   const result = await buildTtsDeck(deck, (async () => { throw new Error("down"); }) as typeof fetch);
   assert.equal(result.main[0]!.imageUrl, null);
   assert.equal(result.main.reduce((sum, line) => sum + line.quantity, 0), 7);
+});
+
+
+test("buildTtsDeck keeps Song cards separate and falls back to published spoiler art", async () => {
+  const song = [{ card: "Chromatic", quantity: 1 }];
+  const deckWithSong = { ...deck, decklist: { ...deck.decklist, song } };
+  const result = await buildTtsDeck(deckWithSong, async () => Response.json({ data: catalog }));
+  assert.deepEqual(result.song, [{
+    name: "Chromatic", quantity: 1, imageUrl: "https://fanofin.site/images/spoilers/chromatic.png",
+    backImageUrl: null, cardId: null,
+  }]);
+  assert.equal(result.main.some(line => line.name === "Chromatic"), false);
+
+  const official = { name: "Chromatic", uuid: "card-song", editions: [{ uuid: "ed-song", image: "/cards/images/ed-song.jpg" }] };
+  const released = await buildTtsDeck(deckWithSong, async () => Response.json({ data: [official] }));
+  assert.equal(released.song[0]?.imageUrl, "https://api.gatcg.com/cards/images/ed-song.jpg");
 });
