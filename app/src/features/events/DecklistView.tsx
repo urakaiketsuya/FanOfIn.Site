@@ -7,7 +7,7 @@ import DecklistActions from "./DecklistActions";
 import { arrangeDeckSections, DECK_GROUPS, DECK_SORTS, type DeckGrouping, type DeckSorting } from "../../lib/decklistArrangement";
 import MenuDetails from "../../components/ui/MenuDetails";
 import DeckLegalityWarning from "../../components/deck-editor/DeckLegalityWarning";
-import { sortDeckCardsByElement } from "@gatcg/shared";
+import { locationCardKey, sortDeckCardsByElement } from "@gatcg/shared";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -45,6 +45,8 @@ export default function DecklistView({
   showDeckStats = true,
   showAnalysis = true,
   ownershipByName,
+  missingFilterScope,
+  showOwnership = true,
   toolbarActions,
   showActions = true,
   collectionControl,
@@ -70,6 +72,8 @@ export default function DecklistView({
   showAnalysis?: boolean;
   /** Ownership status for the signed-in viewer. When supplied, shortages are visible in every display mode. */
   ownershipByName?: Map<string, DeckCollectionLine>;
+  missingFilterScope?: { includeSideboard: boolean };
+  showOwnership?: boolean;
   toolbarActions?: ReactNode;
   showActions?: boolean;
   collectionControl?: ReactNode;
@@ -130,24 +134,29 @@ export default function DecklistView({
 
   const missingOwnershipLines = useMemo(() => ownershipByName ? [...ownershipByName.values()].filter((line) => line.missing > 0) : [], [ownershipByName]);
   const missingCopies = missingOwnershipLines.reduce((sum, line) => sum + line.missing, 0);
-  const missingCardNames = useMemo(() => new Set(missingOwnershipLines.map((line) => line.card)), [missingOwnershipLines]);
+  const missingCardNames = useMemo(() => new Set(missingOwnershipLines.map((line) => locationCardKey(line.card))), [missingOwnershipLines]);
+  const inPlaceMissing = Boolean(missingFilterScope && ownershipByName && showMissingOnly);
+  const visibleOwnership = inPlaceMissing || showOwnership ? ownershipByName : undefined;
+  const filterMissing = inPlaceMissing || (!missingFilterScope && showMissingOnly && missingCopies > 0);
+  const includeMissingSideboard = missingFilterScope?.includeSideboard ?? true;
+  const grouping = inPlaceMissing ? "location" : displayPrefs.grouping;
   const missingMassEntryUrl = useMemo(() => buildTcgplayerMassEntryUrl(missingOwnershipLines.map((line) => ({ name: line.card, quantity: line.missing }))), [missingOwnershipLines]);
   const visibleSections = useMemo(() => {
-    const filter = (lines: OmnidexDecklistCardLine[]) => showMissingOnly && missingCopies > 0 && ownershipByName ? lines.filter((line) => missingCardNames.has(line.card)) : lines;
+    const filter = (lines: OmnidexDecklistCardLine[]) => filterMissing ? lines.filter((line) => missingCardNames.has(locationCardKey(line.card))) : lines;
     return {
       extra: extraSections.map((section) => ({ ...section, lines: filter(section.lines) })),
       main: sortDeckCardsByElement(filter(decklist.main), displayCardsByName),
       material: filter(decklist.material),
-      sideboard: filter(decklist.sideboard),
+      sideboard: filterMissing && !includeMissingSideboard ? [] : filter(decklist.sideboard),
       song: filter(decklist.song ?? []),
       trailing: displayTrailingSections.map((section) => ({ ...section, lines: filter(section.lines) })),
     };
-  }, [decklist, displayCardsByName, displayTrailingSections, extraSections, missingCardNames, missingCopies, showMissingOnly, ownershipByName]);
+  }, [decklist, displayCardsByName, displayTrailingSections, extraSections, missingCardNames, filterMissing, includeMissingSideboard]);
 
-  const arrangedSections = useMemo(() => arrangeDeckSections([...visibleSections.extra, { title: "Main", lines: visibleSections.main }, { title: "Material", lines: visibleSections.material }, { title: "Sideboard", lines: visibleSections.sideboard }, { title: "Song", lines: visibleSections.song }, ...visibleSections.trailing], displayCardsByName, priceByName, displayPrefs.grouping, displayPrefs.sorting), [visibleSections, displayCardsByName, priceByName, displayPrefs.grouping, displayPrefs.sorting]);
+  const arrangedSections = useMemo(() => arrangeDeckSections([...visibleSections.extra, { title: "Main", lines: visibleSections.main }, { title: "Material", lines: visibleSections.material }, { title: "Sideboard", lines: visibleSections.sideboard }, { title: "Song", lines: visibleSections.song }, ...visibleSections.trailing], displayCardsByName, priceByName, grouping, displayPrefs.sorting), [visibleSections, displayCardsByName, priceByName, grouping, displayPrefs.sorting]);
 
   return (
-    <DeckSectionExpansion><div data-component="DecklistView">
+    <DeckSectionExpansion startExpanded={inPlaceMissing}><div data-component="DecklistView">
       <DeckLegalityWarning deck={decklist} catalog={cardsByName} format={format ?? "STANDARD"} historical />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <CardLayoutControls value={displayMode === "detailed" ? "List" : displayPrefs.visualCardSize === "rows" ? "Rows" : "Grid"} onChange={layout => {
@@ -156,7 +165,7 @@ export default function DecklistView({
           else if (layout === "Grid" && displayPrefs.visualCardSize === "rows") displayPrefs.setVisualCardSize("medium");
         }} />
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-ctp-subtext1">{DECK_GROUPS[displayPrefs.grouping]} · {DECK_SORTS[displayPrefs.sorting]}</span>
+          <span className="text-xs text-ctp-subtext1">{DECK_GROUPS[grouping]} · {DECK_SORTS[displayPrefs.sorting]}</span>
           <Button onClick={() => setOverview(true)}>Deck overview</Button>
           <Button onClick={() => setCustomizing(true)}>Customize</Button>
           {collectionControl}
@@ -192,6 +201,15 @@ export default function DecklistView({
       </DialogSheet>}
       {showPrices && <div className="mb-3 text-sm text-ctp-subtext1"><span className="font-medium text-ctp-text">Estimated price: {formatUsd(deckPrice.total + sideboardPrice.total)}</span><span className="ml-2 text-xs">Main + Material {formatUsd(deckPrice.total)} · Sideboard {formatUsd(sideboardPrice.total)}</span>{missingCount > 0 && <span className="ml-2 text-xs">{missingCount} card{missingCount === 1 ? "" : "s"} without prices</span>}</div>}
       {collectionPanel && <div className="mb-3">{collectionPanel}</div>}
+      {missingFilterScope && ownershipByName && <div className="mb-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter deck cards">
+          <Button aria-pressed={!showMissingOnly} variant={!showMissingOnly ? "primary" : "secondary"} onClick={() => setShowMissingOnly(false)}>All cards</Button>
+          <Button aria-pressed={showMissingOnly} variant={showMissingOnly ? "primary" : "secondary"} onClick={() => setShowMissingOnly(true)}>Missing</Button>
+        </div>
+        <p role="status" className="mt-2 text-sm text-ctp-subtext1">
+          {inPlaceMissing && (missingCopies ? `${missingCopies} missing ${missingCopies === 1 ? "copy" : "copies"}` : "No missing cards in this scope.")}
+        </p>
+      </div>}
       {ownershipByName && !collectionPanel && (missingCopies > 0 ? <div className="mb-4 space-y-2 text-sm">
         <p className="text-ctp-text"><strong className="text-ctp-yellow">{missingCopies} missing cop{missingCopies === 1 ? "y" : "ies"}</strong> across {missingOwnershipLines.length} card{missingOwnershipLines.length === 1 ? "" : "s"}</p>
         <div className="flex flex-wrap gap-2">
@@ -200,14 +218,14 @@ export default function DecklistView({
           <Link to="/collection" className="inline-flex min-h-12 items-center justify-center rounded-lg px-3 text-sm text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">Open collection</Link>
         </div>
       </div> : <div className="mb-4 rounded-xl border border-ctp-green/30 bg-ctp-green/10 px-3 py-2 text-sm text-ctp-green">Collection complete for this deck.</div>)}
-      {ownershipByName && showMissingOnly && missingCopies > 0 && <p className="mb-3 text-xs text-ctp-subtext1">Showing only cards your collection does not fully cover. Section totals reflect this filtered view.</p>}
+      {!missingFilterScope && ownershipByName && showMissingOnly && missingCopies > 0 && <p className="mb-3 text-xs text-ctp-subtext1">Showing only cards your collection does not fully cover. Section totals reflect this filtered view.</p>}
       {showPrices && priceState.loading && <p role="status" className="mb-3 text-sm text-ctp-subtext1">Loading prices…</p>}
       {showPrices && priceState.error && <div role="status" className="mb-3 text-sm text-ctp-red">{priceState.error} <Button onClick={priceState.retry}>Retry prices</Button></div>}
       {showCardWinRates && !cardStats && (cardStatsStatus.phase === "error"
         ? <p role="alert" className="mb-3 text-sm text-ctp-red">Card win rates unavailable. <Button onClick={cardStatsStatus.retry}>Retry card win rates</Button></p>
         : <p role="status" className="mb-3 text-sm text-ctp-subtext1">Loading card win rates…</p>)}
       {displayPrefs.winRate && format === "PANTHEON" && <p role="status" className="mb-3 text-sm text-ctp-subtext1">Card win rates unavailable for Pantheon.</p>}
-      {displayPrefs.grouping === "set" && <p className="mb-3 text-xs text-ctp-subtext1">Unspecified printings use the earliest set.</p>}
+      {grouping === "set" && <p className="mb-3 text-xs text-ctp-subtext1">Unspecified printings use the earliest set.</p>}
       {displayMode === "visual" && (() => {
         const sections = arrangedSections;
         const fields: VisualFieldVisibility = {
@@ -221,15 +239,15 @@ export default function DecklistView({
         return displayPrefs.visualCommunity ? (
           <VisualCommunityGate format={format}>
             {(communityInclusionByName) => (
-              <VisualDeckSections winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={communityInclusionByName} fields={fields} ownershipByName={ownershipByName} />
+              <VisualDeckSections winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={communityInclusionByName} fields={fields} ownershipByName={visibleOwnership} />
             )}
           </VisualCommunityGate>
         ) : (
-          <VisualDeckSections winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={undefined} fields={fields} ownershipByName={ownershipByName} />
+          <VisualDeckSections winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={undefined} fields={fields} ownershipByName={visibleOwnership} />
         );
       })()}
       {displayMode === "detailed" && <div className="grid gap-4 sm:grid-cols-2">
-        {arrangedSections.map(section => <DetailedDeckSection winRateByName={winRateByName} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={ownershipByName} />)}
+        {arrangedSections.map(section => <DetailedDeckSection winRateByName={winRateByName} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={visibleOwnership} />)}
       </div>}
 
       {showDeckStats && displayPrefs.winRate && deckId && (

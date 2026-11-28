@@ -4,16 +4,17 @@ import DisclosureChevron from "../../components/DisclosureChevron";
 
 const ExpansionContext = createContext<{
   expanded: Record<string, boolean>;
+  startExpanded: boolean;
   toggle: (title: string) => void;
 } | null>(null);
 
 const startsOpen = (title: string) => !/^(sideboard|tokens)$/i.test(title);
 
 /** Owned by the deck viewer so display changes do not reset section choices. */
-export function DeckSectionExpansion({ children }: { children: ReactNode }) {
+export function DeckSectionExpansion({ children, startExpanded = false }: { children: ReactNode; startExpanded?: boolean }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  return <ExpansionContext.Provider value={{ expanded, toggle: title => setExpanded(current => ({
-    ...current, [title]: !(current[title] ?? startsOpen(title)),
+  return <ExpansionContext.Provider value={{ expanded, startExpanded, toggle: title => setExpanded(current => ({
+    ...current, [title]: !(current[title] ?? (startExpanded || startsOpen(title))),
   })) }}>{children}</ExpansionContext.Provider>;
 }
 
@@ -26,7 +27,7 @@ export default function DeckSection({ title, count, price, children }: {
   const id = useId();
   const expansion = useContext(ExpansionContext);
   const [localOpen, setLocalOpen] = useState(() => startsOpen(title));
-  const open = expansion ? expansion.expanded[title] ?? startsOpen(title) : localOpen;
+  const open = expansion ? expansion.expanded[title] ?? (expansion.startExpanded || startsOpen(title)) : localOpen;
   const tokens = title.toLowerCase() === "tokens";
   return <section data-component="DeckSection" className="min-w-0 self-start">
     <h3>

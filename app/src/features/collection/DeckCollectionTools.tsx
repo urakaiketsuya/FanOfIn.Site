@@ -24,7 +24,7 @@ const linkClass = "inline-flex min-h-12 items-center rounded-lg px-3 text-sm tex
 export default function DeckCollectionTools({ decklist, cardsByName, source, ownerDeckId, showSummary = false, onActionsChange, onCollectionChange, onIncludeSideboardChange }: {
   ownerDeckId?: string; showSummary?: boolean; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; source: string;
   onActionsChange?: (open: boolean) => void;
-  onCollectionChange?: (entries: CollectionEntry[]) => void; onIncludeSideboardChange?: (include: boolean) => void;
+  onCollectionChange?: (entries: CollectionEntry[] | null) => void; onIncludeSideboardChange?: (include: boolean) => void;
 }) {
   const [collection, setCollection] = useState<CollectionEntry[] | null>(null);
   const [includeSideboard, setIncludeSideboard] = useState(!showSummary);
@@ -51,6 +51,11 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     if (!active.current) return;
     setCollection(entries); setSignedOut(false); onCollectionChange?.(entries);
   }, [onCollectionChange]);
+  const markSignedOut = useCallback(() => {
+    setSignedOut(true);
+    setCollection(null);
+    onCollectionChange?.(null);
+  }, [onCollectionChange]);
   const refresh = useCallback(async () => {
     const revision = ++readRevision.current;
     try {
@@ -65,13 +70,13 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     active.current = true;
     const load = () => { void refresh().catch(reason => {
       if (!active.current) return;
-      if (reason instanceof AccountApiError && reason.status === 401) setSignedOut(true);
+      if (reason instanceof AccountApiError && reason.status === 401) markSignedOut();
       else setLoadError("Collection could not be loaded. Retry to see your latest ownership.");
     }); };
     load();
     const unsubscribe = subscribeCollectionChanges(load);
     return () => { active.current = false; invalidateRead(); unsubscribe(); };
-  }, [refresh, invalidateRead]);
+  }, [refresh, invalidateRead, markSignedOut]);
 
   const status = useMemo(() => collection ? computeDeckCollectionStatus(decklist, collection, includeSideboard) : null, [decklist, collection, includeSideboard]);
   const required = useMemo(() => deckCollectionLines(decklist, [...cardsByName.values()], includeSideboard), [decklist, cardsByName, includeSideboard]);
@@ -84,7 +89,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     mutationBusy.current = true;
     setBusy(true); setError(null); setLoadError(null);
     try { await refresh(); } catch (reason) {
-      if (reason instanceof AccountApiError && reason.status === 401) setSignedOut(true);
+      if (reason instanceof AccountApiError && reason.status === 401) markSignedOut();
       else setLoadError("Collection could not be loaded. Please try again.");
     }
     finally { mutationBusy.current = false; setBusy(false); }
