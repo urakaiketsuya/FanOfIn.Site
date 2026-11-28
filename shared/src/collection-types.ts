@@ -1,3 +1,4 @@
+import { deckCardRequirements } from "./cardLocations.js";
 import type { OmnidexDecklist } from "./omnidex-types.js";
 
 export type CardFinish = "unspecified" | "nonfoil" | "foil";
@@ -101,21 +102,12 @@ export function computeDeckCollectionStatus(
   includeSideboard = true,
 ): DeckCollectionStatus {
   const owned = collectionTotalsByCard(collection);
-  const required = new Map<string, { card: string; quantity: number }>();
-  const sections = includeSideboard ? [decklist.main, decklist.material, decklist.sideboard] : [decklist.main, decklist.material];
-  for (const section of sections) {
-    for (const line of section) {
-      const key = collectionKey(line.card);
-      const current = required.get(key);
-      if (current) current.quantity += line.quantity;
-      else required.set(key, { card: line.card, quantity: line.quantity });
-    }
-  }
+  const required = deckCardRequirements(includeSideboard ? decklist : { ...decklist, sideboard: [] });
   const lines = Array.from(required.entries()).map(([key, need]) => {
     const entry = owned.get(key);
     const ownedQuantity = entry?.ownedQuantity ?? 0;
     return {
-      card: need.card,
+      card: need.name,
       required: need.quantity,
       owned: Math.min(ownedQuantity, need.quantity),
       proxies: Math.min(entry?.proxyQuantity ?? 0, Math.max(0, need.quantity - ownedQuantity)),

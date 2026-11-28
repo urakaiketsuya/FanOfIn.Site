@@ -96,3 +96,20 @@ test("collection exports retain printing identity and shortage exports stay dedu
   assert.match(csv, /a,"Alpha",print-1,SET,007,2,1/);
   assert.equal(missingCollectionList([{ card: "Alpha", missing: 2 }, { card: "Beta", missing: 1 }]), "2 Alpha\n1 Beta");
 });
+
+test("deck ownership and acquisition both include Song cards with the sideboard excluded", () => {
+  const deck = {
+    main: [{ card: "Alpha", quantity: 2 }],
+    material: [],
+    sideboard: [{ card: "Alpha", quantity: 1 }],
+    song: [{ card: "Harmony", quantity: 2 }],
+  };
+  const entries = [{ cardUuid: "h", cardName: "Harmony", ownedQuantity: 1, proxyQuantity: 1, updatedAt: "" }];
+  const status = computeDeckCollectionStatus(deck, entries, false);
+  assert.deepEqual(status.lines.find(line => line.card === "Harmony"), { card: "Harmony", required: 2, owned: 1, proxies: 1, missing: 1 });
+  assert.equal(status.requiredCopies, 4);
+  assert.deepEqual(deckCollectionLines(deck, [card("a", "Alpha"), card("h", "Harmony")], false), [
+    { cardUuid: "a", cardName: "Alpha", quantity: 2 },
+    { cardUuid: "h", cardName: "Harmony", quantity: 2 },
+  ]);
+});

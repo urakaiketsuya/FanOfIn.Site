@@ -4,9 +4,10 @@ import type { OmnidexDecklist } from './omnidex-types.js';
 export const locationCardKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-US');
 export function deckCardRequirements(decklist: OmnidexDecklist): Map<string, {name: string; quantity: number}> {
   const result = new Map<string, {name: string; quantity: number}>();
-  for (const line of [...decklist.main, ...decklist.material, ...decklist.sideboard]) {
+  for (const line of [...decklist.main, ...decklist.material, ...decklist.sideboard, ...(decklist.song ?? [])]) {
     const key = locationCardKey(line.card);
-    result.set(key, {name: line.card, quantity: (result.get(key)?.quantity ?? 0) + line.quantity});
+    const current = result.get(key);
+    result.set(key, {name: current?.name ?? line.card, quantity: (current?.quantity ?? 0) + line.quantity});
   }
   return result;
 }

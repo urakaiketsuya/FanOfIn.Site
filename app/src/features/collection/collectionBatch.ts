@@ -1,5 +1,5 @@
 import { collectionEntryKey, isCardFinish, type CardFinish } from "@gatcg/shared";
-import { collectionTotalsByCard, type Card, type CollectionEntry, type CollectionUpdateLine, type OmnidexDecklist, type SavedDeck } from "@gatcg/shared";
+import { collectionTotalsByCard, deckCardRequirements, type Card, type CollectionEntry, type CollectionUpdateLine, type OmnidexDecklist, type SavedDeck } from "@gatcg/shared";
 
 export { RARITY_LABELS as COLLECTION_RARITY_LABELS } from "../cards/rarities";
 
@@ -30,9 +30,9 @@ function cardKey(name: string): string {
 export function deckCollectionLines(decklist: OmnidexDecklist, cards: Card[], includeSideboard: boolean): CollectionUpdateLine[] {
   const cardsByName = new Map(cards.map((card) => [cardKey(card.name), card]));
   const quantities = new Map<string, CollectionUpdateLine>();
-  const sections = includeSideboard ? [decklist.main, decklist.material, decklist.sideboard] : [decklist.main, decklist.material];
-  for (const line of sections.flat()) {
-    const card = cardsByName.get(cardKey(line.card));
+  const requirements = deckCardRequirements(includeSideboard ? decklist : { ...decklist, sideboard: [] });
+  for (const [key, line] of requirements) {
+    const card = cardsByName.get(key);
     if (!card) continue;
     const current = quantities.get(card.uuid);
     if (current) current.quantity += line.quantity;
