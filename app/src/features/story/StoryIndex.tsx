@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { storyArcs, storyHooks } from "./arcs";
 import { arcArtwork } from "./artwork";
+import { StoryEvents } from "./StoryEvents";
 import { storyIntro, storySocialImage } from "./storySeo";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue";
@@ -173,10 +174,16 @@ export function StoryIndex() {
         <Link to="/story/cambria" className={`mt-4 inline-flex min-h-control items-center rounded-full bg-ctp-blue px-6 font-semibold text-ctp-base hover:opacity-90 active:opacity-80 ${focusRing}`}>
           Start with Cambria
         </Link>
+        <Link to="#story-events" className={`mt-4 ms-2 inline-flex min-h-control items-center rounded-full px-4 font-semibold text-ctp-lavender hover:bg-ctp-lavender/15 ${focusRing}`}>
+          Story event timeline
+        </Link>
       </header>
       <div className="mt-8 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8">
         <WorldOutline />
         <WorldTimeline />
+      </div>
+      <div className="lg:ms-56">
+        <StoryEvents />
       </div>
     </div>
   );
