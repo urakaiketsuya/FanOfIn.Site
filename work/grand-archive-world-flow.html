@@ -1,0 +1,123 @@
+<div id="ga-world-flow" class="viz-dotted-background">
+  <section class="route-demo" aria-labelledby="ga-route-heading">
+    <header><div><p>Grand Archive Story</p><h2 id="ga-route-heading">The Journey</h2></div>
+      <div class="view-controls" aria-label="Preview layout"><button type="button" data-layout="desktop" aria-pressed="true">Desktop</button><button type="button" data-layout="mobile" aria-pressed="false">Mobile</button></div>
+    </header>
+    <p class="eyebrow">Recommended reading order · Scroll to explore</p>
+    <div class="rail-frame">
+    <ol class="worlds">
+      <li><button type="button" data-stop="0"><i data-lucide="landmark" aria-hidden="true"></i><span>Homeworld<small>Prologue</small></span></button></li>
+      <li><button type="button" data-stop="1" aria-current="step"><i data-lucide="castle" aria-hidden="true"></i><span>Cambria</span></button></li>
+      <li><button type="button" data-stop="2"><i data-lucide="flask-conical" aria-hidden="true"></i><span>Azoth</span></button></li>
+      <li><button type="button" data-stop="3"><i data-lucide="mountain" aria-hidden="true"></i><span>Sanguo</span></button></li>
+      <li><button type="button" data-stop="4"><i data-lucide="door-open" aria-hidden="true"></i><span>Underland</span></button></li>
+      <li><button type="button" data-stop="5"><i data-lucide="landmark" aria-hidden="true"></i><span>Return to Homeworld</span></button></li>
+      <li><button type="button" data-stop="6"><i data-lucide="building-2" aria-hidden="true"></i><span>Asphodel</span></button></li>
+    </ol>
+    </div>
+    <div class="selection">
+      <div aria-live="polite"><p class="eyebrow">You are here</p><h3 data-world>Cambria</h3><p data-description>Lorraine’s search for Silvie takes her to Camelot on the brink of war.</p></div>
+      <button type="button" class="thread" data-thread>Follow Tristan to Diana I in Azoth</button>
+      <nav aria-label="Adjacent worlds"><button type="button" data-prev>Previous · Homeworld</button><button type="button" data-next>Next · Azoth</button></nav>
+    </div>
+  </section>
+</div>
+<style>
+  #ga-world-flow { color-scheme: light dark; padding: 12px; font: 15px/1.4 system-ui, sans-serif; }
+  #ga-world-flow .route-demo { --ink: light-dark(#252638,#e5e8f4); --muted-ink: light-dark(#525875,#b8c1d9); --surface: light-dark(#f8f8ff,#1d202a); --raised: light-dark(#eeeffc,#292e3e); --rule: light-dark(#a0a8c6,#64708f); --highlight: light-dark(#343d87,#bbc4ff); color:var(--ink); background:var(--surface); border:1px solid var(--rule); border-radius:16px; margin:auto; padding:clamp(12px,3vw,25px); }
+  #ga-world-flow header, #ga-world-flow nav, #ga-world-flow .view-controls { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  #ga-world-flow p, #ga-world-flow h2, #ga-world-flow h3 { margin:0; }
+  #ga-world-flow header p, #ga-world-flow .eyebrow, #ga-world-flow small { color:var(--muted-ink); font-size:13px; }
+  #ga-world-flow header { margin-bottom:20px; }
+  #ga-world-flow button { font:inherit; color:inherit; background:var(--raised); border:1px solid transparent; border-radius:8px; min-height:44px; padding:6px 10px; }
+  #ga-world-flow button[aria-pressed=true], #ga-world-flow button[aria-current=step] { border-color:var(--highlight); color:var(--highlight); }
+  #ga-world-flow .rail-frame { position:relative; margin:8px 0 18px; }
+  #ga-world-flow .rail-frame::before,
+  #ga-world-flow .rail-frame::after { content:""; position:absolute; z-index:1; inset-block:0 12px; width:clamp(18px,5%,40px); pointer-events:none; opacity:0; }
+  #ga-world-flow .rail-frame::before { left:0; background:linear-gradient(to right,var(--surface),transparent); }
+  #ga-world-flow .rail-frame::after { right:0; background:linear-gradient(to left,var(--surface),transparent); }
+  #ga-world-flow .rail-frame[data-more-left]::before,
+  #ga-world-flow .rail-frame[data-more-right]::after { opacity:1; }
+  #ga-world-flow .worlds { list-style:none; display:grid; grid-auto-flow:column; grid-auto-columns:clamp(162px,24%,220px); gap:20px; position:relative; padding:5px 5px 12px; margin:0; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; scroll-padding-inline:5px; scrollbar-color:var(--rule) var(--surface); }
+  #ga-world-flow .worlds li { position:relative; min-width:0; scroll-snap-align:start; }
+  #ga-world-flow .worlds li:not(:last-child)::after { content:""; position:absolute; inset:58px -20px auto auto; width:20px; border-top:2px solid var(--rule); pointer-events:none; }
+  #ga-world-flow .worlds button { width:100%; min-height:146px; height:100%; display:grid; justify-items:center; grid-template-rows:76px auto; align-items:center; gap:9px; padding:12px 10px; font-weight:600; text-wrap:balance; }
+  #ga-world-flow .worlds button:hover { border-color:var(--rule); }
+  #ga-world-flow .worlds button[aria-current=step] { border-color:var(--highlight); }
+  #ga-world-flow .worlds small { display:block; font-weight:400; }
+  #ga-world-flow .worlds svg { width:56px; height:56px; stroke-width:1.3; }
+  #ga-world-flow .selection { border-top:1px solid var(--rule); padding-top:14px; display:grid; gap:12px; }
+  #ga-world-flow .selection [data-description] { margin-top:4px; }
+  #ga-world-flow .thread { justify-self:start; border:1px dashed var(--rule); color:var(--highlight); }
+  #ga-world-flow [hidden] { display:none; }
+  #ga-world-flow .mobile { max-width:360px; }
+  #ga-world-flow .mobile .worlds { grid-auto-columns:76%; gap:14px; }
+  #ga-world-flow .mobile .worlds li::after { width:14px; right:-14px; }
+  @media (max-width:560px) {
+    #ga-world-flow .worlds { grid-auto-columns:76%; gap:14px; }
+    #ga-world-flow .worlds li::after { width:14px; right:-14px; }
+  }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('ga-world-flow');
+  const stops = [...root.querySelectorAll('[data-stop]')];
+  const titles = stops.map(button => button.querySelector('span').firstChild.textContent.trim());
+  const summaries = [
+    'The Archive sends Champions to investigate worlds in peril.',
+    'Lorraine’s search for Silvie takes her to Camelot on the brink of war.',
+    'Diana joins the Resistance in a world transformed by automaton alchemy.',
+    'An empty throne sets rival states on a collision course.',
+    'The search for the Golden Queen leads through the Looking Glass.',
+    'The Champions reunite as Pantheon approaches.',
+    'A disorder tied to Dante’s powers leads him to the Epicurean Institute.'
+  ];
+  const previous = root.querySelector('[data-prev]');
+  const next = root.querySelector('[data-next]');
+  const thread = root.querySelector('[data-thread]');
+  const rail = root.querySelector('.worlds');
+  const railFrame = rail.parentElement;
+  function updateScrollShadows() {
+    const remaining = rail.scrollWidth - rail.clientWidth - rail.scrollLeft;
+    railFrame.toggleAttribute('data-more-left', rail.scrollLeft > 1);
+    railFrame.toggleAttribute('data-more-right', remaining > 1);
+  }
+  rail.addEventListener('scroll', updateScrollShadows, { passive: true });
+  const resizeObserver = new ResizeObserver(updateScrollShadows);
+  resizeObserver.observe(rail);
+  let selected = 1;
+  function revealSelected() {
+    const railRect = rail.getBoundingClientRect();
+    const stopRect = stops[selected].getBoundingClientRect();
+    if (stopRect.left < railRect.left + 4 || stopRect.right > railRect.right - 4) {
+      rail.scrollLeft += stopRect.left - railRect.left - 5;
+    }
+  }
+  function show(index, viaThread = false) {
+    selected = index;
+    stops.forEach((button, i) => i === index ? button.setAttribute('aria-current','step') : button.removeAttribute('aria-current'));
+    root.querySelector('[data-world]').textContent = viaThread ? 'Azoth · Diana I' : titles[index];
+    root.querySelector('[data-description]').textContent = viaThread ? 'Tristan’s Cambria thread picks up in “Creeping Torment.”' : summaries[index];
+    previous.hidden = index === 0;
+    previous.textContent = index > 0 ? 'Previous · ' + titles[index - 1] : '';
+    next.hidden = index === stops.length - 1;
+    next.textContent = next.hidden ? '' : 'Next · ' + titles[index + 1];
+    thread.hidden = index !== 1;
+    revealSelected();
+  }
+  stops.forEach((button, i) => button.addEventListener('click', () => show(i)));
+  previous.addEventListener('click', () => { show(selected - 1); if (previous.hidden) stops[selected].focus(); });
+  next.addEventListener('click', () => { show(selected + 1); if (next.hidden) stops[selected].focus(); });
+  thread.addEventListener('click', () => { show(2, true); stops[2].focus(); });
+  const controls = [...root.querySelectorAll('[data-layout]')];
+  const preview = root.querySelector('.route-demo');
+  controls.forEach(button => button.addEventListener('click', () => {
+    preview.classList.toggle('mobile', button.dataset.layout === 'mobile');
+    controls.forEach(control => control.setAttribute('aria-pressed', String(control === button)));
+    revealSelected();
+    updateScrollShadows();
+  }));
+  revealSelected();
+  updateScrollShadows();
+})();
+</script>
