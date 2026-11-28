@@ -45,7 +45,7 @@ export default function DecklistView({
   showDeckStats = true,
   showAnalysis = true,
   ownershipByName,
-  missingFilterScope,
+  collectionFilterScope,
   showOwnership = true,
   toolbarActions,
   showActions = true,
@@ -72,7 +72,7 @@ export default function DecklistView({
   showAnalysis?: boolean;
   /** Ownership status for the signed-in viewer. When supplied, shortages are visible in every display mode. */
   ownershipByName?: Map<string, DeckCollectionLine>;
-  missingFilterScope?: { includeSideboard: boolean };
+  collectionFilterScope?: { includeSideboard: boolean; locationIssues?: ReadonlyMap<string, string> };
   showOwnership?: boolean;
   toolbarActions?: ReactNode;
   showActions?: boolean;
@@ -99,7 +99,8 @@ export default function DecklistView({
   const [customizing, setCustomizing] = useState(false);
   const displayMode = displayPrefs.displayMode ?? (defaultDisplayMode === "detailed" && typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches ? "visual" : defaultDisplayMode);
   const setDisplayMode = displayPrefs.setDisplayMode;
-  const [showMissingOnly, setShowMissingOnly] = useState(false);
+  const [collectionFilter, setCollectionFilter] = useState<"all" | "missing" | "location">("all");
+  const showMissingOnly = collectionFilter === "missing";
 
   const deckPrice = computeSectionPrice([...decklist.main, ...decklist.material], priceByName);
   const sideboardPrice = computeSectionPrice(decklist.sideboard, priceByName);
@@ -135,28 +136,35 @@ export default function DecklistView({
   const missingOwnershipLines = useMemo(() => ownershipByName ? [...ownershipByName.values()].filter((line) => line.missing > 0) : [], [ownershipByName]);
   const missingCopies = missingOwnershipLines.reduce((sum, line) => sum + line.missing, 0);
   const missingCardNames = useMemo(() => new Set(missingOwnershipLines.map((line) => locationCardKey(line.card))), [missingOwnershipLines]);
-  const inPlaceMissing = Boolean(missingFilterScope && ownershipByName && showMissingOnly);
+  const inPlaceMissing = Boolean(collectionFilterScope && ownershipByName && showMissingOnly);
+  const inPlaceLocation = Boolean(collectionFilterScope && ownershipByName && collectionFilter === "location");
+  const filteredInPlace = inPlaceMissing || inPlaceLocation;
   const visibleOwnership = inPlaceMissing || showOwnership ? ownershipByName : undefined;
-  const filterMissing = inPlaceMissing || (!missingFilterScope && showMissingOnly && missingCopies > 0);
-  const includeMissingSideboard = missingFilterScope?.includeSideboard ?? true;
-  const grouping = inPlaceMissing ? "location" : displayPrefs.grouping;
+  const visibleLocationIssues = inPlaceLocation ? collectionFilterScope?.locationIssues : undefined;
+  const filterMissing = inPlaceMissing || (!collectionFilterScope && showMissingOnly && missingCopies > 0);
+  const includeFilteredSideboard = collectionFilterScope?.includeSideboard ?? true;
+  const grouping = filteredInPlace ? "location" : displayPrefs.grouping;
   const missingMassEntryUrl = useMemo(() => buildTcgplayerMassEntryUrl(missingOwnershipLines.map((line) => ({ name: line.card, quantity: line.missing }))), [missingOwnershipLines]);
   const visibleSections = useMemo(() => {
-    const filter = (lines: OmnidexDecklistCardLine[]) => filterMissing ? lines.filter((line) => missingCardNames.has(locationCardKey(line.card))) : lines;
+    const filter = (lines: OmnidexDecklistCardLine[]) => {
+      if (inPlaceLocation) return lines.filter(line => visibleLocationIssues?.has(locationCardKey(line.card)));
+      if (filterMissing) return lines.filter(line => missingCardNames.has(locationCardKey(line.card)));
+      return lines;
+    };
     return {
       extra: extraSections.map((section) => ({ ...section, lines: filter(section.lines) })),
       main: sortDeckCardsByElement(filter(decklist.main), displayCardsByName),
       material: filter(decklist.material),
-      sideboard: filterMissing && !includeMissingSideboard ? [] : filter(decklist.sideboard),
+      sideboard: (filterMissing || inPlaceLocation) && !includeFilteredSideboard ? [] : filter(decklist.sideboard),
       song: filter(decklist.song ?? []),
       trailing: displayTrailingSections.map((section) => ({ ...section, lines: filter(section.lines) })),
     };
-  }, [decklist, displayCardsByName, displayTrailingSections, extraSections, missingCardNames, filterMissing, includeMissingSideboard]);
+  }, [decklist, displayCardsByName, displayTrailingSections, extraSections, missingCardNames, filterMissing, includeFilteredSideboard, inPlaceLocation, visibleLocationIssues]);
 
   const arrangedSections = useMemo(() => arrangeDeckSections([...visibleSections.extra, { title: "Main", lines: visibleSections.main }, { title: "Material", lines: visibleSections.material }, { title: "Sideboard", lines: visibleSections.sideboard }, { title: "Song", lines: visibleSections.song }, ...visibleSections.trailing], displayCardsByName, priceByName, grouping, displayPrefs.sorting), [visibleSections, displayCardsByName, priceByName, grouping, displayPrefs.sorting]);
 
   return (
-    <DeckSectionExpansion startExpanded={inPlaceMissing}><div data-component="DecklistView">
+    <DeckSectionExpansion startExpanded={filteredInPlace}><div data-component="DecklistView">
       <DeckLegalityWarning deck={decklist} catalog={cardsByName} format={format ?? "STANDARD"} historical />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <CardLayoutControls value={displayMode === "detailed" ? "List" : displayPrefs.visualCardSize === "rows" ? "Rows" : "Grid"} onChange={layout => {
@@ -201,24 +209,30 @@ export default function DecklistView({
       </DialogSheet>}
       {showPrices && <div className="mb-3 text-sm text-ctp-subtext1"><span className="font-medium text-ctp-text">Estimated price: {formatUsd(deckPrice.total + sideboardPrice.total)}</span><span className="ml-2 text-xs">Main + Material {formatUsd(deckPrice.total)} · Sideboard {formatUsd(sideboardPrice.total)}</span>{missingCount > 0 && <span className="ml-2 text-xs">{missingCount} card{missingCount === 1 ? "" : "s"} without prices</span>}</div>}
       {collectionPanel && <div className="mb-3">{collectionPanel}</div>}
-      {missingFilterScope && ownershipByName && <div className="mb-3">
+      {collectionFilterScope && ownershipByName && <div className="mb-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter deck cards">
-          <Button aria-pressed={!showMissingOnly} variant={!showMissingOnly ? "primary" : "secondary"} onClick={() => setShowMissingOnly(false)}>All cards</Button>
-          <Button aria-pressed={showMissingOnly} variant={showMissingOnly ? "primary" : "secondary"} onClick={() => setShowMissingOnly(true)}>Missing</Button>
+          {([["all", "All cards"], ["missing", "Missing"], ["location", "Location issues"]] as const).map(([value, label]) => (
+            <Button key={value} aria-pressed={collectionFilter === value} variant={collectionFilter === value ? "primary" : "secondary"}
+              disabled={value === "location" && !collectionFilterScope.locationIssues && !inPlaceLocation}
+              onClick={() => setCollectionFilter(value)}>{label}</Button>
+          ))}
         </div>
         <p role="status" className="mt-2 text-sm text-ctp-subtext1">
           {inPlaceMissing && (missingCopies ? `${missingCopies} missing ${missingCopies === 1 ? "copy" : "copies"}` : "No missing cards in this scope.")}
+          {inPlaceLocation && (!visibleLocationIssues ? "Card locations are unavailable." : visibleLocationIssues.size === 0
+            ? "No location issues in this scope."
+            : `${visibleLocationIssues.size} ${visibleLocationIssues.size === 1 ? "card has" : "cards have"} location issues`)}
         </p>
       </div>}
       {ownershipByName && !collectionPanel && (missingCopies > 0 ? <div className="mb-4 space-y-2 text-sm">
         <p className="text-ctp-text"><strong className="text-ctp-yellow">{missingCopies} missing cop{missingCopies === 1 ? "y" : "ies"}</strong> across {missingOwnershipLines.length} card{missingOwnershipLines.length === 1 ? "" : "s"}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={showMissingOnly} onClick={() => setShowMissingOnly(value => !value)} className={`min-h-12 rounded-lg border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ctp-blue ${showMissingOnly ? "border-ctp-yellow bg-ctp-yellow/15 text-ctp-yellow" : "border-ctp-surface1 text-ctp-subtext1"}`}>{showMissingOnly ? "Show full deck" : "Show missing only"}</button>
+          <button type="button" aria-pressed={showMissingOnly} onClick={() => setCollectionFilter(showMissingOnly ? "all" : "missing")} className={`min-h-12 rounded-lg border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ctp-blue ${showMissingOnly ? "border-ctp-yellow bg-ctp-yellow/15 text-ctp-yellow" : "border-ctp-surface1 text-ctp-subtext1"}`}>{showMissingOnly ? "Show full deck" : "Show missing only"}</button>
           <a href={missingMassEntryUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-ctp-blue px-3 text-sm text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">Shop on TCGplayer ↗</a>
           <Link to="/collection" className="inline-flex min-h-12 items-center justify-center rounded-lg px-3 text-sm text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">Open collection</Link>
         </div>
       </div> : <div className="mb-4 rounded-xl border border-ctp-green/30 bg-ctp-green/10 px-3 py-2 text-sm text-ctp-green">Collection complete for this deck.</div>)}
-      {!missingFilterScope && ownershipByName && showMissingOnly && missingCopies > 0 && <p className="mb-3 text-xs text-ctp-subtext1">Showing only cards your collection does not fully cover. Section totals reflect this filtered view.</p>}
+      {!collectionFilterScope && ownershipByName && showMissingOnly && missingCopies > 0 && <p className="mb-3 text-xs text-ctp-subtext1">Showing only cards your collection does not fully cover. Section totals reflect this filtered view.</p>}
       {showPrices && priceState.loading && <p role="status" className="mb-3 text-sm text-ctp-subtext1">Loading prices…</p>}
       {showPrices && priceState.error && <div role="status" className="mb-3 text-sm text-ctp-red">{priceState.error} <Button onClick={priceState.retry}>Retry prices</Button></div>}
       {showCardWinRates && !cardStats && (cardStatsStatus.phase === "error"
@@ -239,15 +253,15 @@ export default function DecklistView({
         return displayPrefs.visualCommunity ? (
           <VisualCommunityGate format={format}>
             {(communityInclusionByName) => (
-              <VisualDeckSections winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={communityInclusionByName} fields={fields} ownershipByName={visibleOwnership} />
+              <VisualDeckSections winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={communityInclusionByName} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
             )}
           </VisualCommunityGate>
         ) : (
-          <VisualDeckSections winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={undefined} fields={fields} ownershipByName={visibleOwnership} />
+          <VisualDeckSections winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={undefined} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
         );
       })()}
       {displayMode === "detailed" && <div className="grid gap-4 sm:grid-cols-2">
-        {arrangedSections.map(section => <DetailedDeckSection winRateByName={winRateByName} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={visibleOwnership} />)}
+        {arrangedSections.map(section => <DetailedDeckSection winRateByName={winRateByName} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />)}
       </div>}
 
       {showDeckStats && displayPrefs.winRate && deckId && (

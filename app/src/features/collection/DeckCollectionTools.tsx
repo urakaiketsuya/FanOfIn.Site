@@ -21,8 +21,9 @@ import { deckCollectionLines } from "./collectionBatch";
 
 const linkClass = "inline-flex min-h-12 items-center rounded-lg px-3 text-sm text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue";
 
-export default function DeckCollectionTools({ decklist, cardsByName, source, ownerDeckId, showSummary = false, onActionsChange, onCollectionChange, onIncludeSideboardChange }: {
+export default function DeckCollectionTools({ decklist, cardsByName, source, ownerDeckId, showSummary = false, onActionsChange, onCollectionChange, onIncludeSideboardChange, onLocationIssuesChange }: {
   ownerDeckId?: string; showSummary?: boolean; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; source: string;
+  onLocationIssuesChange?: (issues: ReadonlyMap<string, string> | undefined) => void;
   onActionsChange?: (open: boolean) => void;
   onCollectionChange?: (entries: CollectionEntry[] | null) => void; onIncludeSideboardChange?: (include: boolean) => void;
 }) {
@@ -42,6 +43,25 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
 
   const locations = useCardLocations(collection !== null && !signedOut);
   const readiness = useMemo(() => deckLocationSummary(decklist, [...cardsByName.values()], collection ?? [], locations.records, includeSideboard, ownerDeckId), [decklist, cardsByName, collection, locations.records, includeSideboard, ownerDeckId]);
+
+  const locationsKnown = locations.ready && !locations.error && collection !== null && !signedOut && !loadError;
+  useEffect(() => {
+    if (!onLocationIssuesChange) return;
+    if (!locationsKnown) {
+      onLocationIssuesChange(undefined);
+      return;
+    }
+    const issues = new Map<string, string>();
+    for (const line of readiness.lines) {
+      const labels = [
+        line.lent > 0 && `${line.lent} lent out`,
+        line.reserved > 0 && `${line.reserved} reserved for trade`,
+        line.assignedElsewhere > 0 && `${line.assignedElsewhere} assigned to other decks`,
+      ].filter(Boolean);
+      if (labels.length) issues.set(locationCardKey(line.name), labels.join(" · "));
+    }
+    onLocationIssuesChange(issues);
+  }, [locationsKnown, onLocationIssuesChange, readiness]);
 
   const pending = useRef<{ signature: string; requestId: string } | null>(null);
   const active = useRef(true);

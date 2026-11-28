@@ -12,6 +12,19 @@ test('deck availability separates purchases, loans, reservations and transfers',
  assert.equal(deckLocationSummary(deck,cards,entries,[record],false).missing,0);
  assert.equal(deckLocationSummary(deck,cards,entries,[record],false,'other').move,0);
 });
+test('location flags include surplus copies and exclude this deck and returned loans', () => {
+ const tracking = {
+  ...record,
+  loans: [...record.loans, { ...record.loans[0], id: 'returned', quantity: 3, returnedAt: '2026-09-02' }],
+  assignments: [{deckId:'other',quantity:2}, {deckId:'current',quantity:1}],
+ };
+ const surplus = [{...entries[0], ownedQuantity:10}];
+ const saved = deckLocationSummary(deck,cards,surplus,[tracking],false,'current');
+ const tournament = deckLocationSummary(deck,cards,surplus,[tracking],false);
+ assert.deepEqual([saved.blocked,saved.move],[0,0]);
+ assert.deepEqual([saved.lines[0].lent,saved.lines[0].reserved,saved.lines[0].assignedElsewhere],[1,1,2]);
+ assert.equal(tournament.lines[0].assignedElsewhere,3);
+});
 test('returned loans restore availability without changing ownership; proxies never fill a shortage', () => {
  const returned={...record,loans:record.loans.map(loan=>({...loan,returnedAt:'2026-09-02'}))};
  const result=deckLocationSummary(deck,cards,entries,[returned]);

@@ -23,6 +23,7 @@ export default function UserDecklistPanel({ decklist, deckTitle, deckOwner, form
   const [showCollection, setShowCollection] = useState(false);
   const [collection, setCollection] = useState<CollectionEntry[] | null>(null);
   const [includeSideboard, setIncludeSideboard] = useState(!showCollectionSummary);
+  const [locationIssues, setLocationIssues] = useState<ReadonlyMap<string, string>>();
   const collectionId = useId();
   const ownershipByName = useMemo(() => {
     if (!collectionSource || (!showCollectionSummary && !showCollection) || !collection) return undefined;
@@ -32,9 +33,9 @@ export default function UserDecklistPanel({ decklist, deckTitle, deckOwner, form
   return <section data-component="UserDecklistPanel" className="mt-6">
     <h2 className="sr-only">Decklist</h2>
     {children ?? <DecklistView
-      showActions={showActions} decklist={decklist} deckTitle={deckTitle} deckOwner={deckOwner} cardsByName={cardsByName} showAnalysis={showAnalysis} showThumbnails format={format} ownershipByName={ownershipByName} showOwnership={showCollection} missingFilterScope={showCollectionSummary ? { includeSideboard } : undefined}
+      showActions={showActions} decklist={decklist} deckTitle={deckTitle} deckOwner={deckOwner} cardsByName={cardsByName} showAnalysis={showAnalysis} showThumbnails format={format} ownershipByName={ownershipByName} showOwnership={showCollection} collectionFilterScope={showCollectionSummary ? { includeSideboard, locationIssues } : undefined}
       collectionControl={collectionSource && !showCollectionSummary && <button type="button" aria-expanded={showCollection} aria-controls={collectionId} onClick={() => { setShowCollection(value => !value); setCollection(null); setIncludeSideboard(true); }} className={`inline-flex min-h-12 items-center gap-2 rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-ctp-blue ${showCollection ? "bg-ctp-green/10 text-ctp-green" : "text-ctp-subtext1 hover:bg-ctp-surface0"}`}>Find in my collection<DisclosureChevron className={showCollection ? "rotate-180" : ""} /></button>}
-      collectionPanel={collectionSource && (showCollectionSummary || showCollection) && <div id={collectionId}><DeckCollectionTools showSummary={showCollectionSummary} onActionsChange={setShowCollection} ownerDeckId={ownerDeckId} decklist={decklist} cardsByName={cardsByName} source={collectionSource} onCollectionChange={setCollection} onIncludeSideboardChange={setIncludeSideboard} /></div>}
+      collectionPanel={collectionSource && (showCollectionSummary || showCollection) && <div id={collectionId}><DeckCollectionTools showSummary={showCollectionSummary} onActionsChange={setShowCollection} onLocationIssuesChange={showCollectionSummary ? setLocationIssues : undefined} ownerDeckId={ownerDeckId} decklist={decklist} cardsByName={cardsByName} source={collectionSource} onCollectionChange={setCollection} onIncludeSideboardChange={setIncludeSideboard} /></div>}
       toolbarActions={<>{showBuilderAction && builderParams && <Link to={buildDeckBuilderPath(builderParams.championName, builderParams.spiritFilter, builderParams.lockedCards, builderParams.lockedSections, { printings: builderParams.printings, ...(canImprove && ownerDeckId ? { mode: "improve" as const, sourceDeckId: ownerDeckId } : {}) })} className="rounded px-3 py-2 text-sm text-ctp-blue hover:bg-ctp-surface0">{canImprove && ownerDeckId ? "Improve this deck" : "Create editable copy"}</Link>}{actions}</>}
     />}
     {showStats && <DeckStats decklist={decklist} cardsByName={cardsByName} format={format} championName={builderParams?.championName} />}

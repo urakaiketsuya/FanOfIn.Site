@@ -1,6 +1,6 @@
 import { cardImagePath } from "../../lib/previewCards";
 import type { DisplayDeckLine } from "../../lib/decklistArrangement";
-import { cardWithPrinting } from "@gatcg/shared";
+import { cardWithPrinting, locationCardKey } from "@gatcg/shared";
 import { Link } from "react-router-dom";
 import type { Card, CardInclusionEntry, DeckCollectionLine } from "@gatcg/shared";
 import CardHoverPreview from "../../components/CardHoverPreview";
@@ -17,6 +17,10 @@ import type { SimulatorCardEvidence } from "../deckbuilder/useSimulatorSuggested
 
 function CardWinRate({ value }: { value: number | undefined }) {
   return <span className="block text-xs text-ctp-subtext1">Adj. win rate: <span className="font-medium tabular-nums text-ctp-text">{value === undefined ? "—" : `${(value * 100).toFixed(0)}%`}</span></span>;
+}
+
+function LocationIssueLabel({ label }: { label: string | undefined }) {
+  return label ? <p className="mt-1 text-xs text-ctp-yellow">{label}</p> : null;
 }
 
 export type DecklistSection = { title: string; lines: DisplayDeckLine[] };
@@ -38,7 +42,7 @@ function printingRows(lines: DisplayDeckLine[]) {
   });
 }
 
-export function DetailedDeckSection({ title, lines, cardsByName, priceByName, showThumbnails, ownershipByName, winRateByName }: DecklistSection & { cardsByName: Map<string, Card>; priceByName: Map<string, number>; showThumbnails: boolean; ownershipByName?: Map<string, DeckCollectionLine>; winRateByName?: Map<string, number> }) {
+export function DetailedDeckSection({ title, lines, cardsByName, priceByName, showThumbnails, ownershipByName, locationIssues, winRateByName }: DecklistSection & { cardsByName: Map<string, Card>; priceByName: Map<string, number>; showThumbnails: boolean; ownershipByName?: Map<string, DeckCollectionLine>; locationIssues?: ReadonlyMap<string, string>; winRateByName?: Map<string, number> }) {
   if (lines.length === 0) return null;
   const total = lines.reduce((n, line) => n + line.quantity, 0);
   const price = computeSectionPrice(lines, priceByName);
@@ -52,6 +56,7 @@ export function DetailedDeckSection({ title, lines, cardsByName, priceByName, sh
       {line.location && <span className="text-xs text-ctp-subtext1">{line.location}</span>}
       {card?.types.includes("CHAMPION") && <span className="shrink-0 rounded-full border border-ctp-blue px-1.5 text-[10px] text-ctp-blue">Champion</span>}
       {ownership?.missing ? <span className="ml-auto shrink-0 rounded-full bg-ctp-yellow/15 px-2 py-0.5 text-[10px] font-semibold text-ctp-yellow">Missing {ownership.missing}{mixed ? " total" : ""}</span> : null}
+      {showOwnership && <LocationIssueLabel label={locationIssues?.get(locationCardKey(line.card))} />}
       {unitPrice !== undefined && <span className={`${ownership?.missing ? "" : "ml-auto"} shrink-0 text-xs text-ctp-subtext0`}>{formatUsd(unitPrice * line.quantity)}</span>}
     </li>; })}</ul>
   </DeckSection>;
@@ -66,6 +71,6 @@ const CARD_SIZE_CLASSES: Record<VisualCardSize, string> = {
   compact: "grid-cols-[repeat(auto-fill,minmax(min(100%,4.75rem),1fr))] gap-2",
 };
 
-export function VisualDeckSections({ sections, cardsByName, cardSize, priceByName, priceTrendByName, simulatorEvidenceByName, communityInclusionByName, fields, ownershipByName, winRateByName }: { sections: DecklistSection[]; cardsByName: Map<string, Card>; cardSize: VisualCardSize; priceByName: Map<string, number>; priceTrendByName: Map<string, PriceTrendEntry>; simulatorEvidenceByName: Map<string, SimulatorCardEvidence>; communityInclusionByName: Map<string, CardInclusionEntry> | undefined; fields: VisualFieldVisibility; ownershipByName?: Map<string, DeckCollectionLine>; winRateByName?: Map<string, number> }) {
-  return <div className="space-y-6">{sections.map(({ title, lines }) => lines.length > 0 && <DeckSection key={title} title={title} count={title === "Tokens" ? lines.length : lines.reduce((sum, line) => sum + line.quantity, 0)} price={fields.price && computeSectionPrice(lines, priceByName).total > 0 ? formatUsd(computeSectionPrice(lines, priceByName).total) : undefined}><div className={`mt-2 grid ${CARD_SIZE_CLASSES[cardSize]}`}>{printingRows(lines).map(({ line, key, showOwnership, mixed }) => { const missing = showOwnership ? ownershipByName?.get(line.card)?.missing ?? 0 : 0; return <div key={key} className={missing ? "rounded-xl border-2 border-ctp-yellow bg-ctp-yellow/10 p-1" : ""}><VisualCardTile layout={cardSize === "rows" ? "row" : "tile"} line={line} card={cardWithPrinting(cardsByName.get(line.card), line.printings?.[0]?.editionUuid)} unitPrice={priceByName.get(line.card)} priceTrend={priceTrendByName.get(line.card)} communityEntry={communityInclusionByName?.get(line.card)} simulatorEvidence={simulatorEvidenceByName.get(line.card)} fields={fields} footer={<>{winRateByName && <CardWinRate value={winRateByName.get(line.card)} />}{cardSize === "rows" && line.location && <p className="mt-1 text-xs text-ctp-subtext1">{line.location}</p>}{missing > 0 ? <p className="mt-1 text-center text-[10px] font-semibold text-ctp-yellow">Missing {missing}{mixed ? " total" : ""}</p> : undefined}</>} />{cardSize !== "rows" && <p className="mt-1 break-words text-xs text-ctp-text">{line.quantity}× {line.card}</p>}{cardSize !== "rows" && line.location && <p className="mt-1 text-xs text-ctp-subtext1">{line.location}</p>}</div>; })}</div></DeckSection>)}</div>;
+export function VisualDeckSections({ sections, cardsByName, cardSize, priceByName, priceTrendByName, simulatorEvidenceByName, communityInclusionByName, fields, ownershipByName, locationIssues, winRateByName }: { sections: DecklistSection[]; cardsByName: Map<string, Card>; cardSize: VisualCardSize; priceByName: Map<string, number>; priceTrendByName: Map<string, PriceTrendEntry>; simulatorEvidenceByName: Map<string, SimulatorCardEvidence>; communityInclusionByName: Map<string, CardInclusionEntry> | undefined; fields: VisualFieldVisibility; ownershipByName?: Map<string, DeckCollectionLine>; locationIssues?: ReadonlyMap<string, string>; winRateByName?: Map<string, number> }) {
+  return <div className="space-y-6">{sections.map(({ title, lines }) => lines.length > 0 && <DeckSection key={title} title={title} count={title === "Tokens" ? lines.length : lines.reduce((sum, line) => sum + line.quantity, 0)} price={fields.price && computeSectionPrice(lines, priceByName).total > 0 ? formatUsd(computeSectionPrice(lines, priceByName).total) : undefined}><div className={`mt-2 grid ${CARD_SIZE_CLASSES[cardSize]}`}>{printingRows(lines).map(({ line, key, showOwnership, mixed }) => { const missing = showOwnership ? ownershipByName?.get(line.card)?.missing ?? 0 : 0; return <div key={key} className={missing ? "rounded-xl border-2 border-ctp-yellow bg-ctp-yellow/10 p-1" : ""}><VisualCardTile layout={cardSize === "rows" ? "row" : "tile"} line={line} card={cardWithPrinting(cardsByName.get(line.card), line.printings?.[0]?.editionUuid)} unitPrice={priceByName.get(line.card)} priceTrend={priceTrendByName.get(line.card)} communityEntry={communityInclusionByName?.get(line.card)} simulatorEvidence={simulatorEvidenceByName.get(line.card)} fields={fields} footer={<>{showOwnership && <LocationIssueLabel label={locationIssues?.get(locationCardKey(line.card))} />}{winRateByName && <CardWinRate value={winRateByName.get(line.card)} />}{cardSize === "rows" && line.location && <p className="mt-1 text-xs text-ctp-subtext1">{line.location}</p>}{missing > 0 ? <p className="mt-1 text-center text-[10px] font-semibold text-ctp-yellow">Missing {missing}{mixed ? " total" : ""}</p> : undefined}</>} />{cardSize !== "rows" && <p className="mt-1 break-words text-xs text-ctp-text">{line.quantity}× {line.card}</p>}{cardSize !== "rows" && line.location && <p className="mt-1 text-xs text-ctp-subtext1">{line.location}</p>}</div>; })}</div></DeckSection>)}</div>;
 }
