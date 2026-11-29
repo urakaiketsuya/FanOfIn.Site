@@ -1,5 +1,6 @@
 import type { Card, OmnidexDecklist, OmnidexDecklistCardLine } from "@gatcg/shared";
 import { buildRarityDecklistText } from "../../lib/decklistText";
+import { useSyncProgress } from "../../lib/sync/SyncProvider";
 import Button from "../ui/Button";
 import { useToast } from "../ui/toast/ToastContext";
 
@@ -9,6 +10,10 @@ export default function CopyRarityDecklistButton({ decklist, cardsByName, extraS
   extraSections?: { title: string; lines: OmnidexDecklistCardLine[] }[];
 }) {
   const { notify } = useToast();
+  const { phase } = useSyncProgress();
+  const waitingForCatalog = (phase === "idle" || phase === "syncing") &&
+    [decklist.main, decklist.material, decklist.sideboard, decklist.song ?? [], ...(extraSections?.map(section => section.lines) ?? [])]
+      .some(lines => lines.some(line => !cardsByName.get(line.card)?.editions.length));
 
   async function copy() {
     try {
@@ -19,5 +24,7 @@ export default function CopyRarityDecklistButton({ decklist, cardsByName, extraS
     }
   }
 
-  return <Button variant="secondary" size="sm" onClick={() => void copy()}>Copy decklist with rarity</Button>;
+  return <Button variant="secondary" size="sm" disabled={waitingForCatalog} onClick={() => void copy()}>
+    {waitingForCatalog ? "Loading card rarities…" : "Copy decklist with rarity"}
+  </Button>;
 }
