@@ -1,7 +1,7 @@
 # Account BFF deployment keeps workspace source and manifests for npm and types.
 # Large site artifacts and local-only files do not belong in the server build.
 /data/*
-!/data/reference/
+!/data/reference
 /data/reference/*
 !/data/reference/card-spoilers-2026-11-01.json
 node_modules
