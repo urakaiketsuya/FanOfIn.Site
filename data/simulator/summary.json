@@ -2,16 +2,16 @@
   "matchSources": [
     {
       "sourceId": "gao",
-      "matches": 477,
+      "matches": 482,
       "draws": 0,
-      "decks": 954,
-      "games": 477,
-      "gamesWithTurns": 477,
-      "avgTurns": 10.234800838574424,
+      "decks": 964,
+      "games": 482,
+      "gamesWithTurns": 482,
+      "avgTurns": 10.20954356846473,
       "firstPlayer": {
-        "games": 477,
-        "wins": 263,
-        "winRate": 0.5513626834381551
+        "games": 482,
+        "wins": 266,
+        "winRate": 0.5518672199170125
       }
     },
     {
@@ -31,7 +31,7 @@
   ],
   "schemaVersion": 1,
   "source": "GrandArchiveSim",
-  "generatedAt": "2026-11-30T18:24:36.885Z",
+  "generatedAt": "2026-12-02T01:15:42.306Z",
   "games": 33,
   "firstPlayer": {
     "games": 33,
