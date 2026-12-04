@@ -33,15 +33,15 @@ export default function BuilderBuildPanel() {
           </section>}
           <CardBrowser format={b.deckFormat} sourceControl={<select ref={sourceSelect} aria-label="Card source" value={b.recommendationsEnabled ? "suggestions" : "all"} onChange={event=>b.setRecommendationsEnabled(event.target.value==="suggestions")} className="min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs"><option value="all">All cards</option><option value="suggestions">Suggestions</option></select>} suppressResults={b.recommendationsEnabled && (!b.championName || !b.spiritFilter || b.gateLoading || collectionPending)} query={b.cardInput} onQuery={b.setCardInput} destination={browserDestination} onDestination={setBrowserDestination} names={b.cardNames} catalog={b.catalogByName} deck={b.editor.deck} onEdit={b.editor.edit} owned={b.collectionLoaded ? b.collectionOwnedByName : undefined} collectionStatus={b.collectionError ?? "Loading collection…"} identityElements={b.identityElements} suggestedNames={b.recommendationsEnabled ? suggestedNames : undefined} evidence={b.recommendationsEnabled ? evidence : undefined} />
   </>;
-  return <section aria-label="Edit deck" className="mt-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-lg font-semibold">Edit cards</h2>
+  return <section aria-label="Edit deck" className="mt-5">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ctp-surface1 pb-3">
+      <h2 className="text-2xl font-bold">Edit cards</h2>
+      <span className="mr-auto text-sm text-ctp-subtext1">{total} cards</span>
       <Button variant="primary" onClick={() => { b.setRecommendationsEnabled(false); b.setCardInput(""); setBrowserDestination("automatic"); setBrowserOpen(true); }}>Add cards</Button>
     </div>
-    <div className="my-3 flex flex-wrap items-center gap-2 rounded-lg border border-ctp-surface1 p-2">
-      <span className="mr-auto text-sm text-ctp-subtext1">{total} cards</span>
-      <Button disabled={!b.editor.canUndo} onClick={b.editor.undo}>Undo</Button><Button disabled={!b.editor.canRedo} onClick={b.editor.redo}>Redo</Button>
-      <Button onClick={() => setTextOpen(true)}>Edit text</Button>
+    <div className="my-3 flex flex-wrap items-center gap-2">
+      <Button variant="ghost" disabled={!b.editor.canUndo} onClick={b.editor.undo}>Undo</Button><Button variant="ghost" disabled={!b.editor.canRedo} onClick={b.editor.redo}>Redo</Button>
+      <Button variant="ghost" onClick={() => setTextOpen(true)}>Edit text</Button>
     </div>
     <div className="flex flex-wrap items-center gap-2">
       <PackagePicker deck={b.editor.deck} catalog={b.catalogByName} onEdit={b.editor.edit} />

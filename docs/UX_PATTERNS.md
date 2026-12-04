@@ -1104,10 +1104,13 @@ and overflow. Backend tests cover automatic approval rollback and concurrent ret
 
 ## Moving deck copies
 
-Move copies replaces the card Actions sheet. Cancel/Escape returns focus to that
-card's Actions control when it remains in the section. Shared sheets explicitly
-close native dialogs on unmount and retain the body scroll lock only while another
-sheet remains open, including when moving every copy removes the source card.
+Card Actions lists the eligible move destinations. A destination button moves all
+copies by default. Adjust the copy count and select printings in the same sheet
+to split the line. Escape returns focus to the card's Actions control. A full
+move returns focus to the source section when it remains visible.
+
+Card search offers Add 1 on each result. Select multiple enables the selection
+queue for adding several cards together.
 
 Verification (2026-11-22): isolated production-component checks at 390px and 1280px
 covered partial/full moves, subsequent quantity editing, destination changes,

@@ -60,6 +60,14 @@ h1, h2, h3, h4, h5, h6 {
 
 button, a, select, summary { @apply transition-colors duration-150; }
 
+@layer base {
+  :is(button, select, input[type="button"], input[type="submit"], input[type="reset"], input[type="checkbox"], input[type="radio"]):enabled:not([aria-disabled="true"]),
+  :is(a[href], summary, [role="button"], [role="tab"], [role="switch"], [role="menuitem"]):not([aria-disabled="true"]):not(:disabled),
+  label:has(input:is([type="checkbox"], [type="radio"]):enabled) {
+    cursor: pointer;
+  }
+}
+
 select { @apply rounded-lg border border-ctp-overlay0 bg-ctp-mantle px-3 py-2 text-sm text-ctp-text shadow-sm; }
 /* Native single selects use the same 20px geometry as DisclosureChevron.
    Reserve a text gutter even when a utility supplies horizontal padding. */

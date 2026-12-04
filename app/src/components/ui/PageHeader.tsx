@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 
 export default function PageHeader({ title, description, eyebrow, actions, spacing = "page" }: { title: ReactNode; description?: ReactNode; eyebrow?: ReactNode; actions?: ReactNode; spacing?: "page" | "contained" }) {
   return (
-    <header data-component="PageHeader" className={spacing === "page" ? "mb-6" : undefined}>
+    <header data-component="PageHeader" className={spacing === "page" ? "mb-7 border-b border-ctp-surface1 pb-4 sm:pb-5" : undefined}>
       {eyebrow && <div className="mb-2 text-sm text-ctp-blue">{eyebrow}</div>}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="max-w-2xl">
-          <h1 className="text-3xl font-bold tracking-tight text-ctp-text">{title}</h1>
+        <div className="min-w-0 max-w-2xl">
+          <h1 className="break-words text-3xl font-bold leading-tight tracking-tight text-ctp-text sm:text-4xl">{title}</h1>
         </div>
         {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
       </div>

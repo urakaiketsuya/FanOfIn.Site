@@ -21,6 +21,7 @@ import { rarityLabel, rarityOptions } from "../../features/cards/rarities";
 import FilterPanel from "../filters/FilterPanel";
 import MultiSelectFilter from "../filters/MultiSelectFilter";
 import DisclosureChevron from "../DisclosureChevron";
+import Button from "../ui/Button";
 import CardSearchResults from "./CardSearchResults";
 import { catalogSearchFilters, emptyCatalogFilters, filterCatalog, isFullCardName, sortCatalogNames, type CatalogSort, type CatalogFilters } from "./catalogFilters";
 
@@ -43,7 +44,8 @@ export default function CardBrowser({ format = "UNKNOWN", query, onQuery, destin
   const winRateState = useCardWinRates(sort === "win-rate");
   const winRates = winRateState.rates;
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [selectionError, setSelectionError] = useState("");
+  const [bulkMode, setBulkMode] = useState(false);
+  const [addError, setAddError] = useState<{ message: string; card?: string }>();
   const searching = sort !== "recommended" || Boolean(query.trim()) || Object.entries(filters).some(([key, value]) => key !== "availableElements" && Boolean(value));
   const activeSuggestions = searching ? undefined : suggestedNames;
   const cards = useMemo(() => [...catalog.values()], [catalog]);
@@ -66,19 +68,20 @@ export default function CardBrowser({ format = "UNKNOWN", query, onQuery, destin
   const quantityFor = (name: string) => (deck[sectionFor(name)] ?? []).find(line => line.card === name)?.quantity ?? 0;
   function toggleSelection(name: string) {
     setSelected(current => { const next = new Set(current); if (next.has(name)) next.delete(name); else next.add(name); return next; });
-    setSelectionError("");
+    setAddError(undefined);
   }
-  function addSelected(quantity: number) {
-    const additions = [...selected].map(name => ({name, section: sectionFor(name), quantity: sectionFor(name) === "song" ? 1 : quantity}));
+  function addCards(cardNames: Iterable<string>, quantity: number, card?: string) {
+    const fail = (message: string) => setAddError({ message, card });
+    const additions = [...cardNames].map(name => ({name, section: sectionFor(name), quantity: sectionFor(name) === "song" ? 1 : quantity}));
     const songNames = additions.filter(item => item.section === "song" && !(deck.song ?? []).some(line => line.card === item.name)).map(item => item.name);
-    if (songNames.length && !songDeckAvailable(deck, catalog)) { setSelectionError("Add level 1 Casella to the Material Deck to use the Song Deck."); return; }
-    if (songNames.length && (deck.song ?? []).length + songNames.length > SONG_DECK_MAX_DIFFERENT_CARDS) { setSelectionError(`The Song Deck holds at most ${SONG_DECK_MAX_DIFFERENT_CARDS} different Song cards.`); return; }
+    if (songNames.length && !songDeckAvailable(deck, catalog)) { fail("Add level 1 Casella to the Material Deck to use the Song Deck."); return; }
+    if (songNames.length && (deck.song ?? []).length + songNames.length > SONG_DECK_MAX_DIFFERENT_CARDS) { fail(`The Song Deck holds at most ${SONG_DECK_MAX_DIFFERENT_CARDS} different Song cards.`); return; }
     const invalid = additions.filter(item => !deckDestinationEligibility(catalog.get(item.name), item.section).allowed);
-    if (invalid.length) { setSelectionError(`Cannot add ${invalid.map(item=>item.name).join(", ")} to this destination. Choose another destination or deselect these cards.`); return; }
+    if (invalid.length) { fail(`Cannot add ${invalid.map(item=>item.name).join(", ")} to this destination. Choose another destination or deselect these cards.`); return; }
     if (!additions.length) return;
     onEdit({type:"add-many", additions});
     setSelected(new Set());
-    setSelectionError("");
+    setAddError(undefined);
     onAdded?.();
   }
   const facetKeys = { class: "classes", set: "sets", edition: "printingSets", element: "elements", type: "types", subtype: "subtypes", rarity: "rarities" } as const;
@@ -87,7 +90,7 @@ export default function CardBrowser({ format = "UNKNOWN", query, onQuery, destin
     <FilterQuery text={query} facets={facets} isLiteralName={value => isFullCardName(cards, value)} allowed={Object.values(facetKeys) as SearchFacet[]} onChange={(text, next) => { onQuery(text); setFilters(f => ({...f, ...Object.fromEntries(Object.entries(facetKeys).map(([key, facet]) => [key, [...next[facet] ?? []].join("|")]))})); }} />
     <div className={`grid w-full items-center gap-2 ${sourceControl ? "grid-cols-2" : "grid-cols-1"}`}>
       {sourceControl}
-      <label className="flex min-w-0 items-center gap-1 text-sm text-ctp-subtext1"><span className="sr-only">Add to</span><select aria-label="Add to" value={destination} onChange={event => onDestination(event.target.value as typeof destination)} className="min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs"><option value="automatic">Deck (automatic)</option><option value="main">Main</option><option value="material">Material</option><option value="sideboard">Sideboard</option>{deck.song !== undefined && <option value="song">Song</option>}<option value="maybeboard">Maybeboard</option></select></label>
+      <label className="flex min-w-0 items-center gap-1 text-sm text-ctp-subtext1"><span className="sr-only">Add to</span><select aria-label="Add to" value={destination} onChange={event => { onDestination(event.target.value as typeof destination); setAddError(undefined); }} className="min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs"><option value="automatic">Deck (automatic)</option><option value="main">Main</option><option value="material">Material</option><option value="sideboard">Sideboard</option>{deck.song !== undefined && <option value="song">Song</option>}<option value="maybeboard">Maybeboard</option></select></label>
 
     </div>
 
@@ -119,12 +122,12 @@ export default function CardBrowser({ format = "UNKNOWN", query, onQuery, destin
     {(sort === "price" || sort === "price-desc") && <p className="mt-2 text-xs text-ctp-subtext1">Card estimates across printings, in USD. Unpriced cards appear last.</p>}
     {suggestedNames !== undefined && <h3 className="mt-3 text-sm font-semibold">{searching ? "Search results" : "Suggested cards"}</h3>}
     {!searching && suggestionStatus}
-    {!searching && suppressResults ? null : !names.length ? <p role={sync.phase === "error" ? "alert" : "status"} className="py-4 text-sm">{sync.phase === "error" ? "Card catalog could not load. Check your connection and reload to try again." : sync.phase === "done" ? "No cards are available in the catalog yet." : "Loading card catalog…"}</p> : <CardSearchResults format={format} query={query} names={matches} catalog={catalog} chosen={new Map()} filtered renderStats={sort === "price" || sort === "price-desc" ? name => <>{renderStats?.(name)}<p className="text-xs text-ctp-subtext1">{prices.has(name) ? `From ${formatUsd(prices.get(name)!)}` : "Price unavailable"}</p></> : sort === "win-rate" ? name => <>{renderStats?.(name)}{winRates.has(name) && <p className="text-xs text-ctp-subtext1">{(winRates.get(name)! * 100).toFixed(1)}% adjusted win rate</p>}</> : renderStats} evidence={searching ? undefined : evidence} owned={owned} quantityFor={quantityFor} selected={selected} onToggleSelection={toggleSelection} onAdd={toggleSelection} onSetQuantity={(name, quantity)=>onEdit(quantity === 0 ? {type:"remove",section:sectionFor(name),name} : {type:"quantity",section:sectionFor(name),name,quantity})} />}
+    {!searching && suppressResults ? null : !names.length ? <p role={sync.phase === "error" ? "alert" : "status"} className="py-4 text-sm">{sync.phase === "error" ? "Card catalog could not load. Check your connection and reload to try again." : sync.phase === "done" ? "No cards are available in the catalog yet." : "Loading card catalog…"}</p> : <CardSearchResults format={format} query={query} names={matches} catalog={catalog} renderStats={sort === "price" || sort === "price-desc" ? name => <>{renderStats?.(name)}<p className="text-xs text-ctp-subtext1">{prices.has(name) ? `From ${formatUsd(prices.get(name)!)}` : "Price unavailable"}</p></> : sort === "win-rate" ? name => <>{renderStats?.(name)}{winRates.has(name) && <p className="text-xs text-ctp-subtext1">{(winRates.get(name)! * 100).toFixed(1)}% adjusted win rate</p>}</> : renderStats} evidence={searching ? undefined : evidence} owned={owned} quantityFor={quantityFor} selected={selected} onToggleSelection={bulkMode ? toggleSelection : undefined} onAdd={name => addCards([name], 1, name)} addError={addError} resultActions={<Button variant="ghost" className="aria-pressed:border-ctp-blue aria-pressed:bg-ctp-blue/15 aria-pressed:text-ctp-text" aria-pressed={bulkMode} onClick={() => { setBulkMode(!bulkMode); setSelected(new Set()); setAddError(undefined); }}>Select multiple</Button>} />}
     {!!selected.size && <div className="sticky bottom-0 z-10 mt-3 rounded-xl border border-ctp-blue bg-ctp-base p-3 shadow-lg">
       <details><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm">{selected.size} selected<DisclosureChevron /></summary><div className="max-h-40 overflow-y-auto">{[...selected].map(name=><button key={name} type="button" onClick={()=>toggleSelection(name)} aria-label={`Deselect ${name}`} className="flex min-h-12 w-full items-center justify-between gap-2 text-left text-sm">{name}<span aria-hidden="true">×</span></button>)}</div></details>
       {[...selected].some(name=>!matches.includes(name)) && <p className="mb-2 text-xs text-ctp-subtext1">{[...selected].filter(name=>!matches.includes(name)).length} selected outside these results.</p>}
-      {selectionError && <p role="alert" className="mb-2 text-sm text-ctp-yellow">{selectionError}</p>}
-      <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => addSelected(1)} className="min-h-12 rounded-lg border border-ctp-blue px-3 text-sm font-semibold text-ctp-blue">Add 1 each</button><button type="button" onClick={() => addSelected(4)} className="min-h-12 rounded-lg bg-ctp-blue px-3 text-sm font-semibold text-ctp-base">Add playset</button><button type="button" onClick={()=>{setSelected(new Set());setSelectionError("");}} className="col-span-2 min-h-12 rounded-lg px-3 text-sm">Clear</button></div>
+      {addError && !addError.card && <p role="alert" className="mb-2 text-sm text-ctp-yellow">{addError.message}</p>}
+      <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => addCards(selected, 1)} className="min-h-12 rounded-lg border border-ctp-blue px-3 text-sm font-semibold text-ctp-blue">Add 1 each</button><button type="button" onClick={() => addCards(selected, 4)} className="min-h-12 rounded-lg bg-ctp-blue px-3 text-sm font-semibold text-ctp-base">Add playset</button><button type="button" onClick={()=>{setSelected(new Set());setAddError(undefined);}} className="col-span-2 min-h-12 rounded-lg px-3 text-sm">Clear</button></div>
     </div>}
   </>;
 }

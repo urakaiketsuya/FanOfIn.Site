@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Card, DeckFormat } from "@gatcg/shared";
-import { songDeckAvailable, editDeckSelection, type SelectedDeckEdit, type DeckEdit, type EditableDeck } from "../../lib/deckEditing";
+import { canPlaceInSongDeck, editDeckSelection, type SelectedDeckEdit, type DeckEdit, type EditableDeck } from "../../lib/deckEditing";
 import { EditableDecklistGrid, type DeckSectionKey, MaybeboardCardTile } from "./EditableDecklistGrid";
 import AddDeckCard from "./AddDeckCard";
 import DisclosureChevron from "../DisclosureChevron";
@@ -32,8 +32,8 @@ export default function DeckEditor({ deck, catalog, onEdit, onReplace, format, o
     <details className="group rounded-xl border border-dashed border-ctp-yellow/50 bg-ctp-yellow/5 p-3">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-ctp-yellow"><span>Maybeboard ({deck.maybeboard.reduce((sum, line) => sum + line.quantity, 0)})</span><DisclosureChevron className="group-open:rotate-180" /></summary>
       <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
-        <AddDeckCard section="Maybeboard" onAdd={() => onAdd("maybeboard")} />
-        {deck.maybeboard.map(line => <MaybeboardCardTile songAvailable={songDeckAvailable(deck, catalog)} key={line.card} format={format} line={line} card={catalog.get(line.card)}
+        <AddDeckCard section="Maybeboard" list={!deck.maybeboard.length} onAdd={() => onAdd("maybeboard")} />
+        {deck.maybeboard.map(line => <MaybeboardCardTile canMoveToSong={canPlaceInSongDeck(deck, catalog, line.card)} key={line.card} format={format} line={line} card={catalog.get(line.card)}
           onPrintings={printings => onEdit({ type: "printings", section: "maybeboard", name: line.card, printings })}
           onChangeQuantity={(quantity, printings) => onEdit({ type: "quantity", section: "maybeboard", name: line.card, quantity, printings })}
           onMove={(destination, quantity, printings) => onEdit({ type: "move", section: "maybeboard", name: line.card, destination, quantity, printings })}

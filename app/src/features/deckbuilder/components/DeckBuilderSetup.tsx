@@ -16,9 +16,8 @@ export function DeckBuilderHeader() {
   const title = c.saveTitle.trim() || (b.championName ? `${b.championName} deck` : "Untitled deck");
   return <>
     <Link to="/decks/edit" className="inline-flex min-h-12 items-center text-sm text-ctp-blue">← My Decks</Link>
-    <UserDeckHeader title={title} decklist={b.editor.deck} championName={b.championName} format={b.deckFormat} actions={<>
+    <UserDeckHeader title={title} decklist={b.editor.deck} championName={b.championName} format={b.deckFormat} titleAction={<Button variant="ghost" onClick={() => setRenaming(true)}>Rename</Button>} actions={<>
       <Button variant="primary" disabled={!c.saveCopyCount || c.saveState === "saving" || c.saveState === "saved"} onClick={() => void c.handleSaveToMyDecks()}>{c.saveState === "saving" ? "Saving…" : c.saveState === "saved" ? "Saved" : "Save deck"}</Button>
-      <Button onClick={() => setRenaming(true)}>Rename</Button>
       <MenuDetails className="relative"><summary className="flex min-h-12 cursor-pointer list-none items-center gap-1 rounded-lg border border-ctp-surface1 px-3 text-sm">More<DisclosureChevron /></summary><div className="absolute right-0 top-full z-30 mt-1 w-56 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-2 shadow-xl">
         <Button className="w-full" onClick={() => b.setTab("copy")}>Export & share</Button>
         <Button className="w-full" onClick={() => b.setTab("log")}>Change history</Button>

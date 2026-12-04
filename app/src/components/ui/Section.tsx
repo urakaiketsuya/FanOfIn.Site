@@ -9,7 +9,7 @@ type SectionHeading = "default" | "compact" | "dense";
  * smaller nested widget headers (e.g. Guided Deck Builder panels) – dense headers are ~1.7x more
  * common app-wide, so don't assume compact is the default "small heading" choice. */
 const TITLE_CLASS: Record<SectionHeading, string> = {
-  default: "text-lg font-semibold text-ctp-text",
+  default: "text-xl font-bold leading-tight text-ctp-text",
   compact: "text-sm font-semibold uppercase tracking-wide text-ctp-subtext0",
   dense: "text-xs font-semibold uppercase tracking-wide text-ctp-subtext0",
 };

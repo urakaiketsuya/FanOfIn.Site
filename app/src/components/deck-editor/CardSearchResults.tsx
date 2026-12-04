@@ -2,39 +2,40 @@ import GroupedCardResults from "../GroupedCardResults";
 import CardLegalityBadge from "./CardLegalityBadge";
 import type { DeckFormat } from "@gatcg/shared";
 import DisclosureChevron from "../DisclosureChevron";
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Card } from "@gatcg/shared";
 import CardResult from "../CardResult";
-import QuantityControl from "./QuantityControl";
-import { filterCardNames } from "../../features/cards/filters";
+import Button from "../ui/Button";
 
-export default function CardSearchResults({ format = "UNKNOWN", query, names, catalog, chosen, onAdd, quantityFor, onSetQuantity, filtered = false, evidence, owned, selected, onToggleSelection, renderStats }: {
+export default function CardSearchResults({ format = "UNKNOWN", query, names: matches, catalog, onAdd, quantityFor, evidence, owned, selected, onToggleSelection, renderStats, addError, resultActions }: {
   format?: DeckFormat;
   renderStats?: (name: string) => ReactNode;
   selected?: ReadonlySet<string>; onToggleSelection?: (name: string) => void;
-  quantityFor?: (name: string) => number;
-  onSetQuantity?: (name: string, quantity: number) => void;
-  query: string; names: string[]; catalog: Map<string, Card>; chosen: Map<string, number>;
-  onAdd: (name: string, quantity: number) => void;
-  filtered?: boolean; evidence?: ReadonlyMap<string, string>; owned?: ReadonlyMap<string, number>;
+  quantityFor: (name: string) => number;
+  query: string; names: string[]; catalog: Map<string, Card>;
+  onAdd: (name: string) => void;
+  evidence?: ReadonlyMap<string, string>; owned?: ReadonlyMap<string, number>;
+  addError?: { message: string; card?: string };
+  resultActions: ReactNode;
 }) {
-  const matches = useMemo(() => {
-    if (filtered) return names;
-    return filterCardNames(names, catalog, query).sort((a,b) => a.localeCompare(b));
-  }, [names, query, catalog, filtered]);
   return <section aria-label="Card catalog" className="mt-3">
-    <p role="status" className="mb-2 text-xs text-ctp-subtext0">{matches.length} matching {matches.length === 1 ? "card" : "cards"}</p>
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
+      <p role="status" className="text-sm text-ctp-subtext1">{matches.length} matching {matches.length === 1 ? "card" : "cards"}</p>
+      {resultActions}
+    </div>
     {!matches.length && <p className="py-4 text-sm text-ctp-subtext1">No cards match. Try another search or clear a filter.</p>}
     <GroupedCardResults resultKey={JSON.stringify([query, matches])} items={matches} cardFor={name => catalog.get(name)}>{visible => <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]">
       {visible.map(name => {
         const card = catalog.get(name);
-        const quantity = quantityFor?.(name) ?? chosen.get(name) ?? 0;
+        const quantity = quantityFor(name);
         return <CardResult key={name} card={card} name={name} selected={selected?.has(name)} onSelect={onToggleSelection ? () => onToggleSelection(name) : undefined} newTab>
           <CardLegalityBadge card={card} format={format} />
           {renderStats?.(name)}
           {owned && <p className="mb-2 text-xs text-ctp-subtext0">{owned.get(name) ?? 0} owned</p>}
           {evidence?.get(name) && <details className="mb-2 text-xs text-ctp-subtext1"><summary className="flex min-h-12 cursor-pointer list-none items-center gap-1">Why this card?<DisclosureChevron /></summary><p>{evidence.get(name)}</p></details>}
-          {onToggleSelection ? (quantity > 0 && <p className="mt-2 text-xs text-ctp-subtext1">{quantity} in destination</p>) : quantity > 0 && onSetQuantity ? <QuantityControl stacked name={name} quantity={quantity} min={0} onChange={value => onSetQuantity(name, value)} /> : <button type="button" disabled={quantity > 0} onClick={() => onAdd(name, 1)} aria-label={`Add ${name}`} className="min-h-12 w-full rounded-lg border border-ctp-blue px-2 text-sm text-ctp-blue disabled:opacity-50">{quantity ? "In deck" : "+ Add card"}</button>}
+          {!onToggleSelection && <Button variant="primary" className="w-full" onClick={() => onAdd(name)} aria-label={`Add one copy of ${name}`}>+ Add 1</Button>}
+          {quantity > 0 && <p role="status" className="mt-2 text-xs text-ctp-subtext1">{quantity} in destination</p>}
+          {addError?.card === name && <p role="alert" className="mt-2 text-xs text-ctp-yellow">{addError.message}</p>}
         </CardResult>;
       })}
     </div>}</GroupedCardResults>
