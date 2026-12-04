@@ -14,6 +14,8 @@ import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import PageHeader from "../../components/ui/PageHeader";
+import Button from "../../components/ui/Button";
+import DialogSheet from "../../components/ui/DialogSheet";
 import { InlineState } from "../../components/ui/ContentState";
 import ArchetypeMetaMap from "./ArchetypeMetaMap";
 import PageLayout from "../../components/layout/PageLayout";
@@ -79,6 +81,7 @@ export default function ArchetypesIndex() {
   const [view, setView] = useTabParam("tab", VIEW_TABS, "archetypes");
   const [confidenceFilter, setConfidenceFilter] = useBrowseState<ConfidenceFilter>('archetypes/ArchetypesIndex.confidenceFilter', "established");
   const [buildVisibleCount, setBuildVisibleCount] = useState(BUILD_PAGE_SIZE);
+  const [resourcesOpen, setResourcesOpen] = useState(false);
   const [selectedCompareIds, setSelectedCompareIds] = useState<Set<string>>(new Set());
 
   function toggleCompare(id: string) {
@@ -211,7 +214,7 @@ export default function ArchetypesIndex() {
 
   return (
     <PageLayout width="fluid" data-component="ArchetypesIndex">
-      <PageHeader title="Archetypes" />
+      <PageHeader title="Archetypes" actions={<Button variant="ghost" aria-haspopup="dialog" onClick={() => setResourcesOpen(true)}>Resources</Button>} />
       <PublishedSourceStatus label="Archetype data" status={status} hasData={!!data} />
       <StaleDataNotice generatedAt={[data?.generatedAt]} />
       <div className="mt-4">
@@ -220,21 +223,18 @@ export default function ArchetypesIndex() {
           onChange={value => { setView(value); setSelectedCompareIds(new Set()); }} />
       </div>
 
-      <details className="group mt-2">
-        <summary className="flex min-h-control cursor-pointer list-none items-center gap-2 text-sm text-ctp-subtext1 hover:text-ctp-blue [&::-webkit-details-marker]:hidden">
-          Archetype resources <DisclosureChevron className="group-open:rotate-180" />
-        </summary>
-        <nav aria-label="Archetype resources" className="flex flex-wrap gap-x-4 text-sm text-ctp-blue">
-          <Link to="/archetypes/strategies" className="inline-flex min-h-control items-center hover:underline">Reviewed strategies</Link>
-          <Link to="/archetypes/mine" className="inline-flex min-h-control items-center hover:underline">My archetypes</Link>
-          <Link to="/archetypes/mine/themes" className="inline-flex min-h-control items-center hover:underline">Themes</Link>
-          <Link to="/battle-chart" className="inline-flex min-h-control items-center hover:underline">Battle chart</Link>
-          <Link to="/methodology#coverage" className="inline-flex min-h-control items-center hover:underline">Data coverage</Link>
+      {resourcesOpen && <DialogSheet title="Archetype resources" onDismiss={() => setResourcesOpen(false)}>
+        <nav aria-label="Archetype resources" className="grid gap-1 text-sm text-ctp-blue">
+          <Link to="/archetypes/strategies" className="flex min-h-control items-center rounded-lg px-3 hover:bg-ctp-surface0">Reviewed strategies</Link>
+          <Link to="/archetypes/mine" className="flex min-h-control items-center rounded-lg px-3 hover:bg-ctp-surface0">My archetypes</Link>
+          <Link to="/archetypes/mine/themes" className="flex min-h-control items-center rounded-lg px-3 hover:bg-ctp-surface0">Themes</Link>
+          <Link to="/battle-chart" className="flex min-h-control items-center rounded-lg px-3 hover:bg-ctp-surface0">Battle chart</Link>
+          <Link to="/methodology#coverage" className="flex min-h-control items-center rounded-lg px-3 hover:bg-ctp-surface0">Data coverage</Link>
         </nav>
-      </details>
+      </DialogSheet>}
 
       <TabPanel baseId="archetype-view" tab="archetypes" active={view}>
-          <div className="mt-4 grid grid-cols-1 gap-2 text-sm sm:max-w-xl sm:grid-cols-2">
+          <div aria-label="Archetype filters" role="group" className="mt-4 grid gap-2 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:max-w-xl sm:grid-cols-2">
             <label className="sr-only" htmlFor="archetype-champion">Champion</label>
             <select id="archetype-champion" value={championFilter ?? ""} onChange={(event) => { setChampionFilter(event.target.value || null); setBuildVisibleCount(BUILD_PAGE_SIZE); }} className="min-h-control min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-2 py-2.5 text-sm text-ctp-text">
               <option value="">All champions</option>
@@ -248,7 +248,8 @@ export default function ArchetypesIndex() {
             </select>
           </div>
           {data && materialArchetypes.length === 0 && <InlineState className="mt-6">No material archetypes match these filters.</InlineState>}
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          {materialArchetypes.length > 0 && <p role="status" className="mt-4 text-sm text-ctp-subtext1">{materialArchetypes.length.toLocaleString()} {materialArchetypes.length === 1 ? "archetype" : "archetypes"}</p>}
+          <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {materialArchetypes.map((route) => {
               const childBuilds = route.buildIds
                 .map((buildId) => data?.clusters.find((cluster) => cluster.id === buildId))
@@ -262,7 +263,7 @@ export default function ArchetypesIndex() {
       </TabPanel>
 
       <TabPanel baseId="archetype-view" tab="builds" active={view}>
-      <div className="mt-4 grid grid-cols-1 gap-2 text-sm sm:max-w-xl sm:grid-cols-2">
+      <div aria-label="Build filters" role="group" className="mt-4 grid gap-2 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:max-w-xl sm:grid-cols-2">
         <select
           value={championFilter ?? ""}
           aria-label="Champion"
@@ -338,8 +339,8 @@ export default function ArchetypesIndex() {
         </InlineState>
       )}
 
-      {data && rows.length > 0 && <p className="mt-4 text-xs text-ctp-subtext0">Showing {visibleRows.length.toLocaleString()} of {rows.length.toLocaleString()} builds</p>}
-      <div className="mt-2 grid gap-3 sm:grid-cols-2 sm:items-start">
+      {data && rows.length > 0 && <p role="status" className="mt-4 text-sm text-ctp-subtext1">Showing {visibleRows.length.toLocaleString()} of {rows.length.toLocaleString()} builds</p>}
+      <div className="mt-2 grid gap-3 sm:grid-cols-2 sm:items-start lg:grid-cols-3">
         {visibleRows.map((build) => <BuildResultCard key={build.id} build={build} cardImages={cardImages} selected={selectedCompareIds.has(build.id)} onToggleCompare={() => toggleCompare(build.id)} />)}
       </div>
       <LoadMore

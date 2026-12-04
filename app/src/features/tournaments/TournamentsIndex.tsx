@@ -1,17 +1,17 @@
 import { discoveryIndexMetadata, discoverySocial } from "@gatcg/shared";
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
-import DisclosureChevron from "../../components/DisclosureChevron";
 import { useEffect, useMemo, useState, useTransition, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_ORDER } from "@gatcg/shared";
 import { useEventBrowserData } from "./data";
 import { EventRowView } from "./EventRow";
-import { useChampionCardImages, useNamelessChampionCard } from "../players/useChampionCardImages";
+import { useChampionCardImages } from "../players/useChampionCardImages";
 import LoadMore from "../../components/LoadMore";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import PageHeader from "../../components/ui/PageHeader";
 import PageLayout from "../../components/layout/PageLayout";
 import Button from "../../components/ui/Button";
+import DialogSheet from "../../components/ui/DialogSheet";
 import { InlineState } from "../../components/ui/ContentState";
 import { filterAndSortEvents, groupEventsByMonth, type EventCoverageFilter, type EventDecklistFilter, type EventSortMode } from "./eventBrowser";
 
@@ -38,6 +38,8 @@ export default function TournamentsIndex() {
     startTransition(() => setSearch(value));
   }
   const [idLookup, setIdLookup] = useState("");
+  const [lookupOpen, setLookupOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [minPlayers, setMinPlayers] = useState(() => Number(searchParams.get("minPlayers")) || 0);
   const [category, setCategory] = useState<string | null>(() => searchParams.get("category"));
   const [setting, setSetting] = useState<string | null>(() => searchParams.get("setting"));
@@ -102,7 +104,26 @@ export default function TournamentsIndex() {
   const calendarGroups = useMemo(() => viewMode === "calendar" ? groupEventsByMonth(visibleEvents) : [], [visibleEvents, viewMode]);
   const championNames = useMemo(() => visibleEvents.flatMap((event) => [...(event.topPlayerIdentity ? [event.topPlayerIdentity.championName] : []), ...(event.fieldComposition?.champions.slice(0, 3).map(c => c.name) ?? [])]), [visibleEvents]);
   const championCards = useChampionCardImages(championNames);
-  const nameless = useNamelessChampionCard();
+
+  const activeFilterCount = [category, setting, seasonId, country, dateFrom, dateTo, decklists !== "any", coverage !== "any", minPlayers > 0, sortMode !== "date"].filter(Boolean).length;
+  const resultCount = `${events.length.toLocaleString()} ${events.length === 1 ? "event" : "events"}`;
+  function clearFilters() {
+    setCategory(null);
+    setSetting(null);
+    setSeasonId(null);
+    setCountry(null);
+    setDateFrom("");
+    setDateTo("");
+    setDecklists("any");
+    setCoverage("any");
+    setMinPlayers(0);
+    setSortMode("date");
+  }
+
+  function clearSearchAndFilters() {
+    updateSearch("");
+    clearFilters();
+  }
 
   function handleIdLookup(e: FormEvent) {
     e.preventDefault();
@@ -112,36 +133,34 @@ export default function TournamentsIndex() {
 
   return (
     <PageLayout width="fluid" data-component="TournamentsIndex">
-      <PageHeader
-        title="Browse Events"
-        description="Find an event directly across every season. Search and filters stay in the URL so this view can be shared."
-      />
+      <PageHeader title="Browse Events" actions={<Button variant="ghost" aria-haspopup="dialog" onClick={() => setLookupOpen(true)}>Event ID</Button>} />
 
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <div role="search" aria-label="Events" className="flex flex-wrap items-center gap-2 rounded-xl border border-ctp-surface1 bg-ctp-base p-3">
         <input
-          type="text"
+          type="search"
           aria-label="Search by event, player, champion, organizer, or location"
-          placeholder="Search event, player, Champion, or location…"
+          placeholder="Search events…"
           value={searchDraft}
-          onChange={(e) => updateSearch(e.target.value)}
-          className="min-h-control flex-1 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 py-2 text-base text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/40 sm:text-sm"
+          onChange={(event) => updateSearch(event.target.value)}
+          className="min-h-control min-w-0 flex-1 basis-40 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 text-base text-ctp-text"
         />
-        <form onSubmit={handleIdLookup} className="flex gap-2">
-          <input
-            type="text"
-            inputMode="numeric"
-            aria-label="Jump to event ID"
-            placeholder="Or jump to event ID…"
-            value={idLookup}
-            onChange={(e) => setIdLookup(e.target.value)}
-            className="min-h-control min-w-0 flex-1 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 py-2 text-base text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/40 sm:w-44 sm:text-sm"
-          />
-          <Button type="submit" variant="secondary">Go</Button>
-        </form>
+        <Button aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>Filter and sort{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</Button>
+        {activeFilterCount > 0 && <Button variant="ghost" onClick={clearFilters}>Clear filters</Button>}
       </div>
 
-      <details className="group mt-4 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-3 sm:p-4">
-        <summary className="flex min-h-control cursor-pointer list-none items-center justify-between text-sm font-semibold text-ctp-text [&::-webkit-details-marker]:hidden"><span>Filter and sort{[category, setting, seasonId, country, dateFrom, dateTo, decklists !== "any" ? decklists : null, minPlayers > 0 ? minPlayers : null].filter(Boolean).length ? ` · ${[category, setting, seasonId, country, dateFrom, dateTo, decklists !== "any" ? decklists : null, minPlayers > 0 ? minPlayers : null].filter(Boolean).length} active` : ""}</span><DisclosureChevron className="text-ctp-subtext0 transition-transform group-open:rotate-180" /></summary>
+      {lookupOpen && <DialogSheet title="Find event by ID" onDismiss={() => setLookupOpen(false)}>
+        <form onSubmit={handleIdLookup} className="flex flex-wrap items-end gap-2">
+          <label className="min-w-0 flex-1 text-sm">Event ID
+            <input autoFocus type="text" inputMode="numeric" pattern="\s*[0-9]+\s*" required value={idLookup} onChange={(event) => setIdLookup(event.target.value)} className="mt-1 block min-h-control w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 text-base" />
+          </label>
+          <Button type="submit" variant="primary">Open event</Button>
+        </form>
+      </DialogSheet>}
+
+      {filtersOpen && <DialogSheet title="Filter and sort events" onDismiss={() => setFiltersOpen(false)} footer={<div className="flex flex-wrap items-center justify-end gap-2">
+        <Button variant="ghost" onClick={clearSearchAndFilters} disabled={!activeFilterCount && !searchDraft}>Clear all</Button>
+        <Button variant="primary" onClick={() => setFiltersOpen(false)}>{index ? `Show ${resultCount}` : "Show results"}</Button>
+      </div>}>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-ctp-subtext0">Type:</span>
         <button
@@ -256,20 +275,17 @@ export default function TournamentsIndex() {
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => { updateSearch(""); setCategory(null); setSetting(null); setSeasonId(null); setCountry(null); setDateFrom(""); setDateTo(""); setDecklists("any"); setCoverage("any"); setMinPlayers(0); setSortMode("date"); }} className="mt-3 min-h-control rounded-lg px-3 text-xs font-medium text-ctp-blue hover:bg-ctp-blue/10">Clear all filters</button>
-      </details>
+      </DialogSheet>}
 
       {error ? <div className="mt-6" role="alert"><InlineState tone="danger">{error}</InlineState><Button variant="secondary" onClick={retry}>Retry</Button></div> : !index && <InlineState className="mt-6">{search.trim() ? "Loading search…" : "Loading…"}</InlineState>}
-      {index && events.length === 0 && (
-        <InlineState className="mt-6">
-          No ingested events match this filter yet. Not every event gets deep-fetched – if you know its ID, try
-          the lookup box above.
-        </InlineState>
-      )}
+      {index && !error && events.length === 0 && <div className="mt-4 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-4">
+        <p className="font-semibold">No events match</p>
+        {(searchDraft || activeFilterCount > 0) && <Button className="mt-2" onClick={clearSearchAndFilters}>Clear search and filters</Button>}
+      </div>}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-xs text-ctp-subtext0">{error ? "Results unavailable" : !index ? "Loading…" : isPending ? "Updating…" : `${events.length} event${events.length === 1 ? "" : "s"} match`}</p><Tabs variant="pill" baseId="event-view" label="Event results view" active={viewMode} onChange={setViewMode} tabs={[{key: "list", label: "List"}, {key: "calendar", label: "Calendar"}]} /></div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-xs text-ctp-subtext0">{error ? "Results unavailable" : !index ? "Loading…" : isPending ? "Updating…" : resultCount}</p><Tabs variant="pill" baseId="event-view" label="Event results view" active={viewMode} onChange={setViewMode} tabs={[{key: "list", label: "List"}, {key: "calendar", label: "Calendar"}]} /></div>
 
-      <TabPanel baseId="event-view" tab="list" active={viewMode} className="mt-2 space-y-2">{visibleEvents.map((event) => <EventRowView key={event.id} event={event} championCards={championCards} card={event.topPlayerIdentity ? championCards.get(event.topPlayerIdentity.championName) : nameless} />)}</TabPanel><TabPanel baseId="event-view" tab="calendar" active={viewMode} className="mt-4 space-y-6">{calendarGroups.map((group) => <section key={group.key}><h2 className="sticky top-0 z-10 border-b border-ctp-surface1 bg-ctp-base/95 py-2 text-sm font-semibold text-ctp-text backdrop-blur">{group.label} <span className="font-normal text-ctp-subtext0">· {group.events.length}</span></h2><div className="mt-2 space-y-2">{group.events.map((event) => <EventRowView key={event.id} event={event} championCards={championCards} card={event.topPlayerIdentity ? championCards.get(event.topPlayerIdentity.championName) : nameless} />)}</div></section>)}</TabPanel>
+      <TabPanel baseId="event-view" tab="list" active={viewMode} className="mt-2 space-y-2">{visibleEvents.map((event) => <EventRowView key={event.id} event={event} championCards={championCards} card={event.topPlayerIdentity ? championCards.get(event.topPlayerIdentity.championName) : undefined} />)}</TabPanel><TabPanel baseId="event-view" tab="calendar" active={viewMode} className="mt-4 space-y-6">{calendarGroups.map((group) => <section key={group.key}><h2 className="sticky top-0 z-10 border-b border-ctp-surface1 bg-ctp-base/95 py-2 text-sm font-semibold text-ctp-text backdrop-blur">{group.label} <span className="font-normal text-ctp-subtext0">· {group.events.length}</span></h2><div className="mt-2 space-y-2">{group.events.map((event) => <EventRowView key={event.id} event={event} championCards={championCards} card={event.topPlayerIdentity ? championCards.get(event.topPlayerIdentity.championName) : undefined} />)}</div></section>)}</TabPanel>
 
       <LoadMore remaining={events.length - visibleCount} onLoadMore={() => setVisibleCount((v) => v + PAGE_SIZE)} />
     </PageLayout>
