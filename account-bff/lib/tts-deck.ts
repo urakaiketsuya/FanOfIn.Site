@@ -8,11 +8,13 @@ const IMAGE_PATH = /^\/cards\/images\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/;
 const CARD_API = "https://api.gatcg.com";
 const SECTIONS = ["main", "material", "sideboard", "song"] as const;
 const LOOKUP_CONCURRENCY = 6;
+// Use the PNG copy for Tabletop Simulator clients without WebP support.
+const TTS_SPOILER_FILES = new Map([["aiss-yustera.webp", "aiss-yustera.png"]]);
 const SPOILER_IMAGES = new Map(
   spoilerCatalog.cards
     .filter(card => card.image && /^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(card.image))
     .flatMap(card => [card.name, ...("aliases" in card && Array.isArray(card.aliases) ? card.aliases : [])]
-      .map(name => [name.toLowerCase(), `https://fanofin.site/images/spoilers/${card.image}`] as const)),
+      .map(name => [name.toLowerCase(), `https://fanofin.site/images/spoilers/${TTS_SPOILER_FILES.get(card.image) ?? card.image}`] as const)),
 );
 
 export interface TtsDeckCard {

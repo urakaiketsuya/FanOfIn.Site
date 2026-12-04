@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import type { Card, PublicDeck } from "../../shared/src/index.ts";
 import { buildTtsDeck, resolveCard } from "../lib/tts-deck.ts";
@@ -52,13 +53,23 @@ test("a failing card lookup gives a null image, not an error", async () => {
 
 
 test("buildTtsDeck keeps Song cards separate and falls back to published spoiler art", async () => {
-  const song = [{ card: "Chromatic", quantity: 1 }];
+  const songImages = [
+    ["Chromatic", "chromatic.png"],
+    ["Aiss Yustera", "aiss-yustera.png"],
+    ["Let My Thunder Be Heard", "let-my-thunder-be-heard.png"],
+    ["Skyward Requiem", "skyward-requiem.png"],
+  ] as const;
+  const song = songImages.map(([card]) => ({ card, quantity: 1 }));
   const deckWithSong = { ...deck, decklist: { ...deck.decklist, song } };
   const result = await buildTtsDeck(deckWithSong, async () => Response.json({ data: catalog }));
-  assert.deepEqual(result.song, [{
-    name: "Chromatic", quantity: 1, imageUrl: "https://fanofin.site/images/spoilers/chromatic.png",
+  assert.deepEqual(result.song, songImages.map(([name, file]) => ({
+    name, quantity: 1, imageUrl: `https://fanofin.site/images/spoilers/${file}`,
     backImageUrl: null, cardId: null,
-  }]);
+  })));
+  for (const [, file] of songImages) {
+    const png = await readFile(new URL(`../../app/public/images/spoilers/${file}`, import.meta.url));
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  }
   assert.equal(result.main.some(line => line.name === "Chromatic"), false);
 
   const official = { name: "Chromatic", uuid: "card-song", editions: [{ uuid: "ed-song", image: "/cards/images/ed-song.jpg" }] };
