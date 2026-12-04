@@ -1,3 +1,4 @@
+import { createCollectionLocation, listCollectionLocations } from "../src/collectionLocations";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
@@ -12,12 +13,12 @@ function fixture() {
   db.exec(readFileSync(new URL("../migrations/0023_card_locations.sql",import.meta.url),"utf8"));
   db.exec("CREATE TABLE collection_entries(user_id TEXT,card_uuid TEXT,owned_quantity INTEGER); CREATE TABLE collection_printing_entries(user_id TEXT,card_uuid TEXT,owned_quantity INTEGER); CREATE TABLE user_decks(id TEXT PRIMARY KEY,owner_user_id TEXT); INSERT INTO collection_entries VALUES('a','card',4); INSERT INTO user_decks VALUES('deck-a','a'),('deck-b','a'),('foreign','b');");
   db.exec("ALTER TABLE collection_printing_entries ADD COLUMN edition_uuid TEXT;");
-  for (const file of ["0020_comments_and_binder.sql","0024_trade_allocations.sql","0026_official_product_deck_favorites.sql"]) db.exec(readFileSync(new URL(`../migrations/${file}`,import.meta.url),"utf8"));
+  for (const file of ["0020_comments_and_binder.sql","0024_trade_allocations.sql","0026_official_product_deck_favorites.sql","0042_collection_locations.sql"]) db.exec(readFileSync(new URL(`../migrations/${file}`,import.meta.url),"utf8"));
   const env = {ACCOUNT_DB:{async batch(statements: {run:()=>Promise<unknown>}[]) {
     db.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());db.exec('COMMIT');return results;}catch(reason){db.exec('ROLLBACK');throw reason;}
   },prepare(sql: string) {
     let args: (string|number|null)[] = [];
-    return {bind(...values: typeof args) {args=values;return this;}, async all(){return {results:db.prepare(sql).all(...args)};}, async run(){return {meta:db.prepare(sql).run(...args)};}};
+    return {bind(...values: typeof args) {args=values;return this;}, async first(){return db.prepare(sql).get(...args) ?? null;}, async all(){return {results:db.prepare(sql).all(...args)};}, async run(){return {meta:db.prepare(sql).run(...args)};}};
   }}} as unknown as Env;
   const user = {id:"a"} as AuthUser;
   const input = {cardName:"Dungeon Guide",mightOwn:true,revision:0,loans:[{id:"loan",borrower:"A friend",quantity:2,lentAt:"2026-09-27T12:00:00.000Z"}]};
@@ -98,4 +99,29 @@ test("a full batch returns only its changed cards",async()=>{
  assert.equal(changed.length,100);
  assert.ok(changed.every(card=>card.cardUuid.startsWith('bulk-')));
  assert.equal((db.prepare('SELECT count(*) n FROM collection_card_tracking').get() as {n:number}).n,101);
+});
+
+test("private storage creation retries and splits copies across location types atomically", async () => {
+  const {db, env, user, input} = fixture();
+  const other = {id: "b"} as AuthUser;
+  const location = {id: "storage:10000000-0000-4000-8000-000000000000", kind: "box", name: " Box 1 "};
+  const created = await createCollectionLocation(env, user, location);
+  assert.equal(created.name, "Box 1");
+  assert.deepEqual(await createCollectionLocation(env, user, location), created);
+  await assert.rejects(createCollectionLocation(env, user, {...location, kind: "binder"}), /already in use/);
+  assert.deepEqual(await listCollectionLocations(env, other), []);
+  assert.deepEqual((await listCollectionLocations(env, user)).map(row => row.id), [created.id]);
+
+  const foreign = await createCollectionLocation(env, other, {...location, id: "storage:20000000-0000-4000-8000-000000000000", kind: "binder"});
+  const first = {...input, loans: [], cardUuid: "card", assignments: [
+    {deckId: "deck-a", quantity: 1}, {deckId: created.id, quantity: 3},
+  ]};
+  db.exec("INSERT INTO collection_entries VALUES('a','second',4)");
+  await assert.rejects(saveCollectionTrackingBatch(env, user, {cards: [
+    first, {...first, cardUuid: "second", assignments: [{deckId: foreign.id, quantity: 1}]},
+  ]}), /Reload/);
+  assert.deepEqual(await listCollectionTracking(env, user), []);
+  assert.deepEqual((await saveCollectionTracking(env, user, "card", first)).assignments, first.assignments);
+  await assert.rejects(saveCollectionTracking(env, user, "card", {...first, revision: 1, loans: input.loans}), /exceed ownership/);
+  assert.deepEqual((await listCollectionTracking(env, user))[0].assignments, first.assignments);
 });

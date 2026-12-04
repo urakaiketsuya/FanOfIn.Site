@@ -15,7 +15,7 @@ export default function DeckReadinessSummary({ summary, availabilityKnown, hideM
     {summary.unresolved > 0 && <p className="mt-2 text-sm text-ctp-yellow">{summary.unresolved} card names need catalog data before availability can be verified.</p>}
     {availabilityKnown && <div className="mt-2 space-y-1 text-sm text-ctp-subtext1">
       {summary.blocked > 0 && <p>{summary.blocked} required {summary.blocked === 1 ? "copy is" : "copies are"} owned but lent out or reserved for trades.</p>}
-      {summary.move > 0 && <p>{summary.move} available {summary.move === 1 ? "copy needs" : "copies need"} to move from other decks.</p>}
+      {summary.move > 0 && <p>{summary.move} available {summary.move === 1 ? "copy needs" : "copies need"} to move from other locations.</p>}
       {summary.reconcile && <p className="text-ctp-yellow">Some locations exceed your owned quantities. Reconcile them before assembling this deck.</p>}
     </div>}
     {availabilityKnown && summary.lines.some(line => line.blocked || line.move || line.reconcile) && <details className="group mt-2">

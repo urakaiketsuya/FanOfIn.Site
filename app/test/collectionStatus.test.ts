@@ -13,7 +13,7 @@ function count(html: string, label: string, value: number) {
 test("complete ownership does not imply all copies are available for play", () => {
   assert.equal(computeDeckCollectionStatus({ main: [{ card: "Card", quantity: 4 }], material: [], sideboard: [] }, entries, true).complete, true);
   const html = renderToStaticMarkup(createElement(CollectionCopyStatus, { state: cardLocationState("c", entries, record) }));
-  count(html, "Owned", 4); count(html, "Available to use", 1); count(html, "Assigned to decks", 1);
+  count(html, "Owned", 4); count(html, "Available to use", 1); count(html, "Assigned to locations", 1);
   count(html, "Unassigned", 0); count(html, "Lent to players", 2); count(html, "Reserved for trades", 1);
 });
 test("returning a loan restores availability without changing ownership", () => {

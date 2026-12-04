@@ -1,3 +1,4 @@
+import type { CollectionLocation } from "@gatcg/shared";
 import type { AdminUserRoles, AdminRoleInput } from "@gatcg/shared";
 import type { AdminSiteHealth, AdminOverview, EditorialPackage, EditorialPackageInput } from "@gatcg/shared";
 import type { MerchandiseCollection, MerchandiseSaveInput } from "@gatcg/shared";
@@ -138,6 +139,8 @@ export const accountApi = {
   comboBookmarks: () => accountRequest<{ combos: BookmarkedCombo[] }>("/v1/me/combo-bookmarks"),
   bookmarkCombo: (slug: string, bookmarked: boolean) => accountRequest<{ bookmarked: boolean }>(`/v1/me/combos/${encodeURIComponent(slug)}/bookmark`, { method: "POST", body: JSON.stringify({ bookmarked }) }),
   saveCollectionTrackingBatch: (cards: (CollectionCardTrackingUpdate & {cardUuid: string})[]) => inventoryRequest<{cards: CollectionCardTracking[]}>("/v1/me/collection/tracking", {method: "PATCH", body: JSON.stringify({cards}), signal: AbortSignal.timeout(30_000)}),
+  collectionLocations: () => accountRequest<{locations: CollectionLocation[]}>("/v1/me/collection/locations"),
+  createCollectionLocation: (input: CollectionLocation) => accountRequest<{location: CollectionLocation}>("/v1/me/collection/locations", {method: "POST", body: JSON.stringify(input)}),
   collectionTracking: () => accountRequest<{cards: CollectionCardTracking[]}>("/v1/me/collection/tracking"),
   saveCollectionTracking: (cardUuid: string, input: CollectionCardTrackingUpdate) => inventoryRequest<{card: CollectionCardTracking}>(`/v1/me/collection/tracking/${encodeURIComponent(cardUuid)}`, {method: "PATCH", body: JSON.stringify(input)}),
   collection: () => accountRequest<{ entries: CollectionEntry[]; transactions: CollectionTransaction[] }>("/v1/me/collection"),

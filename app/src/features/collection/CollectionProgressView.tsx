@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { useCollectionProgressGoals } from './useCollectionProgressGoals';
 import { useMemo, useState, useTransition } from 'react';
@@ -36,6 +37,20 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
     const goal = { kind: group.kind, id: group.id, target: defaultProgressTarget(group.kind) } satisfies CollectionProgressGoal;
     return { group, goal };
   }), [groups]);
+  const setOverview = useMemo(() => {
+    if (!available) return null;
+    const owned = new Set(savedEntries.filter(entry => entry.ownedQuantity > 0).map(entry => entry.cardUuid));
+    const sets = summaries.filter(item => item.group.kind === 'set').map(item => ({
+      ...item,
+      total: item.group.members.length,
+      owned: item.group.members.filter(member => owned.has(member.card.uuid)).length,
+    }));
+    const complete = sets.filter(set => set.total > 0 && set.owned === set.total).length;
+    const closest = sets.filter(set => set.owned > 0 && set.owned < set.total)
+      .sort((a, b) => (a.total - a.owned) - (b.total - b.owned) || a.group.title.localeCompare(b.group.title))
+      .slice(0, 3);
+    return { complete, total: sets.length, started: sets.filter(set => set.owned > 0).length, closest };
+  }, [available, summaries, savedEntries]);
   const group = useMemo(() => selected ? resolveCollectionProgressGroup(groups, selected) : undefined, [groups, selected]);
   const filterLabels = (goal: CollectionProgressGoal) => (goal.filters ?? []).map(filter => { const match = groups.find(item => item.kind === filter.kind && item.id === filter.id); return match ? titleFor(match) : filter.id; }).join(' · ');
   const progress = useMemo(() => group && selected ? collectionGroupProgress(group, selected.target, savedEntries) : null, [group, selected, savedEntries]);
@@ -64,6 +79,22 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
     {pinBusy && <p role="status" className="mt-2 text-sm">Syncing goals…</p>}
     {deviceGoals.length > 0 && <Button className="mt-3" disabled={!pinsReady} onClick={importGoals}>Save device goals to account ({deviceGoals.length})</Button>}
     {!available ? <div role={error ? 'alert' : 'status'} className="mt-4"><p>{error || 'Loading collection and card data…'}</p>{error && <Button onClick={onRetry}>Retry progress</Button>}</div> : <>
+      {!selected && setOverview && <Panel className="mt-4">
+        <h3 className="font-semibold">Set milestones</h3>
+        <dl className="mt-2 grid grid-cols-2 gap-3 text-sm">
+          <div><dt>Sets completed</dt><dd className="text-xl font-semibold tabular-nums">{setOverview.complete} / {setOverview.total}</dd></div>
+          <div><dt>Sets with owned cards</dt><dd className="text-xl font-semibold tabular-nums">{setOverview.started}</dd></div>
+        </dl>
+        {setOverview.closest.length > 0 && <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {setOverview.closest.map(set => <button key={set.group.id} type="button" onClick={() => open(set.goal)}
+            className="min-h-12 min-w-0 rounded-lg border border-ctp-surface1 p-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-ctp-blue">
+            <span className="block font-medium">{set.group.title}</span>
+            <span className="text-ctp-subtext1">{set.owned} / {set.total} · {set.total - set.owned} missing</span>
+            <progress aria-label={`${set.group.title} completion`} value={set.owned} max={set.total} className="collection-progress mt-2 block h-2 w-full" />
+          </button>)}
+        </div>}
+        <Link to="/card-locations" className="mt-2 inline-flex min-h-12 items-center text-sm text-ctp-blue underline">Manage decks, boxes, and binders</Link>
+      </Panel>}
       <p role="status" className="mt-2 text-sm">{pending ? 'Recalculating…' : ''}</p>
       {selected && group && progress ? <>
         <Button onClick={() => { setSelected(null); setLimit(12); }}>All progress groups</Button>

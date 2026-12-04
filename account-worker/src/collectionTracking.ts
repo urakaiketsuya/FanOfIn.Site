@@ -34,10 +34,10 @@ function prepareTracking(env: Env, user: AuthUser, cardUuid: string, value: unkn
     return {id: loan.id, borrower, quantity: loan.quantity, lentAt: loan.lentAt, ...(loan.returnedAt ? {returnedAt: loan.returnedAt} : {})};
   });
   const assignments = input.assignments as CollectionDeckAssignment[] | undefined;
-  if (assignments !== undefined && (!Array.isArray(assignments) || assignments.length > 100)) throw badRequest("Invalid deck assignments");
+  if (assignments !== undefined && (!Array.isArray(assignments) || assignments.length > 100)) throw badRequest("Invalid location assignments");
   const decks = new Set<string>();
   for (const row of assignments ?? []) {
-    if (!row || typeof row.deckId !== "string" || !row.deckId || row.deckId.length > 200 || decks.has(row.deckId) || !Number.isSafeInteger(row.quantity) || row.quantity < 1 || row.quantity > 9999) throw badRequest("Each deck assignment needs a unique deck and 1–9999 copies");
+    if (!row || typeof row.deckId !== "string" || !row.deckId || row.deckId.length > 200 || decks.has(row.deckId) || !Number.isSafeInteger(row.quantity) || row.quantity < 1 || row.quantity > 9999) throw badRequest("Each assignment needs a unique location and 1–9999 copies");
     decks.add(row.deckId);
   }
   const revision = Number(input.revision);
@@ -51,21 +51,21 @@ function prepareTracking(env: Env, user: AuthUser, cardUuid: string, value: unkn
   const newAssignments = revision === 0 ? "COALESCE(?, '[]')" : "COALESCE(?, assignments_json)";
   const assignmentCount = sumAssigned(newAssignments);
   const lent = loans.filter(loan => !loan.returnedAt).reduce((sum, loan) => sum + loan.quantity, 0);
-  const validDecks = `NOT EXISTS (SELECT 1 FROM json_each(${newAssignments}) a WHERE NOT EXISTS (SELECT 1 FROM user_decks d WHERE d.id=json_extract(a.value,'$.deckId') AND d.owner_user_id=?) AND NOT EXISTS (SELECT 1 FROM official_product_deck_favorites f WHERE ('official-product:' || f.product_deck_id)=json_extract(a.value,'$.deckId') AND f.user_id=?))`;
+  const validLocations = `NOT EXISTS (SELECT 1 FROM json_each(${newAssignments}) a WHERE NOT EXISTS (SELECT 1 FROM user_decks d WHERE d.id=json_extract(a.value,'$.deckId') AND d.owner_user_id=?) AND NOT EXISTS (SELECT 1 FROM official_product_deck_favorites f WHERE ('official-product:' || f.product_deck_id)=json_extract(a.value,'$.deckId') AND f.user_id=?) AND NOT EXISTS (SELECT 1 FROM collection_locations l WHERE l.id=json_extract(a.value,'$.deckId') AND l.user_id=?))`;
   const capacity = `${assignmentCount} + ? <= ${stock}`;
   const stockArgs = [user.id,cardUuid,user.id,cardUuid];
   const statement = revision === 0
-    ? env.ACCOUNT_DB.prepare(`INSERT INTO collection_card_tracking (user_id,card_uuid,card_name,might_own,loans_json,assignments_json,revision,updated_at) SELECT ?,?,?,?,?,COALESCE(?,'[]'),1,? WHERE ${capacity} AND ${validDecks} ON CONFLICT(user_id,card_uuid) DO NOTHING`)
-      .bind(user.id,cardUuid,cardName,Number(input.mightOwn),JSON.stringify(loans),assignmentJson,updatedAt,assignmentJson,lent,...stockArgs,assignmentJson,user.id,user.id)
-    : env.ACCOUNT_DB.prepare(`UPDATE collection_card_tracking SET card_name=?,might_own=?,loans_json=?,assignments_json=COALESCE(?,assignments_json),revision=revision+1,updated_at=? WHERE user_id=? AND card_uuid=? AND revision=? AND (${capacity} OR (${assignmentCount} + ? <= ${sumAssigned('assignments_json')} + ${sumLoaned('loans_json')} AND ${assignmentCount} <= ${sumAssigned('assignments_json')})) AND ${validDecks}`)
-      .bind(cardName,Number(input.mightOwn),JSON.stringify(loans),assignmentJson,updatedAt,user.id,cardUuid,revision,assignmentJson,lent,...stockArgs,assignmentJson,lent,assignmentJson,assignmentJson,user.id,user.id);
+    ? env.ACCOUNT_DB.prepare(`INSERT INTO collection_card_tracking (user_id,card_uuid,card_name,might_own,loans_json,assignments_json,revision,updated_at) SELECT ?,?,?,?,?,COALESCE(?,'[]'),1,? WHERE ${capacity} AND ${validLocations} ON CONFLICT(user_id,card_uuid) DO NOTHING`)
+      .bind(user.id,cardUuid,cardName,Number(input.mightOwn),JSON.stringify(loans),assignmentJson,updatedAt,assignmentJson,lent,...stockArgs,assignmentJson,user.id,user.id,user.id)
+    : env.ACCOUNT_DB.prepare(`UPDATE collection_card_tracking SET card_name=?,might_own=?,loans_json=?,assignments_json=COALESCE(?,assignments_json),revision=revision+1,updated_at=? WHERE user_id=? AND card_uuid=? AND revision=? AND (${capacity} OR (${assignmentCount} + ? <= ${sumAssigned('assignments_json')} + ${sumLoaned('loans_json')} AND ${assignmentCount} <= ${sumAssigned('assignments_json')})) AND ${validLocations}`)
+      .bind(cardName,Number(input.mightOwn),JSON.stringify(loans),assignmentJson,updatedAt,user.id,cardUuid,revision,assignmentJson,lent,...stockArgs,assignmentJson,lent,assignmentJson,assignmentJson,user.id,user.id,user.id);
   return {statement, cardName, loans, assignments, mightOwn: input.mightOwn, revision};
 }
 
 export async function saveCollectionTracking(env: Env, user: AuthUser, cardUuid: string, value: unknown): Promise<CollectionCardTracking> {
   const {statement} = prepareTracking(env,user,cardUuid,value);
   const result = await statement.run();
-  if (!result.meta.changes) throw new ApiError("Locations changed in another tab, a deck is unavailable, or assigned and lent copies exceed ownership. Reload locations and reconcile quantities before retrying.",409,"tracking_conflict");
+  if (!result.meta.changes) throw new ApiError("Locations changed in another tab, a location is unavailable, or assigned and lent copies exceed ownership. Reload locations and reconcile quantities before retrying.",409,"tracking_conflict");
   return (await listCollectionTracking(env,user,cardUuid))[0];
 }
 
