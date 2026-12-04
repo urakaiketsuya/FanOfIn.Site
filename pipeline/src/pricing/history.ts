@@ -30,8 +30,9 @@ export function appendPriceHistory(previous: Record<string, PriceHistoryPoint[]>
   const history = { ...previous };
 
   for (const [key, entry] of Object.entries(current.prices)) {
+    if (!entry.tcgplayerProductId) continue;
     const points = (history[key] ?? []).filter(point => point.date !== current.generatedAt);
-    points.push({ tcgplayerProductId: entry.tcgplayerProductId, date: current.generatedAt, normalMarket: entry.normal?.market ?? null, foilMarket: entry.foil?.market ?? null });
+    points.push({ tcgplayerProductId: entry.tcgplayerProductId, date: current.generatedAt, normalMarket: entry.normal?.communitySale ? null : entry.normal?.market ?? null, foilMarket: entry.foil?.communitySale ? null : entry.foil?.market ?? null });
     history[key] = points.length > PRICE_HISTORY_MAX_POINTS ? points.slice(-PRICE_HISTORY_MAX_POINTS) : points;
   }
 

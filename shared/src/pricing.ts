@@ -5,12 +5,13 @@ export interface PriceQuote {
   mid: number | null;
   high: number | null;
   market: number | null;
+  communitySale?: { source: "cruxsight"; date: string };
 }
 
 export interface CardPriceEntry {
   cardName: string;
-  tcgplayerProductId: number;
-  tcgplayerUrl: string;
+  tcgplayerProductId?: number;
+  tcgplayerUrl?: string;
   normal: PriceQuote | null;
   foil: PriceQuote | null;
 }
