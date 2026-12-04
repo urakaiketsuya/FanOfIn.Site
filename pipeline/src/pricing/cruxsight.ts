@@ -1,9 +1,9 @@
-import { priceKey, type CardPriceEntry, type PriceQuote } from "@gatcg/shared";
+import { priceKey, type CardPriceEntry, type MerlinMarketplaceQuote } from "@gatcg/shared";
 import { sleep } from "../lib/http.js";
 
 export type PrintingIndex = Record<string, [cardId: string, name: string, prefix: string, number: string]>;
 
-type Summary = { type: string; currency: string; amount: number; date: string };
+type Summary = { type: string; currency: string; amount: number; date?: string; count?: number };
 type Edition = {
   uuid: string;
   set_prefix: string;
@@ -13,16 +13,24 @@ type Edition = {
 
 const finishes = [["normal", "NONFOIL"], ["foil", "FOIL"]] as const;
 
-function latestSale(summaries: Summary[], today: string): PriceQuote | undefined {
-  const sales = summaries.filter(sale => sale.type === "last_sale" && sale.currency === "USD"
-    && Number.isFinite(sale.amount) && sale.amount > 0
-    && /^\d{4}-\d{2}-\d{2}$/.test(sale.date) && Number.isFinite(Date.parse(sale.date))
-    && new Date(sale.date).toISOString().startsWith(sale.date) && sale.date <= today);
-  sales.sort((a, b) => b.date.localeCompare(a.date) || a.amount - b.amount);
-  const sale = sales[0];
-  if (sale) {
-    return { low: null, mid: null, high: null, market: sale.amount, communitySale: { source: "cruxsight", date: sale.date } };
+function marketplaceQuote(summaries: Summary[], today: string): MerlinMarketplaceQuote | undefined {
+  const usd = summaries.filter(row => row.currency === "USD" && Number.isFinite(row.amount) && row.amount > 0);
+  for (const row of usd) {
+    if (row.type === "average" && row.count !== undefined && Number.isSafeInteger(row.count) && row.count > 0) {
+      return { amount: row.amount, kind: "average", count: row.count };
+    }
   }
+
+  let latest: Extract<MerlinMarketplaceQuote, { kind: "lastSale" }> | undefined;
+  for (const row of usd) {
+    const date = row.date;
+    if (row.type !== "last_sale" || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+      || !Number.isFinite(Date.parse(date)) || !new Date(date).toISOString().startsWith(date) || date > today) continue;
+    if (!latest || date > latest.date || (date === latest.date && row.amount < latest.amount)) {
+      latest = { amount: row.amount, kind: "lastSale", date };
+    }
+  }
+  return latest;
 }
 
 async function fetchEditions(cardId: string): Promise<Edition[]> {
@@ -38,7 +46,7 @@ async function fetchEditions(cardId: string): Promise<Edition[]> {
   return body.editions;
 }
 
-export async function fillCommunityPrices(
+export async function addMerlinMarketplacePrices(
   prices: Record<string, CardPriceEntry>,
   printings: PrintingIndex,
   loadEditions = fetchEditions,
@@ -53,8 +61,7 @@ export async function fillCommunityPrices(
   for (const [uuid, [cardId, name, prefix, number]] of Object.entries(printings)) {
     const key = priceKey(prefix, number);
     const entry = prices[key];
-    if (keyCounts.get(key) !== 1 || (entry && entry.cardName !== name)
-      || (entry?.normal?.market != null && entry?.foil?.market != null)) continue;
+    if (keyCounts.get(key) !== 1 || (entry && entry.cardName !== name)) continue;
     const candidates = byCard.get(cardId) ?? [];
     candidates.push([uuid, key, name]);
     byCard.set(cardId, candidates);
@@ -70,11 +77,11 @@ export async function fillCommunityPrices(
         if (!edition) continue;
         const entry = prices[key] ?? { cardName: name, normal: null, foil: null };
         for (const [finish, variant] of finishes) {
-          if (entry[finish]?.market != null) continue;
           const summaries = edition.variants.find(row => row.name === variant)?.summaries ?? [];
-          const sale = latestSale(summaries, today);
+          const sale = marketplaceQuote(summaries, today);
           if (!sale) continue;
-          entry[finish] = sale;
+          entry.merlinMarketplace ??= {};
+          entry.merlinMarketplace[finish] = sale;
           prices[key] = entry;
           filled++;
         }
@@ -84,6 +91,6 @@ export async function fillCommunityPrices(
       break;
     }
   }
-  console.log(`pricing: filled ${filled} missing finishes from Cruxsight community sales`);
+  console.log(`pricing: recorded ${filled} Merlin’s Marketplace finish prices via Cruxsight`);
   return filled;
 }

@@ -7,7 +7,7 @@ import { writeJsonAtomic } from "../lib/atomicWrite.js";
 import { sleep } from "../lib/http.js";
 import { findGrandArchiveCategoryId, fetchGroups, fetchProducts, fetchPrices } from "./tcgcsv.js";
 
-import { fillCommunityPrices, type PrintingIndex } from "./cruxsight.js";
+import { addMerlinMarketplacePrices, type PrintingIndex } from "./cruxsight.js";
 
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../data");
 const GROUP_REQUEST_DELAY_MS = 150;
@@ -32,7 +32,7 @@ export async function buildPrices(): Promise<PriceData> {
 
   if (process.env.GATCG_CRUXSIGHT_PRICING === "1") {
     const printings: PrintingIndex = JSON.parse(await readFile(path.join(DATA_DIR, "card-printings.json"), "utf8"));
-    await fillCommunityPrices(prices, printings);
+    await addMerlinMarketplacePrices(prices, printings);
   }
 
   console.log(`pricing: resolved prices for ${Object.keys(prices).length} card editions`);

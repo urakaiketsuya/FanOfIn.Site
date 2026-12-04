@@ -1,3 +1,4 @@
+import { estimatedFinishPrice } from "@gatcg/shared";
 import { useMemo } from "react";
 import { usePriceLookupState } from "./usePriceLookup";
 
@@ -13,7 +14,7 @@ export function useDeckPriceByNameState(enabled = true) {
   const priceByName = useMemo(() => {
     const byName = new Map<string, number>();
     for (const row of prices.values()) {
-      const market = row.normal?.market ?? row.foil?.market ?? null;
+      const market = estimatedFinishPrice(row, "normal") ?? estimatedFinishPrice(row, "foil");
       if (market === null) continue;
       const existing = byName.get(row.cardName);
       if (existing === undefined || market < existing) byName.set(row.cardName, market);
