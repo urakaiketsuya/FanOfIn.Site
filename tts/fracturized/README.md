@@ -13,8 +13,10 @@ Load the patched script into Global in a local copy of the table. Paste a publis
 The API uses these FanOfIn-hosted PNGs when Index has no usable art for the Song. It automatically prefers official art once Index supplies it.
 
 - [Aiss Yustera](https://fanofin.site/images/spoilers/aiss-yustera.png)
+- [Angel in Disguise](https://fanofin.site/images/spoilers/angel-in-disguise.png)
 - [Chromatic](https://fanofin.site/images/spoilers/chromatic.png)
 - [Let My Thunder Be Heard](https://fanofin.site/images/spoilers/let-my-thunder-be-heard.png)
+- [Re:Spark](https://fanofin.site/images/spoilers/re-spark.png)
 - [Skyward Requiem](https://fanofin.site/images/spoilers/skyward-requiem.png)
 
 To check in TTS, import a published Casella deck with at least one Song. Verify the Song cards appear in the dedicated slot, stay separate in bag mode, and return to the Song slot after a game reset. A deck with a double-faced card should also offer its alternate state.

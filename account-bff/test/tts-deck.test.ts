@@ -58,6 +58,8 @@ test("buildTtsDeck keeps Song cards separate and falls back to published spoiler
     ["Aiss Yustera", "aiss-yustera.png"],
     ["Let My Thunder Be Heard", "let-my-thunder-be-heard.png"],
     ["Skyward Requiem", "skyward-requiem.png"],
+    ["Angel in Disguise", "angel-in-disguise.png"],
+    ["Re:Spark", "re-spark.png"],
   ] as const;
   const song = songImages.map(([card]) => ({ card, quantity: 1 }));
   const deckWithSong = { ...deck, decklist: { ...deck.decklist, song } };

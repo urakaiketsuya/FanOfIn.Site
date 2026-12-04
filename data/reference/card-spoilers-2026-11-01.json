@@ -4367,6 +4367,72 @@
       "effect": "On Enter: Depending on D6+D6—\n• 2 to 5— Nothing happens.\n• 6 to 8— Put a buff counter on Unstable Bot.\n• 9 to 11— Put two buff counters on Unstable Bot.\n• 12 or more— Put two buff counters on Unstable Bot. Then Unstable Bot’s next attack this turn gets +2 POWER.\n(Roll a six-sided die to determine each instance of D6 as this effect resolves.)",
       "sourceImageUrl": "https://shoutatyourdecks.com/images/unstable-bot-cbl.jpg",
       "addedAt": "2026-11-24"
+    },
+    {
+      "name": "Angel in Disguise",
+      "setPrefix": "CBL",
+      "collectorNumber": "024",
+      "rarity": "SR",
+      "image": "angel-in-disguise.png",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "SKILL",
+        "SONG"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "aria",
+        "value": "4"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "unlockable": true,
+      "deckSection": "song",
+      "effect": "On Premiere: As a Spell, return up to one target regalia object you don't control with memory cost 1 or less to its owner's material deck. If an object with memory cost 1 was returned this way, its controller draws a card into their memory.\nFinale — If there are four or more face up cards in your Song deck, recover 4.",
+      "sourceImageUrl": "https://grandtoolkit.com/spoiler-img/41854f31d9553e9bf9a37862.png",
+      "addedAt": "2026-12-02"
+    },
+    {
+      "name": "Re:Spark",
+      "setPrefix": "CBL",
+      "collectorNumber": "026",
+      "rarity": "SR",
+      "image": "re-spark.png",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "SPELL",
+        "SONG"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "aria",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "unlockable": true,
+      "deckSection": "song",
+      "effect": "On Premiere: Draw a card, then discard a card.\nDeal 2+X damage to target champion, where X is the amount of times you've activated a card named Re:Spark this game. X is capped at 3.",
+      "sourceImageUrl": "https://grandtoolkit.com/spoiler-img/6a153bd7804d754edb89ab84.png",
+      "addedAt": "2026-12-03"
     }
   ],
   "deckSections": {
@@ -4376,7 +4442,9 @@
         "Skyward Requiem",
         "Chromatic",
         "Aiss Yustera",
-        "Let My Thunder Be Heard"
+        "Let My Thunder Be Heard",
+        "Angel in Disguise",
+        "Re:Spark"
       ],
       "unlockedBy": [
         "Casella, Volant Songstress"
