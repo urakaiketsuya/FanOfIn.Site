@@ -51,6 +51,7 @@
     "pipeline:broadcast-videos": "node --import tsx scripts/link-broadcast-videos.ts"
   },
   "overrides": {
+    "ws": "8.23.0",
     "sharp": "0.35.5",
     "undici": "7.30.1",
     "zod": "4.6.7"
