@@ -195,13 +195,12 @@ export default function DeckAnalysisIndex() {
   return <PageLayout width="fluid">
     <PageHeader title="Deck Report" />
     <DeckToolWorkspaceHeader activeTool="analysis" title={workspace.title} championName={workspace.championName} spiritName={workspace.spiritName} format={workspace.format} mainTotal={mainTotal} materialTotal={materialTotal} sideboardTotal={sideboardTotal} sourceLabel={workspace.sourceLabel} actions={<DeckWorkspacePicker compact catalogByName={catalogByName} source="analysis" onLoad={loadWorkspace} />} />
-    <Panel as="section" className="mt-4" aria-labelledby="analysis-deck-heading">
-      <h2 id="analysis-deck-heading" className="font-semibold text-ctp-text">Deck at a glance</h2>
-      <DeckVisualStrip compact decklist={collectionDecklist} championName={workspace.championName} />
-    </Panel>
-    <div className="mt-4"><Tabs tabs={[{ key: "summary", label: "Overview" }, { key: "stats", label: "Stats" }, ...(CALCULATORS_ENABLED ? [{ key: "explore" as const, label: "Calculators" }] : []), { key: "matchups", label: "Matchups" }]} active={tab} onChange={setTab} label="Deck analysis sections" baseId="deck-analysis" wrap /></div>
+    <div className="mt-4"><Tabs variant="pill" tabs={[{ key: "summary", label: "Overview" }, { key: "stats", label: "Stats" }, ...(CALCULATORS_ENABLED ? [{ key: "explore" as const, label: "Calculators" }] : []), { key: "matchups", label: "Matchups" }]} active={tab} onChange={setTab} label="Deck analysis sections" baseId="deck-analysis" wrap /></div>
     <TabPanel baseId="deck-analysis" tab="summary" active={tab} keepMounted>
       {workspace.reportOriginal && <Panel className="mt-4"><p id="report-draft-status" tabIndex={-1} role="status">Local draft · suggested changes applied</p><Button className="mt-3" onClick={restoreReportOriginal}>Restore original</Button>{draftError && <p role="alert">{draftError}</p>}</Panel>}
+      <section className="border-b border-ctp-surface1 pb-3" aria-label="Deck at a glance">
+        <DeckVisualStrip compact decklist={collectionDecklist} championName={workspace.championName} />
+      </section>
       <DeckDecisionReport deck={workspace} cards={catalogByName} population={data.population} result={decisionResult} membership={data.cardImpact?.deckClusterIndex} loading={deckTestLoading} onExplore={CALCULATORS_ENABLED ? openCalculator : undefined} onApply={applyReportSwap} />
       <DeckReport deck={workspace} cardsByName={catalogByName} />
     </TabPanel>

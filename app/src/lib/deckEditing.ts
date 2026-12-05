@@ -14,11 +14,11 @@ export type DeckEdit =
   | { type: "move"; printings?: CardPrintingAllocation[]; section: DeckEditSection; name: string; destination: DeckEditSection; quantity: number };
 
 /** The Song deck is open to edits only while level 1 Casella is in Material. Cards already in it stay editable. */
-export function songDeckAvailable(deck: EditableDeck, catalog: ReadonlyMap<string, Card>): boolean {
+export function songDeckAvailable(deck: Pick<EditableDeck, "material">, catalog: ReadonlyMap<string, Card>): boolean {
   return deck.material.some(line => unlocksSongDeck(catalog.get(line.card)));
 }
 
-function canPlaceInSongDeck(deck: EditableDeck, catalog: ReadonlyMap<string, Card>, name: string): boolean {
+export function canPlaceInSongDeck(deck: Pick<EditableDeck, "material" | "song">, catalog: ReadonlyMap<string, Card>, name: string): boolean {
   if (deck.song?.some(line => line.card === name)) return true;
   return songDeckAvailable(deck, catalog) && (deck.song?.length ?? 0) < SONG_DECK_MAX_DIFFERENT_CARDS;
 }

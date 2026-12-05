@@ -5,14 +5,24 @@ export interface PriceQuote {
   mid: number | null;
   high: number | null;
   market: number | null;
+  communitySale?: { source: "cruxsight"; date: string };
 }
+
+export type MerlinMarketplaceQuote =
+  | { amount: number; kind: "average"; count: number }
+  | { amount: number; kind: "lastSale"; date: string };
 
 export interface CardPriceEntry {
   cardName: string;
-  tcgplayerProductId: number;
-  tcgplayerUrl: string;
+  tcgplayerProductId?: number;
+  tcgplayerUrl?: string;
   normal: PriceQuote | null;
   foil: PriceQuote | null;
+  merlinMarketplace?: Partial<Record<"normal" | "foil", MerlinMarketplaceQuote>>;
+}
+
+export function estimatedFinishPrice(entry: CardPriceEntry | undefined, finish: "normal" | "foil"): number | null {
+  return entry?.[finish]?.market ?? entry?.merlinMarketplace?.[finish]?.amount ?? null;
 }
 
 export interface PriceData {

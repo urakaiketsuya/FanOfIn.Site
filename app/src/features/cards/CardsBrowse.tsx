@@ -126,13 +126,13 @@ export default function CardsBrowse() {
   return (
     <PageLayout width="fluid" data-component="CardsBrowse">
       <div className="[&_input]:min-h-12 [&_button]:min-h-12 [&_button]:min-w-12">
-      <PageHeader spacing="contained" title="Cards" actions={<Button aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setExploreOpen(true); }}>Explore<DisclosureChevron /></Button>} />
+      <PageHeader spacing="contained" title="Cards" actions={<Button variant="ghost" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setExploreOpen(true); }}>Explore<DisclosureChevron /></Button>} />
       {exploreOpen && <DialogSheet title="Explore cards" onDismiss={() => setExploreOpen(false)}>
         <nav aria-label="Related card pages" className="grid gap-2">
           {[["/cards/staples", "Card staples"], ["/cards/tags", "Tag galleries"], ["/cards/packages", "Packages"], ["/cards/stats", "Card stats"], ["/artists", "Browse artists"], ["/cards/search-reference", "Search reference"]].map(([to, label]) => <Link key={to} to={to} className="flex min-h-12 items-center rounded-lg px-3 text-ctp-blue hover:bg-ctp-surface0 focus-visible:outline-2">{label}</Link>)}
         </nav>
       </DialogSheet>}
-      <div className="mt-2">
+      <div className="mt-3">
         <Tabs baseId="cards-view" variant="pill" tabs={TABS.map((mode) => ({ key: mode, label: TAB_LABELS[mode] }))} active={tab} onChange={setTab} label="Cards view" />
       </div>
       <TabPanel baseId="cards-view" tab={tab} active={tab}>
@@ -182,11 +182,13 @@ export default function CardsBrowse() {
         </div>
       ) : (
         <>
-          <FilterQuery compact text={filters.name} facets={filters} onChange={(name, facets) => setFilters(f => ({ ...f, name, ...facets }))} />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setFiltersOpen(true); }}>Filters{activeFilterCount > 0 && <span className="ml-1">({activeFilterCount})</span>}<DisclosureChevron /></Button>
-            <label className="flex min-w-0 flex-1 items-center gap-2 text-sm sm:flex-none"><span className="sr-only">Sort cards</span><span className="relative w-full"><select aria-label="Sort cards" value={sort} onChange={event => startSortTransition(() => setSort(event.target.value))} className="min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle appearance-none pl-3 pr-10!"><option value="name">Name A to Z</option><option value="win-rate">Win rate high to low</option><option value="price">Price low to high</option><option value="price-desc">Price high to low</option><RaritySortOptions /></select><DisclosureChevron className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" /></span></label>
-            {activeFilterCount > 0 && <Button variant="ghost" onClick={() => setFilters(emptyFilterState())}>Clear filters</Button>}
+          <div role="search" aria-label="Card catalog" className="my-3 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 [&>[data-component=FilterQuery]]:mt-0">
+            <FilterQuery compact searchVariant="primary" text={filters.name} facets={filters} onChange={(name, facets) => setFilters(f => ({ ...f, name, ...facets }))} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setFiltersOpen(true); }}>Filters{activeFilterCount > 0 && <span className="ml-1">({activeFilterCount})</span>}<DisclosureChevron /></Button>
+              <label className="flex min-w-0 flex-1 items-center gap-2 text-sm sm:flex-none"><span className="sr-only">Sort cards</span><span className="relative w-full"><select aria-label="Sort cards" value={sort} onChange={event => startSortTransition(() => setSort(event.target.value))} className="min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle appearance-none pl-3 pr-10!"><option value="name">Name A to Z</option><option value="win-rate">Win rate high to low</option><option value="price">Price low to high</option><option value="price-desc">Price high to low</option><RaritySortOptions /></select><DisclosureChevron className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" /></span></label>
+              {activeFilterCount > 0 && <Button variant="ghost" onClick={() => setFilters(emptyFilterState())}>Clear filters</Button>}
+            </div>
           </div>
           {sortPending && <p role="status" className="text-sm text-ctp-subtext1">Recalculating…</p>}
           {sort === "win-rate" && <WinRateSortStatus state={winRateState} />}
@@ -269,8 +271,10 @@ export default function CardsBrowse() {
           {!!filters.tags?.size && !cardTags.data && <p role="status" className="mt-3 text-sm">{cardTags.status.phase === "error" ? <>Community tags unavailable. <Button onClick={cardTags.status.retry}>Retry tags</Button></> : "Loading community tags…"}</p>}
           {filters.artist && <Button variant="ghost" className="mt-2" onClick={() => setFilters(f => ({ ...f, artist: "" }))}>Artist: {filters.artist} ×</Button>}
           {filters.speed !== "any" && <Button variant="ghost" className="mt-2" onClick={() => setFilters(f => ({ ...f, speed: "any" }))}>Speed: {filters.speed} ×</Button>}
-          {syncProgress.phase !== "done" && filtered.length === 0 && <InlineState className="mt-6">Loading…</InlineState>}
-          {syncProgress.phase === "done" && filtered.length === 0 && (!filters.tags?.size || !!cardTags.data) && (
+          {!cards.length && syncProgress.phase === "error" && <div className="mt-6 flex flex-wrap items-center gap-2"><InlineState tone="danger">Card catalog unavailable.</InlineState><Button onClick={() => window.location.reload()}>Retry</Button></div>}
+          {!cards.length && (syncProgress.phase === "idle" || syncProgress.phase === "syncing") && <InlineState className="mt-6">Loading cards…</InlineState>}
+          {!cards.length && syncProgress.phase === "done" && <InlineState className="mt-6">No cards are available.</InlineState>}
+          {cards.length > 0 && filtered.length === 0 && (!filters.tags?.size || !!cardTags.data) && (
             <div className="mt-6 rounded-xl border border-ctp-surface1 p-5"><h2 className="text-lg font-semibold">No matching cards</h2><p className="mt-2 text-sm text-ctp-subtext1">Try a different name or clear your filters to browse the catalog.</p><Button className="mt-3" onClick={() => setFilters(emptyFilterState())}>Browse all cards</Button></div>
           )}
 

@@ -17,7 +17,8 @@ function market(entry: CardPriceEntry): number {
 }
 /** One product owns both finishes and the outbound link. Prefer the ordinary named product over
  * suffixed collector variants sharing its number; never merge a Curio quote into its base product. */
-function compare(a: CardPriceEntry, b: CardPriceEntry): number {
+type TcgcsvEntry = CardPriceEntry & { tcgplayerProductId: number };
+function compare(a: TcgcsvEntry, b: TcgcsvEntry): number {
   const variant = (entry: CardPriceEntry) => /\s+\([^)]*\)$/.test(entry.cardName) ? 1 : 0;
   return variant(a) - variant(b)
     || Number(a.normal?.market == null) - Number(b.normal?.market == null)
@@ -27,12 +28,12 @@ function compare(a: CardPriceEntry, b: CardPriceEntry): number {
 export function selectGroupPrices(group: Pick<TcgcsvGroup, 'abbreviation'>, products: TcgcsvProduct[], rows: TcgcsvPrice[]): Record<string, CardPriceEntry> {
   const byProduct = new Map<number, TcgcsvPrice[]>();
   for (const row of rows) byProduct.set(row.productId, [...(byProduct.get(row.productId) ?? []), row]);
-  const selected = new Map<string, CardPriceEntry>();
+  const selected = new Map<string, TcgcsvEntry>();
   for (const product of products) {
     const number = product.extendedData.find(field => field.name === 'Number')?.value.trim();
     if (!number) continue;
     const productRows = byProduct.get(product.productId) ?? [];
-    const entry: CardPriceEntry = { cardName: product.name, tcgplayerProductId: product.productId, tcgplayerUrl: product.url,
+    const entry: TcgcsvEntry = { cardName: product.name, tcgplayerProductId: product.productId, tcgplayerUrl: product.url,
       normal: finishQuote(productRows, 'Normal'), foil: finishQuote(productRows, 'Foil') };
     const key = priceKey(group.abbreviation, number);
     const previous = selected.get(key);

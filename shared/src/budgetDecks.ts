@@ -1,6 +1,6 @@
 import type { OmnidexDecklist } from './omnidex-types.js';
 import type { PriceData } from './pricing.js';
-import { priceKey } from './pricing.js';
+import { estimatedFinishPrice, priceKey } from './pricing.js';
 import { deckBuildSignature } from './collected-decks.js';
 import { shrinkWinRate } from './winRateShrinkage.js';
 
@@ -33,7 +33,7 @@ export function budgetCardPrices(cards: readonly { name: string; editions: { set
     if (!Number.isFinite(released) || released > now) continue;
     const quote = data.prices[priceKey(PRICE_SET_ALIASES[edition.setPrefix] ?? edition.setPrefix, edition.collectorNumber)];
     if (!quote || (quote.cardName !== card.name && !quote.cardName.startsWith(`${card.name} (`))) continue;
-    for (const amount of [quote?.normal?.market, quote?.foil?.market]) {
+    for (const amount of [estimatedFinishPrice(quote, "normal"), estimatedFinishPrice(quote, "foil")]) {
       if (amount == null || !Number.isFinite(amount) || amount < 0) continue;
       prices.set(card.name, Math.min(prices.get(card.name) ?? Infinity, amount));
     }

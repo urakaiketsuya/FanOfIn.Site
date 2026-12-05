@@ -21,9 +21,10 @@ interface Props {
   /** Optional tournament or source statistics below the shared champion and format metadata. */
   statLine?: ReactNode;
   actions?: ReactNode;
+  titleAction?: ReactNode;
 }
 
-export default function UserDeckHeader({ title, championName, format, eyebrow, description, versionNumber, visibility, statLine, decklist, actions }: Props) {
+export default function UserDeckHeader({ title, championName, format, eyebrow, description, versionNumber, visibility, statLine, decklist, actions, titleAction }: Props) {
   const championImages = useChampionCardImages(championName ? [championName] : []);
   const exactCards = useCardsByNames([...(decklist?.material.map(line => line.card) ?? []), ...(championName ? [championName] : [])]);
   const leadName = decklist ? findDeckChampionName(decklist.material, exactCards) : null;
@@ -36,7 +37,10 @@ export default function UserDeckHeader({ title, championName, format, eyebrow, d
     <div className="relative px-4 pb-4 sm:px-6 sm:pb-5">
       {eyebrow && <div className="mb-1 break-words text-sm text-ctp-subtext1 [&_a]:inline-flex [&_a]:min-h-control [&_a]:items-center">{eyebrow}</div>}
       <div className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0 w-full sm:w-auto sm:flex-1">
-      <h1 className="break-words text-3xl font-bold leading-tight text-ctp-text sm:text-4xl">{title}</h1>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <h1 className="min-w-0 break-words text-3xl font-bold leading-tight text-ctp-text sm:text-4xl">{title}</h1>
+        {titleAction}
+      </div>
       <div className="mt-1 flex flex-wrap items-center gap-x-3">
         {championCard ? <Link to={`/cards/${championCard.slug}`} className="inline-flex min-h-control min-w-0 items-center break-words text-sm text-ctp-blue hover:underline">{championCard.name}</Link> : <span className="inline-flex min-h-control items-center text-sm text-ctp-subtext1">{championName ?? "Unknown champion"}</span>}
         <span className="text-xs text-ctp-subtext1">{format}{versionNumber ? ` · Version ${versionNumber}` : ""}</span>

@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import type { CardPriceEntry, PriceData } from "@gatcg/shared";
@@ -6,6 +6,8 @@ import { selectGroupPrices } from "./select.js";
 import { writeJsonAtomic } from "../lib/atomicWrite.js";
 import { sleep } from "../lib/http.js";
 import { findGrandArchiveCategoryId, fetchGroups, fetchProducts, fetchPrices } from "./tcgcsv.js";
+
+import { addMerlinMarketplacePrices, type PrintingIndex } from "./cruxsight.js";
 
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../data");
 const GROUP_REQUEST_DELAY_MS = 150;
@@ -26,6 +28,11 @@ export async function buildPrices(): Promise<PriceData> {
     Object.assign(prices, selectGroupPrices(group, products, priceRows));
 
     await sleep(GROUP_REQUEST_DELAY_MS);
+  }
+
+  if (process.env.GATCG_CRUXSIGHT_PRICING === "1") {
+    const printings: PrintingIndex = JSON.parse(await readFile(path.join(DATA_DIR, "card-printings.json"), "utf8"));
+    await addMerlinMarketplacePrices(prices, printings);
   }
 
   console.log(`pricing: resolved prices for ${Object.keys(prices).length} card editions`);

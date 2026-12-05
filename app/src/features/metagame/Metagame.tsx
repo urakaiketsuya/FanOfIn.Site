@@ -76,13 +76,13 @@ export default function Metagame() {
       });
     });
   }
-  const control = 'mt-1 block min-h-control w-full rounded border border-ctp-surface1 bg-ctp-base px-3';
-  return <PageLayout width="fluid" className="space-y-6">
+  const control = 'mt-1 block min-h-control w-full rounded border border-ctp-surface1 bg-ctp-mantle px-3';
+  return <PageLayout width="fluid" className="space-y-4">
     <PageHeader title="Metagame" />
     <Tabs tabs={views} active={view} onChange={value => change('view', value)} baseId="metagame-view" label="Metagame view" variant="pill" wrap />
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div role="group" aria-label="Metagame scope" className="grid grid-cols-2 gap-3 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:grid-cols-3">
+      <label className="col-span-2 min-w-0 text-sm sm:col-span-1">Period<select aria-label="Period" className={control} value={period} onChange={e=>change('period',e.target.value)}>{history.map(r=><option key={r.season.id} value={`season-${r.season.id}`}>{r.season.name}{r.inProgress?' · In progress':''}</option>)}<option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
       <label className="min-w-0 text-sm">Format<select aria-label="Format" className={control} value={format} onChange={e=>change('format',e.target.value)}>{[...new Set([format,...formats])].map(f=><option key={f}>{f}</option>)}</select></label>
-      <label className="min-w-0 text-sm">Period<select aria-label="Period" className={control} value={period} onChange={e=>change('period',e.target.value)}>{history.map(r=><option key={r.season.id} value={`season-${r.season.id}`}>{r.season.name}{r.inProgress?' · In progress':''}</option>)}<option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
       <label className="min-w-0 text-sm">Champion<select aria-label="Champion" className={control} value={champion} onChange={e=>change('champion',e.target.value)}><option value="">All champions</option>{[...new Set([...champions,...(champion?[champion]:[])])].map(c=><option key={c}>{c}</option>)}</select></label>
     </div>
     <PublishedSourceStatus label="Deck cards" status={indexStatus} hasData={!!index}/>
@@ -95,9 +95,9 @@ export default function Metagame() {
         <TournamentPrep prep={report.tournamentPrep} format={format} eventTiers={selectedEventTiers} onEventTiersChange={changeEventTiers} sortTier={sortTier} onSortTierChange={tier => change('prepSort', tier)}
           tierMinMatches={tierMinMatches} onTierMinimumChange={matches => change('prepMinMatches', matches ? String(matches) : '')} />
       </TabPanel>
-      <TabPanel baseId="metagame-view" tab="changes" active={view} className="space-y-6">
-        <div className="space-y-1 border-y border-ctp-surface0 py-3">
-          <h2 className="font-semibold">{selected ? `${selected.season.name} vs. ${selected.previousSeason?.name ?? 'no earlier season'}` : `Last ${period} days vs. previous ${period} days`}</h2>
+      <TabPanel baseId="metagame-view" tab="changes" active={view} className="space-y-4">
+        <div className="space-y-2 rounded-xl border border-ctp-blue/30 bg-ctp-blue/5 p-4">
+          <h2 className="text-xl font-bold leading-tight">{selected ? `${selected.season.name} vs. ${selected.previousSeason?.name ?? 'no earlier season'}` : `Last ${period} days vs. previous ${period} days`}</h2>
           <p className="text-xs text-ctp-subtext1">Previous → current · Public lists {report.previous.decks}/{report.previous.recorded} → {report.current.decks}/{report.current.recorded} · Build matches {report.previous.classified}/{report.previous.decks} → {report.current.classified}/{report.current.decks}</p>
           {!report.previous.decks && <p className="text-sm">No previous-period public decks to compare.</p>}
           {!report.current.decks && <p className="text-sm">No current-period public decks.</p>}

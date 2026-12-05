@@ -129,6 +129,7 @@ export interface CollectionLoan {
   lentAt: string;
   returnedAt?: string;
 }
+/** deckId also stores physical location IDs for compatibility with existing tracking records. */
 export interface CollectionDeckAssignment { deckId: string; quantity: number; }
 export interface CollectionCardTracking {
   /** Read-only trading state; not part of tracking updates. */
@@ -155,4 +156,11 @@ export function collectionCompletionLines(required: CollectionUpdateLine[], entr
     const canonical = entries.find(entry => entry.cardUuid === line.cardUuid && !entry.editionUuid && (!entry.finish || entry.finish === "unspecified"));
     return [{ cardUuid: line.cardUuid, cardName: line.cardName, quantity: (canonical?.ownedQuantity ?? 0) + shortfall, proxyQuantity: canonical?.proxyQuantity ?? 0 }];
   });
+}
+
+export const COLLECTION_LOCATION_TYPES = ["deck", "box", "binder"] as const;
+export interface CollectionLocation {
+  id: string;
+  name: string;
+  kind: typeof COLLECTION_LOCATION_TYPES[number];
 }

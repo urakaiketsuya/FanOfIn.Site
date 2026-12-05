@@ -5,9 +5,9 @@ export const OWNERSHIP_COVERAGE_NOTE = "Ownership includes copies lent to other 
 
 const DEFINITIONS = [
   ["Owned", "Physical copies recorded in your collection, including copies lent to other players or reserved for trades. Proxies are tracked separately."],
-  ["Available to use", "Owned copies that are neither lent out nor reserved for trades. Some may need to move from another deck."],
-  ["Assigned to decks", "Copies recorded in a specific deck. Adding a card to a decklist does not assign a physical copy."],
-  ["Unassigned", "Available copies with no recorded deck assignment. This does not confirm their physical location."],
+  ["Available to use", "Owned copies that are neither lent out nor reserved for trades. Some may need to move from another location."],
+  ["Assigned to locations", "Copies recorded in a deck, box, or binder. Adding a card to a decklist does not assign a physical copy."],
+  ["Unassigned", "Available copies with no recorded location. This does not confirm their physical location."],
   ["Lent to players", "Copies on active loans. They remain owned and become available again when recorded as returned."],
   ["Reserved for trades", "Copies held for trades and excluded from availability. Listing a copy for trade alone does not reserve it."],
 ] as const;
@@ -16,7 +16,7 @@ const DEFINITIONS = [
 export function CollectionCopyStatus({ state }: { state: ReturnType<typeof cardLocationState> }) {
   const rows = [
     ["Owned", state.owned], ["Available to use", state.available],
-    ["Assigned to decks", state.assigned], ["Unassigned", state.unassigned],
+    ["Assigned to locations", state.assigned], ["Unassigned", state.unassigned],
     ["Lent to players", state.lent], ["Reserved for trades", state.reserved],
   ] as const;
   return <div className="mt-2">

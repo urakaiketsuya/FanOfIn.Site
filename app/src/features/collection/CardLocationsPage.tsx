@@ -1,3 +1,4 @@
+import CreateCollectionLocation, { locationKindLabels } from "./CreateCollectionLocation";
 import CardRarityControls from "../../components/filters/CardRarityControls";
 import { DEFAULT_RARITY_CONTROLS } from "../cards/rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
@@ -6,7 +7,7 @@ import { searchCardPool } from "../cards/filters";
 import { CollectionCopyStatus, CollectionStatusHelp } from "./CollectionStatus";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { cardLocationState, collectionLocationIndex, deckCardRequirements, locationCardKey, type AccountUser, type CollectionEntry, type OfficialProductDeckFavorite, type SavedDeck } from "@gatcg/shared";
+import { cardLocationState, collectionLocationIndex, deckCardRequirements, locationCardKey, type AccountUser, type CollectionEntry, type CollectionLocation, type OfficialProductDeckFavorite, type SavedDeck } from "@gatcg/shared";
 import { subscribeCollectionChanges } from "../../lib/collectionEvents";
 import { accountApi } from "../../lib/accountApi";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -24,12 +25,14 @@ import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import Button from "../../components/ui/Button";
 
 export default function CardLocationsPage() {
-  useDocumentTitle("Where are my cards?", "Find cards in your decks and track loans to friends.");
+  useDocumentTitle("Where are my cards?", "Find cards in decks, boxes, and binders, or track loans.");
   const cards = useCardCatalog();
   const tabsId = useId();
   const [params, setParams] = useSearchParams();
   const [user, setUser] = useState<AccountUser | null>();
   const [entries, setEntries] = useState<CollectionEntry[]>([]);
+  const [storage, setStorage] = useState<CollectionLocation[]>([]);
+  const [creating, setCreating] = useState(false);
   const [decks, setDecks] = useState<SavedDeck[]>([]);
   const [officialFavorites, setOfficialFavorites] = useState<OfficialProductDeckFavorite[]>([]);
   const [pendingQuantities, setPendingQuantities] = useState(false);
@@ -50,8 +53,14 @@ export default function CardLocationsPage() {
   const locationDecks = useMemo(() => [...decks, ...officialFavorites.map((deck) => ({ id: deck.locationId, identityHash: deck.productDeckId, title: deck.title, format: deck.format, championName: deck.championName, decklist: deck.decklist, sources: [], createdAt: deck.favoritedAt, updatedAt: deck.favoritedAt }))], [decks, officialFavorites]);
   const focusedDeck = locationDecks.find(deck=>deck.id===deckId);
   const focusedRequirements = useMemo(()=>focusedDeck ? deckCardRequirements(focusedDeck.decklist) : null,[focusedDeck]);
+  const storageId = params.get("location");
+  const focusedStorage = storage.find(location => location.id === storageId);
+  const locationNames = useMemo(() => new Map([
+    ...locationDecks.map(deck => [deck.id, deck.title] as const),
+    ...storage.map(location => [location.id, location.name] as const),
+  ]), [locationDecks, storage]);
   function navigationParams(view: string, card?: string) {
-    return {view,...(deckId ? {deck:deckId} : {}),...(card ? {card} : {})};
+    return {view,...(storageId ? {location:storageId} : {}),...(deckId ? {deck:deckId} : {}),...(card ? {card} : {})};
   }
   function edit(uuid: string, borrower?: string) {
     setLoanBorrower(borrower); setParams(navigationParams(tab, uuid), {replace: true});
@@ -62,8 +71,8 @@ export default function CardLocationsPage() {
       const session = await accountApi.session(); setUser(session.user);
       if (!session.user) return;
       try {setPendingQuantities(Object.keys(JSON.parse(sessionStorage.getItem(`collection-save:${session.user.id}`) ?? localStorage.getItem(`collection-save:${session.user.id}`) ?? "null")?.drafts ?? JSON.parse(sessionStorage.getItem(`collection-quantities:${session.user.id}`) ?? "{}")).length > 0);} catch {setPendingQuantities(false);}
-      const [collection, saved, official] = await Promise.all([accountApi.collection(), accountApi.decks(), accountApi.officialProductFavorites()]);
-      setEntries(collection.entries); setDecks(saved.decks); setOfficialFavorites(official.decks); setReady(true);
+      const [collection, saved, official, locations] = await Promise.all([accountApi.collection(), accountApi.decks(), accountApi.officialProductFavorites(), accountApi.collectionLocations()]);
+      setStorage(locations.locations); setEntries(collection.entries); setDecks(saved.decks); setOfficialFavorites(official.decks); setReady(true);
     } catch (reason) { setError(`Could not load card locations. ${reason instanceof Error ? reason.message : "Please try again."}`); }
   }
   useEffect(() => { void load(); }, []);
@@ -101,15 +110,17 @@ export default function CardLocationsPage() {
   const matches = useMemo(()=>searchCardPool(pool, new Map(pool.flatMap(item => item.card ? [[item.name, item.card] as const] : [])), query, rarityControls).filter(item => {
     const state = states.get(item.uuid) ?? cardLocationState(item.uuid, []);
     if (picker !== null) return state.owned > 0;
+    if (focusedStorage && !records.get(item.uuid)?.assignments?.some(row => row.deckId === focusedStorage.id)) return false;
     if (focusedRequirements && !focusedRequirements.has(locationCardKey(item.name)) && !records.get(item.uuid)?.assignments?.some(row=>row.deckId===deckId)) return false;
     return filter === "all" || filter === "assigned" && state.assigned > 0 || filter === "unassigned" && state.unassigned > 0 || filter === "check" && (state.excess > 0 || records.get(item.uuid)?.mightOwn);
-  }),[pool,query,states,records,picker,focusedRequirements,deckId,filter,rarityControls]);
+  }),[pool,query,states,records,picker,focusedStorage,focusedRequirements,deckId,filter,rarityControls]);
   const selected = pool.find(item => item.uuid === editId) ?? (editId ? {uuid: editId, name: cards.find(card=>card.uuid===editId)?.name ?? editId, card: cards.find(card=>card.uuid===editId)} : undefined);
   const lent = tracking.records.reduce((sum,record)=>sum+record.loans.filter(loan=>!loan.returnedAt).reduce((total,loan)=>total+loan.quantity,0),0);
   const controls = "min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm focus-visible:outline-2 focus-visible:outline-ctp-blue";
   const grid = <><CardQueryInput aria-label="Find a card location" value={query} onChange={event=>{setQuery(event.target.value);setLimit(24);}} placeholder="Find a card…" className="my-3 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-base"/><CardRarityControls value={rarityControls} onChange={value => { setRarityControls(value); setLimit(24); }} />
-    {picker === null && <select aria-label="Location status" value={filter} onChange={event=>{setFilter(event.target.value);setLimit(24);}} className={`${controls} mb-3 bg-ctp-base`}><option value="all">All matching cards</option><option value="assigned">In decks</option><option value="unassigned">Unassigned copies</option><option value="check">Needs checking</option></select>}
-    {!matches.length && <div className="my-4 rounded-xl border border-ctp-surface1 p-4"><p role="status" className="font-semibold">{query || rarityControls.rarity || filter !== "all" ? "No cards match this search." : "Your card locations start here."}</p><p className="mt-1 text-sm text-ctp-subtext1">{query || rarityControls.rarity || filter !== "all" ? "Try a different name or clear your filters." : "Add owned copies to your collection, then record a deck location or loan."}</p>{query || rarityControls.rarity || filter !== "all" ? <Button className="mt-3" onClick={()=>{setQuery("");setRarityControls(DEFAULT_RARITY_CONTROLS);setFilter("all");setLimit(24);}}>Clear filters</Button> : <Link to="/collection" className="mt-3 inline-flex min-h-12 items-center text-ctp-blue underline">Open collection</Link>}</div>}
+    {picker === null && <select aria-label="Location status" value={filter} onChange={event=>{setFilter(event.target.value);setLimit(24);}} className={`${controls} mb-3 bg-ctp-base`}><option value="all">All matching cards</option><option value="assigned">Assigned to a location</option><option value="unassigned">Unassigned copies</option><option value="check">Needs checking</option></select>}
+    {!matches.length && focusedStorage && <p role="status" className="my-4">No cards match in this location. <Button onClick={() => setParams({view: tab}, {replace: true})}>Browse all cards</Button></p>}
+    {!matches.length && !focusedStorage && <div className="my-4 rounded-xl border border-ctp-surface1 p-4"><p role="status" className="font-semibold">{query || rarityControls.rarity || filter !== "all" ? "No cards match this search." : "Your card locations start here."}</p><p className="mt-1 text-sm text-ctp-subtext1">{query || rarityControls.rarity || filter !== "all" ? "Try a different name or clear your filters." : "Add owned copies to your collection, then record a location or loan."}</p>{query || rarityControls.rarity || filter !== "all" ? <Button className="mt-3" onClick={()=>{setQuery("");setRarityControls(DEFAULT_RARITY_CONTROLS);setFilter("all");setLimit(24);}}>Clear filters</Button> : <Link to="/collection" className="mt-3 inline-flex min-h-12 items-center text-ctp-blue underline">Open collection</Link>}</div>}
     <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{matches.slice(0, limit).map(item => {
       const record = records.get(item.uuid);
       const state = states.get(item.uuid) ?? cardLocationState(item.uuid, []);
@@ -118,7 +129,7 @@ export default function CardLocationsPage() {
         <CollectionCopyStatus state={state} />
         {Boolean(record?.tradeListedQuantity) && <Link to="/looking-for" className="flex min-h-control items-center text-xs text-ctp-blue">{record?.tradeListedQuantity} listed for trade · {state.reserved} reserved</Link>}
         {picker === null && <>
-          <p className="mt-2 break-words text-xs">{record?.assignments?.length ? record.assignments.map(row => `${row.quantity} in ${locationDecks.find(deck => deck.id === row.deckId)?.title ?? "unavailable deck"}`).join(" · ") : "No current deck"}</p>
+          <p className="mt-2 break-words text-xs">{record?.assignments?.length ? record.assignments.map(row => `${row.quantity} in ${locationNames.get(row.deckId) ?? "unavailable location"}`).join(" · ") : "No assigned location"}</p>
           <p className="mt-1 text-xs text-ctp-subtext1">{matchingDecks.length} matching decklists</p>
           {state.excess > 0 && <p className="mt-1 text-xs text-ctp-yellow">Needs reconciliation</p>}
         </>}
@@ -140,13 +151,29 @@ export default function CardLocationsPage() {
     {ready && pendingQuantities && <p role="status" className="mt-3 text-sm text-ctp-yellow">You have unsaved collection quantities. Locations use your saved copies. <Link to="/collection" className="underline">Review quantities</Link></p>}
     {ready && tracking.ready && <>
       {deckId && tab === "decks" && <section className="mt-4 rounded-xl border border-ctp-surface1 p-3"><h2 className="font-semibold">{focusedDeck?.title ?? "Deck unavailable"}</h2><p className="mt-1 text-sm text-ctp-subtext1">{focusedDeck ? "Showing cards in this decklist and copies already assigned here." : "This deck may have been removed. Showing all your cards."}</p><div className="mt-2 flex flex-wrap gap-2">{focusedDeck && <><button type="button" className={controls} onClick={()=>setAssignmentDeck(focusedDeck)}>Assign deck cards here</button>{!focusedDeck.id.startsWith("official-product:") && <Link className={`${controls} inline-flex items-center text-ctp-blue`} to={`/decks/${encodeURIComponent(focusedDeck.id)}`}>Open deck</Link>}</>}<button type="button" className={controls} onClick={()=>setParams({view:tab},{replace:true})}>Show all cards</button></div></section>}
-      <div className="mt-4"><Tabs baseId={tabsId} variant="pill" wrap label="Location views" tabs={[{key:"decks",label:"Cards & decks"},{key:"loans",label:`Lent to players · ${lent}`}]} active={tab} onChange={value=>{setTab(value);setParams(navigationParams(value),{replace:true});}} /></div>
-      <TabPanel baseId={tabsId} tab="decks" active={tab}>{!focusedDeck && <Button className="mt-3" onClick={()=>setDeckReview(true)}>Move a whole deck</Button>}{grid}</TabPanel>
+      <div className="mt-4"><Tabs baseId={tabsId} variant="pill" wrap label="Location views" tabs={[{key:"decks",label:"Cards & locations"},{key:"loans",label:`Lent to players · ${lent}`}]} active={tab} onChange={value=>{setTab(value);setParams(navigationParams(value),{replace:true});}} /></div>
+      <TabPanel baseId={tabsId} tab="decks" active={tab}><div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="primary" onClick={() => setCreating(true)}>Create location</Button>
+        {!focusedDeck && <Button onClick={() => setDeckReview(true)}>Move a whole deck</Button>}
+      </div>
+      {storage.length > 0 && <label className="mt-3 block text-sm">Storage location<select aria-label="Storage location" className={`${controls} mt-1 block w-full max-w-full bg-ctp-base sm:w-auto`} value={focusedStorage?.id ?? ""} onChange={event => {
+        setLimit(24);
+        setParams(event.target.value ? {view: tab, location: event.target.value} : {view: tab}, {replace: true});
+      }}>
+        <option value="">All locations</option>
+        {storage.map(location => <option key={location.id} value={location.id}>{locationKindLabels[location.kind]} · {location.name}</option>)}
+      </select></label>}
+      {grid}</TabPanel>
       <TabPanel baseId={tabsId} tab="loans" active={tab} keepMounted><LoanLedger records={tracking.records} cards={cards} onEdit={uuid=>edit(uuid)} onAdd={borrower=>{setPicker(borrower ?? "");setQuery("");setLimit(24);}}/></TabPanel>
+      {creating && <CreateCollectionLocation onDismiss={() => setCreating(false)} onCreate={async input => {
+        const { location } = await accountApi.createCollectionLocation(input);
+        setStorage(current => [...current.filter(item => item.id !== location.id), location].sort((a, b) => a.name.localeCompare(b.name)));
+        setCreating(false);
+      }} />}
       {picker !== null && <EditorDialog title={picker ? `Lend to ${picker}` : "Choose a card to lend"} doneLabel="Cancel" onDismiss={()=>setPicker(null)}>{grid}</EditorDialog>}
       {deckReview && <EditorDialog title="Choose a deck" doneLabel="Done" onDismiss={()=>setDeckReview(false)}><DeckLocationCoverage cards={cards} entries={entries} records={tracking.records} decks={locationDecks} onAssign={deck=>{setDeckReview(false);setAssignmentDeck(deck);}}/></EditorDialog>}
-      {assignmentDeck && <DeckAssignmentReview deck={assignmentDeck} decks={locationDecks} cards={cards} entries={entries} records={tracking.records} onSave={tracking.saveBatch} onDismiss={()=>setAssignmentDeck(null)}/>}
-      {selected && <CardLocationSheet key={selected.uuid} cardUuid={selected.uuid} name={selected.name} card={selected.card} record={records.get(selected.uuid)} entries={entries} decks={locationDecks} onSave={tracking.save} onDismiss={()=>{setParams(navigationParams(tab),{replace:true});setLoanBorrower(undefined);}} initialBorrower={loanBorrower} loansFirst={tab === "loans"}/>}
+      {assignmentDeck && <DeckAssignmentReview deck={assignmentDeck} decks={locationDecks} locationNames={locationNames} cards={cards} entries={entries} records={tracking.records} onSave={tracking.saveBatch} onDismiss={()=>setAssignmentDeck(null)}/>}
+      {selected && <CardLocationSheet key={selected.uuid} cardUuid={selected.uuid} name={selected.name} card={selected.card} record={records.get(selected.uuid)} entries={entries} decks={locationDecks} storage={storage} locationNames={locationNames} onSave={tracking.save} onDismiss={()=>{setParams(navigationParams(tab),{replace:true});setLoanBorrower(undefined);}} initialBorrower={loanBorrower} loansFirst={tab === "loans"}/>}
     </>}
   </PageLayout>;
 }

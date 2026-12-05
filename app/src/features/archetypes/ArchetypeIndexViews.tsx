@@ -9,7 +9,7 @@ import type { DisplayRow } from "./ArchetypesIndex";
 
 
 function CompareButton({ selected, onClick, name }: { selected: boolean; onClick: () => void; name: string }) {
-  return <Button size="sm" onClick={onClick} aria-label={`${selected ? "Remove" : "Add"} ${name} ${selected ? "from" : "to"} comparison`} aria-pressed={selected} className={`min-h-control rounded-lg border px-3 py-2 text-xs font-medium ${selected ? "border-ctp-green text-ctp-green" : "border-ctp-surface1 text-ctp-subtext1 hover:text-ctp-blue"}`}>{selected ? "Selected" : "Compare"}</Button>;
+  return <Button variant="ghost" size="sm" onClick={onClick} aria-label={`${selected ? "Remove" : "Add"} ${name} ${selected ? "from" : "to"} comparison`} aria-pressed={selected} className={`min-h-control rounded-lg border px-3 py-2 text-xs font-medium ${selected ? "border-ctp-blue bg-ctp-blue/10 text-ctp-blue" : ""}`}>{selected ? "Selected" : "Compare"}</Button>;
 }
 
 export function MaterialRouteCard({ route, childBuilds, cardImages, selected, onToggleCompare }: {
@@ -24,15 +24,15 @@ export function MaterialRouteCard({ route, childBuilds, cardImages, selected, on
   return (
     <article className="min-w-0 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-3 shadow-sm shadow-black/20">
       <ArchetypePreview names={route.definingCards.slice(0, 3).map((card) => card.name)} cardImages={cardImages} />
-      <div className="mt-3 flex items-center gap-2 font-medium text-ctp-text">
+      <div className="mt-3 flex items-center gap-2 text-lg font-bold leading-tight text-ctp-text">
         <ArchetypeElementIcon name={route.name} />
         <h2 className="min-w-0 break-words">{route.name}</h2>
         {route.confidence === "emerging" && <span className="rounded-full bg-ctp-yellow/15 px-2 py-0.5 text-[10px] text-ctp-yellow">Emerging</span>}
       </div>
       <p className="mt-1 text-sm text-ctp-subtext1">{route.playerCount.toLocaleString()} players · {route.buildIds.length} {route.buildIds.length === 1 ? "build" : "builds"}</p>
-      <div className="mt-3 flex gap-2 border-t border-ctp-surface1 pt-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ctp-surface1 pt-3">
         <CompareButton selected={selected} onClick={onToggleCompare} name={route.name} />
-        {primaryBuildId && <Link to={`/archetypes/${primaryBuildId}`} aria-label={`View build for ${route.name}`} className="flex min-h-control flex-1 items-center justify-center rounded-lg bg-ctp-blue px-3 py-2 text-sm font-medium text-ctp-base hover:opacity-90">View build</Link>}
+        {primaryBuildId && <Link to={`/archetypes/${primaryBuildId}`} aria-label={`View build for ${route.name}`} className="inline-flex min-h-control items-center rounded-lg border border-ctp-blue/45 px-3 py-2 text-sm font-semibold text-ctp-blue hover:bg-ctp-blue/10">View build</Link>}
       </div>
       <details className="group mt-2 text-xs text-ctp-subtext0">
         <summary className="flex min-h-control cursor-pointer list-none items-center gap-2 hover:text-ctp-blue [&::-webkit-details-marker]:hidden">Route details<DisclosureChevron className="group-open:rotate-180" /></summary>
@@ -48,16 +48,16 @@ export function BuildResultCard({ build, cardImages, selected, onToggleCompare }
   return (
     <article className="min-w-0 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-3 shadow-sm shadow-black/20">
       <ArchetypePreview names={build.definingCards} cardImages={cardImages} />
-      <div className="mt-3 flex items-center gap-2 font-medium text-ctp-text">
+      <div className="mt-3 flex items-center gap-2 text-lg font-bold leading-tight text-ctp-text">
         <ArchetypeElementIcon name={build.name} />
         <h2 className="min-w-0 break-words">{build.name}</h2>
         {build.confidence === "emerging" && <span className="rounded-full bg-ctp-yellow/15 px-2 py-0.5 text-[10px] text-ctp-yellow">Emerging</span>}
       </div>
       <Link to={`/champions/${championNameToSlug(build.championName)}`} className="inline-flex min-h-control items-center text-sm text-ctp-subtext1 hover:text-ctp-blue">{build.championName}</Link>
       <p className="text-sm text-ctp-text">{build.playerCount.toLocaleString()} players <span className="text-ctp-subtext1">· {(build.avgWinRate * 100).toFixed(0)}% win rate · {build.eventCount.toLocaleString()} events</span></p>
-      <div className="mt-3 flex gap-2 border-t border-ctp-surface1 pt-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ctp-surface1 pt-3">
         <CompareButton selected={selected} onClick={onToggleCompare} name={build.name} />
-        <Link to={`/archetypes/${build.id}`} aria-label={`View build: ${build.name}`} className="flex min-h-control flex-1 items-center justify-center rounded-lg bg-ctp-blue px-3 py-2 text-sm font-medium text-ctp-base hover:opacity-90">View build</Link>
+        <Link to={`/archetypes/${build.id}`} aria-label={`View build: ${build.name}`} className="inline-flex min-h-control items-center rounded-lg border border-ctp-blue/45 px-3 py-2 text-sm font-semibold text-ctp-blue hover:bg-ctp-blue/10">View build</Link>
       </div>
     </article>
   );

@@ -1,6 +1,6 @@
 import type { Card } from "./api-types.js";
 import type { CollectionEntry } from "./collection-types.js";
-import { priceKey, type CardPriceEntry } from "./pricing.js";
+import { estimatedFinishPrice, priceKey, type CardPriceEntry } from "./pricing.js";
 
 /**
  * TCGplayer's standard Marketplace seller fees: 10.75% commission plus 2.5%
@@ -13,7 +13,7 @@ export const TCGPLAYER_MARKETPLACE_NET_RATE = 1 - 0.1075 - 0.025;
 /** Market estimate adjusted to likely standard-Marketplace seller proceeds. Finish is respected; unspecified finish retains the normal-price estimate. */
 export function computeCollectionValue(entries: CollectionEntry[], cards: Card[], prices: ReadonlyMap<string, CardPriceEntry>) {
   const valid = (value: number | null | undefined): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
-  const market = (price: CardPriceEntry | undefined, foil = false) => { const quote = foil ? price?.foil : price?.normal; return valid(quote?.market) ? quote.market : undefined; };
+  const market = (price: CardPriceEntry | undefined, foil = false) => { const amount = estimatedFinishPrice(price, foil ? "foil" : "normal"); return valid(amount) ? amount : undefined; };
   const normalize = (name: string) => name.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
   const cheapest = new Map<string, number>();
   for (const foil of [false, true]) for (const price of prices.values()) {

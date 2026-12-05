@@ -53,7 +53,46 @@ export default function CardHero({ card, edition, editionIndex, editionsExpanded
     <div className="min-w-0"><h1 className="text-3xl font-bold tracking-tight text-ctp-text sm:text-4xl">{faceName}</h1>{alternateFace && <p className="mt-1 text-xs font-medium uppercase tracking-wide text-ctp-blue">Reverse face of {card.name}</p>}{edition?.illustrator && <p className="mt-1 text-sm text-ctp-subtext0">Illustrated by <Link to={`/artists/${encodeURIComponent(artistForCredit(edition.illustrator).slug)}`} className="inline-flex min-h-12 items-center font-medium text-ctp-blue hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/40">{edition.illustrator}</Link></p>}<div className="mt-2 flex flex-wrap gap-1.5">{faceStats.classes.map((value) => <Badge key={value} to={`/cards?class=${encodeURIComponent(value)}`}><ClassIcon cardClass={value} size={14} />{value}</Badge>)}{faceStats.types.map((value) => <Badge key={value} to={`/cards?type=${encodeURIComponent(value)}`}><TypeIcon type={typeIconKey(value, faceStats.types)} size={14} />{value}</Badge>)}{faceStats.elements.map((value) => <Badge key={value} to={`/cards?element=${encodeURIComponent(value)}`}><ElementIcon element={value} size={14} />{value}</Badge>)}{additionalSubtypes.map((value) => <Badge key={value} to={`/cards?subtype=${encodeURIComponent(value)}`}>{value}</Badge>)}</div>
       <div className="mt-5 flex flex-wrap gap-x-4 gap-y-3 border-y border-ctp-surface1 py-4"><Stat label="Memory" value={faceStats.cost_memory} icon={<CostIcon kind="memory" size={12} />} /><Stat label="Reserve" value={faceStats.cost_reserve} icon={<CostIcon kind="reserve" size={12} />} /><Stat label="Level" value={faceStats.level} /><Stat label="Power" value={faceStats.power} /><Stat label="Life" value={faceStats.life} /><Stat label="Durability" value={faceStats.durability} /></div>
       {faceEffect && <div className="mt-5 rounded-xl bg-ctp-base/55 p-4 text-sm leading-relaxed text-ctp-text"><p className="whitespace-pre-wrap">{faceEffect.replace(/\*\*/g, "")}</p></div>}{faceFlavor && <p className="mt-3 text-sm italic text-ctp-subtext0">{faceFlavor}</p>}
-      {price && <details className="group mt-3 border-t border-ctp-surface1"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm text-ctp-subtext1"><span>Price · {formatUsd(price.normal?.market ?? price.foil?.market ?? null)}</span><DisclosureChevron className="shrink-0 group-open:rotate-180" /></summary><div className="pb-3"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">Market price</h2><p className="mt-0.5 text-xs text-ctp-subtext0">{edition?.set.name}</p></div><a href={price.tcgplayerUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-full px-3 py-1.5 text-xs font-semibold text-ctp-blue hover:bg-ctp-blue/10 focus-visible:outline-2">View on TCGplayer ↗</a></div><div className="mt-3 flex flex-wrap gap-6 text-sm">{price.normal && <span className="text-ctp-subtext1">Normal: {formatUsd(price.normal.market)}{price.normal.low !== null && price.normal.high !== null && <span className="text-xs text-ctp-subtext0"> ({formatUsd(price.normal.low)}–{formatUsd(price.normal.high)})</span>}</span>}{price.foil && <span className="text-ctp-subtext1">Foil: {formatUsd(price.foil.market)}{price.foil.low !== null && price.foil.high !== null && <span className="text-xs text-ctp-subtext0"> ({formatUsd(price.foil.low)}–{formatUsd(price.foil.high)})</span>}</span>}</div>{priceSeries && <div className="mt-3 max-w-md rounded-lg bg-ctp-mantle/60 p-3"><p className="text-xs text-ctp-subtext0">{priceSeries.label} price, last {priceSeries.dated.length} weeks</p><HistoryChart points={priceSeries.dated} label={`${priceSeries.label} price`} formatValue={formatUsd} compact /><div className="mt-1 flex justify-between text-[10px] text-ctp-subtext0"><span>{new Date(priceSeries.dated[0].date).toLocaleDateString()}</span><span>{new Date(priceSeries.dated.at(-1)!.date).toLocaleDateString()}</span></div></div>}</div></details>}
+      {price && <details className="group mt-3 border-t border-ctp-surface1">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm text-ctp-subtext1 focus-visible:outline-2">
+          <span>Edition prices</span>
+          <DisclosureChevron className="shrink-0 group-open:rotate-180" />
+        </summary>
+        <div className="grid gap-4 pb-3 sm:grid-cols-2">
+          <section className="min-w-0 rounded-lg bg-ctp-mantle/60 p-3">
+            <h2 className="text-sm font-semibold">TCGplayer</h2>
+            <dl className="mt-2 space-y-2 text-sm text-ctp-subtext1">
+              {(["normal", "foil"] as const).map(finish => {
+                const quote = price[finish];
+                return <div key={finish}>
+                  <dt className="text-xs capitalize">{finish}</dt>
+                  <dd>{quote && !quote.communitySale && quote.market != null ? formatUsd(quote.market) : "Unavailable"}</dd>
+                  {quote?.low != null && quote.high != null && <dd className="text-xs">{formatUsd(quote.low)}–{formatUsd(quote.high)}</dd>}
+                </div>;
+              })}
+            </dl>
+            {price.tcgplayerUrl && <a href={price.tcgplayerUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center text-xs font-semibold text-ctp-blue focus-visible:outline-2">View on TCGplayer ↗</a>}
+          </section>
+          <section className="min-w-0 rounded-lg bg-ctp-mantle/60 p-3">
+            <h2 className="text-sm font-semibold">Merlin’s Marketplace</h2>
+            <dl className="mt-2 space-y-2 text-sm text-ctp-subtext1">
+              {(["normal", "foil"] as const).map(finish => {
+                const quote = price.merlinMarketplace?.[finish];
+                const legacy = price[finish];
+                const amount = quote?.amount ?? (legacy?.communitySale ? legacy.market : null);
+                return <div key={finish}>
+                  <dt className="text-xs capitalize">{finish}</dt>
+                  <dd>{amount == null ? "Unavailable" : formatUsd(amount)}</dd>
+                  {quote?.kind === "average" && <dd className="text-xs">30-day average · {quote.count} {quote.count === 1 ? "sale" : "sales"}</dd>}
+                  {quote?.kind === "lastSale" && <dd className="text-xs">Last sale · {quote.date}</dd>}
+                  {!quote && legacy?.communitySale && <dd className="text-xs">Last sale · {legacy.communitySale.date}</dd>}
+                </div>;
+              })}
+            </dl>
+          </section>
+        </div>
+        {priceSeries && <div className="mt-3 max-w-md rounded-lg bg-ctp-mantle/60 p-3"><p className="text-xs text-ctp-subtext0">{priceSeries.label} price, last {priceSeries.dated.length} weeks</p><HistoryChart points={priceSeries.dated} label={`${priceSeries.label} price`} formatValue={formatUsd} compact /><div className="mt-1 flex justify-between text-[10px] text-ctp-subtext0"><span>{new Date(priceSeries.dated[0].date).toLocaleDateString()}</span><span>{new Date(priceSeries.dated.at(-1)!.date).toLocaleDateString()}</span></div></div>}
+      </details>}
     </div>
   </div></Panel>;
 }

@@ -22,8 +22,8 @@ export default function CollectionCardFilters({ cards, filters, onChange, childr
   const options = (key: "classes" | "types" | "subtypes" | "elements") => [...new Set(cards.flatMap(card => card[key]))].sort().map(value => ({ value, text: value.charAt(0) + value.slice(1).toLowerCase() }));
   const sets = [...new Map(cards.flatMap(card => card.editions.map(edition => [setFamily(edition.set).prefix, setFamily(edition.set).name] as const)))].sort((a,b) => a[1].localeCompare(b[1])).map(([value,text]) => ({value,text: `${text} (${value})`}));
   const printings = [...new Map(cards.flatMap(card => card.editions.map(ed => [ed.set.prefix, ed.set.name] as const)))].map(([value,text]) => ({value,text}));
-  return <div className="mt-3 [&_input]:min-h-12 [&_input]:text-base">
-    <FilterQuery allowed={["classes", "types", "subtypes", "elements", "sets", "printingSets", "rarities"]} text={filters.name} facets={filters} onChange={(name, facets) => onChange({...filters, name, ...facets})} />
+  return <div role="search" aria-label="Collection cards" className="mt-3 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 [&>[data-component=FilterQuery]]:mt-0 [&_input]:min-h-12 [&_input]:text-base">
+    <FilterQuery compact searchVariant="primary" allowed={["classes", "types", "subtypes", "elements", "sets", "printingSets", "rarities"]} text={filters.name} facets={filters} onChange={(name, facets) => onChange({...filters, name, ...facets})} />
     <div className="flex flex-wrap gap-2">
       {children}<button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={event => { event.currentTarget.focus(); setOpen(true); }} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm">Filters{count > 0 ? ` (${count})` : ""}</button>
     </div>

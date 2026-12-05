@@ -18,9 +18,9 @@ export default function DeckToolWorkspaceHeader({ activeTool, title, championNam
 }) {
   return <section data-component="DeckToolWorkspaceHeader" className={embedded ? "" : "mt-5 overflow-hidden rounded-xl border border-ctp-surface1 bg-ctp-mantle"} aria-label="Active deck workspace">
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ctp-surface1 bg-ctp-base px-4 py-3">
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-ctp-text">{title || (championName ? `${championName} deck` : "Untitled deck")}</p>
-        <p className="mt-0.5 truncate text-xs text-ctp-subtext0">{championName ?? "Champion not detected"} · {spiritName ?? "Spirit not detected"} · {format === "PANTHEON" ? "Pantheon" : "Standard"}</p>
+      <div className="min-w-0 max-w-full">
+        <p className="break-words text-xl font-bold leading-tight text-ctp-text sm:text-2xl">{title || (championName ? `${championName} deck` : "Untitled deck")}</p>
+        <p className="mt-1 break-words text-sm text-ctp-subtext1">{championName ?? "Champion not detected"} · {spiritName ?? "Spirit not detected"} · {format === "PANTHEON" ? "Pantheon" : "Standard"}</p>
         {sourceLabel && <p className="mt-1 text-[10px] uppercase tracking-wide text-ctp-subtext0">Source: {sourceLabel}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
