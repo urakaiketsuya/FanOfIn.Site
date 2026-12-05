@@ -1365,7 +1365,8 @@ export const artistDirectory: ArtistIdentity[] = [
     "credits": [
       "Dragonart 白霜搽",
       "DragonArt 白霜茶",
-      "白霜茶"
+      "白霜茶",
+      "白霜茶 SnowTea"
     ],
     "links": [
       {
