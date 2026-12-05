@@ -10,9 +10,13 @@ test('all artwork has stable identities, printing metadata and its own image', (
   assert.ok(printings.length > spoilers.cards.length);
   assert.equal(new Set(printings.map(p => p.printingId)).size, printings.length);
   const casella = printings.filter(p => p.name === "Casella, Sky's Cantatrice");
-  assert.equal(casella.length, 3);
-  assert.equal(new Set(casella.map(p => previewCardImage(mergePreviewCards([], [p], true)[0]))).size, 3);
-  assert.deepEqual(casella.map(p => p.rarity), ['C', 'CSR', 'CUR']);
+  assert.deepEqual(casella.map(p => [p.setPrefix, p.collectorNumber, p.rarity]), [
+    ['Re:C-SKY', '004', 'C'],
+    ['CBL 1st', '010', 'CSR'],
+    ['CBL 1st', '010', 'CUR'],
+    ['CBL', '010', 'C'],
+  ]);
+  assert.equal(new Set(casella.map(p => previewCardImage(mergePreviewCards([], [p], true)[0]))).size, casella.length);
 });
 
 test('alternate printings retain their own set and addition date through sorting and grouping', () => {

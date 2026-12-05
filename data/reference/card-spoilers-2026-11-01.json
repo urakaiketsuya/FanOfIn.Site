@@ -3,18 +3,18 @@
   "status": "unverified-spoiler",
   "capturedAt": "2026-11-01",
   "source": {
-    "description": "Initial dev-stream screenshot transcriptions, reconciled against the printed cards in the Shout At Your Decks reveal gallery. Per-printing sourceImageUrl identifies gallery artwork.",
+    "description": "Initial dev-stream screenshot transcriptions, reconciled against the printed cards in the Shout At Your Decks reveal gallery. Per-printing sourceImageUrl identifies gallery artwork. December 4 CBL additions use the official Grand Archive Index and its artwork.",
     "streamUrl": "https://www.youtube.com/watch?v=KvpV9Bwdqxo",
     "galleryUrl": "https://shoutatyourdecks.com/spoilers"
   },
   "notes": [
     "Unreleased cards. Do not merge into card-catalog.json, tournament stats, or Card Impact numbers.",
-    "Records with sourceImageUrl were checked against gallery artwork for names, costs, types, stats, rules text, collector numbers, and rarities. Other records retain the initial stream transcription.",
+    "Gallery-sourced records were checked against the artwork. Official Index imports use the published card data. Other records retain the supplied or stream transcription.",
     "Cards with null collectorNumber/rarity had unreadable print. Mana-cost orb values were read from the card frame.",
     "Field names and enum values follow data/card-catalog.json (types, subtypes, elements, cost). exalted marks the \"Ex\" frame badge.",
     "reprintOf: the same card text already exists in the catalog under that set prefix.",
     "Song cards are Unlockable Actions: they can only be registered in an unlockable deck (the Song deck). Opening Refrain is a normal Melody action in Main and copies a card from the Song deck.",
-    "image / altPrintings[].image are local image assets in app/public/images/spoilers/. Records with sourceImageUrl use gallery artwork; remaining assets are supplied screenshots or stream screenshot crops.",
+    "image / altPrintings[].image are local image assets in app/public/images/spoilers/. sourceImageUrl identifies gallery or official Index artwork when available.",
     "addedAt records first catalog addition, recovered from Git history for existing cards. Desktop import sourceFile values identify supplied images; addition dates are independent of reveal dates.",
     "Cocytean Relic’s printed card-and-arrow activation-cost glyph is transcribed as [reserve]."
   ],
@@ -92,6 +92,14 @@
           "collectorNumber": "008",
           "image": "casella-volant-songstress-csr.webp",
           "sourceImageUrl": "https://shoutatyourdecks.com/images/casella-volant-songstress-cbl1e-csr.jpg"
+        },
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "008",
+          "rarity": "C",
+          "image": "index-7Fk3Hy1oSB.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/7Fk3Hy1oSB.jpg",
+          "addedAt": "2026-12-04"
         }
       ],
       "sourceImageUrl": "https://shoutatyourdecks.com/images/casella-volant-songstress-rec-sky.jpg",
@@ -134,6 +142,14 @@
           "image": "casella-wistful-refrain-csr.webp",
           "collectorNumber": "009",
           "sourceImageUrl": "https://shoutatyourdecks.com/images/casella-wistful-refrain-cbl1e-csr.jpg"
+        },
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "009",
+          "rarity": "C",
+          "image": "index-40guVvSa69.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/40guVvSa69.jpg",
+          "addedAt": "2026-12-04"
         }
       ],
       "addedAt": "2026-11-01T13:38:10-05:00"
@@ -180,6 +196,14 @@
           "image": "casella-sky-s-cantatrice-cur.webp",
           "collectorNumber": "010",
           "sourceImageUrl": "https://shoutatyourdecks.com/images/casella-skys-cantarice-cbl1e-cur.jpg"
+        },
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "010",
+          "rarity": "C",
+          "image": "index-3A6NMna7gM.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/3A6NMna7gM.jpg",
+          "addedAt": "2026-12-04"
         }
       ],
       "sourceImageUrl": "https://shoutatyourdecks.com/images/casella-skys-cantarice-rec-sky.jpg",
@@ -694,6 +718,14 @@
           "collectorNumber": "005",
           "image": "beatrice-program-architect-csr.webp",
           "sourceImageUrl": "https://shoutatyourdecks.com/images/beatrice-program-architect-cbl1e-csr.jpg"
+        },
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "005",
+          "rarity": "C",
+          "image": "index-lKP4Gn3PVN.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/lKP4Gn3PVN.jpg",
+          "addedAt": "2026-12-04"
         }
       ],
       "sourceImageUrl": "https://shoutatyourdecks.com/images/beatrice-program-architect-rec-mst.jpg",
@@ -735,6 +767,14 @@
           "image": "beatrice-cybernetic-catalyst-csr.webp",
           "collectorNumber": "006",
           "sourceImageUrl": "https://shoutatyourdecks.com/images/beatrice-cybernetic-catalyst-cbl1e-csr.jpg"
+        },
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "006",
+          "rarity": "C",
+          "image": "index-d8TxoP4Poz.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/d8TxoP4Poz.jpg",
+          "addedAt": "2026-12-04"
         }
       ],
       "addedAt": "2026-11-01T13:38:10-05:00"
@@ -776,6 +816,14 @@
           "image": "beatrice-master-directive-csr.webp",
           "collectorNumber": "007",
           "sourceImageUrl": "https://shoutatyourdecks.com/images/beatrice-master-directive-cbl1e-csr.jpg"
+        },
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "007",
+          "rarity": "C",
+          "image": "index-KSnjekqNk6.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/KSnjekqNk6.jpg",
+          "addedAt": "2026-12-04"
         }
       ],
       "addedAt": "2026-11-01T13:38:10-05:00"
@@ -1852,7 +1900,17 @@
         "value": "2"
       },
       "effect": "Ally Link\nLinked ally has ranged 1. (As long as a unit with ranged 1 is distant, its attacks get +1 power. Multiple instances of ranged stack.)\nOn Enter: Draw a card into your memory.",
-      "addedAt": "2026-11-02T08:57:24-05:00"
+      "addedAt": "2026-11-02T08:57:24-05:00",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "064",
+          "rarity": "C",
+          "image": "index-iz5FeJb8Zj.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/iz5FeJb8Zj.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "setPrefix": "CBL",
@@ -1885,7 +1943,17 @@
       },
       "effect": "Return target VelTech item or weapon you control to its owner's memory. If you do, draw a card into your memory.",
       "flavor": "We can process your refund if it's been less than 30 days since your transaction.",
-      "addedAt": "2026-11-02T08:57:24-05:00"
+      "addedAt": "2026-11-02T08:57:24-05:00",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "071",
+          "rarity": "C",
+          "image": "index-Nx06gIgCyT.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/Nx06gIgCyT.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "setPrefix": "CBL",
@@ -1916,7 +1984,17 @@
         "value": "2"
       },
       "effect": "Taunt (While awake, this ally must be targeted before other objects you control during your opponents' attack declarations if able.)\nOn Death: Reveal any amount of VelTech item cards from your hand and/or memory. Scavenge 2+X for a VelTech item card, where X is twice the amount of cards revealed this way.",
-      "addedAt": "2026-11-02T08:57:24-05:00"
+      "addedAt": "2026-11-02T08:57:24-05:00",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "083",
+          "rarity": "U",
+          "image": "index-llPu0SSsUl.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/llPu0SSsUl.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "name": "Geryon, Paradox Synthesis",
@@ -1947,7 +2025,17 @@
       "speed": null,
       "effect": "[rest]: Cascade—\n• 1 — Summon two Neos Essence tokens.\n• 2 — You may sacrifice an object named Neos Essence. If you do, draw two cards.\n• 3 — Target object named Neos Essence becomes an ally in addition to its other types with base power and life 9.",
       "addedAt": "2026-11-18",
-      "sourceFile": "1image.png"
+      "sourceFile": "1image.png",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "184",
+          "rarity": "SR",
+          "image": "index-EtVNXUSg2p.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/EtVNXUSg2p.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "name": "Protocol/UPGRADE",
@@ -2671,7 +2759,17 @@
       "speed": null,
       "effect": "Banish Stratus Deflector: Until end of turn, if damage would be dealt to target unit, prevent 1 of that damage.",
       "flavor": "A compact protective module that deploys a barrier of pressurized wind.",
-      "sourceFile": "new-image-5.png"
+      "sourceFile": "new-image-5.png",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "021",
+          "rarity": "R",
+          "image": "index-56od1GzY3K.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/56od1GzY3K.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "setPrefix": "CBL",
@@ -2732,7 +2830,17 @@
       "speed": null,
       "effect": "Beatrice Bonus You may sacrifice an object named Neos Essence to activate this card from your material deck.\nBeatrice Bonus Rest: Scavenge 3 for a Program card. Banish that card compiled rather than putting it into your hand.",
       "addedAt": "2026-11-19",
-      "sourceFile": "IMG-20261119-WA0039.jpg"
+      "sourceFile": "IMG-20261119-WA0039.jpg",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL 1st",
+          "collectorNumber": "023",
+          "rarity": "UR",
+          "image": "index-JVmacIyNHM.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/JVmacIyNHM.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "name": "Automaton Processor",
@@ -2794,7 +2902,25 @@
       "level": null,
       "power": null,
       "life": null,
-      "addedAt": "2026-11-19"
+      "addedAt": "2026-11-19",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL 1st",
+          "collectorNumber": "188",
+          "rarity": "UR",
+          "image": "index-LiTg77dTBq.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/LiTg77dTBq.jpg",
+          "addedAt": "2026-12-04"
+        },
+        {
+          "setPrefix": "CBL 1st",
+          "collectorNumber": "188",
+          "rarity": "CSR",
+          "image": "index-Pe93fQhmeo.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/Pe93fQhmeo.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "name": "Protocol/FREEZE",
@@ -3210,6 +3336,14 @@
           "image": "voxilis-finale-ultimo-blc1e-csr.jpg",
           "sourceImageUrl": "https://shoutatyourdecks.com/images/voxilis-finale-ultimo-blc1e-csr.jpg",
           "addedAt": "2026-11-24"
+        },
+        {
+          "setPrefix": "CBL 1st",
+          "collectorNumber": "171",
+          "rarity": "UR",
+          "image": "index-M3a5RXD8dB.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/M3a5RXD8dB.jpg",
+          "addedAt": "2026-12-04"
         }
       ]
     },
@@ -3341,7 +3475,17 @@
       "effect": "Beatrice Bonus As long as Servitor is linked to another object, Servitor gets +1 POWER and +1 LIFE.",
       "sourceImageUrl": "https://shoutatyourdecks.com/images/servitor-rec-mst.jpg",
       "addedAt": "2026-11-24",
-      "flavor": "Only within its cold steel eye can Paradise truly be found."
+      "flavor": "Only within its cold steel eye can Paradise truly be found.",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "073",
+          "rarity": "C",
+          "image": "index-9F2IHhG40X.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/9F2IHhG40X.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "name": "Magus Initiate",
@@ -3440,6 +3584,7 @@
     },
     {
       "name": "Avarita's Mire",
+      "aliases": ["Avarita’s Mire"],
       "setPrefix": "CBL",
       "collectorNumber": "029",
       "rarity": "R",
@@ -3567,7 +3712,17 @@
       "speed": null,
       "effect": "Vigor\nClass Bonus Ambush\nClass Bonus On Enter: If your champion’s lineage has no basic element champion cards in it, put a buff counter on Ciacco.",
       "sourceImageUrl": "https://shoutatyourdecks.com/images/ciacco-cerberus-butcher-cbl1e-csr.jpg",
-      "addedAt": "2026-11-24"
+      "addedAt": "2026-11-24",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "037",
+          "rarity": "SR",
+          "image": "index-eIcQyO0fWF.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/eIcQyO0fWF.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "name": "Ciriatto, Turbine Overdroid",
@@ -3955,7 +4110,17 @@
       "speed": null,
       "effect": "Whenever you activate an unlockable Song card, if that card’s aria cost is greater than the amount of buff counters on Kizuna AI, put a buff counter on Kizuna AI.\nCasella Bonus On Enter: Casella sings.",
       "sourceImageUrl": "https://shoutatyourdecks.com/images/kizuna-ai-virtual-artist-cbl1e-csr.jpg",
-      "addedAt": "2026-11-24"
+      "addedAt": "2026-11-24",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL",
+          "collectorNumber": "055",
+          "rarity": "SR",
+          "image": "index-CbKPbnu8Jn.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/CbKPbnu8Jn.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "name": "Klutzy Waiter",
@@ -4111,7 +4276,17 @@
       "effect": "True Sight\nOn Enter: If you haven’t materialized a VelTech card this game, you may rest Maundy. If you do, materialize a VelTech card from your material deck.",
       "sourceImageUrl": "https://shoutatyourdecks.com/images/maundy-veltech-chief-cbl.jpg",
       "addedAt": "2026-11-24",
-      "flavor": "A CEO determined to make tech accessible for all."
+      "flavor": "A CEO determined to make tech accessible for all.",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL 1st",
+          "collectorNumber": "060",
+          "rarity": "CSR",
+          "image": "index-GI0llaHYJW.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/GI0llaHYJW.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
     },
     {
       "name": "Memory Extraction",
@@ -4367,6 +4542,3227 @@
       "effect": "On Enter: Depending on D6+D6—\n• 2 to 5— Nothing happens.\n• 6 to 8— Put a buff counter on Unstable Bot.\n• 9 to 11— Put two buff counters on Unstable Bot.\n• 12 or more— Put two buff counters on Unstable Bot. Then Unstable Bot’s next attack this turn gets +2 POWER.\n(Roll a six-sided die to determine each instance of D6 as this effect resolves.)",
       "sourceImageUrl": "https://shoutatyourdecks.com/images/unstable-bot-cbl.jpg",
       "addedAt": "2026-11-24"
+    },
+    {
+      "name": "Angel in Disguise",
+      "setPrefix": "CBL",
+      "collectorNumber": "024",
+      "rarity": "SR",
+      "image": "angel-in-disguise.png",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "SKILL",
+        "SONG"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "aria",
+        "value": "4"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "unlockable": true,
+      "deckSection": "song",
+      "effect": "On Premiere: As a Spell, return up to one target regalia object you don't control with memory cost 1 or less to its owner's material deck. If an object with memory cost 1 was returned this way, its controller draws a card into their memory.\nFinale — If there are four or more face up cards in your Song deck, recover 4.",
+      "sourceImageUrl": "https://grandtoolkit.com/spoiler-img/41854f31d9553e9bf9a37862.png",
+      "addedAt": "2026-12-02"
+    },
+    {
+      "name": "Re:Spark",
+      "setPrefix": "CBL",
+      "collectorNumber": "026",
+      "rarity": "SR",
+      "image": "re-spark.png",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "SPELL",
+        "SONG"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "aria",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "unlockable": true,
+      "deckSection": "song",
+      "effect": "On Premiere: Draw a card, then discard a card.\nDeal 2+X damage to target champion, where X is the amount of times you've activated a card named Re:Spark this game. X is capped at 3.",
+      "sourceImageUrl": "https://grandtoolkit.com/spoiler-img/6a153bd7804d754edb89ab84.png",
+      "addedAt": "2026-12-03"
+    },
+    {
+      "name": "Aenean Frostbite",
+      "setPrefix": "CBL",
+      "collectorNumber": "114",
+      "rarity": "U",
+      "image": "index-HUSzqVRloA.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/HUSzqVRloA.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "AENEAN",
+        "SPELL"
+      ],
+      "elements": [
+        "WATER"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "slow",
+      "effect": "Rest target unit. That unit doesn’t wake up during its controller’s next wake up phase.\n\n[Class Bonus] [Level 3+] The next time that unit would take damage from a Spell source this turn, it takes that much damage plus 3 instead.",
+      "flavor": ""
+    },
+    {
+      "name": "Aenean Guiding Breeze",
+      "setPrefix": "CBL",
+      "collectorNumber": "138",
+      "rarity": "C",
+      "image": "index-HGRwG3T3M7.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/HGRwG3T3M7.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "AENEAN",
+        "SPELL"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "1"
+      },
+      "power": null,
+      "life": null,
+      "speed": "slow",
+      "effect": "Up to one target ally you control gets +2[POWER] until end of turn.\n\n[Class Bonus] [Level 3+] Each other ally you control gets +1[POWER] until end of turn.",
+      "flavor": "Neural chips regulated Aenean Disorder at a price."
+    },
+    {
+      "name": "Aenean Immolation",
+      "setPrefix": "CBL",
+      "collectorNumber": "086",
+      "rarity": "C",
+      "image": "index-AW0L1tuAhI.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/AW0L1tuAhI.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "AENEAN",
+        "SPELL"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "4"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "[Class Bonus] [Level 3+] This card costs 2 less to activate.\n\nDestroy target item or weapon with memory cost 0 or reserve cost 4 or less.",
+      "flavor": "For some, Aenean Disorder was a weakness. Fran Leonidas saw it as a path to power."
+    },
+    {
+      "name": "Aenean Splintering Rime",
+      "setPrefix": "CBL",
+      "collectorNumber": "115",
+      "rarity": "SR",
+      "image": "index-BpVaokZrRz.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/BpVaokZrRz.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "AENEAN",
+        "SPELL"
+      ],
+      "elements": [
+        "EXALTED",
+        "WATER"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "10"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "[Class Bonus] [Level 5+] This card costs 4 less to activate.\n\n[Class Bonus] [Level 9+] This card costs 4 less to activate.\n\nDestroy any amount of target rested non-champion objects. Then rest all objects you don't control.",
+      "flavor": ""
+    },
+    {
+      "name": "Aenean Whirled Ward",
+      "setPrefix": "CBL",
+      "collectorNumber": "139",
+      "rarity": "U",
+      "image": "index-oYiBrXCwau.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/oYiBrXCwau.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "AENEAN",
+        "SPELL",
+        "REACTION"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "[Class Bonus] As long as you control an Elysian object, this card costs 1 less to activate.\n\nPrevent the next 2+**LV** damage that would be dealt to target unit this turn.",
+      "flavor": "Those without chips relied on the help of Elysians."
+    },
+    {
+      "name": "Aerodrift",
+      "setPrefix": "CBL",
+      "collectorNumber": "140",
+      "rarity": "C",
+      "image": "index-otB5lk1IEy.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/otB5lk1IEy.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "RANGER"
+      ],
+      "subtypes": [
+        "RANGER",
+        "SKILL"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "Target unit becomes **distant**. *(Units stay **distant** until the end of their controller’s turn.)*\n\n[Class Bonus] If that unit is an ally without any **buff** counters on it, put a **buff** counter on it.",
+      "flavor": "\"Security sure is persistent. Guess we gotta brawl.\""
+    },
+    {
+      "name": "Amped Striker",
+      "setPrefix": "CBL",
+      "collectorNumber": "087",
+      "rarity": "C",
+      "image": "index-zhVEtnHuTV.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/zhVEtnHuTV.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "WARRIOR"
+      ],
+      "subtypes": [
+        "WARRIOR",
+        "RESONATOR",
+        "HUMAN"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 2,
+      "speed": null,
+      "effect": "Whenever you activate a Harmony or Melody card, CARDNAME's next attack this turn gets +1[POWER].",
+      "flavor": "\"I can't wait for tonight's performance! We're going to set the stage on fire!\""
+    },
+    {
+      "name": "Backup Charger",
+      "setPrefix": "CBL",
+      "collectorNumber": "011",
+      "rarity": "R",
+      "image": "index-D0oJudwA5j.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/D0oJudwA5j.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "REGALIA",
+        "ITEM"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "ACCESSORY"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "memory",
+        "value": "0"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "(3), **Banish CARDNAME:** **Summon** a Powercell token rested. Draw a card into your memory.",
+      "flavor": "The most efficient use of an unrenewable energy source. Engineered for compactness and portability, utilizing the widespread availability of powercells."
+    },
+    {
+      "name": "Bianca, Opulent Portress",
+      "setPrefix": "CBL",
+      "collectorNumber": "031",
+      "rarity": "SR",
+      "image": "index-MwXGzF1mND.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/MwXGzF1mND.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "UNIQUE",
+        "ALLY"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "HUMAN"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 2,
+      "speed": null,
+      "effect": "[Level 1+] **Fast Activation**\n\nIf another object you control would be dealt damage from a Spell source, prevent half of that damage, rounded up.",
+      "flavor": "\"Has my younger sister been causing you trouble?\"",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL 1st",
+          "collectorNumber": "031",
+          "rarity": "CSR",
+          "image": "index-6wHQelsVfd.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/6wHQelsVfd.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "name": "Bitter Union",
+      "setPrefix": "CBL",
+      "collectorNumber": "032",
+      "rarity": "U",
+      "image": "index-DMxHrCjly6.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/DMxHrCjly6.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "ELYSIAN",
+        "SKILL"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "speed": "slow",
+      "effect": "For each of up to two Elysian allies you control, draw a card into your memory.",
+      "flavor": "\"You're not like the rest of us—you're the favorite. Don't act like you understand us, Lucia!\""
+    },
+    {
+      "name": "Blighthearted Sojourn",
+      "setPrefix": "CBL",
+      "collectorNumber": "033",
+      "rarity": "R",
+      "image": "index-WxlfmBkKcN.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/WxlfmBkKcN.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "UNIQUE",
+        "PHANTASIA"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "AENEAN",
+        "TRIAL"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "**Omnishroud**\n\nWhenever you activate an Aenean Spell card, if you control an Elysian object, put a **training** counter on CARDNAME.\n\n[Dante Bonus] **(2), Sacrifice CARDNAME:** **Empower 6** and **recover 6**. Activate this ability only if there are three or more **training** counters on CARDNAME.",
+      "flavor": ""
+    },
+    {
+      "name": "Blistering Haze",
+      "setPrefix": "CBL",
+      "collectorNumber": "088",
+      "rarity": "U",
+      "image": "index-xHuq50QZOm.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/xHuq50QZOm.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC",
+        "MAGE"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "MAGE",
+        "SPELL",
+        "REACTION"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "1"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "Until end of turn, target opponent can’t **recover**.\n\n[Class Bonus] **Empower 2**. *(The next Spell card you activate this turn activates and resolves as if your champion got +2 level.)*",
+      "flavor": "Not even the chip kept her powers under control."
+    },
+    {
+      "name": "Blistering Insight",
+      "setPrefix": "CBL",
+      "collectorNumber": "089",
+      "rarity": "R",
+      "image": "index-pJhozec7hd.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/pJhozec7hd.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "SPELL"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "4"
+      },
+      "power": null,
+      "life": null,
+      "speed": "slow",
+      "effect": "As an additional cost to activate this card, deal 4 unpreventable damage to your champion. \n\nDraw two cards.",
+      "flavor": "\"Why is it that mortals fear death? Our bodies serve a purpose greater than one we can realize on our own.\""
+    },
+    {
+      "name": "Cafe Host",
+      "setPrefix": "CBL",
+      "collectorNumber": "034",
+      "rarity": "C",
+      "image": "index-qtfkkCbX6R.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/qtfkkCbX6R.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "KITCHEN",
+        "HUMAN"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 1,
+      "speed": null,
+      "effect": "**On Enter:** **Summon** a Delicious Pastry token.",
+      "flavor": "\"Would you like to pay with cash or card? Of course, there's a special discount if you pay with your Neural Chip instead!\""
+    },
+    {
+      "name": "Casella's Encore",
+      "setPrefix": "CBL",
+      "collectorNumber": "036",
+      "rarity": "C",
+      "image": "index-omkmxVjRbA.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/omkmxVjRbA.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SKILL",
+        "MELODY"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "speed": "slow",
+      "effect": "[Casella Bonus] **Casella sings**.\n\n**Ephemerate** — (3) *(You may activate this card from your graveyard by paying this cost. Action cards played this way become **ephemeral** on the effects stack.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Charon, Limbus Operator",
+      "setPrefix": "CBL",
+      "collectorNumber": "118",
+      "rarity": "SR",
+      "image": "index-MS0PvGH0MO.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/MS0PvGH0MO.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "UNIQUE",
+        "ALLY"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "DISCORP",
+        "HUMAN"
+      ],
+      "elements": [
+        "WATER"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 0,
+      "life": 3,
+      "speed": null,
+      "effect": "**On Enter:** **Cascade**—\n• 1 and 3— **Glimpse 2**.\n• 2 and 4— **Scavenge 2** for a Fractal card.\n\nWhenever a Fractal object enters the field under your control, trigger each of CARDNAME's **on enter** abilities.",
+      "flavor": "",
+      "altPrintings": [
+        {
+          "setPrefix": "CBL 1st",
+          "collectorNumber": "118",
+          "rarity": "CSR",
+          "image": "index-0Lw17u424B.webp",
+          "sourceImageUrl": "https://api.gatcg.com/cards/images/0Lw17u424B.jpg",
+          "addedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "name": "Charred Reminder",
+      "setPrefix": "CBL",
+      "collectorNumber": "090",
+      "rarity": "C",
+      "image": "index-IF7L14TOk1.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/IF7L14TOk1.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "PHANTASIA"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SPELL"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "**Active Memory** *(While paying for a memory cost, you may sacrifice this object to pay for 1 of that cost.)*\n\n**On Enter:** Deal 1 damage to target champion.",
+      "flavor": "No matter what fire burned, even the earth from which skyscrapers rose couldn’t remember its maker."
+    },
+    {
+      "name": "Coruscant IEM",
+      "setPrefix": "CBL",
+      "collectorNumber": "016",
+      "rarity": "SR",
+      "image": "index-6mG22B01qG.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/6mG22B01qG.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "REGALIA",
+        "ITEM"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "ACCESSORY"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "memory",
+        "value": "0"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "[Casella Bonus] **Banish CARDNAME: ** Deal 3 damage to your champion. **Casella sings**. Activate this ability only if there are one or more face up fire element cards in your Song deck.",
+      "flavor": "Premium sound quality for the stage and even in the comfort of home."
+    },
+    {
+      "name": "CPU Bot",
+      "setPrefix": "CBL",
+      "collectorNumber": "039",
+      "rarity": "C",
+      "image": "index-mJ48vTaFGw.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/mJ48vTaFGw.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 3,
+      "speed": null,
+      "effect": "**Active Memory**\n\n[Beatrice Bonus] **On Enter:** If you have no **compiled** cards in your banishment, you may banish a Program card from your hand or memory **compiled**. If you do, draw a card into your memory. *(You may activate **compiled** cards from your banishment.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Cremate",
+      "setPrefix": "CBL",
+      "collectorNumber": "092",
+      "rarity": "R",
+      "image": "index-2bI1koRgq4.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/2bI1koRgq4.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC",
+        "MAGE"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "MAGE",
+        "SPELL"
+      ],
+      "elements": [
+        "EXALTED",
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "*(Exalted — This element is enabled for you as long as you have another advanced element enabled.)*\n\nDestroy target advanced element ally.\n\n**Floating Memory**",
+      "flavor": ""
+    },
+    {
+      "name": "Curious Prodigy",
+      "setPrefix": "CBL",
+      "collectorNumber": "040",
+      "rarity": "U",
+      "image": "index-qprawZOs15.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/qprawZOs15.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "ELYSIAN",
+        "HUMAN"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 0,
+      "life": 2,
+      "speed": null,
+      "effect": "**Elysian Aura**\n\n**On Enter:** **Scavenge 8** for an Aenean Spell card. *(To **scavenge** an amount, reveal cards from the top of your deck until you reveal that many cards or until you reveal the specified card. Put the specified card into your hand and the rest on the bottom of your deck in a random order.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Curious Synthesizer",
+      "setPrefix": "CBL",
+      "collectorNumber": "041",
+      "rarity": "C",
+      "image": "index-Rvmh2Zo4XU.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/Rvmh2Zo4XU.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "WARRIOR"
+      ],
+      "subtypes": [
+        "WARRIOR",
+        "RESONATOR",
+        "HUMAN"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 2,
+      "life": 2,
+      "speed": null,
+      "effect": "**On Enter:** The next Harmony or Melody card you activate this turn costs 2 less to activate.",
+      "flavor": "\"I'm always looking for new music to listen to... Do you have any suggestions?\""
+    },
+    {
+      "name": "Decompile Program",
+      "setPrefix": "CBL",
+      "collectorNumber": "093",
+      "rarity": "R",
+      "image": "index-HpD0aMseH4.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/HpD0aMseH4.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "SKILL"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "slow",
+      "effect": "As an additional cost to activate this card, put a **compiled** Program card from your banishment into your graveyard.\n\nIf your **influence** is four or less, draw two cards. *(A player’s **influence** is equal to the total amount of cards in their hand and memory.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Deflect Projectiles",
+      "setPrefix": "CBL",
+      "collectorNumber": "042",
+      "rarity": "U",
+      "image": "index-FdRlqDLPiW.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/FdRlqDLPiW.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "ASSASSIN"
+      ],
+      "subtypes": [
+        "ASSASSIN",
+        "SKILL",
+        "REACTION"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "1"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "Prevent the next 4 damage that would be dealt to target unit this turn from **distant** sources. If an opponent controls one or more **distant** units, you draw a card into your memory.",
+      "flavor": "\"Snipers? I'm more prepared than you think!\""
+    },
+    {
+      "name": "Delicious Pastry",
+      "setPrefix": "CBL",
+      "collectorNumber": "043",
+      "rarity": "C",
+      "image": "index-in3bUD3e5e.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/in3bUD3e5e.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "TOKEN",
+        "ITEM"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "FOOD"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "1"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "**Sacrifice CARDNAME:** **Recover 2.**\n\n**(2), Sacrifice CARDNAME**: Put a **buff** counter on target ally.",
+      "flavor": "A delicious, warm pastry beloved for its comforting aroma and taste alike."
+    },
+    {
+      "name": "Electra, Stormlight Beacon",
+      "setPrefix": "CBL 1st",
+      "collectorNumber": "022",
+      "rarity": "UR",
+      "image": "index-IbT4ePeC85.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/IbT4ePeC85.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "REGALIA",
+        "ITEM"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "STAFF"
+      ],
+      "elements": [
+        "ARCANE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "memory",
+        "value": "0"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "[Casella Bonus] As long as it's not your turn and an ally you controlled died this turn, you may pay (3) to activate this card from your material deck at fast speed. \n\n[Casella Bonus] **Banish CARDNAME:** Choose one—\n• Draw a card into your memory.\n• **Casella sings**.",
+      "flavor": ""
+    },
+    {
+      "name": "Elysian Test Subject",
+      "setPrefix": "CBL",
+      "collectorNumber": "045",
+      "rarity": "C",
+      "image": "index-a1SWZ1H3EE.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/a1SWZ1H3EE.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "TOKEN",
+        "ALLY"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "ELYSIAN",
+        "HUMAN"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "0"
+      },
+      "power": 0,
+      "life": 2,
+      "speed": null,
+      "effect": "**Elysian Aura** *(As long as you control an object with **Elysian Aura**, Aenean Spell cards you own activate and resolve as if your champion got +2 level. Does not stack.)*\n\n**Stealth** *(This unit can’t be targeted by attacks unless permitted by **true sight.**)*",
+      "flavor": "Manufactured perfection."
+    },
+    {
+      "name": "Elysian Vector Manifestor",
+      "setPrefix": "CBL",
+      "collectorNumber": "144",
+      "rarity": "R",
+      "image": "index-T2fsJvH5dK.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/T2fsJvH5dK.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "ELYSIAN",
+        "HUMAN"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 1,
+      "life": 2,
+      "speed": null,
+      "effect": "**Elysian Aura**, **Stealth** \n\n[Dante Bonus] At the beginning of your recollection phase, materialize a non-champion card from your material deck. Trigger this ability only once.",
+      "flavor": "He mistook having nothing for having nowhere to fall."
+    },
+    {
+      "name": "Embertrail Executioner",
+      "setPrefix": "CBL",
+      "collectorNumber": "095",
+      "rarity": "C",
+      "image": "index-c060ojLhbK.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/c060ojLhbK.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "ASSASSIN"
+      ],
+      "subtypes": [
+        "ASSASSIN",
+        "HUMAN"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 3,
+      "speed": null,
+      "effect": "As long as CARDNAME is attacking an ally, CARDNAME gets +2[POWER].\n\n**On Kill:** Deal 2 damage to target champion.",
+      "flavor": "Dis was no stranger to a hired hand. It was the ideal future, where money could buy anything."
+    },
+    {
+      "name": "Empowering Vortex",
+      "setPrefix": "CBL",
+      "collectorNumber": "145",
+      "rarity": "C",
+      "image": "index-nACTcemUi0.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/nACTcemUi0.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC",
+        "MAGE"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "MAGE",
+        "SPELL"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "Choose one—\n• **Suppress** target ally. *(To **suppress** an object, banish it and return it to the field under its owner’s control at the beginning of the next end phase.)*\n• **Empower 3**. *(The next Spell card you activate this turn activates and resolves as if your champion got +3 level.)*\n",
+      "flavor": ""
+    },
+    {
+      "name": "Enhancing Bubble",
+      "setPrefix": "CBL",
+      "collectorNumber": "120",
+      "rarity": "R",
+      "image": "index-nPElkRZxGH.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/nPElkRZxGH.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "SPELL"
+      ],
+      "elements": [
+        "WATER"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "[Class Bonus] This card costs 1 less to activate.\n\nPut a **buff** counter on target non-Human ally. Then you may banish a card with **floating memory** from your graveyard. If you do, put another **buff** counter on that ally and draw a card into your memory.",
+      "flavor": ""
+    },
+    {
+      "name": "Essence Accumulator",
+      "setPrefix": "CBL",
+      "collectorNumber": "179",
+      "rarity": "U",
+      "image": "index-k7tusJLt3t.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/k7tusJLt3t.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "NEOS"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 2,
+      "life": 3,
+      "speed": null,
+      "effect": "**Taunt** *(While awake, this ally must be targeted before other objects you control during your opponents’ attack declarations if able.)*\n\n**On Enter:** **Summon** a Neos Essence token.",
+      "flavor": "Can creation be created?"
+    },
+    {
+      "name": "Essence Cultivation",
+      "setPrefix": "CBL",
+      "collectorNumber": "180",
+      "rarity": "R",
+      "image": "index-46iBfztriq.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/46iBfztriq.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SPELL"
+      ],
+      "elements": [
+        "NEOS"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "You may ignore this card’s elemental requirements as you activate it. As an additional cost to activate this card this way, banish a neos element card from your hand.\n\n**Summon** two Neos Essence tokens.",
+      "flavor": ""
+    },
+    {
+      "name": "Essence Harvester",
+      "setPrefix": "CBL",
+      "collectorNumber": "181",
+      "rarity": "R",
+      "image": "index-R85hwGAZvS.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/R85hwGAZvS.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "NEOS"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 6,
+      "life": 6,
+      "speed": null,
+      "effect": "As an additional cost to activate this card, sacrifice an object named Neos Essence.\n\n**Intercept**\n\n**(2), Discard this card from your hand:** **Summon** a Neos Essence token.",
+      "flavor": ""
+    },
+    {
+      "name": "FilmTech S",
+      "setPrefix": "CBL",
+      "collectorNumber": "047",
+      "rarity": "C",
+      "image": "index-3ZF27hCiyR.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/3ZF27hCiyR.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ITEM"
+      ],
+      "classes": [
+        "RANGER"
+      ],
+      "subtypes": [
+        "RANGER",
+        "VELTECH",
+        "DEVICE"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "1"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "[REST]**:** Target unit loses **stealth** until end of turn. It can’t gain **stealth** this turn.\n\n**(3), Sacrifice CARDNAME:** Draw a card into your memory.",
+      "flavor": "Every moment, preserved on a physical device."
+    },
+    {
+      "name": "Flaring Cadenza",
+      "setPrefix": "CBL",
+      "collectorNumber": "096",
+      "rarity": "C",
+      "image": "index-5QwzhsyFPo.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/5QwzhsyFPo.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SKILL",
+        "HARMONY"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "slow",
+      "effect": "***Harmonize —*** If you’ve activated a Melody card this turn, **empower 2**. *(The next Spell card you activate this turn activates and resolves as if your champion got +2 level.)*\n\n[Casella Bonus] **Casella sings**.",
+      "flavor": ""
+    },
+    {
+      "name": "Fractal of Mana",
+      "setPrefix": "CBL",
+      "collectorNumber": "049",
+      "rarity": "C",
+      "image": "index-1I84ZM9nNX.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/1I84ZM9nNX.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "PHANTASIA"
+      ],
+      "classes": [
+        "CLERIC",
+        "MAGE"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "MAGE",
+        "FRACTAL"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "**Reservable** *(While paying for a reserve cost, you may rest this object to pay for 1 of that cost.)*\n\n[Class Bonus] [REST]**: Empower 1**. *(The next Spell card you activate this turn activates and resolves as if your champion got +1 level.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Gustfront Birdroid",
+      "setPrefix": "CBL",
+      "collectorNumber": "147",
+      "rarity": "U",
+      "image": "index-Ozb8esqwAv.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/Ozb8esqwAv.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON",
+        "BIRD"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 2,
+      "life": 2,
+      "speed": null,
+      "effect": "**Fast Activation**, **True Sight**\n\n[Class Bonus] **On Enter:** If it's not your turn, you may rest CARDNAME. When you do, deal 2 damage to target unit.",
+      "flavor": "A powerful surveillance droid."
+    },
+    {
+      "name": "Half Angel's Echo",
+      "setPrefix": "CBL",
+      "collectorNumber": "012",
+      "rarity": "R",
+      "image": "index-VzXPMTmVJf.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/VzXPMTmVJf.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "REGALIA",
+        "ITEM"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "ACCESSORY"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "memory",
+        "value": "0"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "(4)**, Banish CARDNAME:** Draw a card into your memory. This ability costs (1) less to activate for each face up card in your Song deck.",
+      "flavor": "Her life here was comfortable, but it was not what she had imagined when she had become a Champion."
+    },
+    {
+      "name": "Hydrocycler Droid",
+      "setPrefix": "CBL",
+      "collectorNumber": "122",
+      "rarity": "U",
+      "image": "index-KpoytaWgjQ.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/KpoytaWgjQ.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "WATER"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 3,
+      "speed": null,
+      "effect": "Whenever a Program object becomes linked to CARDNAME, you may banish a card with **floating memory** from your graveyard. If you do, draw a card and put a **buff** counter on CARDNAME.",
+      "flavor": "\"Until not a speck of dust is left!\""
+    },
+    {
+      "name": "Hydromantic Clarity",
+      "setPrefix": "CBL",
+      "collectorNumber": "124",
+      "rarity": "C",
+      "image": "index-pZIkZyxEO9.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/pZIkZyxEO9.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC",
+        "MAGE"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "MAGE",
+        "SKILL"
+      ],
+      "elements": [
+        "WATER"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "**Empower X**, where **X** is the amount of water element cards in your graveyard. **X** is capped at 4.\n\n[Class Bonus] **Floating Memory** *(While paying for a memory cost, you may banish this card from your graveyard to pay for 1 of that cost.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Ice Cream Sundae",
+      "setPrefix": "CBL",
+      "collectorNumber": "051",
+      "rarity": "U",
+      "image": "index-lTUejsjTa5.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/lTUejsjTa5.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ITEM"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "FOOD"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "0"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "At the beginning of your end phase, if you don't own CARDNAME, sacrifice it. When you do, put three cards from your hand into your memory.",
+      "flavor": "Delicious, decadent milk ice cream with a handmade waffle cone and seasonal toppings."
+    },
+    {
+      "name": "Ignitive Synthwright",
+      "setPrefix": "CBL",
+      "collectorNumber": "098",
+      "rarity": "U",
+      "image": "index-ECKXoZgQsi.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/ECKXoZgQsi.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "WARRIOR"
+      ],
+      "subtypes": [
+        "WARRIOR",
+        "RESONATOR",
+        "HUMAN"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 1,
+      "speed": null,
+      "effect": "**On Champion Hit: ** Until end of turn, damage dealt by Harmony and/or Melody sources you control can’t be prevented.\n\n**Floating Memory** *(While paying for a memory cost, you may banish this card from your graveyard to pay for 1 of that cost.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Incinerator Drone",
+      "setPrefix": "CBL",
+      "collectorNumber": "099",
+      "rarity": "C",
+      "image": "index-KsonAEaorO.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/KsonAEaorO.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 2,
+      "life": 1,
+      "speed": null,
+      "effect": "[Class Bonus] **On Death:** You may banish two other fire element cards from your graveyard. If you do, draw a card into your memory.",
+      "flavor": "\"EMERGENCY! EMERGENCY! Incinerate all evidence! Leave nothing behind!\""
+    },
+    {
+      "name": "Instantiation",
+      "setPrefix": "CBL",
+      "collectorNumber": "054",
+      "rarity": "U",
+      "image": "index-8pwufehMoP.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/8pwufehMoP.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "SKILL"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "Choose one—\n• **Summon** a Powercell token rested.\n• Banish a Program card from your hand or memory **compiled**. If you do, draw a card into your memory.\n\n[Beatrice Bonus] **Floating Memory**",
+      "flavor": ""
+    },
+    {
+      "name": "Lapith, Of Higher Ground",
+      "setPrefix": "CBL",
+      "collectorNumber": "056",
+      "rarity": "SR",
+      "image": "index-bGCbWuS7z7.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/bGCbWuS7z7.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "UNIQUE",
+        "ALLY"
+      ],
+      "classes": [
+        "RANGER"
+      ],
+      "subtypes": [
+        "RANGER",
+        "HUMAN"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 1,
+      "life": 4,
+      "speed": null,
+      "effect": "[Class Bonus] **On Enter:** As a Spell, target unit becomes **marked**. *(Units stay **marked** until the beginning of their controller’s turn.)*\n\n[Class Bonus] **Marked** units lose **stealth** and can't gain **stealth**. They also gain \"**On Death:** If it’s not your turn, the turn player draws a card into their memory.\" ",
+      "flavor": ""
+    },
+    {
+      "name": "Libero Shredder",
+      "setPrefix": "CBL",
+      "collectorNumber": "057",
+      "rarity": "R",
+      "image": "index-BpW6YMkHEc.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/BpW6YMkHEc.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "RESONATOR",
+        "HUMAN"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 1,
+      "life": 3,
+      "speed": null,
+      "effect": "[Level 1+] Whenever you activate a Harmony or Melody card, you may rest CARDNAME. If you do, trigger each of CARDNAME's **on enter** abilities.\n\n**On Enter: ** Destroy up to one target non-advanced element phantasia you don't control with reserve cost 2 or less.",
+      "flavor": ""
+    },
+    {
+      "name": "Limbus, District Outskirts",
+      "setPrefix": "CBL",
+      "collectorNumber": "058",
+      "rarity": "R",
+      "image": "index-SLtG2FZG3X.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/SLtG2FZG3X.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "UNIQUE",
+        "DOMAIN"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SIEGEABLE",
+        "CROSSROADS"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "durability": 6,
+      "speed": null,
+      "effect": "*(Siegeable — This domain can be attacked. It takes damage in the form of removing **durability** counters.)*\n\n**On Enter:** Each player sacrifices a Powercell item.\n\nAutomaton allies get -1[POWER].",
+      "flavor": ""
+    },
+    {
+      "name": "Limpid Bladehand",
+      "setPrefix": "CBL",
+      "collectorNumber": "127",
+      "rarity": "C",
+      "image": "index-hmyGi1jAy0.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/hmyGi1jAy0.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "WARRIOR"
+      ],
+      "subtypes": [
+        "WARRIOR",
+        "HUMAN"
+      ],
+      "elements": [
+        "WATER"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 2,
+      "speed": null,
+      "effect": "**True Sight**\n\nAs long as CARDNAME is attacking a unit with **stealth**, it gets +1[POWER].\n\n[Class Bonus] **Floating Memory**",
+      "flavor": "\"I will find you.\""
+    },
+    {
+      "name": "Lucan, Reactive Generator",
+      "setPrefix": "CBL",
+      "collectorNumber": "163",
+      "rarity": "R",
+      "image": "index-BUAIezKVR2.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/BUAIezKVR2.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "UNIQUE",
+        "DOMAIN"
+      ],
+      "classes": [
+        "WARRIOR"
+      ],
+      "subtypes": [
+        "WARRIOR",
+        "SIEGEABLE",
+        "SETTLEMENT"
+      ],
+      "elements": [
+        "ARCANE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "durability": 6,
+      "speed": null,
+      "effect": "While paying for a reserve cost of an arcane element card, you may remove a **static** counter from an object you control to pay for 1 of that cost.\n\n[Class Bonus] **On Enter:** Put a **static** counter on each other arcane element object you control.",
+      "flavor": ""
+    },
+    {
+      "name": "Machinist's Ward",
+      "setPrefix": "CBL",
+      "collectorNumber": "059",
+      "rarity": "R",
+      "image": "index-P0Anqfe8x1.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/P0Anqfe8x1.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "AUTOMATON",
+        "SKILL",
+        "REACTION"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "4"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "[Class Bonus] This card costs 2 less to activate if its activation targets an Automaton ally.\n\nTarget ally gains **omnishroud** until end of turn. *(An object with **omnishroud** can’t be targeted by activations, materializations, or triggers.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Mole's Mark",
+      "setPrefix": "CBL",
+      "collectorNumber": "062",
+      "rarity": "U",
+      "image": "index-qOIZdmKtWI.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/qOIZdmKtWI.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "PHANTASIA"
+      ],
+      "classes": [
+        "RANGER"
+      ],
+      "subtypes": [
+        "RANGER",
+        "SPELL"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "**On Enter:** Target unit becomes **marked**. *(Units stay **marked** until the beginning of their controller’s turn.)*\n\n[Class Bonus] Whenever the **marked** unit is dealt damage from a source for the first time each turn, that source's controller **glimpses 2** and **recovers 2**.",
+      "flavor": ""
+    },
+    {
+      "name": "Multistroke Flash",
+      "setPrefix": "CBL",
+      "collectorNumber": "164",
+      "rarity": "R",
+      "image": "index-6GyHM9L9dE.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/6GyHM9L9dE.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ATTACK"
+      ],
+      "classes": [
+        "WARRIOR"
+      ],
+      "subtypes": [
+        "WARRIOR",
+        "SWORD"
+      ],
+      "elements": [
+        "ARCANE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 3,
+      "life": null,
+      "speed": null,
+      "effect": "**Multistrike 2** *(You may assign up to two additional targets as you declare this attack.)*\n\n[Class Bonus] As long as the attacker is attacking exactly one unit, CARDNAME gets +3[POWER].",
+      "flavor": "With a flash, her enemies were felled."
+    },
+    {
+      "name": "Orphanage Caretaker",
+      "setPrefix": "CBL",
+      "collectorNumber": "148",
+      "rarity": "C",
+      "image": "index-08dqxr8KvY.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/08dqxr8KvY.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "HUMAN"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 1,
+      "life": 1,
+      "speed": null,
+      "effect": "**On Enter: ****Summon** an Elysian Test Subject token.",
+      "flavor": "Many children at the Summum Bonum Orphanage were failed test subjects from the Epicurean Institute. A reality hidden in the far reaches of the Meadows."
+    },
+    {
+      "name": "Parallelization Barrier",
+      "setPrefix": "CBL",
+      "collectorNumber": "149",
+      "rarity": "C",
+      "image": "index-YemNy9a7OE.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/YemNy9a7OE.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "SKILL",
+        "REACTION"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "Prevent the next 2+**X** damage that would be dealt to target unit this turn, where **X** is the amount of Program objects you control.\n\n**Floating Memory** *(While paying for a memory cost, you may banish this card from your graveyard to pay for 1 of that cost.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Powercell",
+      "setPrefix": "CBL",
+      "collectorNumber": "065",
+      "rarity": "C",
+      "image": "index-RS57ykDOCe.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/RS57ykDOCe.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "TOKEN",
+        "ITEM"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "POWERCELL"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "1"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "(1), [REST]**, Sacrifice CARDNAME:** Target Automaton ally gets +2 [POWER] until end of turn.",
+      "flavor": "A tremendous power harvested from leylines and stored within convenient vessels."
+    },
+    {
+      "name": "Preemptive Ward",
+      "setPrefix": "CBL",
+      "collectorNumber": "066",
+      "rarity": "U",
+      "image": "index-Rpag7QxKAh.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/Rpag7QxKAh.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SPELL"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "speed": "slow",
+      "effect": "Your champion gains **spellshroud** until the beginning of your next turn. Banish CARDNAME. *(Objects with **spellshroud** can’t be targeted by Spells.)*",
+      "flavor": "\"The future is a fickle thing. The best we can do is prepare ourselves for what it may hold.\""
+    },
+    {
+      "name": "Prismatic Bolt",
+      "setPrefix": "CBL",
+      "collectorNumber": "067",
+      "rarity": "U",
+      "image": "index-ot1m2Y44eg.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/ot1m2Y44eg.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "SPELL"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "Deal 2 damage to target unit. If you have all basic elements enabled, deal 4 damage to that unit instead. *(Fire, water, and wind are basic elements.)*",
+      "flavor": "\"The elements were meant to be mastered. I will not be held back by frivolous restrictions.\""
+    },
+    {
+      "name": "Progenerator Overseer",
+      "setPrefix": "CBL",
+      "collectorNumber": "186",
+      "rarity": "R",
+      "image": "index-igPt5ut3kd.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/igPt5ut3kd.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "NEOS"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 1,
+      "life": 5,
+      "speed": null,
+      "effect": "[Beatrice Bonus]**On Attack:** **Summon X** Servitor tokens rested, where **X** is the amount of Program objects linked to CARDNAME.",
+      "flavor": "\"Output at max capacity. Creation over all.\""
+    },
+    {
+      "name": "Protocol/AWAKEN",
+      "setPrefix": "CBL",
+      "collectorNumber": "150",
+      "rarity": "R",
+      "image": "index-a2N00t6SpR.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/a2N00t6SpR.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "PHANTASIA"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "PROGRAM"
+      ],
+      "elements": [
+        "EXALTED",
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "*(Exalted — This element is enabled for you as long as you have another advanced element enabled.)*\n\n**Automaton Ally Link**\n\nLinked ally gets +1[POWER].\n\nWhenever linked ally attacks for the first time each turn, you may sacrifice a Powercell object. If you do, wake up linked ally.",
+      "flavor": ""
+    },
+    {
+      "name": "Protocol/BLITZ",
+      "setPrefix": "CBL",
+      "collectorNumber": "101",
+      "rarity": "C",
+      "image": "index-2S7tJ3p5SK.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/2S7tJ3p5SK.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "PHANTASIA"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "PROGRAM"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "1"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "**Automaton Ally Link**\n\n**On Enter:** Linked ally gets +**X**[POWER] until end of turn, where **X** is the amount of objects linked to that ally. If you control that ally, sacrifice it at the beginning of your next end phase.",
+      "flavor": ""
+    },
+    {
+      "name": "Protocol/FORCE",
+      "setPrefix": "CBL",
+      "collectorNumber": "102",
+      "rarity": "U",
+      "image": "index-xuAbGpJn3C.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/xuAbGpJn3C.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "PHANTASIA"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "PROGRAM"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "[Class Bonus] This card costs 1 less to activate.\n\n**Automaton Ally Link**\n\nCombat damage dealt by linked ally is unpreventable.",
+      "flavor": "Push through and destroy."
+    },
+    {
+      "name": "Protocol/MEMORY",
+      "setPrefix": "CBL",
+      "collectorNumber": "068",
+      "rarity": "R",
+      "image": "index-0JMaczaRI1.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/0JMaczaRI1.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "PHANTASIA"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "PROGRAM"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "**Automaton Ally Link**\n\nLinked ally gets +1[LIFE]. As long as CARDNAME is linked to an Automaton ally, CARDNAME has **active memory**. *(While paying for a memory cost, you may sacrifice an object with **active memory** to pay for 1 of that cost.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Protocol/OVERHEAT",
+      "setPrefix": "CBL",
+      "collectorNumber": "103",
+      "rarity": "R",
+      "image": "index-7ORYPcK2iZ.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/7ORYPcK2iZ.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "PHANTASIA"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "PROGRAM"
+      ],
+      "elements": [
+        "EXALTED",
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "*(Exalted — This element is enabled for you as long as you have another advanced element enabled.)*\n\n**Automaton Ally Link**\n\nLinked ally gets +3[POWER] and has \"**On Attack: **Deal 2 damage to all units.\"",
+      "flavor": ""
+    },
+    {
+      "name": "Protocol/SCALE",
+      "setPrefix": "CBL",
+      "collectorNumber": "187",
+      "rarity": "U",
+      "image": "index-fef0ucZOc3.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/fef0ucZOc3.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "PHANTASIA"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "PROGRAM"
+      ],
+      "elements": [
+        "NEOS"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "4"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "[Beatrice Bonus] You may sacrifice an object named Neos Essence rather than pay this card's reserve cost.\n\n**Automaton Ally Link**\n\nLinked ally gets +3[POWER] and +3[LIFE].",
+      "flavor": ""
+    },
+    {
+      "name": "Pyroshot Rover",
+      "setPrefix": "CBL",
+      "collectorNumber": "105",
+      "rarity": "U",
+      "image": "index-TRFjWMGvaB.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/TRFjWMGvaB.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 1,
+      "life": 4,
+      "speed": null,
+      "effect": "[Class Bonus] Whenever CARDNAME becomes linked to a Program object, deal 2 damage to target unit. \n",
+      "flavor": "Equipped with homing missiles that never miss."
+    },
+    {
+      "name": "RAM Droid",
+      "setPrefix": "CBL",
+      "collectorNumber": "070",
+      "rarity": "C",
+      "image": "index-SrQNIviKc2.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/SrQNIviKc2.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 0,
+      "life": 3,
+      "speed": null,
+      "effect": "**Active Memory** *(While paying for a memory cost, you may sacrifice this object to pay for 1 of that cost.)*\n\n**On Death:** Draw a card into your memory.",
+      "flavor": "Need more memory? Just download more RAM!"
+    },
+    {
+      "name": "Rising Amplitude",
+      "setPrefix": "CBL",
+      "collectorNumber": "165",
+      "rarity": "U",
+      "image": "index-zI69AgqRwr.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/zI69AgqRwr.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "WARRIOR"
+      ],
+      "subtypes": [
+        "WARRIOR",
+        "SKILL"
+      ],
+      "elements": [
+        "ARCANE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "Activate this card only if you haven't activated an action card this turn.\n\nYour champion gets +4 level until end of turn. Until end of turn, you can't activate action cards.",
+      "flavor": "It was her second chance—she wouldn't waste it."
+    },
+    {
+      "name": "Rocketflare Drone",
+      "setPrefix": "CBL",
+      "collectorNumber": "106",
+      "rarity": "C",
+      "image": "index-o7iD6WMSw7.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/o7iD6WMSw7.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 3,
+      "speed": null,
+      "effect": "**(2):** Deal 1 damage to target unit. Activate this ability only once each turn. This ability costs (1) less to activate for each Program object linked to CARDNAME.",
+      "flavor": "Equipped with pinpoint-precision missiles."
+    },
+    {
+      "name": "Scherzo Con Brio",
+      "setPrefix": "CBL",
+      "collectorNumber": "107",
+      "rarity": "R",
+      "image": "index-cHbXDUn3iM.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/cHbXDUn3iM.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SPELL",
+        "MELODY"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "6"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "**Kindle 6** *(You may banish up to six fire element cards from your graveyard as you activate this card. Each one pays for (1) of this card’s cost.)*\n\nDeal 4 damage to target unit.\n\n[Casella Bonus] **Casella sings**.",
+      "flavor": ""
+    },
+    {
+      "name": "Shockbreaker Escort",
+      "setPrefix": "CBL",
+      "collectorNumber": "167",
+      "rarity": "R",
+      "image": "index-j4fw1OzADD.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/j4fw1OzADD.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "GUARDIAN"
+      ],
+      "subtypes": [
+        "GUARDIAN",
+        "RESONATOR",
+        "HUMAN"
+      ],
+      "elements": [
+        "ARCANE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 4,
+      "speed": null,
+      "effect": "**Intercept**, **Retort 7**, **Steadfast**\n\nAs long as there are four or more face up cards in your Song deck, CARDNAME gets +3[POWER] and has **vigor**.\n\n**On Death**: You may banish a card at random from your memory. If you do, draw a card.",
+      "flavor": ""
+    },
+    {
+      "name": "Spellbreaking Clash",
+      "setPrefix": "CBL",
+      "collectorNumber": "168",
+      "rarity": "SR",
+      "image": "index-jPqMfoBqip.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/jPqMfoBqip.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "WARRIOR"
+      ],
+      "subtypes": [
+        "WARRIOR",
+        "SWORD",
+        "SKILL",
+        "REACTION"
+      ],
+      "elements": [
+        "ARCANE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "1"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "As an additional cost to activate this card, rest a Sword weapon you control.\n\n**Negate** target Spell activation or trigger that targets a unit you control unless its controller pays (3). If an activation or trigger was **negated** this way, put three **buff** counters on the rested Sword weapon. *(Weapons get +1[POWER] for each **buff** counter on them.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Spellweaver Mentor",
+      "setPrefix": "CBL",
+      "collectorNumber": "153",
+      "rarity": "C",
+      "image": "index-kUEzRfFqRV.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/kUEzRfFqRV.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "HUMAN"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 1,
+      "life": 3,
+      "speed": null,
+      "effect": "**On Enter:** **Empower 2**. *(The next Spell card you activate this turn activates and resolves as if your champion got +2 level.)*",
+      "flavor": "\"Do not let technology blind you. Learn to work with it, and you may find that magic is still with us.\""
+    },
+    {
+      "name": "Spirit of Dissonant Fire",
+      "setPrefix": "CBL",
+      "collectorNumber": "002",
+      "rarity": "SR",
+      "image": "index-wznXHpwToW.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/wznXHpwToW.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "CHAMPION"
+      ],
+      "classes": [
+        "SPIRIT"
+      ],
+      "subtypes": [
+        "SPIRIT"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": 0,
+      "cost": {
+        "type": "memory",
+        "value": "0"
+      },
+      "power": null,
+      "life": 15,
+      "speed": null,
+      "effect": "**Spirit Dissonance** *(At the beginning of the first main phase of the game, each player puts a card from their hand or memory on the bottom of their deck. Triggers only once per game, even if there are multiple champions with **spirit dissonance**.)*\n\n**On Enter:** Draw seven cards.",
+      "flavor": ""
+    },
+    {
+      "name": "Spirit of Dissonant Water",
+      "setPrefix": "CBL",
+      "collectorNumber": "003",
+      "rarity": "SR",
+      "image": "index-T5zhliH7me.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/T5zhliH7me.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "CHAMPION"
+      ],
+      "classes": [
+        "SPIRIT"
+      ],
+      "subtypes": [
+        "SPIRIT"
+      ],
+      "elements": [
+        "WATER"
+      ],
+      "level": 0,
+      "cost": {
+        "type": "memory",
+        "value": "0"
+      },
+      "power": null,
+      "life": 15,
+      "speed": null,
+      "effect": "**Spirit Dissonance** *(At the beginning of the first main phase of the game, each player puts a card from their hand or memory on the bottom of their deck. Triggers only once per game, even if there are multiple champions with **spirit dissonance**.)*\n\n**On Enter:** Draw seven cards.",
+      "flavor": ""
+    },
+    {
+      "name": "Spirit of Dissonant Wind",
+      "setPrefix": "CBL",
+      "collectorNumber": "004",
+      "rarity": "SR",
+      "image": "index-d5v3HTDHc3.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/d5v3HTDHc3.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "CHAMPION"
+      ],
+      "classes": [
+        "SPIRIT"
+      ],
+      "subtypes": [
+        "SPIRIT"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": 0,
+      "cost": {
+        "type": "memory",
+        "value": "0"
+      },
+      "power": null,
+      "life": 15,
+      "speed": null,
+      "effect": "**Spirit Dissonance** *(At the beginning of the first main phase of the game, each player puts a card from their hand or memory on the bottom of their deck. Triggers only once per game, even if there are multiple champions with **spirit dissonance**.)*\n\n**On Enter:** Draw seven cards.",
+      "flavor": ""
+    },
+    {
+      "name": "Statius, Absolving Keeper ",
+      "setPrefix": "CBL 1st",
+      "collectorNumber": "108",
+      "rarity": "UR",
+      "image": "index-U8rNqd2Xbn.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/U8rNqd2Xbn.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "UNIQUE",
+        "ALLY"
+      ],
+      "classes": [
+        "ASSASSIN",
+        "MAGE"
+      ],
+      "subtypes": [
+        "ASSASSIN",
+        "MAGE",
+        "HUMAN"
+      ],
+      "elements": [
+        "EXALTED",
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "4"
+      },
+      "power": 4,
+      "life": 4,
+      "speed": null,
+      "effect": "**Exalted Resonance**, **Fast Activation**, **Kindle 2**\n\n[Level 3+] **Spellshroud**\n\nCards can't leave your opponents' banishments.",
+      "flavor": "\"I survived war once before. Nothing scares me.\""
+    },
+    {
+      "name": "Stratum, Affluent Heights",
+      "setPrefix": "CBL",
+      "collectorNumber": "078",
+      "rarity": "R",
+      "image": "index-7ClJv7T3mD.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/7ClJv7T3mD.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "UNIQUE",
+        "DOMAIN"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "SIEGEABLE",
+        "DISCORP",
+        "SPIRE"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "durability": 3,
+      "speed": null,
+      "effect": "At the beginning of your end phase, you may sacrifice a Powercell item. If you do, put three **durability** counters on CARDNAME.\n\nAt the beginning of your recollection phase, if there are nine or more **durability** counters on CARDNAME, draw a card into your memory.",
+      "flavor": ""
+    },
+    {
+      "name": "Sweet Pink Parfait",
+      "setPrefix": "CBL",
+      "collectorNumber": "025",
+      "rarity": "SR",
+      "image": "index-cceQTcEcaN.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/cceQTcEcaN.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "UNLOCKABLE",
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SKILL",
+        "SONG"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "aria",
+        "value": "1"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "**On Premiere:** Banish up to two target cards from a single graveyard.\n\nUp to one target opponent chooses a Food item you control and gains control of it. If they do, you draw a card into your memory.",
+      "flavor": ""
+    },
+    {
+      "name": "System Recovery",
+      "setPrefix": "CBL",
+      "collectorNumber": "135",
+      "rarity": "C",
+      "image": "index-FLj87nAH6I.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/FLj87nAH6I.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "SKILL"
+      ],
+      "elements": [
+        "WATER"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "**Recover 2+X**, where **X** is the amount of Program objects you control.\n\n**Floating Memory** *(While paying for a memory cost, you may banish this card from your graveyard to pay for 1 of that cost.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Torchlock Drone",
+      "setPrefix": "CBL",
+      "collectorNumber": "111",
+      "rarity": "R",
+      "image": "index-baLLnSpFFV.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/baLLnSpFFV.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 2,
+      "life": 2,
+      "speed": null,
+      "effect": "At the beginning of each opponent's recollection phase, if their champion hasn't leveled up this turn, **cascade**—\n• 1— Put a **buff** counter on CARDNAME and it gains **stealth** until end of turn.\n• 2— Put a **buff** counter on CARDNAME and deal 2 damage to each champion.\n*(This ability changes each **cascade**.)*",
+      "flavor": ""
+    },
+    {
+      "name": "Trial Wayfinder",
+      "setPrefix": "CBL",
+      "collectorNumber": "014",
+      "rarity": "R",
+      "image": "index-CE1LUpYG2f.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/CE1LUpYG2f.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "REGALIA",
+        "ITEM"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "MAP"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "memory",
+        "value": "0"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "As long as you control a Trial phantasia, you may pay (3) to activate this card from your material deck.\n\n**[REST], Discard a Trial card:** Put a **training** counter on a phantasia you control with the same name as the discarded card. If you do, draw a card.",
+      "flavor": ""
+    },
+    {
+      "name": "Twinsicle",
+      "setPrefix": "CBL",
+      "collectorNumber": "080",
+      "rarity": "R",
+      "image": "index-eblyFiUE4V.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/eblyFiUE4V.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ITEM"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "FOOD"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "CARDNAME can't wake up.\n\n**(4), Sacrifice CARDNAME:** Draw a card into your memory. Activate this ability only if CARDNAME is rested.\n\n**[REST], Sacrifice CARDNAME: ** You and another target player each **summon** a token copy of CARDNAME rested.",
+      "flavor": ""
+    },
+    {
+      "name": "Unbidden Transfusion",
+      "setPrefix": "CBL",
+      "collectorNumber": "177",
+      "rarity": "U",
+      "image": "index-2v9YjNcW5e.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/2v9YjNcW5e.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "MAGE"
+      ],
+      "subtypes": [
+        "MAGE",
+        "AENEAN",
+        "SPELL"
+      ],
+      "elements": [
+        "EXIA"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "4"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "[Class Bonus] [Level 5+] This card costs 2 less to activate.\n\nWhenever you **recover** an amount for the next time this turn, deal **X** damage to target unit, where **X** is that amount. **X** is capped at 8.\n\n[Class Bonus] **Floating Memory**",
+      "flavor": ""
+    },
+    {
+      "name": "Unfettered Optimism",
+      "setPrefix": "CBL",
+      "collectorNumber": "081",
+      "rarity": "R",
+      "image": "index-L1gj9vYjlj.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/L1gj9vYjlj.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC",
+        "MAGE"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "MAGE",
+        "SKILL"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "**Recover 1**. Then you may activate an Elysian ally card from your hand or memory, ignoring its elemental requirements. *(You still pay for its costs.)*\n\n[Class Bonus] **Floating Memory**",
+      "flavor": ""
+    },
+    {
+      "name": "Urgent Evacuation",
+      "setPrefix": "CBL",
+      "collectorNumber": "155",
+      "rarity": "U",
+      "image": "index-yI1MyHPhyb.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/yI1MyHPhyb.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "GUARDIAN",
+        "WARRIOR"
+      ],
+      "subtypes": [
+        "GUARDIAN",
+        "WARRIOR",
+        "SKILL",
+        "REACTION"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "[Class Bonus] While paying for this card’s reserve cost, you may rest your champion to pay for 2 of that cost.\n\nReturn up to one target ally you control to its owner's memory. If your champion is rested, prevent the next 2 damage that would be dealt to them this turn.",
+      "flavor": ""
+    },
+    {
+      "name": "Vaporwave Anointer",
+      "setPrefix": "CBL",
+      "collectorNumber": "136",
+      "rarity": "U",
+      "image": "index-znGnj6I6Sc.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/znGnj6I6Sc.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "RESONATOR",
+        "HUMAN"
+      ],
+      "elements": [
+        "WATER"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 1,
+      "life": 1,
+      "speed": null,
+      "effect": "**Stealth** *(This unit can’t be targeted by attacks unless permitted by **true sight**.)*\n\nAt the beginning of your end phase and whenever you activate a Harmony or Melody card, you may put the top card of your deck into your graveyard.",
+      "flavor": ""
+    },
+    {
+      "name": "VelTech Deadeye",
+      "setPrefix": "CBL",
+      "collectorNumber": "156",
+      "rarity": "R",
+      "image": "index-HJDZiJ5Jrw.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/HJDZiJ5Jrw.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "RANGER"
+      ],
+      "subtypes": [
+        "RANGER",
+        "HUMAN"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 1,
+      "life": 3,
+      "speed": null,
+      "effect": "**Ranged 2**\n\n[Class Bonus] **On Enter:** You may put a VelTech Gun item card with reserve cost 3 or less from your memory onto the field. If you do, at the beginning of your next end phase, return that item to your memory.",
+      "flavor": ""
+    },
+    {
+      "name": "VelTech Technician",
+      "setPrefix": "CBL",
+      "collectorNumber": "084",
+      "rarity": "C",
+      "image": "index-kIScM6YMor.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/kIScM6YMor.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "HUMAN"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "1"
+      },
+      "power": 1,
+      "life": 1,
+      "speed": null,
+      "effect": "**On Enter:** You may pay (2). If you do, return up to one VelTech item card with reserve cost 2 or less from your graveyard to the field. ",
+      "flavor": "\"I can't fix DisCorp stuff though—you'll have to take that to the official shops.\""
+    },
+    {
+      "name": "Vitrifying Ballad",
+      "setPrefix": "CBL",
+      "collectorNumber": "112",
+      "rarity": "R",
+      "image": "index-CuKmF1DwX9.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/CuKmF1DwX9.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SPELL",
+        "HARMONY"
+      ],
+      "elements": [
+        "EXALTED",
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": null,
+      "life": null,
+      "speed": "slow",
+      "effect": "Draw **X** cards, then discard **X** cards, where **X** is the amount of face up Song cards in your Song deck.\n\n***Harmonize* —** If you've activated a Melody card this turn, deal 2+**Y** damage to each champion you don't control, where **Y** is the amount of fire element cards in your graveyard.",
+      "flavor": ""
+    },
+    {
+      "name": "Vocal Warm Up",
+      "setPrefix": "CBL",
+      "collectorNumber": "113",
+      "rarity": "U",
+      "image": "index-KySth0vbPN.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/KySth0vbPN.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "PHANTASIA"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SPELL",
+        "MELODY"
+      ],
+      "elements": [
+        "FIRE"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": null,
+      "effect": "**On Enter:** Deal 2 damage to target champion.\n\n[Class Bonus] **(4), Sacrifice CARDNAME:** **Empower 2** and draw a card into your memory.",
+      "flavor": "A proper warm up is extremely important to maintaining vocal health."
+    },
+    {
+      "name": "Voracious Trainee",
+      "setPrefix": "CBL",
+      "collectorNumber": "085",
+      "rarity": "U",
+      "image": "index-K0AHmWJ8MD.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/K0AHmWJ8MD.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "GUARDIAN"
+      ],
+      "subtypes": [
+        "GUARDIAN",
+        "ELYSIAN",
+        "KITCHEN",
+        "HUMAN"
+      ],
+      "elements": [
+        "NORM"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 0,
+      "life": 2,
+      "speed": null,
+      "effect": "**Elysian Aura**\n\n**On Enter:** Any amount of target players each sacrifices a Food item. For each item sacrificed this way, put two **buff** counters on CARDNAME.",
+      "flavor": "\"This is awesome! I get paid and I get leftovers too!\""
+    },
+    {
+      "name": "Waveform Barrier",
+      "setPrefix": "CBL",
+      "collectorNumber": "137",
+      "rarity": "U",
+      "image": "index-j0a0nuAGrc.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/j0a0nuAGrc.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ACTION"
+      ],
+      "classes": [
+        "CLERIC"
+      ],
+      "subtypes": [
+        "CLERIC",
+        "SPELL",
+        "MELODY",
+        "REACTION"
+      ],
+      "elements": [
+        "WATER"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": null,
+      "life": null,
+      "speed": "fast",
+      "effect": "Prevent the next 2+**X** damage that would be dealt to your champion this turn, where **X** is the amount of **aria** counters on your champion. **X** is capped at 4. \n\n[Level 2+] **Floating Memory**",
+      "flavor": "\"My music will protect you!\""
+    },
+    {
+      "name": "Windshield Crawler",
+      "setPrefix": "CBL",
+      "collectorNumber": "157",
+      "rarity": "U",
+      "image": "index-oQAAxq0zhK.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/oQAAxq0zhK.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ALLY"
+      ],
+      "classes": [
+        "TAMER"
+      ],
+      "subtypes": [
+        "TAMER",
+        "DISCORP",
+        "AUTOMATON"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "3"
+      },
+      "power": 2,
+      "life": 3,
+      "speed": null,
+      "effect": "[Class Bonus] If damage would be dealt to CARDNAME while it's linked to one or more Program objects, prevent 1 of that damage.",
+      "flavor": "Portable protection for emergency situations."
+    },
+    {
+      "name": "Windswept Slash",
+      "setPrefix": "CBL",
+      "collectorNumber": "158",
+      "rarity": "U",
+      "image": "index-K6tnfiJGAB.webp",
+      "sourceImageUrl": "https://api.gatcg.com/cards/images/K6tnfiJGAB.jpg",
+      "addedAt": "2026-12-04",
+      "types": [
+        "ATTACK"
+      ],
+      "classes": [
+        "WARRIOR"
+      ],
+      "subtypes": [
+        "WARRIOR",
+        "SWORD"
+      ],
+      "elements": [
+        "WIND"
+      ],
+      "level": null,
+      "cost": {
+        "type": "reserve",
+        "value": "2"
+      },
+      "power": 2,
+      "life": null,
+      "speed": null,
+      "effect": "**Imbue 2** *(You may reserve all cards revealed as you activate this card. If at least two of them are wind element, this card becomes **imbued**.)*\n\n[Class Bonus] **On Attack:** If CARDNAME is **imbued**, draw a card into your memory.\n",
+      "flavor": ""
     }
   ],
   "deckSections": {
@@ -4376,7 +7772,9 @@
         "Skyward Requiem",
         "Chromatic",
         "Aiss Yustera",
-        "Let My Thunder Be Heard"
+        "Let My Thunder Be Heard",
+        "Angel in Disguise",
+        "Re:Spark"
       ],
       "unlockedBy": [
         "Casella, Volant Songstress"
