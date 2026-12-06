@@ -1,3 +1,5 @@
+import { additionalKeywordLessons, cardKeywordLessons, keywordActionLessons, keywordRules, labelKeywordLessons } from "./keywordLessons";
+
 export interface Question {
   prompt: string;
   choices: [string, string, string];
@@ -21,7 +23,7 @@ interface Track {
 }
 
 const rules = "https://rules.gatcg.com";
-const keywords = `${rules}/glossary/keywords-and-abilities`;
+const keywords = keywordRules;
 const costs = `${rules}/game-mechanics/game-mechanics-playing-cards/playing-cards-costs-and-memory`;
 const timing = `${rules}/game-mechanics/game-mechanics-timing-and-permissions`;
 const basics = "https://www.gatcg.com/article/getting-started";
@@ -29,7 +31,7 @@ const basics = "https://www.gatcg.com/article/getting-started";
 export const tracks: Track[] = [
   {
     title: "Keywords",
-    description: "Read common abilities on real cards.",
+    description: "Practice reading abilities and actions on real cards.",
     lessons: [
       {
         id: "intercept", title: "Intercept", card: "Aesan Protector", source: `${keywords}#intercept`,
@@ -116,4 +118,14 @@ export const tracks: Track[] = [
   },
 ];
 
-export const lessons = tracks.flatMap(track => track.lessons);
+const expandedKeywordLessons = [
+  ...additionalKeywordLessons,
+  ...labelKeywordLessons,
+  ...keywordActionLessons,
+  ...cardKeywordLessons,
+];
+
+export const keywordLessons = [...tracks[0].lessons, ...expandedKeywordLessons]
+  .sort((first, second) => first.title.localeCompare(second.title));
+
+export const lessons = [...tracks.flatMap(track => track.lessons), ...expandedKeywordLessons];

@@ -10,15 +10,44 @@ import Button from "../../components/ui/Button";
 import PageHeader from "../../components/ui/PageHeader";
 import Panel from "../../components/ui/Panel";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { lessons, tracks, type Lesson } from "./curriculum";
+import { keywordLessons, lessons, tracks, type Lesson } from "./curriculum";
 import { newAttempt, readAttempt, saveAttempt } from "./progress";
 
 const actionLink = "inline-flex min-h-control min-w-control items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue";
 const primaryLink = `${actionLink} bg-ctp-blue text-ctp-base hover:opacity-90`;
 const secondaryLink = `${actionLink} text-ctp-blue hover:bg-ctp-blue/10`;
+const keywordPath = "/learn?track=keywords";
 
 function lessonPath(lesson: Lesson) {
   return `/learn?lesson=${lesson.id}`;
+}
+
+function LessonLink({ lesson, attempt }: { lesson: Lesson; attempt?: ReturnType<typeof readAttempt> }) {
+  const started = attempt && (attempt.remaining.length < lesson.questions.length || attempt.selection !== null);
+  return <Link to={lessonPath(lesson)} className="flex min-h-control items-center justify-between gap-2 rounded-lg border border-ctp-surface1 px-3 py-2 text-sm hover:bg-ctp-blue/10 focus-visible:outline-2 focus-visible:outline-ctp-blue">
+    <span className="font-semibold">{lesson.title}</span>
+    <span className={attempt?.completed ? "text-ctp-green" : "text-ctp-subtext1"}>{attempt?.completed ? "Complete" : started ? "Resume" : "Start"}</span>
+  </Link>;
+}
+
+function KeywordDirectory() {
+  const [query, setQuery] = useState("");
+  const search = query.trim().toLowerCase();
+  const visible = keywordLessons.filter(lesson => lesson.title.toLowerCase().includes(search));
+  return <>
+    <PageHeader title="Keywords" actions={<Link to="/learn" className={secondaryLink}>Learning path</Link>} />
+    <Panel className="space-y-4">
+      <div>
+        <label htmlFor="keyword-search" className="block text-sm font-semibold">Search keywords</label>
+        <input id="keyword-search" type="search" value={query} onChange={event => setQuery(event.target.value)}
+          className="mt-1 min-h-control w-full max-w-md rounded-lg border border-ctp-surface2 bg-ctp-base px-3 text-base focus-visible:outline-2 focus-visible:outline-ctp-blue" />
+      </div>
+      <p role="status" className="text-sm text-ctp-subtext1">{visible.length ? `${visible.length} of ${keywordLessons.length} keywords` : "No keywords match your search."}</p>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map(lesson => <li key={lesson.id}><LessonLink lesson={lesson} attempt={readAttempt(lesson)} /></li>)}
+      </ul>
+    </Panel>
+  </>;
 }
 
 function LessonMap({ unavailable }: { unavailable: boolean }) {
@@ -53,23 +82,17 @@ function LessonMap({ unavailable }: { unavailable: boolean }) {
     </Panel>
     <div className="grid gap-4 md:grid-cols-3">
       {tracks.map(track => {
-        const done = track.lessons.filter(lesson => progress.get(lesson.id)?.completed).length;
+        const isKeywords = track === tracks[0];
+        const fullTrack = isKeywords ? keywordLessons : track.lessons;
+        const done = fullTrack.filter(lesson => progress.get(lesson.id)?.completed).length;
         return <Panel key={track.title} className="min-w-0">
           <h2 className="text-xl font-bold">{track.title}</h2>
           <p className="mt-1 text-sm text-ctp-subtext1">{track.description}</p>
-          <p className="mt-3 text-sm font-semibold text-ctp-blue">{done}/{track.lessons.length} complete</p>
+          <p className="mt-3 text-sm font-semibold text-ctp-blue">{done}/{fullTrack.length} complete</p>
           <ol className="mt-3 grid gap-2">
-            {track.lessons.map(lesson => {
-              const attempt = progress.get(lesson.id);
-              const started = attempt && (attempt.remaining.length < lesson.questions.length || attempt.selection !== null);
-              return <li key={lesson.id}>
-                <Link to={lessonPath(lesson)} className="flex min-h-control items-center justify-between gap-2 rounded-lg border border-ctp-surface1 px-3 py-2 text-sm hover:bg-ctp-blue/10 focus-visible:outline-2 focus-visible:outline-ctp-blue">
-                  <span className="font-semibold">{lesson.title}</span>
-                  <span className={attempt?.completed ? "text-ctp-green" : "text-ctp-subtext1"}>{attempt?.completed ? "Complete" : started ? "Resume" : "Start"}</span>
-                </Link>
-              </li>;
-            })}
+            {track.lessons.map(lesson => <li key={lesson.id}><LessonLink lesson={lesson} attempt={progress.get(lesson.id)} /></li>)}
           </ol>
+          {isKeywords && <Link to={keywordPath} className={`${secondaryLink} mt-2`}>Browse all keywords</Link>}
         </Panel>;
       })}
     </div>
@@ -101,12 +124,16 @@ function LessonPractice({ lesson }: { lesson: Lesson }) {
   }
 
   const next = !question && lessons.find(item => item.id !== lesson.id && !readAttempt(item).completed);
+  const isKeyword = keywordLessons.includes(lesson);
   return <>
-    <PageHeader title={lesson.title} actions={<Link to="/learn" className={secondaryLink}>Learning path</Link>} />
+    <PageHeader title={lesson.title} actions={<>
+      {isKeyword && <Link to={keywordPath} className={secondaryLink}>All keywords</Link>}
+      <Link to="/learn" className={secondaryLink}>Learning path</Link>
+    </>} />
     {saveFailed && <p role="status" className="mb-3 text-sm text-ctp-yellow">Progress couldn’t be saved to this browser.</p>}
     {!question ? <Panel tone="success" className="space-y-4">
       <h2 ref={questionHeading} tabIndex={-1} className="text-2xl font-bold">Lesson complete</h2>
-      <p>You answered all {lesson.questions.length} questions correctly.</p>
+      <p>{lesson.questions.length === 1 ? "You answered correctly." : `You answered all ${lesson.questions.length} questions correctly.`}</p>
       <div className="flex flex-wrap gap-2">
         <Link to={next ? lessonPath(next) : "/learn"} className={primaryLink}>{next ? "Next lesson" : "Finish learning path"}</Link>
         <Button onClick={() => update(newAttempt(lesson, true))}>Practice again</Button>
@@ -136,7 +163,7 @@ function LessonPractice({ lesson }: { lesson: Lesson }) {
           <p className="text-sm leading-6">{question.explanation}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={continueLesson}>Continue</Button>
-            <a className={secondaryLink} href={lesson.source} target="_blank" rel="noreferrer">Official rules (new tab)</a>
+            <a className={secondaryLink} href={lesson.source} target="_blank" rel="noreferrer">{lesson.source.startsWith("https://index.gatcg.com/") ? "Official card text (new tab)" : "Official rules (new tab)"}</a>
           </div>
         </Panel> : <Button type="submit" variant="primary" disabled={attempt.selection === null}>Check answer</Button>}
       </form>
@@ -151,8 +178,9 @@ export default function LearnPage() {
   const walkthrough = params.get("walkthrough");
   const firstGame = walkthrough === "first-game";
   const secondTurn = walkthrough === "second-turn";
-  useDocumentTitle(firstGame ? "Your first game · Learn" : secondTurn ? "Your second turn · Learn" : lesson ? `${lesson.title} · Learn` : "Learn Grand Archive");
+  const keywords = requested === null && params.get("track") === "keywords";
+  useDocumentTitle(firstGame ? "Your first game · Learn" : secondTurn ? "Your second turn · Learn" : lesson ? `${lesson.title} · Learn` : keywords ? "Keywords · Learn" : "Learn Grand Archive");
   return <PageLayout width={firstGame || secondTurn || lesson ? "narrow" : "wide"}>
-    {firstGame ? <FirstGameWalkthrough /> : secondTurn ? <SecondTurnWalkthrough /> : lesson ? <LessonPractice key={lesson.id} lesson={lesson} /> : <LessonMap unavailable={requested !== null} />}
+    {firstGame ? <FirstGameWalkthrough /> : secondTurn ? <SecondTurnWalkthrough /> : lesson ? <LessonPractice key={lesson.id} lesson={lesson} /> : keywords ? <KeywordDirectory /> : <LessonMap unavailable={requested !== null} />}
   </PageLayout>;
 }
