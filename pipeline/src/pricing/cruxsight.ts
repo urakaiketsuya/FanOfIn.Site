@@ -36,10 +36,22 @@ function marketplaceQuote(summaries: Summary[], today: string): MerlinMarketplac
 async function fetchEditions(cardId: string): Promise<Edition[]> {
   const url = new URL("/api/prices", "https://www.cruxsight.com");
   url.searchParams.set("card_uuid", cardId);
-  const response = await fetch(url, {
+  const request = () => fetch(url, {
     headers: { "User-Agent": "FanOfInsight pricing pipeline" },
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(12000),
   });
+  let response: Response;
+  try {
+    response = await request();
+  } catch {
+    await sleep(1000);
+    response = await request();
+  }
+  if (response.status >= 500) {
+    await response.body?.cancel();
+    await sleep(1000);
+    response = await request();
+  }
   if (!response.ok) throw new Error(`Cruxsight responded with HTTP ${response.status}`);
   const body = await response.json();
   if (!body || typeof body !== "object" || !("editions" in body) || !Array.isArray(body.editions)) throw new Error("Unexpected Cruxsight pricing response");
