@@ -94,21 +94,21 @@ export const tracks: Track[] = [
       {
         id: "opportunity", title: "Opportunity and the stack", source: timing,
         questions: [
-          { prompt: "Alex activates a card. Blake gets Opportunity and activates a fast card in response. Both then pass without adding anything. What resolves first?", choices: ["Alex’s activation", "Blake’s activation", "Both resolve together"], correct: 1, explanation: "Blake’s response is the top layer of the Effects Stack. A full cycle of passes resolves that layer first." },
-          { prompt: "It’s Alex’s Main Phase, Alex has Opportunity, and a card activation is still on the stack. Can Alex activate a slow action now?", choices: ["Yes, because it’s Alex’s turn", "Yes, if the pending card belongs to Alex", "No"], correct: 2, explanation: "Slow player actions require an empty Effects Stack even when the turn player has Opportunity in their Main Phase." },
+          { prompt: "In a two-player game, Alex activates a card and passes Opportunity. Blake activates a legal fast response, then Blake and Alex pass in succession. Which activation resolves first?", choices: ["Alex’s activation", "Blake’s activation", "Both resolve together"], correct: 1, explanation: "Blake’s response is the top layer of the Effects Stack. After it resolves, players get another chance to act before Alex’s activation can resolve." },
+          { prompt: "Alex has Opportunity during their Main Phase and an activation is on the stack. With no effect granting special permission, can Alex activate a slow action?", choices: ["Yes, because it’s Alex’s turn", "Yes, if the pending card belongs to Alex", "No"], correct: 2, explanation: "Normal slow timing requires the turn player’s Main Phase, Opportunity, and an empty Effects Stack." },
         ],
       },
       {
         id: "payment-calls", title: "Cost payment calls", source: costs,
         questions: [
-          { prompt: "Alex paid a reserve cost and placed the activation on the stack. Before it resolves, Alex wants to swap a reserved card for a card in hand. Can they?", choices: ["No", "Yes, while Alex still has Opportunity", "Yes, if they reserve the same number"], correct: 0, explanation: "Once the activation is on the stack, Alex’s reserve selection is locked." },
-          { prompt: "Blake is paying a memory cost of 2 with three cards in memory and one eligible Floating Memory card in the graveyard. Can Blake see the random selection before deciding whether to use Floating Memory?", choices: ["Yes, if no cards have been banished", "No, declare Floating Memory before determining how many cards to select randomly", "Yes, if both players agree"], correct: 1, explanation: "Blake declares Floating Memory first. That determines how many cards must be randomly selected from memory." },
+          { prompt: "Alex paid a reserve cost and placed the activation on the stack. Before it resolves, Alex wants to swap a reserved card for a card in hand. Can they?", choices: ["No", "Yes, while Alex still has Opportunity", "Yes, if they reserve the same number"], correct: 0, explanation: "Alex can change the selection before confirming it and putting the activation on the stack. Once it’s on the stack, the reserved cards stay in memory even if the activation fails to resolve." },
+          { prompt: "Blake is paying a memory cost of 2 with three cards in memory and one eligible Floating Memory card in the graveyard. Can Blake see the random selection before deciding whether to use Floating Memory?", choices: ["Yes, if no cards have been banished", "No, declare Floating Memory before determining how many cards to select randomly", "Yes, if both players agree"], correct: 1, explanation: "Blake declares whether to use Floating Memory before the random selection. Using it here means banishing the chosen graveyard card and one randomly selected memory card together." },
         ],
       },
       {
         id: "attack-targets", title: "Taunt and attack targets", card: "Aethercloak Sentinel", source: `${keywords}#taunt`,
         questions: [
-          { prompt: "Alex’s opponent controls an awake Aethercloak Sentinel. Alex can legally attack it or the opposing champion. No other effects apply. Which target must Alex declare?", choices: ["The champion", "Either target", "Aethercloak Sentinel"], correct: 2, explanation: "An awake unit with Taunt takes priority when declaring an attack if it can be attacked." },
+          { prompt: "Alex declares a normal single-target attack. Apart from Taunt, both the opponent’s awake Aethercloak Sentinel and their champion are valid targets. Which target must Alex declare?", choices: ["The champion", "Either target", "Aethercloak Sentinel"], correct: 2, explanation: "Taunt requires Alex to choose the awake Sentinel if able. Its Spellshroud does not bar this attack declaration." },
           { prompt: "The opponent’s only ally with Taunt is rested. Alex can legally attack the opponent’s champion. Does Taunt prevent that declaration?", choices: ["No", "Yes, even while rested", "Yes, unless the champion is also rested"], correct: 0, explanation: "Taunt imposes its targeting requirement only while the unit with Taunt is awake." },
         ],
       },

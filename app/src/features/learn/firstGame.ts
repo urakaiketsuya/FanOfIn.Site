@@ -29,12 +29,12 @@ export const firstGameSteps: readonly Step[] = [
   },
   {
     id: "spirits", phase: "Setup", title: "Reveal your starting champion",
-    instruction: "Each player moves their level 0 champion from their material deck to the field.",
+    instruction: "Handle any pre-game actions in turn order. Then both players reveal their level 0 champions from their material decks and put them on the field.",
     action: "Reveal both Spirits", cards: [yourSpirit, opposingSpirit],
   },
   {
     id: "opening", phase: "Setup", title: "Draw your opening hand",
-    instruction: "After both Spirits enter, resolve their On Enter abilities in turn order. Each of these Spirits draws its player seven cards.",
+    instruction: "Resolve the starting Spirits’ On Enter abilities in turn order. Each player draws seven cards. The first chance to play a card comes after both opening hands are drawn.",
     action: "Resolve the On Enter abilities", cards: [yourSpirit, opposingSpirit],
   },
   {
@@ -61,7 +61,7 @@ export const firstGameSteps: readonly Step[] = [
   },
   {
     id: "resolve", phase: "Main", title: "Resolve the ally",
-    instruction: "Delivery Droid’s activation is on the Effects Stack. Your opponent has no response. Pass Opportunity so the activation can resolve.",
+    instruction: "Delivery Droid’s activation is on the Effects Stack. You have Opportunity first. Once you and your opponent both pass in succession, the Droid enters the field awake.",
     action: "Pass and resolve Delivery Droid", cards: [practiceAlly],
   },
   {
@@ -78,12 +78,12 @@ export const firstGameSteps: readonly Step[] = [
   },
   {
     id: "damage", phase: "Combat · Damage", title: "Deal combat damage",
-    instruction: "Both players pass again. Delivery Droid deals 1 damage, so the opposing champion gains one damage counter.",
+    instruction: "Both players pass before damage. Delivery Droid deals 1 damage, so the opposing champion gains one damage counter.",
     action: "Mark 1 damage", cards: [practiceAlly, opposingSpirit],
   },
   {
     id: "end", phase: "Main", title: "Finish your turn",
-    instruction: "Combat is over and you’re back in Main. You’ve made your first attack. Pass through Main and End to hand the turn back.",
+    instruction: "After the End of Combat step, you’re back in Main. Both players pass through Main and End to hand over the turn.",
     action: "End my turn", cards: [practiceAlly, opposingSpirit],
   },
 ];

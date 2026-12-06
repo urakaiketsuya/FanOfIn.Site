@@ -26,6 +26,16 @@ The follow-up starts from the first walkthrough’s reserve choice or a default 
 
 See the official [Materialize Phase](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order/turn-order-materialize-phase), [Champion rules](https://rules.gatcg.com/general-rules/general-rules-card-types/card-types-champion), and [Recollection Phase](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order/turn-order-recollection-phase).
 
+## Rules review
+
+Both walkthroughs and all six judge-practice questions were checked against the official Comprehensive Rules v1.1.1 and the Grand Archive Card Index. The review clarified the scripted timing and scenario assumptions. Walkthrough step order and quiz answer keys stayed the same.
+
+| Review area | References |
+| --- | --- |
+| First game | [Starting the game](https://rules.gatcg.com/general-rules/general-rules-starting-the-game), [attacking](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order/turn-order-combat-phase/combat-phase-attacking-and-the-combat-phase), [Delivery Droid](https://index.gatcg.com/card/delivery-droid) |
+| Second turn | [Wake Up](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order/turn-order-wake-up-phase), [materialization](https://rules.gatcg.com/game-mechanics/game-mechanics-playing-cards/playing-cards-card-materialization), [Recollection](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order/turn-order-recollection-phase), [Aenean Ward](https://index.gatcg.com/card/aenean-ward) |
+| Judge practice | [Timing and special play permissions](https://rules.gatcg.com/game-mechanics/game-mechanics-timing-and-permissions), [reserve and memory costs](https://rules.gatcg.com/game-mechanics/game-mechanics-playing-cards/playing-cards-costs-and-memory), [Floating Memory](https://rules.gatcg.com/glossary/keywords-and-abilities#floating-memory), [Taunt](https://rules.gatcg.com/glossary/keywords-and-abilities#taunt) |
+
 ## Follow-up
 
 1. Have a Grand Archive judge review the practice scenarios and both walkthroughs.
