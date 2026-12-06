@@ -4,6 +4,7 @@ import Button from "../../components/ui/Button";
 import PageHeader from "../../components/ui/PageHeader";
 import Panel from "../../components/ui/Panel";
 import ExampleCard from "./ExampleCard";
+import { secondTurnPath } from "./secondTurn";
 import { firstGameSteps, newFirstGame, readFirstGame, reserveCards, saveFirstGame, type FirstGameProgress } from "./firstGame";
 
 const linkClass = "inline-flex min-h-control items-center rounded-lg px-3 text-sm font-semibold text-ctp-blue hover:bg-ctp-blue/10 focus-visible:outline-2 focus-visible:outline-ctp-blue";
@@ -67,7 +68,7 @@ export default function FirstGameWalkthrough() {
         <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">First turn complete</h2>
         <p className="text-sm leading-6">You played Delivery Droid, reserved {progress.reserved}, and dealt 1 damage to the opposing champion.</p>
         <div className="flex flex-wrap gap-2">
-          <Link to="/learn?lesson=costs" className={linkClass}>Practice reserve and memory</Link>
+          <Link to={secondTurnPath} state={{ firstReserve: progress.reserved }} className={linkClass}>Practice your second turn</Link>
           <Button onClick={() => update(newFirstGame())}>Play again</Button>
         </div>
       </>}

@@ -1,5 +1,7 @@
 import ExampleCard from "./ExampleCard";
 import FirstGameWalkthrough from "./FirstGameWalkthrough";
+import SecondTurnWalkthrough from "./SecondTurnWalkthrough";
+import { readSecondTurn, secondTurnLength, secondTurnPath } from "./secondTurn";
 import { firstGamePath, firstGameSteps, readFirstGame } from "./firstGame";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -21,6 +23,7 @@ function lessonPath(lesson: Lesson) {
 
 function LessonMap({ unavailable }: { unavailable: boolean }) {
   const walkthrough = readFirstGame();
+  const secondTurn = readSecondTurn();
   const progress = new Map(lessons.map(lesson => [lesson.id, readAttempt(lesson)]));
   const completeCount = [...progress.values()].filter(attempt => attempt.completed).length;
   const next = lessons.find(lesson => !progress.get(lesson.id)?.completed);
@@ -33,6 +36,13 @@ function LessonMap({ unavailable }: { unavailable: boolean }) {
         <p className="mt-1 text-sm text-ctp-subtext1">Set up, play an ally, and make your first attack.</p>
       </div>
       <Link to={firstGamePath} className={primaryLink}>{walkthrough.step === firstGameSteps.length ? "Review walkthrough" : walkthrough.step ? "Resume walkthrough" : "Start walkthrough"}</Link>
+    </Panel>
+    <Panel className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="text-xl font-bold">Your second turn</h2>
+        <p className="mt-1 text-sm text-ctp-subtext1">Level up your champion and recollect memory.</p>
+      </div>
+      <Link to={secondTurnPath} className={secondaryLink}>{secondTurn.step === secondTurnLength ? "Review second turn" : secondTurn.step ? "Resume second turn" : "Start second turn"}</Link>
     </Panel>
     <Panel className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0 flex-1 basis-44">
@@ -138,9 +148,11 @@ export default function LearnPage() {
   const [params] = useSearchParams();
   const requested = params.get("lesson");
   const lesson = lessons.find(item => item.id === requested);
-  const firstGame = params.get("walkthrough") === "first-game";
-  useDocumentTitle(firstGame ? "Your first game · Learn" : lesson ? `${lesson.title} · Learn` : "Learn Grand Archive");
-  return <PageLayout width={firstGame || lesson ? "narrow" : "wide"}>
-    {firstGame ? <FirstGameWalkthrough /> : lesson ? <LessonPractice key={lesson.id} lesson={lesson} /> : <LessonMap unavailable={requested !== null} />}
+  const walkthrough = params.get("walkthrough");
+  const firstGame = walkthrough === "first-game";
+  const secondTurn = walkthrough === "second-turn";
+  useDocumentTitle(firstGame ? "Your first game · Learn" : secondTurn ? "Your second turn · Learn" : lesson ? `${lesson.title} · Learn` : "Learn Grand Archive");
+  return <PageLayout width={firstGame || secondTurn || lesson ? "narrow" : "wide"}>
+    {firstGame ? <FirstGameWalkthrough /> : secondTurn ? <SecondTurnWalkthrough /> : lesson ? <LessonPractice key={lesson.id} lesson={lesson} /> : <LessonMap unavailable={requested !== null} />}
   </PageLayout>;
 }

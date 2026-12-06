@@ -20,8 +20,14 @@ The scripted two-player Standard practice game seats the learner second. It cove
 
 The scenario follows the [starting procedure](https://rules.gatcg.com/general-rules/general-rules-starting-the-game), [turn order](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order), and [combat rules](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order/turn-order-combat-phase).
 
+## Second-turn walkthrough
+
+The follow-up starts from the first walkthrough’s reserve choice or a default practice board when opened directly. The learner plays Aenean Ward during the opponent’s turn to reserve a second card. Their next turn covers Wake Up, materializing Jin with a random one-card memory payment, returning the remaining memory in Recollection, and drawing before Main. The saved attempt includes the banished card so resuming does not repeat the random payment.
+
+See the official [Materialize Phase](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order/turn-order-materialize-phase), [Champion rules](https://rules.gatcg.com/general-rules/general-rules-card-types/card-types-champion), and [Recollection Phase](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order/turn-order-recollection-phase).
+
 ## Follow-up
 
-1. Have a Grand Archive judge review the practice scenarios. Add a follow-up turn that practices materializing a level 1 champion and recollecting memory.
+1. Have a Grand Archive judge review the practice scenarios and both walkthroughs.
 2. Add more keyword examples and mixed review sessions that select previously missed rules across lessons.
 3. Expand judge practice with tournament-policy scenarios reviewed against the Tournament Rules and Guidelines and the Infraction Policy Guide.
