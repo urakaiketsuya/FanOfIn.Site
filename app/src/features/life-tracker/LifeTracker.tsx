@@ -1,6 +1,7 @@
 import { useState } from "react";
 import LifeAdjustmentButton from "./LifeAdjustmentButton";
 import PageLayout from "../../components/layout/PageLayout";
+import PageHeader from "../../components/ui/PageHeader";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 
 export default function LifeTracker() {
@@ -10,7 +11,7 @@ export default function LifeTracker() {
     setTotals(current => current.map((total, index) => index === player ? Math.max(0, total + delta) : total));
   }
   return <PageLayout width="fluid" data-component="LifeTracker">
-    <h1 className="mb-4 text-2xl font-bold text-ctp-text">Life Tracker</h1>
+    <PageHeader title="Life Tracker" />
     <div className="mx-auto grid max-w-3xl gap-4">
       {totals.map((total, index) => <section key={index} aria-labelledby={`life-player-${index}`} className={`rounded-2xl border-2 p-5 sm:p-8 ${index === 0 ? "rotate-180 border-ctp-blue bg-ctp-blue/20" : "border-ctp-peach bg-ctp-peach/20"}`}>
         <h2 id={`life-player-${index}`} className={`inline-flex min-h-12 items-center rounded-full px-5 text-xl font-bold text-ctp-crust ${index === 0 ? "bg-ctp-blue" : "bg-ctp-peach"}`}>Player {index + 1}</h2>

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import PageLayout from "../../components/layout/PageLayout";
+import PageHeader from "../../components/ui/PageHeader";
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import GroupedResults from "./GroupedResults";
 import { groupTimelineResults } from "./timelineResultGroups";
@@ -71,17 +72,14 @@ export default function TimelinesIndex() {
   const clearFilters = () => updateValues({ q: "", champion: "", event: "", region: "", stage: "", round: "", branch: "", page: "" });
   const control = "min-h-control w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 text-sm text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue";
   return <PageLayout width="fluid" data-component="TimelinesIndex">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><p className="text-xs text-ctp-subtext0">Broadcast recaps</p><h1 className="text-3xl font-bold">Match Timelines</h1></div>
-      <div className="flex flex-wrap gap-x-4">
+    <PageHeader title="Match Timelines" actions={<>
         {creatorRecaps && <Link to={`/timelines?event=${encodeURIComponent(creatorRecaps.key)}`} className="inline-flex min-h-control items-center rounded text-sm text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">RyerGA recaps →</Link>}
         <Link to="/timelines/combos" className="inline-flex min-h-control items-center text-sm text-ctp-blue">Notable combos →</Link>
-      </div>
-    </div>
-    <div className="mt-5"><Tabs baseId="match-browse" label="Match browsing" tabs={[{ key: "results", label: "Results" }, { key: "timeline", label: "Timeline" }]} active={view} onChange={value => updateValues({ view: value === "results" ? "" : value })} /></div>
+    </>} />
+    <Tabs variant="pill" wrap baseId="match-browse" label="Match browsing" tabs={[{ key: "results", label: "Results" }, { key: "timeline", label: "Timeline" }]} active={view} onChange={value => updateValues({ view: value === "results" ? "" : value })} />
     <TimelineStatus loading={!data} />
     {recalculating && <p role="status" className="text-xs text-ctp-subtext1">Recalculating…</p>}
-    <div className="my-6 grid gap-3 sm:grid-cols-[2fr_1fr]">
+    <div className="my-4 grid gap-3 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:grid-cols-[2fr_1fr]">
       <label className="text-xs text-ctp-subtext1">Search<MatchSearch className={`${control} mt-1`} search={search} onChange={value => update("q", value)} /></label>
       <label className="text-xs text-ctp-subtext1">Champion<select className={`${control} mt-1`} value={champion} onChange={e => update("champion", e.target.value)}><option value="">All champions</option>{championNames.map(name => <option key={name}>{name}</option>)}</select></label>
     </div>

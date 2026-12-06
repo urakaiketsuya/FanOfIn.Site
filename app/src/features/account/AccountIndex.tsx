@@ -11,6 +11,7 @@ import DiscordSignInButton from "./DiscordSignInButton";
 import PasswordSignInPanel from "./PasswordSignInPanel";
 import PasswordChangePanel from "./PasswordChangePanel";
 import PageLayout from "../../components/layout/PageLayout";
+import PageHeader from "../../components/ui/PageHeader";
 import Panel from "../../components/ui/Panel";
 import Button from "../../components/ui/Button";
 import { InlineState } from "../../components/ui/ContentState";
@@ -68,15 +69,17 @@ export default function AccountIndex() {
   }
 
   if (user === undefined) return <PageLayout data-component="AccountIndex"><InlineState className="mt-10">Loading your account…</InlineState></PageLayout>;
-  if (!user) return <PageLayout data-component="AccountIndex" width="standard"><h1 className="text-2xl font-bold text-ctp-blue">Account</h1><p className="mt-2 text-ctp-subtext1">Sign in to manage your profile and account.</p><div className="mt-6 flex flex-wrap items-center gap-3"><GoogleSignInButton onCredential={(credential, nonce) => void run(async () => { setUser((await accountApi.googleSignIn(credential, nonce)).user); setIdentities((await accountApi.authIdentities()).identities); })} /><DiscordSignInButton /><PasswordSignInPanel onSignedIn={(signedInUser) => { setUser(signedInUser); void accountApi.authIdentities().then((result) => setIdentities(result.identities)); }} /></div>{error && <InlineState tone="danger" className="mt-4 text-sm">{error}</InlineState>}</PageLayout>;
+  if (!user) return <PageLayout data-component="AccountIndex" width="standard"><PageHeader title="Account" description="Sign in to manage your profile and account." /><div className="mt-6 flex flex-wrap items-center gap-3"><GoogleSignInButton onCredential={(credential, nonce) => void run(async () => { setUser((await accountApi.googleSignIn(credential, nonce)).user); setIdentities((await accountApi.authIdentities()).identities); })} /><DiscordSignInButton /><PasswordSignInPanel onSignedIn={(signedInUser) => { setUser(signedInUser); void accountApi.authIdentities().then((result) => setIdentities(result.identities)); }} /></div>{error && <InlineState tone="danger" className="mt-4 text-sm">{error}</InlineState>}</PageLayout>;
 
   return <PageLayout data-component="AccountIndex">
-    {admin && <Link to="/admin" className="mb-4 inline-flex min-h-12 items-center rounded-lg px-3 text-ctp-blue focus-visible:outline-2">Admin dashboard</Link>}
-    <div className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold text-ctp-blue">Account</h1><p className="mt-1 text-sm text-ctp-subtext1">Profile, privacy, sessions, and your data.</p></div><Link to="/decks/edit" className="rounded-md border border-ctp-blue px-3 py-1.5 text-sm text-ctp-blue">My Decks</Link></div>
+    <PageHeader title="Account" actions={<>
+      <Link to="/decks/edit" className="inline-flex min-h-control items-center rounded-lg px-3 text-sm text-ctp-blue focus-visible:outline-2">My Decks</Link>
+      {admin && <Link to="/admin" className="inline-flex min-h-control items-center rounded-lg px-3 text-sm text-ctp-blue focus-visible:outline-2">Admin dashboard</Link>}
+    </>} />
     {error && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
 
 
-    <Panel className="mt-8">
+    <Panel>
       {showShowcase && <ProfileShowcaseEditor user={user} onDismiss={() => setShowShowcase(false)} />}
       <h2 className="font-semibold text-ctp-text">Public profile</h2>
       <Button className="mt-3" onClick={() => setShowShowcase(true)}>Customize profile</Button>

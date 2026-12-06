@@ -8,6 +8,14 @@ Use `Button`, `Tabs` with `TabPanel`, `Panel`, `DialogSheet`, and `DisclosureChe
 
 The theme in `app/src/index.css` owns colors and typography. `--spacing-control` defines the 48px minimum control target through `min-h-control` and `min-w-control`. Keep compact button text separate from target size. Use Panel's padding, tone, and elevation variants for surfaces. Essential status always has text, not just color. Respect reduced motion.
 
+## Page hierarchy
+
+Use `PageHeader` for standard route titles and related navigation. Give identity-rich detail
+pages the same title scale inside their hero. Keep optional navigation secondary to the
+page’s main action. For browse pages, place peer views and the main search before secondary
+filters, and give results a stronger visual hierarchy than their controls. Start with one
+column on phones and let tabs and actions wrap.
+
 ## Choose an interaction
 
 | User need | Pattern | Required behavior |

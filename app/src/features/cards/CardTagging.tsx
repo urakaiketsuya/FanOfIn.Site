@@ -12,6 +12,7 @@ import CardResult from "../../components/CardResult";
 import DialogSheet from "../../components/ui/DialogSheet";
 import Button from "../../components/ui/Button";
 import PageLayout from "../../components/layout/PageLayout";
+import PageHeader from "../../components/ui/PageHeader";
 import { accountApi } from "../../lib/accountApi";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCardCatalog } from "./useCardCatalog";
@@ -177,16 +178,18 @@ export default function CardTagging() {
     </div>
   </div>;
   return <PageLayout width="full">
-    <Link className="inline-flex min-h-12 items-center text-ctp-blue" to="/cards/tags">Tag galleries</Link>
-    <h1 className="text-2xl font-bold">Contribute card tags</h1>
-    <p className="mt-2 text-sm text-ctp-subtext0">Select up to 50 cards or printings, then suggest a tag or request a correction. Administrator submissions publish automatically; other submissions are reviewed.</p>
+    <PageHeader
+      title="Contribute card tags"
+      description="Select up to 50 cards or printings to tag."
+      actions={<Link className="inline-flex min-h-control items-center text-sm text-ctp-blue" to="/cards/tags">Tag galleries</Link>}
+    />
     {storageError && <p role="status">Draft storage is unavailable. Keep this page open to preserve your selections.</p>}
     {!data && <p role="status" className="mt-3">{status.phase === "error" ? <>Tags unavailable. <button className={tagAction} onClick={status.retry}>Retry tags</button></> : "Loading tags…"}</p>}
     {local.isError && <p role="status" className="mt-3">Local contributions are unavailable. Imported tags are still visible. <button className={tagAction} onClick={() => void local.refetch()}>Retry contributions</button></p>}
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-6">
       <div className="min-w-0">
-        <div className="my-4 flex flex-wrap gap-3">
-          <label className="flex min-w-0 flex-col gap-1 text-sm">Find cards<CardQueryInput tagsAvailable className={tagControl} value={search} onChange={event => { const value = event.target.value; startTransition(() => { setSearch(value); setLimit(24); }); }} /></label><CardRarityControls value={rarityControls} onChange={value => startTransition(() => { setRarityControls(value); setLimit(24); })} />
+        <div className="mb-4 flex flex-wrap gap-3">
+          <label className="flex w-full min-w-0 flex-col gap-1 text-sm">Find cards<CardQueryInput tagsAvailable className={tagControl} value={search} onChange={event => { const value = event.target.value; startTransition(() => { setSearch(value); setLimit(24); }); }} /></label><CardRarityControls value={rarityControls} onChange={value => startTransition(() => { setRarityControls(value); setLimit(24); })} />
           <label className="flex flex-col gap-1 text-sm">Printing set<select className={tagControl} value={set} onChange={event => { setSet(event.target.value); setLimit(24); }}><option value="">All sets</option>{sets.map(prefix => <option key={prefix}>{prefix}</option>)}</select></label>
           <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" checked={untagged} disabled={!data} onChange={event => { setUntagged(event.target.checked); setLimit(24); }} />Only untagged</label>
         </div>

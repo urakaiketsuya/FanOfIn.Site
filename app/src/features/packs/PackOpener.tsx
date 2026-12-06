@@ -5,6 +5,7 @@ import { useSyncProgress } from "../../lib/sync/SyncProvider";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import PackOpenerWidget from "./PackOpenerWidget";
 import PageLayout from "../../components/layout/PageLayout";
+import PageHeader from "../../components/ui/PageHeader";
 import { EmptyState, InlineState } from "../../components/ui/ContentState";
 
 export default function PackOpener() {
@@ -64,17 +65,12 @@ export default function PackOpener() {
 
   return (
     <PageLayout data-component="PackOpener">
-      <Link to="/cards?tab=sets" className="text-sm text-ctp-blue hover:underline">
-        &larr; Back to Sets
-      </Link>
-      <h1 className="mt-2 text-2xl font-bold text-ctp-blue">Open a {setInfo.name} Pack</h1>
-      <p className="mt-1 text-sm text-ctp-subtext1">
-        A simulated 12-card booster pack, randomly drawn from {setInfo.name}'s real card pool.
-      </p>
-
-      <div className="mt-4">
-        <PackOpenerWidget setPrefix={prefix} buttonLabel="Open Pack" />
-      </div>
+      <PageHeader
+        title={`Open a ${setInfo.name} Pack`}
+        description="Simulated 12-card booster"
+        actions={<Link to="/cards?tab=sets" className="inline-flex min-h-control items-center text-sm text-ctp-blue hover:underline">Browse sets</Link>}
+      />
+      <PackOpenerWidget setPrefix={prefix} buttonLabel="Open Pack" />
     </PageLayout>
   );
 }
