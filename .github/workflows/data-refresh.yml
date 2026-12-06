@@ -58,6 +58,7 @@ jobs:
         run: npm run pipeline
         env:
           GATCG_SKIP_PRICING: ${{ steps.day.outputs.is_monday == 'true' && '0' || '1' }}
+          GATCG_CRUXSIGHT_PRICING: '1'
           # Optional until the Worker is provisioned. When set as a repository variable, the
           # normal refresh publishes the simulator summary alongside tournament datasets.
           GATCG_SIMULATOR_API_URL: ${{ vars.GATCG_SIMULATOR_API_URL }}

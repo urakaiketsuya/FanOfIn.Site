@@ -10,6 +10,7 @@ import { findGrandArchiveCategoryId, fetchGroups, fetchProducts, fetchPrices } f
 import { addMerlinMarketplacePrices, type PrintingIndex } from "./cruxsight.js";
 
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../data");
+const PRICES_PATH = path.join(DATA_DIR, "prices.json");
 const GROUP_REQUEST_DELAY_MS = 150;
 
 export async function buildPrices(): Promise<PriceData> {
@@ -30,9 +31,17 @@ export async function buildPrices(): Promise<PriceData> {
     await sleep(GROUP_REQUEST_DELAY_MS);
   }
 
-  if (process.env.GATCG_CRUXSIGHT_PRICING === "1") {
+  const previous = await readFile(PRICES_PATH, "utf8").then(
+    raw => (JSON.parse(raw) as PriceData).prices,
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return {};
+      throw error;
+    },
+  );
+  const refreshMerlin = process.env.GATCG_CRUXSIGHT_PRICING === "1";
+  if (refreshMerlin || Object.values(previous).some(entry => entry.merlinMarketplace)) {
     const printings: PrintingIndex = JSON.parse(await readFile(path.join(DATA_DIR, "card-printings.json"), "utf8"));
-    await addMerlinMarketplacePrices(prices, printings);
+    await addMerlinMarketplacePrices(prices, printings, refreshMerlin ? undefined : null, previous);
   }
 
   console.log(`pricing: resolved prices for ${Object.keys(prices).length} card editions`);
@@ -42,5 +51,5 @@ export async function buildPrices(): Promise<PriceData> {
 
 export async function writePrices(data: PriceData): Promise<void> {
   await mkdir(DATA_DIR, { recursive: true });
-  await writeJsonAtomic(path.join(DATA_DIR, "prices.json"), data, 0);
+  await writeJsonAtomic(PRICES_PATH, data, 0);
 }

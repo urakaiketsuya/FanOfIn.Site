@@ -61,7 +61,8 @@ async function fetchEditions(cardId: string): Promise<Edition[]> {
 export async function addMerlinMarketplacePrices(
   prices: Record<string, CardPriceEntry>,
   printings: PrintingIndex,
-  loadEditions = fetchEditions,
+  loadEditions: typeof fetchEditions | null = fetchEditions,
+  previous: Readonly<Record<string, CardPriceEntry>> = {},
 ): Promise<number> {
   const today = new Date().toISOString().slice(0, 10);
   const keyCounts = new Map<string, number>();
@@ -74,10 +75,20 @@ export async function addMerlinMarketplacePrices(
     const key = priceKey(prefix, number);
     const entry = prices[key];
     if (keyCounts.get(key) !== 1 || (entry && entry.cardName !== name)) continue;
+    const cached = previous[key];
+    if (cached?.cardName === name && cached.merlinMarketplace) {
+      prices[key] = {
+        ...(entry ?? { cardName: name, normal: null, foil: null }),
+        merlinMarketplace: { ...cached.merlinMarketplace },
+      };
+    }
+    if (!loadEditions) continue;
     const candidates = byCard.get(cardId) ?? [];
     candidates.push([uuid, key, name]);
     byCard.set(cardId, candidates);
   }
+
+  if (!loadEditions) return 0;
 
   let filled = 0;
   for (const [cardId, candidates] of byCard) {
@@ -99,7 +110,7 @@ export async function addMerlinMarketplacePrices(
         }
       }
     } catch (error) {
-      console.warn("pricing: stopped Cruxsight lookups", error);
+      console.warn("pricing: stopped Cruxsight lookups; retaining previous quotes where no update was received", error);
       break;
     }
   }
