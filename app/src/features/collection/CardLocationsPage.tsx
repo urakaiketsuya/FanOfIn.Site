@@ -140,7 +140,6 @@ export default function CardLocationsPage() {
     })}</div>{matches.length > limit && <Button className="mt-3" onClick={() => setLimit(limit + 24)}>Show more cards</Button>}</>;
   return <PageLayout width="wide" data-component="CardLocationsPage">
     <PageHeader title="Where are my cards?" actions={<Link to="/collection" className="inline-flex min-h-control items-center text-sm text-ctp-blue underline">Edit owned quantities</Link>} />
-    <CollectionStatusHelp />
     {error && <div role="alert" className="mt-4"><p>{error}</p><button type="button" onClick={()=>void load()} className={controls}>Retry</button></div>}
     {!error && user === undefined && <p role="status" className="mt-4">Loading account…</p>}
     {user === null && <Link to="/collection" className="mt-4 inline-flex min-h-12 items-center text-ctp-blue underline">Sign in to manage your cards</Link>}
@@ -173,6 +172,7 @@ export default function CardLocationsPage() {
       {picker !== null && <EditorDialog title={picker ? `Lend to ${picker}` : "Choose a card to lend"} doneLabel="Cancel" onDismiss={()=>setPicker(null)}>{grid}</EditorDialog>}
       {deckReview && <EditorDialog title="Choose a deck" doneLabel="Done" onDismiss={()=>setDeckReview(false)}><DeckLocationCoverage cards={cards} entries={entries} records={tracking.records} decks={locationDecks} onAssign={deck=>{setDeckReview(false);setAssignmentDeck(deck);}}/></EditorDialog>}
       {assignmentDeck && <DeckAssignmentReview deck={assignmentDeck} decks={locationDecks} locationNames={locationNames} cards={cards} entries={entries} records={tracking.records} onSave={tracking.saveBatch} onDismiss={()=>setAssignmentDeck(null)}/>}
+      <CollectionStatusHelp />
       {selected && <CardLocationSheet key={selected.uuid} cardUuid={selected.uuid} name={selected.name} card={selected.card} record={records.get(selected.uuid)} entries={entries} decks={locationDecks} storage={storage} locationNames={locationNames} onSave={tracking.save} onDismiss={()=>{setParams(navigationParams(tab),{replace:true});setLoanBorrower(undefined);}} initialBorrower={loanBorrower} loansFirst={tab === "loans"}/>}
     </>}
   </PageLayout>;

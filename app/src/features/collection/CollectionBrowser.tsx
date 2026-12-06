@@ -71,7 +71,7 @@ export default function CollectionBrowser({ cards, entries, savedEntries = entri
     <div role={quickBuy ? undefined : "tabpanel"} id={quickBuy ? undefined : `collection-cards-panel-${view}`} aria-labelledby={quickBuy ? undefined : `collection-cards-tab-${view}`} tabIndex={quickBuy ? undefined : 0}>
     <CollectionPurchase catalog={cards} quantities={quantities} cards={matchingCards} preview={preview} quickBuy={quickBuy} ownershipReady={ownershipReady}>{shopping => <>
     <CollectionCardFilters  cards={pool} filters={cardFilters} onChange={value => { setCardFilters(value); }}>
-      <div className="grid gap-2">            <select aria-label="Sort cards" value={sort} onChange={event => startSortTransition(() => setSort(event.target.value))} className="min-h-12 max-w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-sm"><option value="name">A–Z</option><option value="name-desc">Z–A</option>{!preview && !quickBuy && <option value="owned">Most owned</option>}<RaritySortOptions /></select></div>
+      <select aria-label="Sort cards" value={sort} onChange={event => startSortTransition(() => setSort(event.target.value))} className="min-h-12 min-w-0 flex-1 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-sm"><option value="name">A–Z</option><option value="name-desc">Z–A</option>{!preview && !quickBuy && <option value="owned">Most owned</option>}<RaritySortOptions /></select>
 
 
       {shopping.controls}

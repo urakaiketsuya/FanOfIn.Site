@@ -22,15 +22,15 @@ export default function AccountChecklist({ user, decks }: Props) {
 
   if (dismissed || remaining === 0) return null;
 
-  return <details className="mt-4"><summary className="min-h-11 cursor-pointer py-3 text-sm text-ctp-subtext1">Library setup · {remaining} optional steps</summary><Panel data-component="AccountChecklist" tone="info" className="mt-6" aria-labelledby="account-checklist-title">
+  return <details className="mt-4"><summary className="min-h-control cursor-pointer py-3 text-sm text-ctp-subtext1">Library setup · {remaining} optional {remaining === 1 ? "step" : "steps"}</summary><Panel data-component="AccountChecklist" tone="info" className="mt-6" aria-labelledby="account-checklist-title">
     <div className="flex items-start justify-between gap-4">
       <div><h2 id="account-checklist-title" className="font-semibold text-ctp-text">Finish setting up your deck library</h2><p className="mt-1 text-xs text-ctp-subtext1">{remaining} optional step{remaining === 1 ? "" : "s"} remaining</p></div>
-      <button type="button" onClick={() => { setDismissed(true); void accountApi.updateAccountPreferences({ deckChecklistDismissed: true }).catch(() => setDismissed(false)); }} className="text-xs text-ctp-subtext1 hover:text-ctp-text">Hide</button>
+      <button type="button" onClick={() => { setDismissed(true); void accountApi.updateAccountPreferences({ deckChecklistDismissed: true }).catch(() => setDismissed(false)); }} className="min-h-control min-w-control rounded px-2 text-xs text-ctp-subtext1 hover:text-ctp-text focus-visible:outline-2">Hide</button>
     </div>
     <ul className="mt-3 grid gap-2 sm:grid-cols-3">
       {tasks.map((task) => <Panel as="li" padding="sm" key={task.label} className="flex items-center justify-between gap-2 text-sm">
         <span className={task.complete ? "text-ctp-green" : "text-ctp-text"}>{task.complete ? "✓ " : "○ "}{task.label}</span>
-        {!task.complete && <Link to={task.to} onClick={() => { if (task.to === "/account") { setReviewedDisplayName(true); void accountApi.updateAccountPreferences({ displayNameReviewed: true }).catch(() => setReviewedDisplayName(false)); } }} className="shrink-0 text-xs text-ctp-blue hover:underline">{task.action}</Link>}
+        {!task.complete && <Link to={task.to} onClick={() => { if (task.to === "/account") { setReviewedDisplayName(true); void accountApi.updateAccountPreferences({ displayNameReviewed: true }).catch(() => setReviewedDisplayName(false)); } }} className="inline-flex min-h-control min-w-control shrink-0 items-center justify-center text-xs text-ctp-blue hover:underline">{task.action}</Link>}
       </Panel>)}
     </ul>
   </Panel></details>;

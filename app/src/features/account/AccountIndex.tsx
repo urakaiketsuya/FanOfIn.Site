@@ -81,27 +81,27 @@ export default function AccountIndex() {
 
     <Panel>
       {showShowcase && <ProfileShowcaseEditor user={user} onDismiss={() => setShowShowcase(false)} />}
-      <h2 className="font-semibold text-ctp-text">Public profile</h2>
+      <h2 className="text-xl font-semibold text-ctp-text">Public profile</h2>
       <Button className="mt-3" onClick={() => setShowShowcase(true)}>Customize profile</Button>
       <p className="mt-1 text-xs text-ctp-subtext1">Choose the name shown with your decks. It can be 2–32 characters.</p>
       <form className="mt-3 flex max-w-md gap-2" onSubmit={(event) => { event.preventDefault(); void run(async () => { const result = await accountApi.updateUsername(username); setUser(result.user); setUsername(result.user.displayName); setNotice("Display name updated."); }); }}>
         <label htmlFor="account-username" className="sr-only">Display name</label>
-        <input id="account-username" autoComplete="nickname" minLength={2} maxLength={32} required value={username} onChange={(event) => setUsername(event.target.value)} className="min-w-0 flex-1 rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
+        <input id="account-username" autoComplete="nickname" minLength={2} maxLength={32} required value={username} onChange={(event) => setUsername(event.target.value)} className="min-h-control min-w-0 flex-1 rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
         <Button variant="primary" disabled={busy || username.trim() === user.displayName} type="submit">Save</Button>
       </form>
-      <label className="mt-4 flex max-w-xl items-start gap-3 text-sm text-ctp-subtext1"><input type="checkbox" checked={user.profileDiscoverable} disabled={busy} onChange={(event) => { const checked = event.target.checked; void run(async () => { const result = await accountApi.updateProfileDiscoverability(checked); setUser(result.user); setNotice(checked ? "Your public profile can appear in discovery." : "Your profile is hidden from discovery; shared deck links still work."); }); }} className="mt-0.5" /><span><span className="font-medium text-ctp-text">Show my public profile in discovery</span><br />Turn this off to hide your profile and public decks from browsing.</span></label>
-      {user.profileDiscoverable && <Link to={`/users/${user.profileSlug}`} className="mt-3 inline-block text-sm text-ctp-blue hover:underline">View public profile</Link>}
+      <label className="mt-4 flex min-h-control max-w-xl items-start gap-3 text-sm text-ctp-subtext1"><input type="checkbox" checked={user.profileDiscoverable} disabled={busy} onChange={(event) => { const checked = event.target.checked; void run(async () => { const result = await accountApi.updateProfileDiscoverability(checked); setUser(result.user); setNotice(checked ? "Your public profile can appear in discovery." : "Your profile is hidden from discovery; shared deck links still work."); }); }} className="mt-0.5" /><span><span className="font-medium text-ctp-text">Show my public profile in discovery</span><br />Turn this off to hide your profile and public decks from browsing.</span></label>
+      {user.profileDiscoverable && <Link to={`/users/${user.profileSlug}`} className="mt-2 inline-flex min-h-control items-center text-sm text-ctp-blue hover:underline">View public profile</Link>}
     </Panel>
 
     <Panel className="mt-6">
-      <h2 className="font-semibold text-ctp-text">Sign-in methods</h2>
+      <h2 className="text-xl font-semibold text-ctp-text">Sign-in methods</h2>
       <p className="mt-1 text-xs text-ctp-subtext1">Connect more than one method so you can still reach your decks if one provider is unavailable.</p>
       <div className="mt-4 space-y-3">
         {(["google", "discord", "password"] as AuthProvider[]).map((provider) => {
           const identity = identities.find((item) => item.provider === provider);
           const label = provider === "google" ? "Google" : provider === "discord" ? "Discord" : "Email and password";
           return <div key={provider} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-ctp-surface1 bg-ctp-base px-4 py-3">
-            <div><p className="text-sm font-medium text-ctp-text">{label}</p><p className="text-xs text-ctp-subtext1">{identity ? identity.email : "Not connected"}</p></div>
+            <div className="min-w-0"><p className="text-sm font-medium text-ctp-text">{label}</p><p className="break-all text-xs text-ctp-subtext1">{identity ? identity.email : "Not connected"}</p></div>
             {identity
               ? <div className="flex flex-wrap items-start gap-2">{provider === "password" && <PasswordChangePanel />}<Button variant="secondary" disabled={busy || identities.length <= 1} title={identities.length <= 1 ? "Connect another method before removing this one" : undefined} onClick={() => void run(async () => { await accountApi.removeAuthIdentity(provider); setIdentities((await accountApi.authIdentities()).identities); setNotice(`${label} disconnected.`); })}>Disconnect</Button></div>
               : provider === "discord"
@@ -115,7 +115,7 @@ export default function AccountIndex() {
       {identities.length <= 1 && <p className="mt-3 text-xs text-ctp-subtext0">Your only sign-in method cannot be disconnected.</p>}
     </Panel>
 
-    <Panel className="mt-6"><h2 className="font-semibold text-ctp-text">Sessions and data</h2><div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" disabled={busy} onClick={() => void run(downloadAccountExport)}>Export my data</Button><Button variant="secondary" disabled={busy} onClick={() => void run(async () => { await accountApi.logout(); setUser(null); })}>Sign out</Button><Button variant="secondary" disabled={busy} onClick={() => void run(async () => { await accountApi.logoutAll(); setUser(null); })}>Sign out all devices</Button></div></Panel>
+    <Panel className="mt-6"><h2 className="text-xl font-semibold text-ctp-text">Sessions and data</h2><div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" disabled={busy} onClick={() => void run(downloadAccountExport)}>Export my data</Button><Button variant="secondary" disabled={busy} onClick={() => void run(async () => { await accountApi.logout(); setUser(null); })}>Sign out</Button><Button variant="secondary" disabled={busy} onClick={() => void run(async () => { await accountApi.logoutAll(); setUser(null); })}>Sign out all devices</Button></div></Panel>
 
     <Panel tone="danger" className="mt-6"><h2 className="font-semibold text-ctp-red">Delete account</h2><p className="mt-1 text-sm text-ctp-subtext1">Permanently remove your account, decks, collection, and social activity.</p><Button variant="danger" disabled={busy} onClick={() => { if (window.prompt("Permanently delete your account, saved decks, and collection? Type DELETE to confirm.") === "DELETE") void run(async () => { await accountApi.deleteAccount(); setUser(null); }); }} className="mt-3">Delete account</Button></Panel>
   </PageLayout>;

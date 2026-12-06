@@ -217,20 +217,20 @@ export default function CollectionIndex() {
   const browseTabs = <Tabs baseId="collection-browse" label="Collection view" variant="pill" wrap tabs={user ? [{ key: "sets", label: "Collection" }, { key: "quick-buy", label: "Quick Buy" }, { key: "progress", label: "Progress" }, { key: "merchandise", label: "Merchandise" }] : [{ key: "sets", label: "Collection" }, { key: "quick-buy", label: "Quick Buy" }]} active={view} onChange={setView} />;
   if (!user) return <PageLayout width="fluid" data-component="CollectionIndex"><PageHeader title="My Collection" description={view === "quick-buy" ? "Choose cards and shop on TCGplayer." : "Sign in to track your cards and build decks from what you own."} />{browseTabs}{quickBuyPanel}<TabPanel baseId="collection-browse" tab="sets" active={view}><div className="mt-6 flex flex-wrap items-center gap-3"><GoogleSignInButton onCredential={(credential, nonce) => void accountApi.googleSignIn(credential, nonce).then(async (result) => { setUser(result.user); await refresh(); })} /><DiscordSignInButton /><PasswordSignInPanel onSignedIn={(signedInUser) => { setUser(signedInUser); void refresh().catch(() => undefined); }} /></div><CollectionBrowser cards={cards} entries={[]} preview /></TabPanel></PageLayout>;
 
+  const physicalOwnedCount = entries.reduce((sum, entry) => sum + entry.ownedQuantity, 0);
   const collectionTools = <div className="grid gap-2"><Link to="/card-locations" className="flex min-h-12 items-center rounded-lg border border-ctp-surface1 px-3 text-sm">Where are my cards? →</Link>{([
     ["add", "Bulk add"], ["import", "Import / export"], ["coverage", "Deck ownership check"], ["history", "Recent changes"],
   ] as const).map(([destination, label]) => <button key={destination} type="button" onClick={() => {setView(destination); setToolsOpen(false);}} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-left text-sm">{label}</button>)}</div>;
 
   return <PageLayout width="fluid" data-component="CollectionIndex">
-    <section className="identity-surface rounded-2xl border border-ctp-surface1 p-4 sm:p-6" aria-labelledby="collection-title">
-      <div className="flex flex-wrap items-start justify-between gap-3"><h1 id="collection-title" className="text-3xl font-bold text-ctp-text sm:text-4xl">My Collection</h1><Button aria-haspopup="dialog" onClick={() => setToolsOpen(true)}>Collection tools</Button></div>
-      {view !== "merchandise" && view !== "quick-buy" && collectionReady && !collectionError && <dl className="mt-5 grid grid-cols-2 gap-3">
-        <div><dt className="text-sm text-ctp-subtext1">Unique cards owned</dt><dd className="mt-1 text-3xl font-semibold tabular-nums">{uniqueOwnedCount}</dd></div>
-        <div><dt className="text-sm text-ctp-subtext1">Physical copies owned</dt><dd className="mt-1 text-3xl font-semibold tabular-nums">{entries.reduce((sum, entry) => sum + entry.ownedQuantity, 0)}</dd></div>
-      </dl>}
-      {pendingCount > 0 && <p className="mt-3 text-sm text-ctp-yellow">Overview includes your unsaved quantity changes.</p>}
-      {view === "sets" && collectionReady && !collectionError && uniqueOwnedCount === 0 && <Button className="mt-3" onClick={() => setView("import")}>Import cards</Button>}
-    </section>
+    <PageHeader
+      title="My Collection"
+      actions={<Button aria-haspopup="dialog" onClick={() => setToolsOpen(true)}>Collection tools</Button>}
+      description={view !== "merchandise" && view !== "quick-buy" && collectionReady && !collectionError
+        ? <span>{uniqueOwnedCount.toLocaleString()} unique {uniqueOwnedCount === 1 ? "card" : "cards"} · {physicalOwnedCount.toLocaleString()} physical {physicalOwnedCount === 1 ? "copy" : "copies"} owned{pendingCount > 0 ? " (including drafts)" : ""}</span>
+        : undefined}
+    />
+    {view === "sets" && collectionReady && !collectionError && uniqueOwnedCount === 0 && <Button className="mb-3" onClick={() => setView("import")}>Import cards</Button>}
     {decksError && <Button className="mt-2" disabled={busy} onClick={() => void refresh().catch(() => undefined)}>Retry collection and decks</Button>}
     {shopping && <MissingCardsReview lines={crossDeckShortages} cardsByName={cardsByName} draft busy={busy} onAcquire={name => {
       if (busy || shoppingBlocked) return;

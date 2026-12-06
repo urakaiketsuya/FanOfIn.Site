@@ -31,12 +31,12 @@ export default function EventIdentityHeader({ event, players, decklists, teams, 
         </div>
         {event.season && <p className="mt-1 text-xs text-ctp-subtext0">{event.season.name}</p>}
       </div>
-      <div className="min-w-0 rounded-xl border border-ctp-surface1 bg-ctp-base/60 p-4">
+      <div className="min-w-0 rounded-xl border border-ctp-surface1 bg-ctp-base/60 px-3 py-2 sm:p-4">
         {winner || team ? <>
           <p className="text-xs font-semibold uppercase tracking-widest text-ctp-yellow">{team ? "Winning team" : "Tournament winner"}</p>
-          <div className="mt-3 flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:mt-3">
             {champion && <div className="w-20 shrink-0"><CardArtTile card={champion} name={champion.name} /></div>}
-            <div className="min-w-0">{winner ? <Link className="flex min-h-12 items-center break-words text-xl font-bold text-ctp-text underline decoration-ctp-yellow/50" to={`/players/${winner.id}`}>{winner.username}</Link> : <p className="break-words text-xl font-bold">{team?.name}</p>}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 md:block">{winner ? <Link className="flex min-h-12 items-center break-words text-xl font-bold text-ctp-text underline decoration-ctp-yellow/50" to={`/players/${winner.id}`}>{winner.username}</Link> : <p className="break-words text-xl font-bold">{team?.name}</p>}
               {champion && <Link to={`/cards/${champion.slug}`} className="flex min-h-12 items-center break-words text-sm text-ctp-blue">{champion.name}</Link>}
               {deck && winner && <Link to={`/events/${event.id}?tab=decklists&player=${winner.id}`} className="inline-flex min-h-12 items-center text-sm font-semibold text-ctp-blue underline">View winning deck →</Link>}
             </div>
@@ -48,7 +48,7 @@ export default function EventIdentityHeader({ event, players, decklists, teams, 
         </>}
       </div>
     </div>
-    <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 border-t border-ctp-surface1 pt-4">
+    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-ctp-surface1 pt-3 sm:flex sm:flex-wrap sm:gap-x-8">
       <div><dt className="text-xs text-ctp-subtext0">{upcoming ? "Registered players" : "Players"}</dt><dd className="text-2xl font-semibold tabular-nums">{players.length}</dd></div>
       {event.swissRounds != null && <div><dt className="text-xs text-ctp-subtext0">Swiss rounds</dt><dd className="text-2xl font-semibold tabular-nums">{event.swissRounds}</dd></div>}
       {event.singleEliminationCutSize != null && event.singleEliminationCutSize > 0 && <div><dt className="text-xs text-ctp-subtext0">Top cut</dt><dd className="text-2xl font-semibold tabular-nums">{event.singleEliminationCutSize}</dd></div>}

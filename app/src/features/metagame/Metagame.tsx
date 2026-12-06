@@ -80,9 +80,9 @@ export default function Metagame() {
   return <PageLayout width="fluid" className="space-y-4">
     <PageHeader title="Metagame" />
     <Tabs tabs={views} active={view} onChange={value => change('view', value)} baseId="metagame-view" label="Metagame view" variant="pill" wrap />
-    <div role="group" aria-label="Metagame scope" className="grid grid-cols-2 gap-3 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:grid-cols-3">
-      <label className="col-span-2 min-w-0 text-sm sm:col-span-1">Period<select aria-label="Period" className={control} value={period} onChange={e=>change('period',e.target.value)}>{history.map(r=><option key={r.season.id} value={`season-${r.season.id}`}>{r.season.name}{r.inProgress?' · In progress':''}</option>)}<option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
-      <label className="min-w-0 text-sm">Format<select aria-label="Format" className={control} value={format} onChange={e=>change('format',e.target.value)}>{[...new Set([format,...formats])].map(f=><option key={f}>{f}</option>)}</select></label>
+    <div role="group" aria-label="Metagame scope" className="grid gap-3 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:grid-cols-3">
+      <label className="min-w-0 text-sm">Period<select aria-label="Period" className={control} value={period} onChange={e=>change('period',e.target.value)}>{history.map(r=><option key={r.season.id} value={`season-${r.season.id}`}>{r.season.name}{r.inProgress?' · In progress':''}</option>)}<option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
+      <label className="min-w-0 text-sm">Format<select aria-label="Format" className={control} value={format} onChange={e=>change('format',e.target.value)}>{[...new Set([format,...formats])].map(f=><option key={f} value={f}>{f.charAt(0).toUpperCase() + f.slice(1)}</option>)}</select></label>
       <label className="min-w-0 text-sm">Champion<select aria-label="Champion" className={control} value={champion} onChange={e=>change('champion',e.target.value)}><option value="">All champions</option>{[...new Set([...champions,...(champion?[champion]:[])])].map(c=><option key={c}>{c}</option>)}</select></label>
     </div>
     <PublishedSourceStatus label="Deck cards" status={indexStatus} hasData={!!index}/>

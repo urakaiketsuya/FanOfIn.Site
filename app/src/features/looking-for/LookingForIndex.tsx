@@ -151,10 +151,10 @@ export default function LookingForIndex() {
 
   return (
     <PageLayout data-component="LookingForIndex" width="wide">
-      <PageHeader title={shared?.title ?? (publicBinderSlug ? "Public Trading Binder" : "Trading Binder")} description={isSharedView ? `${totalCards} cards across ${visibleEntries.length} requested items.` : publicBinderSlug ? "Cards this player has made public for trading." : "Publish only the cards you choose, find reciprocal wants, and manage trade offers without exposing your private collection."} actions={(isSharedView || publicBinderSlug) ? <Button variant="secondary" onClick={startNewList}>Open your binder</Button> : undefined} />
+      <PageHeader title={shared?.title ?? (publicBinderSlug ? "Public Trading Binder" : "Trading Binder")} description={isSharedView ? `${totalCards} cards across ${visibleEntries.length} requested items.` : publicBinderSlug ? "Cards this player has made public for trading." : undefined} actions={(isSharedView || publicBinderSlug) ? <Button variant="secondary" onClick={startNewList}>Open your binder</Button> : undefined} />
 
       {!isSharedView && !publicBinderSlug && <Tabs baseId="trade-workspace" label="Trading workspace" variant="pill" wrap
-        tabs={[{ key: "binder", label: "My binder" }, { key: "quick", label: "Quick share list" }]}
+        tabs={[{ key: "binder", label: "Trading" }, { key: "quick", label: "Quick share list" }]}
         active={personalView} onChange={setPersonalView} />}
       {publicBinderSlug && !isSharedView && <TradingBinder publicSlug={publicBinderSlug} />}
       {!isSharedView && !publicBinderSlug && <TabPanel baseId="trade-workspace" tab="binder" active={personalView} keepMounted>
