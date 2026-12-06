@@ -14,8 +14,14 @@ Lessons and their official references are authored in `app/src/features/learn/cu
 
 Progress and in-flight answers are stored per browser. Lessons can be replayed without losing their completion mark.
 
+## First-game walkthrough
+
+The scripted two-player Standard practice game seats the learner second. It covers main-deck preparation, revealing the Spirits, opening hands, the first-turn phase exceptions, paying a reserve cost, passing Opportunity, declaring an attack, retaliation, damage counters, and ending the turn. The walkthrough saves its current step and selected reserve card in browser storage. Keep step order stable within a storage version.
+
+The scenario follows the [starting procedure](https://rules.gatcg.com/general-rules/general-rules-starting-the-game), [turn order](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order), and [combat rules](https://rules.gatcg.com/game-mechanics/game-mechanics-turn-order/turn-order-combat-phase).
+
 ## Follow-up
 
-1. Have a Grand Archive judge review the practice scenarios. Extend the beginner path into game setup, champion leveling, and a complete example turn.
+1. Have a Grand Archive judge review the practice scenarios. Add a follow-up turn that practices materializing a level 1 champion and recollecting memory.
 2. Add more keyword examples and mixed review sessions that select previously missed rules across lessons.
 3. Expand judge practice with tournament-policy scenarios reviewed against the Tournament Rules and Guidelines and the Infraction Policy Guide.
