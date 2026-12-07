@@ -1,16 +1,33 @@
 import type { Card } from "./api-types.js";
 import type { DeckFormat } from "./shoutatyourdecks-types.js";
 import type { OmnidexDecklist } from "./omnidex-types.js";
+import { searchSetPrefix } from "./setFamilies.js";
+
 export type DeckLegalitySection = keyof OmnidexDecklist;
 export interface DeckCardIssue {
   code: "banned" | "unverified"; card: string; section: DeckLegalitySection; quantity: number; format: DeckFormat;
 }
-export function cardLegalityStatus(card: Card | undefined, format: DeckFormat): "banned" | "unverified" | "allowed" {
+type CardLegalityRecord = Pick<Card, "legality"> & Partial<Pick<Card, "editions" | "last_update">>;
+
+export function cardFormatLimit(card: CardLegalityRecord | undefined, format: DeckFormat): number | undefined {
+  const limit = card?.legality?.[format]?.limit;
+  // Index published new CBL cards with a zero Standard limit ahead of their December 11 launch.
+  // Keep older reprints and post-launch catalog records subject to their published restrictions.
+  if (format === "STANDARD" && limit === 0 && card?.last_update &&
+      Date.parse(card.last_update) < Date.UTC(2026, 11, 11) && card.editions?.length &&
+      card.editions.every(edition => searchSetPrefix(edition.set.prefix) === "CBL")) {
+    return undefined;
+  }
+  return limit;
+}
+
+export function cardLegalityStatus(card: CardLegalityRecord | undefined, format: DeckFormat): "banned" | "unverified" | "allowed" {
   if (format === "UNKNOWN" || !card) return "unverified";
   // A null catalog legality record means no format restrictions.
   if (card.legality === null) return "allowed";
-  if (card.legality?.[format] === undefined) return "unverified";
-  return card.legality[format].limit === 0 ? "banned" : "allowed";
+  const limit = cardFormatLimit(card, format);
+  if (limit === undefined) return "unverified";
+  return limit === 0 ? "banned" : "allowed";
 }
 /** Current catalog only. Maybeboard is intentionally excluded from active deck legality. */
 export function deckCardIssues(deck: OmnidexDecklist, catalog: ReadonlyMap<string, Card>, format: DeckFormat): DeckCardIssue[] {

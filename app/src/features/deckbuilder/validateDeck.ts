@@ -1,4 +1,4 @@
-import { deckCardIssues, isDeckElementCompatible, type DeckCardIssue } from "@gatcg/shared";
+import { cardFormatLimit, deckCardIssues, isDeckElementCompatible, type DeckCardIssue } from "@gatcg/shared";
 import type { Card, DeckFormat } from "@gatcg/shared";
 
 export type DeckValidationStatus = "Legal" | "Incomplete" | "Illegal";
@@ -62,7 +62,7 @@ export function validateDeck(
       incomplete.push(`${name}: card data unavailable, so legality cannot be checked.`);
       continue;
     }
-    const formatLimit = card.legality?.[format]?.limit;
+    const formatLimit = cardFormatLimit(card, format);
     const copyLimit = formatLimit ?? (format === "PANTHEON" ? 1 : 4);
     const label = format === "PANTHEON" ? "Pantheon" : "Standard";
     if (format !== "UNKNOWN" && formatLimit !== 0 && quantity > copyLimit) illegal.push(`${name}: ${quantity} copies exceeds the ${copyLimit}-copy ${label} limit.`);

@@ -99,3 +99,17 @@ test("Guo Jia accepts every catalog Fatestone regalia in Material across Spirit 
   bannedCatalog.set(emerald, { ...byName.get(emerald)!, legality: { STANDARD: { limit: 0 } } } as Card);
   assert.ok(check([spirit, guo, line(emerald)], [], [], bannedCatalog).reasons.some(reason => reason.includes("banned")));
 });
+
+test("pre-release CBL catalog limits do not create false bans or waive draft copy limits", () => {
+  const cards: Card[] = JSON.parse(readFileSync(new URL("../../data/card-catalog.json", import.meta.url), "utf8")).cards;
+  const cbl = cards.find(entry => entry.name === "Deploy the Future")!;
+  const preview = { ...cbl, last_update: "2026-12-05T00:43:21Z", legality: { STANDARD: { limit: 0 } } };
+  assert.equal(cardLegalityStatus(preview, "STANDARD"), "unverified");
+  assert.equal(cardLegalityStatus({ ...preview, last_update: "2026-12-12T00:00:00Z" }, "STANDARD"), "banned");
+  const reprint = { ...preview, editions: [...preview.editions, ...cards.find(entry => entry.name === "Erupting Rhapsody")!.editions] };
+  assert.equal(cardLegalityStatus(reprint, "STANDARD"), "banned");
+  const result = validateDeck({ main: [{ cardName: preview.name, quantity: 5 }], material: [], sideboard: [] },
+    new Map([[preview.name, preview]]), new Set(), "STANDARD");
+  assert.deepEqual(result.cardIssues.map(issue => issue.code), ["unverified"]);
+  assert.ok(result.reasons.some(reason => reason.includes("exceeds the 4-copy")));
+});

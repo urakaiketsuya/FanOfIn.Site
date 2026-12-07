@@ -2,7 +2,7 @@ import { useBrowseState } from "../../lib/useBrowseState";
 import EditorialPackages from "../packages/EditorialPackages";
 import { lazy, Suspense, useEffect, useMemo, useState, useTransition } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { observedPackageVariants, PUBLISHED_PACKAGE_CATALOG } from "@gatcg/shared";
+import { cardLegalityStatus, observedPackageVariants, PUBLISHED_PACKAGE_CATALOG } from "@gatcg/shared";
 import PageLayout from "../../components/layout/PageLayout";
 import PageHeader from "../../components/ui/PageHeader";
 import Panel from "../../components/ui/Panel";
@@ -63,7 +63,7 @@ function PublishedPackages({ packageId, visible }: { packageId: string; visible:
       {packages.map(pkg => {
         const captions = new Map(pkg.requirements.flatMap(requirement => requirement.cards.map(name => [name,
           `${requirement.section === "main" ? "Main" : "Material"} · ${requirement.minimum === requirement.cards.length ? "Required" : `At least ${requirement.minimum} of ${requirement.cards.length}`}`] as const)));
-        const banned = pkg.memberCards.filter(name => cardsByName.get(name)?.legality?.STANDARD?.limit === 0);
+        const banned = pkg.memberCards.filter(name => cardLegalityStatus(cardsByName.get(name), "STANDARD") === "banned");
         return <Panel as="article" key={pkg.id} id={pkg.id} className="min-w-0 scroll-mt-32">
           <h2 className="break-words text-lg font-semibold"><Link className="inline-flex min-h-12 items-center rounded focus-visible:outline-2 focus-visible:outline-ctp-teal" to={`#${pkg.id}`}>{pkg.label}</Link></h2>
           <p className="text-sm text-ctp-subtext0">Full card pool · {pkg.memberCards.length} cards</p>
