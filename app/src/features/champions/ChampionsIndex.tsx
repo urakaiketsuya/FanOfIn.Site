@@ -16,6 +16,7 @@ import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
 import Button from "../../components/ui/Button";
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
+import ChampionConversions from "./ChampionConversions";
 import ChampionMetaRace from "./ChampionMetaRace";
 
 const TREND_LABELS = { rising: "Gaining ground", falling: "Losing ground", stable: "Holding steady", new: "New this season", absent: "Not seen this season", "insufficient-data": "Not enough results yet" };
@@ -49,7 +50,7 @@ export default function ChampionsIndex() {
   useDocumentTitle(seo.title, seo.description, seo.path, discoverySocial(seo));
   const [query, setQuery] = useBrowseState('champions/ChampionsIndex.query', "");
   const [showStats, setShowStats] = useBrowseState('champions/ChampionsIndex.showStats', true);
-  const [view, setView] = useBrowseState<"champions" | "spirits" | "race">('champions/ChampionsIndex.view', "champions");
+  const [view, setView] = useBrowseState<"champions" | "spirits" | "conversions" | "race">('champions/ChampionsIndex.view', "champions");
   const data = useArchetypeData();
   const trendsData = useChampionTrendsData();
   const trendStatus = usePublishedDataStatus("analysis-champion-trends", "/data/analysis/champion-trends.json");
@@ -86,16 +87,16 @@ export default function ChampionsIndex() {
       <PublishedSourceStatus label="Seasons" status={seasonStatus} hasData={!!seasonIndex} />
 
       <Link to={currentSeason ? `/seasons/${currentSeason.slug}` : "/seasons"}
-        className="inline-flex min-h-control items-center gap-2 rounded-lg px-3 text-sm font-medium text-ctp-blue hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">
-        {currentSeason ? `Current season: ${currentSeason.name}` : "Browse seasons"}
+        className="inline-flex min-h-control max-w-full items-center gap-2 rounded-lg px-3 text-sm font-medium text-ctp-blue hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">
+        <span className="min-w-0 wrap-anywhere">{currentSeason ? `Current season: ${currentSeason.name}` : "Browse seasons"}</span>
         <span aria-hidden="true">→</span>
       </Link>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <Tabs baseId="champion-directory" label="Champion views" variant="pill" wrap active={view} onChange={setView} tabs={[{ key: "champions", label: "Champions" }, { key: "spirits", label: "Named spirits" }, { key: "race", label: "Meta race" }]} />
+        <Tabs baseId="champion-directory" label="Champion views" variant="pill" wrap active={view} onChange={setView} tabs={[{ key: "champions", label: "Champions" }, { key: "spirits", label: "Named spirits" }, { key: "conversions", label: "Conversions" }, { key: "race", label: "Meta race" }]} />
         {view !== "race" && <Button aria-pressed={showStats} onClick={() => setShowStats(value => !value)}>{showStats ? "Hide tournament stats" : "Show tournament stats"}</Button>}
       </div>
-      {view !== "race" && <label className="mt-3 block max-w-lg text-sm text-ctp-subtext1">Find a champion or spirit
+      {view !== "race" && <label className="mt-3 block max-w-lg text-sm text-ctp-subtext1">{view === "conversions" ? "Find a card that becomes a champion" : "Find a champion or spirit"}
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, class, or element" className="mt-1 min-h-control w-full rounded-xl border border-ctp-surface1 bg-ctp-mantle px-3 text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue" />
       </label>}
       <TabPanel baseId="champion-directory" tab="champions" active={view} keepMounted>
@@ -112,6 +113,9 @@ export default function ChampionsIndex() {
         <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4">
           {visibleSpirits?.map(spirit => <ChampionDirectoryCard key={spirit.signature} summary={spirit} card={namedSpiritImages.get(spirit.signature)} showStats={showStats} />)}
         </div>
+      </TabPanel>
+      <TabPanel baseId="champion-directory" tab="conversions" active={view}>
+        <ChampionConversions query={query} showStats={showStats} />
       </TabPanel>
       <TabPanel baseId="champion-directory" tab="race" active={view} keepMounted>
         {trendsData && <ChampionMetaRace data={trendsData} active={view === "race"} />}
