@@ -113,3 +113,19 @@ test("pre-release CBL catalog limits do not create false bans or waive draft cop
   assert.deepEqual(result.cardIssues.map(issue => issue.code), ["unverified"]);
   assert.ok(result.reasons.some(reason => reason.includes("exceeds the 4-copy")));
 });
+
+test("reviewed CBL reprints remain unavailable in Standard without being labeled banned", () => {
+  const cards: Card[] = JSON.parse(readFileSync(new URL("../../data/card-catalog.json", import.meta.url), "utf8")).cards;
+  for (const name of ["Crowd's Favor", "Lesser Boon of Notus", "Lesser Boon of Virelai", "Pantheon Barrier", "Shared Fervor"]) {
+    const reprint = cards.find(entry => entry.name === name)!;
+    assert.equal(cardLegalityStatus(reprint, "STANDARD"), "unavailable", name);
+    assert.equal(cardLegalityStatus({ ...reprint, legality: null }, "STANDARD"), "allowed", name);
+    const result = validateDeck({ main: [{ cardName: name, quantity: 1 }], material: [], sideboard: [] },
+      new Map([[name, reprint]]), new Set(), "STANDARD");
+    assert.equal(result.status, "Illegal", name);
+    assert.ok(result.reasons.includes(`${name} is unavailable in Standard (main).`));
+    assert.deepEqual(newlyAddedBannedCards(empty(), { ...empty(), main: [{ card: name, quantity: 1 }] },
+      new Map([[name, reprint]]), "STANDARD"), []);
+  }
+  assert.equal(cardLegalityStatus(cards.find(entry => entry.name === "Erupting Rhapsody"), "STANDARD"), "banned");
+});

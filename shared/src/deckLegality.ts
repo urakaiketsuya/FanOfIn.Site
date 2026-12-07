@@ -5,9 +5,19 @@ import { searchSetPrefix } from "./setFamilies.js";
 
 export type DeckLegalitySection = keyof OmnidexDecklist;
 export interface DeckCardIssue {
-  code: "banned" | "unverified"; card: string; section: DeckLegalitySection; quantity: number; format: DeckFormat;
+  code: "banned" | "unavailable" | "unverified"; card: string; section: DeckLegalitySection; quantity: number; format: DeckFormat;
 }
-type CardLegalityRecord = Pick<Card, "legality"> & Partial<Pick<Card, "editions" | "last_update">>;
+type CardLegalityRecord = Pick<Card, "legality"> & Partial<Pick<Card, "editions" | "last_update" | "slug">>;
+
+// These reprints have a zero Standard limit in Index and are absent from the
+// November 2 Standard B&R list. Keep enforcing the limit for deck validation.
+const standardUnavailableReprints = new Set([
+  "crowds-favor",
+  "lesser-boon-of-notus",
+  "lesser-boon-of-virelai",
+  "pantheon-barrier",
+  "shared-fervor",
+]);
 
 export function cardFormatLimit(card: CardLegalityRecord | undefined, format: DeckFormat): number | undefined {
   const limit = card?.legality?.[format]?.limit;
@@ -21,13 +31,14 @@ export function cardFormatLimit(card: CardLegalityRecord | undefined, format: De
   return limit;
 }
 
-export function cardLegalityStatus(card: CardLegalityRecord | undefined, format: DeckFormat): "banned" | "unverified" | "allowed" {
+export function cardLegalityStatus(card: CardLegalityRecord | undefined, format: DeckFormat): "banned" | "unavailable" | "unverified" | "allowed" {
   if (format === "UNKNOWN" || !card) return "unverified";
   // A null catalog legality record means no format restrictions.
   if (card.legality === null) return "allowed";
   const limit = cardFormatLimit(card, format);
   if (limit === undefined) return "unverified";
-  return limit === 0 ? "banned" : "allowed";
+  if (limit !== 0) return "allowed";
+  return format === "STANDARD" && card.slug && standardUnavailableReprints.has(card.slug) ? "unavailable" : "banned";
 }
 /** Current catalog only. Maybeboard is intentionally excluded from active deck legality. */
 export function deckCardIssues(deck: OmnidexDecklist, catalog: ReadonlyMap<string, Card>, format: DeckFormat): DeckCardIssue[] {

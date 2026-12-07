@@ -36,6 +36,9 @@ export function validateDeck(
   const convert = (lines: Line[]) => lines.map(line => ({ card: line.cardName, quantity: line.quantity }));
   const cardIssues = deckCardIssues({ main: convert(sections.main), material: convert(sections.material), sideboard: convert(sections.sideboard) }, cardsByName, format);
   const illegal: string[] = cardIssues.filter(issue => issue.code === "banned").map(issue => `${issue.card} is banned in ${format === "PANTHEON" ? "Pantheon" : "Standard"} (${issue.section}).`);
+  for (const issue of cardIssues) {
+    if (issue.code === "unavailable") illegal.push(`${issue.card} is unavailable in Standard (${issue.section}).`);
+  }
   const unverified = new Set(cardIssues.filter(issue => issue.code === "unverified").map(issue => issue.card)).size;
   const incomplete: string[] = format === "UNKNOWN" ? ["Choose a format to verify legality."] : unverified ? [`Legality unverified for ${unverified} card${unverified === 1 ? "" : "s"} without a catalog ${format} record.`] : [];
   const all = [...sections.main, ...sections.material, ...sections.sideboard];
