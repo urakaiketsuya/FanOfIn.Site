@@ -93,7 +93,7 @@ export default function ChampionsIndex() {
       </Link>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <Tabs baseId="champion-directory" label="Champion views" variant="pill" wrap active={view} onChange={setView} tabs={[{ key: "champions", label: "Champions" }, { key: "spirits", label: "Named spirits" }, { key: "conversions", label: "Conversions" }, { key: "race", label: "Meta race" }]} />
+        <Tabs baseId="champion-directory" label="Champion views" variant="pill" wrap active={view} onChange={setView} tabs={[{ key: "champions", label: "Champions" }, { key: "spirits", label: "Named spirits" }, { key: "conversions", label: "Secret Champions" }, { key: "race", label: "Meta race" }]} />
         {view !== "race" && <Button aria-pressed={showStats} onClick={() => setShowStats(value => !value)}>{showStats ? "Hide tournament stats" : "Show tournament stats"}</Button>}
       </div>
       {view !== "race" && <label className="mt-3 block max-w-lg text-sm text-ctp-subtext1">{view === "conversions" ? "Find a card that becomes a champion" : "Find a champion or spirit"}
