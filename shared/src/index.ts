@@ -185,3 +185,5 @@ export * from "./discoverySeo";
 export * from "./casellaCombat.js";
 
 export * from './jinFuelReport.js';
+
+export * from "./secretChampions.js";

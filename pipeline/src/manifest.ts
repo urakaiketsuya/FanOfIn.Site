@@ -1,4 +1,4 @@
-import {buildDeckDetailPartitions, shortHash, type DeckCardIndexData, type DeckPopularityIndexData} from "@gatcg/shared";
+import {buildDeckDetailPartitions, SECRET_CHAMPIONS, shortHash, type DeckCardIndexData, type DeckPopularityIndexData} from "@gatcg/shared";
 import { writeFile, open, readFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -126,6 +126,15 @@ export async function writeManifest(dataDir = DATA_DIR): Promise<void> {
   // not a missing dataset. Preview names only seed empty partitions; they never
   // contribute observations or change the official card catalog.
   const generatedAt = [cardIndex.generatedAt, popularity.generatedAt].sort().at(-1)!;
+  const secretChampions = buildDeckDetailPartitions(cardIndex,popularity,"secret-champion");
+  for (const name of Object.keys(SECRET_CHAMPIONS)) {
+    const key = shortHash(name);
+    champions.set(key, secretChampions.get(key) ?? {
+      generatedAt,
+      cards: { generatedAt, cardNames: [], decks: [] },
+      popularity: { generatedAt, entries: [] },
+    });
+  }
   for (const file of ["card-catalog.json", "reference/card-spoilers-2026-11-01.json"]) {
     let catalog: { cards: { name: string; types: string[]; subtypes: string[] }[] };
     try {

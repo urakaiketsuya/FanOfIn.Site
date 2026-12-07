@@ -1,7 +1,7 @@
 import "./UserDeckHeader.css";
 import { findDeckChampionName } from "../../lib/ttsExport";
 import DisclosureChevron from "../../components/DisclosureChevron";
-import type { DeckFormat, DeckVisibility, OmnidexDecklist } from "@gatcg/shared";
+import { SECRET_CHAMPIONS, secretDeckChampion, type DeckFormat, type DeckVisibility, type OmnidexDecklist } from "@gatcg/shared";
 import type { ReactNode } from "react";
 import CardArtTile from "../../components/CardArtTile";
 import { useCardsByNames } from "../events/useCardsByNames";
@@ -25,12 +25,14 @@ interface Props {
 }
 
 export default function UserDeckHeader({ title, championName, format, eyebrow, description, versionNumber, visibility, statLine, decklist, actions, titleAction }: Props) {
+  const secret = decklist && secretDeckChampion(decklist);
+  const secretCardName = secret ? SECRET_CHAMPIONS[secret] : undefined;
   const championImages = useChampionCardImages(championName ? [championName] : []);
-  const exactCards = useCardsByNames([...(decklist?.material.map(line => line.card) ?? []), ...(championName ? [championName] : [])]);
+  const exactCards = useCardsByNames([...(secretCardName ? [secretCardName] : []), ...(decklist?.material.map(line => line.card) ?? []), ...(championName ? [championName] : [])]);
   const leadName = decklist ? findDeckChampionName(decklist.material, exactCards) : null;
-  const championCard = (leadName ? exactCards.get(leadName) : undefined) ?? (championName ? exactCards.get(championName) ?? championImages.get(championName) : undefined);
+  const championCard = secretCardName ? exactCards.get(secretCardName) : (leadName ? exactCards.get(leadName) : undefined) ?? (championName ? exactCards.get(championName) ?? championImages.get(championName) : undefined);
 
-  return <header data-component="UserDeckHeader" className="deck-panorama identity-surface" style={identityStyle(deckAccent(championName))}>
+  return <header data-component="UserDeckHeader" className="deck-panorama identity-surface" style={identityStyle(deckAccent(secret ?? championName))}>
     <div className="deck-panorama-art" aria-hidden="true">
       {championCard && <div className="deck-panorama-crop"><CardArtTile card={championCard} name={championCard.name} artworkOnly loading="eager" /></div>}
     </div>
@@ -42,7 +44,7 @@ export default function UserDeckHeader({ title, championName, format, eyebrow, d
         {titleAction}
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-x-3">
-        {championCard ? <Link to={`/cards/${championCard.slug}`} className="inline-flex min-h-control min-w-0 items-center break-words text-sm text-ctp-blue hover:underline">{championCard.name}</Link> : <span className="inline-flex min-h-control items-center text-sm text-ctp-subtext1">{championName ?? "Unknown champion"}</span>}
+        {championCard ? <Link to={`/cards/${championCard.slug}`} className="inline-flex min-h-control min-w-0 items-center break-words text-sm text-ctp-blue hover:underline">{championCard.name}</Link> : <span className="inline-flex min-h-control items-center text-sm text-ctp-subtext1">{secretCardName ?? championName ?? "Unknown champion"}</span>}
         <span className="text-xs text-ctp-subtext1">{format}{versionNumber ? ` · Version ${versionNumber}` : ""}</span>
         {visibility && <span className="rounded-full border border-ctp-surface1 bg-ctp-base/60 px-3 py-1 text-xs capitalize text-ctp-subtext1">{visibility}</span>}
       </div>
