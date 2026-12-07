@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MANIFEST_ENTRIES } from '../pipeline/src/manifest.js';
-import { shortHash, type ArchetypeCluster, type DeckCardIndexData, type ReferenceAnalysis } from '@gatcg/shared';
+import { decodeCardLines, SECRET_CHAMPIONS, secretDeckChampion, shortHash, type ArchetypeCluster, type DeckDetailData, type SecretChampionAnalysis, type DeckCardIndexData, type ReferenceAnalysis } from '@gatcg/shared';
 const root = new URL('../data/', import.meta.url);
 const read = async (file: string) => JSON.parse(await readFile(new URL(file, root), 'utf8'));
 const manifest = await read('manifest.json');
@@ -26,6 +26,24 @@ for (const file of ['card-catalog.json', 'reference/card-spoilers-2026-11-01.jso
 }
 const index: DeckCardIndexData = await read('analysis/deck-card-index.json');
 const decks = new Set(index.decks.map(deck => deck.deckId));
+const secretAnalysis: SecretChampionAnalysis = await read('analysis/secret-champions.json');
+const qualifyingIds = new Set<string>();
+for (const champion of Object.keys(SECRET_CHAMPIONS)) {
+  const hash = shortHash(champion);
+  const partition: DeckDetailData = await read(`analysis/champion-decks/${hash}.json`);
+  assert.equal(manifest[`champion-decks-${hash}`], partition.generatedAt);
+  assert.equal(secretAnalysis.archetypes.find(row => row.signature === champion)?.deckCount ?? 0, partition.popularity.entries.length);
+  const ids = new Set(partition.popularity.entries.map(row => row.deckId));
+  assert.equal(ids.size, partition.cards.decks.length);
+  for (const deck of partition.cards.decks) {
+    assert.ok(decks.has(deck.deckId) && ids.has(deck.deckId) && !qualifyingIds.has(deck.deckId), `Invalid Secret Champion membership: ${deck.deckId}`);
+    qualifyingIds.add(deck.deckId);
+    assert.equal(secretDeckChampion({
+      main: decodeCardLines(deck.main, partition.cards.cardNames).map(({ name: card, quantity }) => ({ card, quantity })),
+      material: decodeCardLines(deck.material, partition.cards.cardNames).map(({ name: card, quantity }) => ({ card, quantity })),
+    }), champion);
+  }
+}
 const taxonomy = await read('analysis/archetype-taxonomy.json');
 const builds = new Map<string, ArchetypeCluster>(taxonomy.clusters.map((build: ArchetypeCluster) => [build.id, build]));
 assert.equal(builds.size, taxonomy.clusters.length, 'Duplicate concrete build IDs');

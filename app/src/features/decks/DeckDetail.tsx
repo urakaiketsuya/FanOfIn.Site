@@ -7,7 +7,7 @@ import { useToast } from "../../components/ui/toast/ToastContext";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { decodeCardLines, deckDetailPartition, type DeckDetailData, type OmnidexDecklist } from "@gatcg/shared";
+import { decodeCardLines, deckDetailPartition, secretDeckChampion, type DeckDetailData, type OmnidexDecklist } from "@gatcg/shared";
 import { useDeckPopularity, buildPopularDeck } from "../popular/useDeckPopularity";
 import { useDeckPopularityIndexData } from "../topdecks/data";
 import { usePlayerNameById, useEventNameById } from "../tournaments/data";
@@ -501,7 +501,7 @@ export default function DeckDetail() {
         }} className={`min-h-control rounded-lg border px-4 text-sm font-semibold disabled:opacity-50 ${favorited ? "border-ctp-yellow bg-ctp-yellow/10 text-ctp-yellow" : "border-ctp-blue bg-ctp-blue text-ctp-base"}`}>{favorited === null ? "Loading…" : favorited ? "★ Favorited" : "Favorite deck"}</button> : null}
 <Link to={`/compare?custom=${encodeURIComponent(encodeCustomDecks([{ label: `${deck.championName ?? "Unknown Champion"} tournament build`, decklist, format: "STANDARD" }]))}`} className="flex min-h-control items-center rounded-lg px-3 py-2.5 text-sm hover:bg-ctp-mantle">Compare deck</Link><button type="button" onClick={() => setTab("related")} className="flex min-h-control items-center rounded-lg px-3 py-2.5 text-left text-sm hover:bg-ctp-mantle">View history &amp; similar decks</button><DecklistActions showBuilderAction decklist={decklist} cardsByName={cardsByName} deckTitle={deck.championName ?? "Deck"} /></div></MenuDetails>
        </>} decklist={decklist}
-        title={deck.championName ?? "Unknown champion"}
+        title={secretDeckChampion(decklist) ?? deck.championName ?? "Unknown champion"}
         championName={deck.championName}
         format="STANDARD"
         statLine={

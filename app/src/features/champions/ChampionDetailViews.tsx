@@ -26,7 +26,7 @@ export function ChampionSeasonSection({ seasons, trend }: { seasons: ChampionSea
         <div><dt className="text-sm text-ctp-subtext1">Weighted result share</dt><dd className="mt-1 text-4xl font-semibold tabular-nums text-ctp-text">{(latest.shareOfSeason * 100).toFixed(1)}%</dd></div>
         <div><dt className="text-sm text-ctp-subtext1">Recorded decks</dt><dd className="mt-1 text-4xl font-semibold tabular-nums text-ctp-text">{latest.deckCount.toLocaleString()}</dd></div>
       </dl>
-      <p className="mt-4 text-sm text-ctp-subtext1">Share of all champions' weighted placement scores this season, not the percentage of decks played.</p>
+      <p className="mt-4 text-sm text-ctp-subtext1">Share of all registered champions’ weighted placement scores this season.</p>
       {latest.deckCount === 0 && <p className="mt-3 text-sm text-ctp-subtext1">No recorded decks for this champion this season.</p>}
       {trend && <p className="mt-3 text-sm font-medium text-ctp-text">{trendLabels[trend.trend]}{trend.trendDeltaPct !== null && trend.trend !== "insufficient-data" && <span className="font-normal text-ctp-subtext1"> · {trend.trendDeltaPct > 0 ? "+" : ""}{trend.trendDeltaPct.toFixed(1)} percentage points of share compared with the previous season</span>}</p>}
       <details className="group mt-5 border-t border-ctp-surface1">

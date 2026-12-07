@@ -7454,3 +7454,9 @@ not a confidence interval. The dot is still the pooled, match-weighted score rat
 not the event median. Thin lines retain the actual minimum and maximum, not Tukey
 whiskers. Identical quartiles render a narrow band. If quartiles themselves span
 0–100%, that spread remains visible; no observations are trimmed or suppressed.
+
+### Secret Champion cohorts
+
+Lu Bu and Triskit use `analysis/secret-champions.json` and their champion deck partitions. A qualifying event/player decklist contributes to one Secret Champion cohort as well as its registered champion's existing cohort. Lu Bu requires a positive main-deck count and a Diao Chan card in material. Triskit requires a positive main-deck count. If both qualify, the deck goes to Lu Bu. The regular archetype, metagame, and battle datasets retain registered champion identities.
+
+Secret Champion pages use the standard champion card, Spirit, season, matchup, and package calculations on the qualifying population. The season weighted-share denominator counts the registered-champion population once. Matchup results use published pairings where both deck identities are known and the standard minimum sample applies. Exact builds group main and material lists and rank by distinct players. Similarity reuses recorded deck similarities for qualifying lists. These results measure decks and matches associated with those lists. Match records do not establish whether an in-game conversion occurred.

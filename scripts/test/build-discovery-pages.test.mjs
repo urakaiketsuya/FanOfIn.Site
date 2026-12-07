@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import sharp from 'sharp';
 import { championMetadata, archetypeMetadata, eventMetadata, STATIC_SITEMAP_ROUTES } from '../../shared/src/discoverySeo.ts';
 import { canonicalSiteUrl, isCardPageSlug } from '../../shared/src/seo.ts';
+import { shortHash } from '../../shared/src/hash.ts';
 import { renderDiscoveryPage, championEntry, archetypeEntry, eventEntry, refreshDiscoverySitemap, buildDiscoveryPages } from '../build-discovery-pages.mjs';
 import { renderDiscoveryImage } from '../discovery-social-image.mjs';
 const shell = await readFile(new URL('../../app/index.html', import.meta.url), 'utf8');
@@ -78,17 +79,24 @@ test('build emits only eligible events, removes stale output, and matches sitema
     await put(path.join(dataDir, 'analysis/archetype-taxonomy.json'), { generatedAt: '2026-11-18', clusters: [cluster] });
     await put(path.join(dataDir, 'omnidex/index.json'), { events: [event, { ...event, id: 2, category: 'regular' }] });
     await put(path.join(dataDir, 'omnidex/events/1.json'), bundle);
-    await put(path.join(dataDir, 'card-catalog.json'), { cards: [card] });
+    await put(path.join(dataDir, 'card-catalog.json'), { cards: [card, { ...card, name: 'Lu Bu, Indomitable Titan', slug: 'lu-bu-indomitable-titan', types: ['ALLY'] }] });
+    await put(path.join(dataDir, `analysis/champion-decks/${shortHash('Lu Bu')}.json`), { popularity: { entries: [
+      { deckId: '1:12', eventId: 1, eventDate: '2026-11-18', player: 12, wins: 3, losses: 2, ties: 0 },
+    ] } });
     await put(path.join(outDir, 'index.html'), shell); await put(path.join(outDir, 'sitemap.xml'), xml);
     await put(path.join(outDir, 'events/999/index.html'), 'stale');
-    assert.equal(await buildDiscoveryPages({ dataDir, outDir, artDirs: [] }), 7);
+    assert.equal(await buildDiscoveryPages({ dataDir, outDir, artDirs: [] }), 9);
     await assert.rejects(access(path.join(outDir, 'events/999/index.html')));
     await assert.rejects(access(path.join(outDir, 'events/2/index.html')));
-    for (const meta of [championMetadata('Diao Chan'), championMetadata('Diao Chan', true), archetypeMetadata(cluster), eventMetadata(event)]) {
+    for (const meta of [championMetadata('Diao Chan'), championMetadata('Diao Chan', true), championMetadata('Lu Bu'), championMetadata('Lu Bu', true), archetypeMetadata(cluster), eventMetadata(event)]) {
       const html = await readFile(path.join(outDir, meta.path, 'index.html'), 'utf8');
       assert.ok(html.includes(meta.url)); await access(path.join(outDir, new URL(meta.image).pathname));
     }
+    const luBuStats = await readFile(path.join(outDir, championMetadata('Lu Bu', true).path, 'index.html'), 'utf8');
+    assert.match(luBuStats, /3 wins · 2 losses · 0 draws/);
+    assert.match(luBuStats, /tab=decklists&amp;player=12/);
     const first = await readFile(path.join(outDir, 'sitemap.xml'), 'utf8');
+    assert.ok(first.includes(championMetadata('Lu Bu', true).url));
     await buildDiscoveryPages({ dataDir, outDir, artDirs: [] });
     assert.equal(await readFile(path.join(outDir, 'sitemap.xml'), 'utf8'), first);
   } finally { await rm(dir, { recursive: true, force: true }); }

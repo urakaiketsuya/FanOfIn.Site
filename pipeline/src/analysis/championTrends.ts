@@ -27,7 +27,7 @@ interface ChampionSeasonAccum {
  * season (2,488 -> 11,808 sightings across the dataset), so raw totals aren't comparable but each
  * season's total is a fair normalizer.
  */
-export function computeChampionTrends(sightings: DeckSighting[]): ChampionTrendsData {
+export function computeChampionTrends(sightings: DeckSighting[], additionalGroups?: ReadonlyMap<string, string>): ChampionTrendsData {
   const seasons = new Map<number, SeasonAccum>();
   for (const s of sightings) {
     if (s.seasonId === null || s.seasonName === null) continue;
@@ -43,23 +43,26 @@ export function computeChampionTrends(sightings: DeckSighting[]): ChampionTrends
 
   for (const s of sightings) {
     if (!s.championName || s.seasonId === null) continue;
-    const bySeason = byChampion.get(s.championName) ?? new Map<number, ChampionSeasonAccum>();
-    const accum = bySeason.get(s.seasonId) ?? {
-      deckCount: 0,
-      events: new Set<number>(),
-      winCount: 0,
-      topCutCount: 0,
-      winRateSum: 0,
-      totalWeightedScore: 0,
-    };
-    accum.deckCount += 1;
-    accum.events.add(s.eventId);
-    if (s.winner) accum.winCount += 1;
-    if (s.topCut) accum.topCutCount += 1;
-    accum.winRateSum += s.winRate;
-    accum.totalWeightedScore += s.weightedScore;
-    bySeason.set(s.seasonId, accum);
-    byChampion.set(s.championName, bySeason);
+    const extraGroup = additionalGroups?.get(s.deckId);
+    for (const group of extraGroup && extraGroup !== s.championName ? [s.championName, extraGroup] : [s.championName]) {
+      const bySeason = byChampion.get(group) ?? new Map<number, ChampionSeasonAccum>();
+      const accum = bySeason.get(s.seasonId) ?? {
+        deckCount: 0,
+        events: new Set<number>(),
+        winCount: 0,
+        topCutCount: 0,
+        winRateSum: 0,
+        totalWeightedScore: 0,
+      };
+      accum.deckCount += 1;
+      accum.events.add(s.eventId);
+      if (s.winner) accum.winCount += 1;
+      if (s.topCut) accum.topCutCount += 1;
+      accum.winRateSum += s.winRate;
+      accum.totalWeightedScore += s.weightedScore;
+      bySeason.set(s.seasonId, accum);
+      byChampion.set(group, bySeason);
+    }
 
     seasonTotals.set(s.seasonId, (seasonTotals.get(s.seasonId) ?? 0) + s.weightedScore);
   }

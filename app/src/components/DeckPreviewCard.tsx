@@ -1,6 +1,6 @@
 import { useId, useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import type { Card, DeckFormat, OmnidexDecklist } from "@gatcg/shared";
+import { SECRET_CHAMPIONS, secretDeckChampion, type Card, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
 import ElementIcon from "./ElementIcon";
 import { deckPreviewElements } from "../lib/deckPreviewElements";
 import CardArtTile from "./CardArtTile";
@@ -48,19 +48,23 @@ export default function DeckPreviewCard({ model, cardsByName, championCard, view
   view: ListAction;
 }) {
   const contentId = useId();
-  const names = useMemo(() => cardsByName ? [] : [
+  const secret = model.decklist && secretDeckChampion(model.decklist);
+  const secretCardName = secret ? SECRET_CHAMPIONS[secret] : undefined;
+  const names = useMemo(() => cardsByName ? (secretCardName && !cardsByName.has(secretCardName) ? [secretCardName] : []) : [
+    ...(secretCardName ? [secretCardName] : []),
     ...(model.championName ? [model.championName] : []),
     ...((model.decklist?.material ?? model.materialPreview)?.map(line => line.card) ?? []),
     ...(model.preview?.lines.map(line => line.name) ?? []),
-  ], [cardsByName, model.championName, model.decklist, model.materialPreview, model.preview]);
+  ], [cardsByName, secretCardName, model.championName, model.decklist, model.materialPreview, model.preview]);
   const resolvedCards = useCardsByNames(names);
   const cards = cardsByName ?? resolvedCards;
+  const secretCard = secretCardName ? cards.get(secretCardName) ?? resolvedCards.get(secretCardName) : undefined;
   const materialLines = model.decklist?.material ?? model.materialPreview;
   const matchingMaterialName = model.championName ? materialLines?.findLast(line => line.card === model.championName || line.card.startsWith(`${model.championName}, `))?.card : undefined;
-  const championName = (materialLines && findDeckChampionName(materialLines, cards)) ?? matchingMaterialName ?? model.championName;
-  const representativeCards = useChampionCardImages(championCard || !championName || cards.has(championName) ? [] : [championName]);
+  const championName = secretCardName ?? (materialLines && findDeckChampionName(materialLines, cards)) ?? matchingMaterialName ?? model.championName;
+  const representativeCards = useChampionCardImages(secretCardName || championCard || !championName || cards.has(championName) ? [] : [championName]);
   const leadName = championName ?? materialLines?.[0]?.card ?? model.preview?.lines[0]?.name ?? "Champion not specified";
-  const leadCard = cards.get(leadName) ?? championCard ?? representativeCards.get(leadName);
+  const leadCard = secretCardName ? secretCard : cards.get(leadName) ?? championCard ?? representativeCards.get(leadName);
   const label = leadCard?.name ?? leadName;
   const elements = deckPreviewElements(materialLines?.length ? materialLines.filter(line => line.quantity > 0).map(line => cards.get(line.card) ?? (leadCard?.name === line.card ? leadCard : undefined)) : [leadCard]);
   const elementIcons = elements.length > 0 && <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Spirit and champion elements">{elements.map(element => <span key={element} className="inline-flex rounded-full bg-ctp-crust/90 p-1"><ElementIcon element={element} size={24} /></span>)}</div>;

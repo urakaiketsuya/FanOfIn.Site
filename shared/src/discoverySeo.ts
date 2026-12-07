@@ -1,5 +1,6 @@
 import type { ArchetypeCluster, ChampionTrend } from './analysis-types';
 import type { OmnidexEventSummary } from './omnidex-index-types';
+import { secretChampionFromSlug } from './secretChampions';
 import { canonicalSiteUrl } from './seo';
 
 export const SITEMAP_EVENT_CATEGORIES = new Set(['worlds', 'nationals', 'ascent', 'regionals', 'store-championships']);
@@ -16,6 +17,11 @@ function metadata(title: string, description: string, path: string): DiscoveryMe
   return { title, description, path, url: canonicalSiteUrl(path), image: `https://fanofin.site/media/discovery${path.replace(/\/$/, '')}.jpg` };
 }
 export function championMetadata(name: string, stats = false): DiscoveryMetadata {
+  if (secretChampionFromSlug(championNameToSlug(name))) {
+    return metadata(`${name} ${stats ? 'Tournament Stats' : 'Decks & Cards'} · Grand Archive`,
+      stats ? `Tournament records and season results for qualifying ${name} decklists in Grand Archive TCG.` :
+      `Explore ${name} as a Secret Champion with tournament decklists and commonly played cards.`, championPath(name, stats));
+  }
   return metadata(`${name} ${stats ? 'Stats & Season Results' : 'Decks & Card Synergies'} · Grand Archive`,
     stats ? `${name} tournament performance, win rates, matchups and season trends in Grand Archive TCG.` : `${name} Grand Archive decks, frequently played cards, synergies and tournament archetypes.`, championPath(name, stats));
 }
