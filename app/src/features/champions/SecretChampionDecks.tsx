@@ -7,9 +7,10 @@ import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { usePublishedData, usePublishedDataStatus } from "../../lib/sync/usePublishedData";
 import { useEventNameById, usePlayerNameById } from "../tournaments/data";
 
-export default function SecretChampionDecks({ champion, showStats }: { champion: SecretChampion; showStats: boolean }) {
+export default function SecretChampionDecks({ champion, showStats, standalone = false }: { champion: SecretChampion; showStats: boolean; standalone?: boolean }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const open = standalone || expanded;
   const [limit, setLimit] = useState(8);
   const hash = shortHash(champion);
   const key = `champion-decks-${hash}`;
@@ -20,11 +21,11 @@ export default function SecretChampionDecks({ champion, showStats }: { champion:
   const playerName = usePlayerNameById(open);
   const entries = useMemo(() => [...(data?.popularity.entries ?? [])].sort((a, b) =>
     b.eventDate.localeCompare(a.eventDate) || a.deckId.localeCompare(b.deckId)), [data]);
-  return <div className="border-t border-ctp-surface1 p-3">
-    <Button variant="ghost" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+  return <div className={standalone ? undefined : "border-t border-ctp-surface1 p-3"}>
+    {!standalone && <Button variant="ghost" aria-expanded={open} aria-controls={id} onClick={() => setExpanded(value => !value)}>
       <DisclosureChevron className={open ? "rotate-180" : ""} />
       {open ? "Hide" : "Show"} {champion} event decks{showStats && data ? ` (${entries.length.toLocaleString()})` : ""}
-    </Button>
+    </Button>}
     <div id={id} hidden={!open}>
       {open && <>
         <PublishedSourceStatus label={`${champion} event decks`} status={status} hasData={!!data} />

@@ -2,6 +2,8 @@ import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { discoveryIndexMetadata, championMetadata, archetypeMetadata, eventMetadata, championPath, latestChampionSeason, STATIC_SITEMAP_ROUTES, RETIRED_SITEMAP_ROUTES, SITEMAP_EVENT_CATEGORIES } from '../shared/src/discoverySeo.ts';
+import { SECRET_CHAMPIONS } from '../shared/src/secretChampions.ts';
+import { shortHash } from '../shared/src/hash.ts';
 import { canonicalSiteUrl } from '../shared/src/seo.ts';
 import { renderDiscoveryImage, escapeHtml as escape } from './discovery-social-image.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -53,6 +55,22 @@ export function championEntry(champion, clusters, cards, generatedAt, stats = fa
     <section><h2>Deck archetypes</h2>${builds.length ? list(builds.map(c => link(archetypeMetadata(c).path, c.name))) : '<p>No recorded archetypes.</p>'}</section>`;
   return { meta, body, image: { title: champion.championName, label: stats ? 'Champion statistics' : 'Decks & synergies', subtitle: latest?.seasonName ?? 'Grand Archive', facts: [latest ? `${latest.deckCount} deck sightings · ${latest.eventCount} events` : 'Explore tournament decks', `Updated ${generatedAt.slice(0, 10)}`], cards: portrait ? [portrait] : [] } };
 }
+function secretChampionEntry(name, card, data, stats) {
+  const meta = championMetadata(name, stats);
+  const rows = [...data.popularity.entries].sort((a, b) => b.eventDate.localeCompare(a.eventDate) || a.deckId.localeCompare(b.deckId));
+  const events = new Set(rows.map(row => row.eventId)).size;
+  const summary = `${rows.length} event decklists · ${events} events`;
+  const record = rows.reduce((total, row) => ({
+    wins: total.wins + row.wins, losses: total.losses + row.losses, ties: total.ties + row.ties,
+  }), { wins: 0, losses: 0, ties: 0 });
+  const body = `${cardTiles([card])}<p class="result">${escape(summary)}</p>
+    <p>${record.wins} wins · ${record.losses} losses · ${record.ties} draws</p>
+    <p>Results are for qualifying decklists. In-game conversions are untracked.</p>
+    ${link(championPath(name, !stats), stats ? 'Decks and cards' : 'Tournament stats')}
+    <section><h2>Recent event decklists</h2>${list(rows.slice(0, 8).map(row =>
+      link(`/events/${row.eventId}/?tab=decklists&player=${row.player}`, `${row.eventDate.slice(0, 10)} · Event ${row.eventId} · Player ${row.player}`)))}</section>`;
+  return { meta, body, image: { title: name, label: 'Secret Champion', subtitle: 'Grand Archive', facts: [summary], cards: [card] } };
+}
 export function archetypeEntry(cluster, cards, generatedAt) {
   const meta = archetypeMetadata(cluster), catalog = new Map(cards.map(card => [card.name, card]));
   const defining = cluster.mainDefiningCards ?? cluster.definingCards;
@@ -94,6 +112,12 @@ export async function buildDiscoveryPages({ dataDir = path.join(root, 'data'), o
   ]);
   if (!trends.champions.length || !taxonomy.clusters.length || !cards.length) throw new Error('Missing discovery data');
   const entries = trends.champions.flatMap(c => [false, true].map(stats => championEntry(c, taxonomy.clusters, cards, trends.generatedAt, stats)));
+  for (const [name, cardName] of Object.entries(SECRET_CHAMPIONS)) {
+    const card = cards.find(card => card.name === cardName);
+    if (!card) continue;
+    const data = await readJson(path.join(dataDir, `analysis/champion-decks/${shortHash(name)}.json`));
+    entries.push(...[false, true].map(stats => secretChampionEntry(name, card, data, stats)));
+  }
   entries.push(...taxonomy.clusters.map(c => archetypeEntry(c, cards, taxonomy.generatedAt)));
   for (const event of index.events.filter(e => SITEMAP_EVENT_CATEGORIES.has(e.category))) {
     const bundle = await readJson(path.join(dataDir, `omnidex/events/${event.id}.json`));

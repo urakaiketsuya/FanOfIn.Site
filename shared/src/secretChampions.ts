@@ -19,3 +19,8 @@ export function secretDeckChampion(deck: { main: DeckLine[]; material: DeckLine[
       deck.material.some(line => line.quantity > 0 && DIAO_CHAN_LINEAGE.has(line.card.trim().toLowerCase()))) return "Lu Bu";
   if (main.has(SECRET_CHAMPIONS.Triskit.toLowerCase())) return "Triskit";
 }
+
+export function secretChampionFromSlug(slug: string): SecretChampion | undefined {
+  return (Object.keys(SECRET_CHAMPIONS) as SecretChampion[])
+    .find(name => name.toLowerCase().replaceAll(" ", "-") === slug.toLowerCase());
+}

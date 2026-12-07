@@ -1,4 +1,4 @@
-import { SECRET_CHAMPIONS, type SecretChampion } from "@gatcg/shared";
+import { championNameToSlug, SECRET_CHAMPIONS, type SecretChampion } from "@gatcg/shared";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import CardArtTile from "../../components/CardArtTile";
@@ -38,7 +38,7 @@ export default function ChampionConversions({ query, showStats }: { query: strin
       {visible.map(({ card, conversion }) => {
         const champion = (Object.keys(SECRET_CHAMPIONS) as SecretChampion[]).find(name => SECRET_CHAMPIONS[name] === card.name);
         return <article key={card.uuid} className="min-w-0 self-start rounded-2xl border border-ctp-surface1 bg-ctp-mantle">
-          <Link to={`/cards/${card.slug}`}
+          <Link to={champion ? `/champions/${championNameToSlug(champion)}` : `/cards/${card.slug}`}
             className="card-art-action group grid h-full grid-cols-[min(6rem,35%)_minmax(0,1fr)] items-center overflow-hidden rounded-2xl hover:bg-ctp-surface0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">
             <div className="p-2"><CardArtTile card={card} name={conversion.name} imagePath={conversion.image} /></div>
             <div className="min-w-0 p-3">
