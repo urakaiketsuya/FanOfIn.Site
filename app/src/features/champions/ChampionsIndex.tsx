@@ -1,3 +1,4 @@
+import { useTabParam } from "../../lib/useTabParam";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { discoveryIndexMetadata, discoverySocial } from "@gatcg/shared";
 import { useMemo } from "react";
@@ -18,12 +19,19 @@ import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import ChampionConversions from "./ChampionConversions";
 import ChampionMetaRace from "./ChampionMetaRace";
 
+const CHAMPION_TABS = [
+  { key: "champions", label: "Champions" },
+  { key: "named-spirits", label: "Named spirits" },
+  { key: "secret-champions", label: "Secret Champions" },
+  { key: "meta-race", label: "Meta race" },
+] as const;
+
 export default function ChampionsIndex() {
   const seo = discoveryIndexMetadata("champions");
   useDocumentTitle(seo.title, seo.description, seo.path, discoverySocial(seo));
   const [query, setQuery] = useBrowseState('champions/ChampionsIndex.query', "");
   const [showStats, setShowStats] = useBrowseState('champions/ChampionsIndex.showStats', true);
-  const [view, setView] = useBrowseState<"champions" | "spirits" | "conversions" | "race">('champions/ChampionsIndex.view', "champions");
+  const [view, setView] = useTabParam("tab", CHAMPION_TABS.map(tab => tab.key), "champions");
   const data = useArchetypeData();
   const trendsData = useChampionTrendsData();
   const trendStatus = usePublishedDataStatus("analysis-champion-trends", "/data/analysis/champion-trends.json");
@@ -66,10 +74,10 @@ export default function ChampionsIndex() {
       </Link>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <Tabs baseId="champion-directory" label="Champion views" variant="pill" wrap active={view} onChange={setView} tabs={[{ key: "champions", label: "Champions" }, { key: "spirits", label: "Named spirits" }, { key: "conversions", label: "Secret Champions" }, { key: "race", label: "Meta race" }]} />
-        {view !== "race" && <Button aria-pressed={showStats} onClick={() => setShowStats(value => !value)}>{showStats ? "Hide tournament stats" : "Show tournament stats"}</Button>}
+        <Tabs baseId="champion-directory" label="Champion views" variant="pill" wrap active={view} onChange={setView} tabs={[...CHAMPION_TABS]} />
+        {view !== "meta-race" && <Button aria-pressed={showStats} onClick={() => setShowStats(value => !value)}>{showStats ? "Hide tournament stats" : "Show tournament stats"}</Button>}
       </div>
-      {view !== "race" && <label className="mt-3 block max-w-lg text-sm text-ctp-subtext1">{view === "conversions" ? "Find a card that becomes a champion" : "Find a champion or spirit"}
+      {view !== "meta-race" && <label className="mt-3 block max-w-lg text-sm text-ctp-subtext1">{view === "secret-champions" ? "Find a card that becomes a champion" : "Find a champion or spirit"}
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, class, or element" className="mt-1 min-h-control w-full rounded-xl border border-ctp-surface1 bg-ctp-mantle px-3 text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue" />
       </label>}
       <TabPanel baseId="champion-directory" tab="champions" active={view} keepMounted>
@@ -80,18 +88,18 @@ export default function ChampionsIndex() {
           {visibleChampions?.map(champion => <ChampionDirectoryCard key={champion.signature} summary={champion} card={championImages.get(champion.signature)} trend={trendByName.get(champion.signature)} showTrend={!!trendsData} showStats={showStats} />)}
         </div>
       </TabPanel>
-      <TabPanel baseId="champion-directory" tab="spirits" active={view}>
+      <TabPanel baseId="champion-directory" tab="named-spirits" active={view}>
         {!!data?.namedSpirits?.length && visibleSpirits?.length === 0 && <p role="status" className="mt-4">No spirits match your search.</p>}
         {data && !data.namedSpirits?.length && <p role="status" className="mt-6 text-ctp-subtext1">No named spirits have been published yet.</p>}
         <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4">
           {visibleSpirits?.map(spirit => <ChampionDirectoryCard key={spirit.signature} summary={spirit} card={namedSpiritImages.get(spirit.signature)} showStats={showStats} />)}
         </div>
       </TabPanel>
-      <TabPanel baseId="champion-directory" tab="conversions" active={view}>
+      <TabPanel baseId="champion-directory" tab="secret-champions" active={view}>
         <ChampionConversions query={query} showStats={showStats} />
       </TabPanel>
-      <TabPanel baseId="champion-directory" tab="race" active={view} keepMounted>
-        {trendsData && <ChampionMetaRace data={trendsData} active={view === "race"} />}
+      <TabPanel baseId="champion-directory" tab="meta-race" active={view} keepMounted>
+        {trendsData && <ChampionMetaRace data={trendsData} active={view === "meta-race"} />}
       </TabPanel>
     </PageLayout>
   );
