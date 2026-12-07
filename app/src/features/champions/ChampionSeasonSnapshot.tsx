@@ -1,3 +1,4 @@
+import type { ChampionTrendsData } from "@gatcg/shared";
 import { Link } from "react-router-dom";
 import { useChampionTrendsData } from "../archetypes/data";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
@@ -6,9 +7,10 @@ import DisclosureChevron from "../../components/DisclosureChevron";
 import Panel from "../../components/ui/Panel";
 import { championNameToSlug } from "../../lib/championSlug";
 
-export default function ChampionSeasonSnapshot({ championName }: { championName: string }) {
-  const data = useChampionTrendsData();
-  const status = usePublishedDataStatus("analysis-champion-trends", "/data/analysis/champion-trends.json");
+export default function ChampionSeasonSnapshot({ championName, scoped }: { championName: string; scoped?: ChampionTrendsData }) {
+  const regular = useChampionTrendsData(!scoped);
+  const data = scoped ?? regular;
+  const status = usePublishedDataStatus("analysis-champion-trends", "/data/analysis/champion-trends.json", !scoped);
   const trend = data?.champions.find((entry) => entry.championName === championName);
   // Published order is chronological and includes seasons with no appearances.
   const latest = trend?.seasons.at(-1);
@@ -16,14 +18,14 @@ export default function ChampionSeasonSnapshot({ championName }: { championName:
   const history = firstSeen >= 0 ? trend!.seasons.slice(firstSeen) : [];
   return <Panel id="season" padding="lg" className="scroll-mt-48 rounded-3xl" aria-labelledby="champion-season-title">
     <h2 id="champion-season-title" className="text-xl font-semibold text-ctp-text">Latest season at a glance</h2>
-    <PublishedSourceStatus label="Season statistics" status={status} hasData={!!data} />
+    {!scoped && <PublishedSourceStatus label="Season statistics" status={status} hasData={!!data} />}
     {latest ? <>
       <p className="mt-2 text-sm text-ctp-subtext1">{latest.seasonName} · Recorded tournament results</p>
       <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-5">
         <div><dt className="text-sm text-ctp-subtext1">Weighted result share</dt><dd className="mt-1 text-3xl font-semibold tabular-nums text-ctp-text">{(latest.shareOfSeason * 100).toFixed(1)}%</dd></div>
         <div><dt className="text-sm text-ctp-subtext1">Recorded decks</dt><dd className="mt-1 text-3xl font-semibold tabular-nums text-ctp-text">{latest.deckCount.toLocaleString()}</dd></div>
       </dl>
-      <p className="mt-4 text-sm text-ctp-subtext0">Share of all champions' weighted placement scores this season, not the percentage of decks played.</p>
+      <p className="mt-4 text-sm text-ctp-subtext0">Share of all registered champions’ weighted placement scores this season.</p>
       {latest.deckCount === 0 && <p className="mt-3 text-sm text-ctp-subtext1">No recorded decks for this champion in this season.</p>}
       {history.length > 1 && <details className="group mt-4 border-t border-ctp-surface1">
         <summary className="flex min-h-control cursor-pointer list-none items-center justify-between gap-3 rounded text-sm text-ctp-blue focus-visible:outline-2">Compare seasons<DisclosureChevron className="group-open:rotate-180" /></summary>

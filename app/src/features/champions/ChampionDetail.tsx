@@ -1,4 +1,5 @@
 import { championMetadata, discoverySocial } from "@gatcg/shared";
+import { getSecretChampion, useSecretChampionAnalysis, useSecretChampionDecks } from "./secretChampionData";
 import ChampionMatchups from "./ChampionMatchups";
 import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
@@ -50,7 +51,9 @@ const TAB_KEYS: ChampionTab[] = [...OVERVIEW_TABS, "matchups", "decks", ...MORE_
 
 export default function ChampionDetail() {
   const { name = "" } = useParams<{ name: string }>();
-  const championName = slugToChampionName(name);
+  const secret = getSecretChampion(slugToChampionName(name));
+  const championName = secret ?? slugToChampionName(name);
+  const overlay = useSecretChampionAnalysis(!!secret);
   const seo = championMetadata(championName, true);
   useDocumentTitle(seo.title, seo.description, seo.path, discoverySocial(seo));
 
@@ -63,13 +66,14 @@ export default function ChampionDetail() {
   // this page touches) on every visit regardless of which of the 7 tabs the visitor opened, same
   // class of bug just fixed on CardDetail.tsx/ArchetypeDetail.tsx. archetypeData/trendsData stay
   // eager – the header and default "By Season" tab need them immediately.
-  const archetypeData = useArchetypeData();
-  const taxonomyStatus = usePublishedDataStatus("analysis-archetype-taxonomy", "/data/analysis/archetype-taxonomy.json");
-  const taxonomyData = useArchetypeTaxonomyData(tab === "builds");
-  const trendsData = useChampionTrendsData();
-  const archetypeStatus = usePublishedDataStatus("analysis-archetypes", "/data/analysis/archetypes.json");
-  const trendStatus = usePublishedDataStatus("analysis-champion-trends", "/data/analysis/champion-trends.json");
-  const popularityIndexData = useDeckPopularityIndexData(tab === "similar" || tab === "regions");
+  const archetypeData = useArchetypeData(!secret);
+  const taxonomyStatus = usePublishedDataStatus("analysis-archetype-taxonomy", "/data/analysis/archetype-taxonomy.json", !secret);
+  const taxonomyData = useArchetypeTaxonomyData(tab === "builds" && !secret);
+  const regularTrends = useChampionTrendsData(!secret);
+  const trendsData = secret ? overlay.data?.trends : regularTrends;
+  const archetypeStatus = usePublishedDataStatus("analysis-archetypes", "/data/analysis/archetypes.json", !secret);
+  const trendStatus = usePublishedDataStatus("analysis-champion-trends", "/data/analysis/champion-trends.json", !secret);
+  const popularityIndexData = useDeckPopularityIndexData(tab === "similar" || (tab === "regions" && !secret));
   const eventNameById = useEventNameById(tab === "similar");
   const similarityData = useSimilarityData(tab === "similar");
   const similarityStatus = usePublishedDataStatus("analysis-similarity", "/data/analysis/similarity.json");
@@ -78,11 +82,11 @@ export default function ChampionDetail() {
   const regionIndexStatus = useOmnidexIndexStatus();
   const compositionStatus = usePublishedDataStatus("analysis-composition-win-rates", "/data/analysis/composition-win-rates.json");
   const compositionData = useCompositionWinRateData(tab === "similar");
-  const cardStatsByChampionData = useCardStatsByChampionData(tab === "cards");
+  const cardStatsByChampionData = useCardStatsByChampionData(tab === "cards" && !secret);
 
   // Named Spirits (e.g. "Kaze, Spirit of Wind") are tracked as their own Champion-like entry in a
   // separate list, not merged into `archetypes` – fall back to it so this page works for either.
-  const champion =
+  const champion = secret ? overlay.data?.archetypes.find(row => row.signature === secret) :
     archetypeData?.archetypes.find((a) => a.signature === championName) ??
     archetypeData?.namedSpirits?.find((s) => s.signature === championName);
   const trend = trendsData?.champions.find((t) => t.championName === championName);
@@ -127,9 +131,9 @@ export default function ChampionDetail() {
 
   /** Card win rate specifically among this Champion's own decks (`data/analysis/card-stats-by-champion.json`) – Champion-wide, not re-scoped per Spirit/Element filter above (that dataset doesn't slice that finely; still meaningful at the Champion level regardless of which breakdown's card list is currently shown). */
   const winRateByName = useMemo(() => {
-    const entry = cardStatsByChampionData?.champions.find((c) => c.championName === championName);
+    const entry = (secret ? overlay.data?.cardStats : cardStatsByChampionData?.champions)?.find((c) => c.championName === championName);
     return entry ? new Map(entry.cards.map((c) => [c.name, { adjustedWinRate: c.adjustedWinRate, deckCount: c.deckCount, baselineWinRate: entry.baselineWinRate }])) : undefined;
-  }, [cardStatsByChampionData, championName]);
+  }, [cardStatsByChampionData, championName, overlay.data, secret]);
 
   const displayedMainByType = useMemo(() => {
     if (!champion) return null;
@@ -168,7 +172,9 @@ export default function ChampionDetail() {
   }, [taxonomyData, championName]);
 
   const bonus = useChampionBonusCards(champion ? championName : null);
-  const regionalBreakdown = useChampionRegionalBreakdown(champion ? championName : null, moreTab === "regions" && surface === "more");
+  const showRegions = moreTab === "regions" && surface === "more";
+  const secretDecks = useSecretChampionDecks(secret, tab === "similar" || showRegions);
+  const regionalBreakdown = useChampionRegionalBreakdown(champion ? championName : null, showRegions, secretDecks.data?.popularity, !!secret);
 
   // Cross-links to real decks similar to any of this Champion's own instances, resolved against
   // the already-loaded lean popularity index (deckId -> deckHash/championName) rather than the
@@ -180,11 +186,12 @@ export default function ChampionDetail() {
   // section is itself part of the similarity signature, so a high-similarity match is almost
   // always the same Champion. Preserve same-Champion matches.
   const similarDecks = useMemo(() => {
-    if (!similarityData || !popularityIndexData) return [];
+    if (!similarityData || !popularityIndexData || (secret && !secretDecks.data)) return [];
+    const qualifying = new Set(secretDecks.data?.popularity.entries.map(row => row.deckId));
     const entryByDeckId = new Map(popularityIndexData.entries.map((e) => [e.deckId, e]));
     const bestByHash = new Map<string, { hash: string; championName: string | null; eventName: string; score: number }>();
     for (const entry of similarityData.decks) {
-      if (entry.championName !== championName) continue;
+      if (secret ? !qualifying.has(entry.deckId) : entry.championName !== championName) continue;
       for (const match of entry.topMatches) {
         if (match.deckId === entry.deckId) continue;
         const target = entryByDeckId.get(match.deckId);
@@ -193,7 +200,7 @@ export default function ChampionDetail() {
         if (!existing || match.score > existing.score) {
           bestByHash.set(target.deckHash, {
             hash: target.deckHash,
-            championName: target.championName,
+            championName: secret && qualifying.has(target.deckId) ? secret : target.championName,
             eventName: eventNameById.get(target.eventId) ?? `Event #${target.eventId}`,
             score: match.score,
           });
@@ -203,7 +210,7 @@ export default function ChampionDetail() {
     return Array.from(bestByHash.values())
       .sort((a, b) => b.score - a.score)
       .slice(0, MAX_SIMILAR_DECKS_SHOWN);
-  }, [similarityData, popularityIndexData, championName, eventNameById]);
+  }, [similarityData, popularityIndexData, championName, eventNameById, secret, secretDecks.data]);
 
   // A compact "which composition sweet spot wins the most" summary, one row per card type – the
   // best-win-rate share-of-deck bucket for each, distinct from /cards/stats' own per-type toggle
@@ -237,7 +244,7 @@ export default function ChampionDetail() {
   }, [displayedTopCards, displayedMainByType]);
   const cardImages = useCardsByNames(allTopCardNames);
 
-  if (archetypeData && !champion) {
+  if ((secret ? overlay.data : archetypeData) && !champion) {
     return (
       <PageLayout width="fluid" data-component="ChampionDetail">
         <EmptyState
@@ -251,7 +258,7 @@ export default function ChampionDetail() {
 
   return (
     <PageLayout width="fluid" data-component="ChampionDetail">
-      <PublishedSourceStatus label="Champion statistics" status={archetypeStatus} hasData={!!archetypeData} />
+      <PublishedSourceStatus label="Champion statistics" status={secret ? overlay.status : archetypeStatus} hasData={!!(secret ? overlay.data : archetypeData)} />
       {champion && (
         <>
           <PageHeader
@@ -260,6 +267,7 @@ export default function ChampionDetail() {
           />
 
           <ChampionPageLinks championName={championName} />
+          {secret && <p className="text-sm text-ctp-subtext1">Tournament results cover qualifying decklists. In-game conversions are untracked.</p>}
           <ChampionIdentity championName={championName} fallbackNames={champion.topCards.material.map((card) => card.name)} />
 
           <details className="group mb-6 rounded-2xl border border-ctp-surface1 bg-ctp-mantle px-4">
@@ -280,7 +288,7 @@ export default function ChampionDetail() {
           <Tabs baseId="champion-overview" label="Overview sections" wrap active={tab} onChange={setTab} tabs={[{ key: "season", label: "Season" }, { key: "cards", label: "Cards by Spirit" }, { key: "builds", label: "Build results" }]} />
           <TabPanel baseId="champion-overview" tab="season" active={tab}>
           {tab === "season" && <>
-            <PublishedSourceStatus label="Season statistics" status={trendStatus} hasData={!!trendsData} />
+            {!secret && <PublishedSourceStatus label="Season statistics" status={trendStatus} hasData={!!trendsData} />}
             {trendsData && <ChampionSeasonSection seasons={seasonHistory} trend={trend} />}
           </>}
 
@@ -366,9 +374,10 @@ export default function ChampionDetail() {
 
           </TabPanel>
           <TabPanel baseId="champion-overview" tab="builds" active={tab}>
-          <PublishedSourceStatus label="Champion builds" status={taxonomyStatus} hasData={!!taxonomyData} />
-          {tab === "builds" && taxonomyData && builds.length === 0 && <InlineState className="mt-4">No published builds for this champion.</InlineState>}
-          {tab === "builds" && builds.length > 0 && (
+          {tab === "builds" && secret && <ChampionDecks championName={championName} popularBuilds />}
+          {!secret && <PublishedSourceStatus label="Champion builds" status={taxonomyStatus} hasData={!!taxonomyData} />}
+          {tab === "builds" && !secret && taxonomyData && builds.length === 0 && <InlineState className="mt-4">No published builds for this champion.</InlineState>}
+          {tab === "builds" && !secret && builds.length > 0 && (
             <Section
               className="mt-6"
               heading="compact"
@@ -391,11 +400,11 @@ export default function ChampionDetail() {
 
           </TabPanel>
           <TabPanel baseId="champion-statistics" tab="matchups" active={surface}>
-            <ChampionMatchups key={championName} championName={championName} rows={archetypeData?.battleChart ?? []} />
+            <ChampionMatchups key={championName} championName={championName} rows={(secret ? overlay.data?.battleChart : archetypeData?.battleChart) ?? []} />
           </TabPanel>
 
           <TabPanel baseId="champion-statistics" tab="decks" active={surface}>
-            {tab === "decks" && <ChampionDecks key={championName} championName={championName} />}
+            {tab === "decks" && <ChampionDecks key={championName} championName={championName} browseAll={!!secret} />}
           </TabPanel>
 
           <TabPanel baseId="champion-statistics" tab="more" active={surface}>
@@ -421,7 +430,7 @@ export default function ChampionDetail() {
               actions={<Link to="/regions?tab=champions" className="inline-flex min-h-control items-center rounded-md px-3 text-sm text-ctp-blue hover:underline focus-visible:outline-2 focus-visible:outline-ctp-blue">Explore regions &rarr;</Link>}
             >
               <PublishedSourceStatus label="Regional events" status={regionIndexStatus} hasData={!!regionIndex} />
-              <PublishedSourceStatus label="Tournament decks" status={popularityStatus} hasData={!!popularityIndexData} />
+              <PublishedSourceStatus label="Tournament decks" status={secret ? secretDecks.status : popularityStatus} hasData={!!(secret ? secretDecks.data : popularityIndexData)} />
               {!regionalBreakdown.loading && regionalBreakdown.rows.length === 0 && (
                 <InlineState className="mt-4 text-sm">Not enough regional data for {championName} yet.</InlineState>
               )}
@@ -463,7 +472,8 @@ export default function ChampionDetail() {
           {surface === "more" && moreTab === "similar" && <>
             <PublishedSourceStatus label="Deck similarity" status={similarityStatus} hasData={!!similarityData} />
             <PublishedSourceStatus label="Tournament decks" status={popularityStatus} hasData={!!popularityIndexData} />
-            {similarityData && popularityIndexData && <SimilarDecksSection key={championName} championName={championName} decks={similarDecks} />}
+            {secret && <PublishedSourceStatus label="Qualifying decklists" status={secretDecks.status} hasData={!!secretDecks.data} />}
+            {similarityData && popularityIndexData && (!secret || secretDecks.data) && <SimilarDecksSection key={championName} championName={championName} decks={similarDecks} />}
           </>}
 
           {surface === "more" && moreTab === "similar" && (

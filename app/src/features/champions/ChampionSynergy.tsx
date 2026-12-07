@@ -1,4 +1,5 @@
 import { championMetadata, discoverySocial } from "@gatcg/shared";
+import { getSecretChampion, useSecretChampionAnalysis } from "./secretChampionData";
 import ChampionIdentity from "./ChampionIdentity";
 import ChampionRelationships from "./ChampionRelationships";
 import ChampionDecks from "./ChampionDecks";
@@ -47,15 +48,17 @@ const JUMP_SECTIONS = [
 
 export default function ChampionSynergy() {
   const { name = "" } = useParams<{ name: string }>();
-  const championName = slugToChampionName(name);
+  const secret = getSecretChampion(slugToChampionName(name));
+  const championName = secret ?? slugToChampionName(name);
+  const overlay = useSecretChampionAnalysis(!!secret);
   const seo = championMetadata(championName);
   const archetypesPath = `/archetypes/champion/${championNameToSlug(championName)}`;
   useDocumentTitle(seo.title, seo.description, seo.path, discoverySocial(seo));
 
-  const archetypeData = useArchetypeData();
-  const archetypeStatus = usePublishedDataStatus("analysis-archetypes", "/data/analysis/archetypes.json");
-  const taxonomyData = useArchetypeTaxonomyData();
-  const taxonomyStatus = usePublishedDataStatus("analysis-archetype-taxonomy", "/data/analysis/archetype-taxonomy.json");
+  const archetypeData = useArchetypeData(!secret);
+  const archetypeStatus = usePublishedDataStatus("analysis-archetypes", "/data/analysis/archetypes.json", !secret);
+  const taxonomyData = useArchetypeTaxonomyData(!secret);
+  const taxonomyStatus = usePublishedDataStatus("analysis-archetype-taxonomy", "/data/analysis/archetype-taxonomy.json", !secret);
   const cardImpactData = useCardImpactData();
   const catalog = useCardCatalog();
 
@@ -74,16 +77,16 @@ export default function ChampionSynergy() {
     community: displayPrefs.visualCommunity,
   };
 
-  const champion =
+  const champion = secret ? overlay.data?.archetypes.find(row => row.signature === secret) :
     archetypeData?.archetypes.find((a) => a.signature === championName) ??
     archetypeData?.namedSpirits?.find((s) => s.signature === championName);
 
-  const cardStatsByChampionData = useCardStatsByChampionData();
+  const cardStatsByChampionData = useCardStatsByChampionData(!secret);
   /** Card win rate specifically among this Champion's own decks – Champion-wide, not re-scoped per Spirit/Element (that dataset doesn't slice that finely). */
   const winRateByName = useMemo(() => {
-    const entry = cardStatsByChampionData?.champions.find((c) => c.championName === championName);
+    const entry = (secret ? overlay.data?.cardStats : cardStatsByChampionData?.champions)?.find((c) => c.championName === championName);
     return entry ? new Map(entry.cards.map((c) => [c.name, { adjustedWinRate: c.adjustedWinRate, deckCount: c.deckCount, baselineWinRate: entry.baselineWinRate }])) : undefined;
-  }, [cardStatsByChampionData, championName]);
+  }, [cardStatsByChampionData, championName, overlay.data, secret]);
 
   const catalogByName = useMemo(() => new Map(catalog.map((c) => [c.name, c])), [catalog]);
 
@@ -241,7 +244,7 @@ export default function ChampionSynergy() {
     return map;
   }, [cardImpactData, championName]);
 
-  if (archetypeData && !champion) {
+  if ((secret ? overlay.data : archetypeData) && !champion) {
     return (
       <PageLayout width="wide" data-component="ChampionSynergy">
         <EmptyState
@@ -255,7 +258,7 @@ export default function ChampionSynergy() {
 
   return (
     <PageLayout width="wide" data-component="ChampionSynergy">
-      <PublishedSourceStatus label="Champion statistics" status={archetypeStatus} hasData={!!archetypeData} />
+      <PublishedSourceStatus label="Champion statistics" status={secret ? overlay.status : archetypeStatus} hasData={!!(secret ? overlay.data : archetypeData)} />
       {champion && (() => {
         const champ = champion;
         const body = (communityInclusionByName: Map<string, CardInclusionEntry> | undefined) => (
@@ -286,16 +289,17 @@ export default function ChampionSynergy() {
                 </span>
               </div>
             }
-            actions={<div id="archetypes" className="flex scroll-mt-24 flex-wrap gap-x-4">
+            actions={!secret && <div id="archetypes" className="flex scroll-mt-24 flex-wrap gap-x-4">
               <Link to={archetypesPath} className="inline-flex min-h-control items-center rounded text-sm text-ctp-blue hover:underline focus-visible:outline-2">Browse archetypes</Link>
             </div>}
           />
           <ChampionPageLinks championName={championName} />
+          {secret && <p className="text-sm text-ctp-subtext1">Tournament results cover qualifying decklists. In-game conversions are untracked.</p>}
           <ChampionIdentity championName={championName} fallbackNames={champ.topCards.material.map((card) => card.name)} contained />
           </div>
 
           <nav aria-label="On this champion page" className="mb-6 mt-4 flex flex-wrap gap-x-4 border-b border-ctp-surface1 text-sm">
-            {JUMP_SECTIONS.map((s) => (
+            {JUMP_SECTIONS.filter(section => !secret || section.id !== "relationships").map((s) => (
               <a key={s.id} href={`#${s.id}`} className="inline-flex min-h-control items-center rounded px-2 text-ctp-blue hover:underline focus-visible:outline-2">
                 {s.label}
               </a>
@@ -304,7 +308,7 @@ export default function ChampionSynergy() {
 
           <div className="space-y-8">
             <Section id="cards" className="scroll-mt-48" title="Staples">
-              <ChampionStaples key={championName} championName={championName} embedded />
+              <ChampionStaples key={championName} championName={championName} embedded scoped={overlay.data?.staples} />
               <details className="group/cards mt-4 border-t border-ctp-surface1">
                 <summary className="flex min-h-control cursor-pointer list-none items-center justify-between gap-3 rounded text-sm text-ctp-blue focus-visible:outline-2">Browse by Spirit and element<DisclosureChevron className="group-open/cards:rotate-180" /></summary>
                 {champ.elementBreakdown.length > 1 && (
@@ -348,8 +352,8 @@ export default function ChampionSynergy() {
               </details>
             </Section>
             <ChampionDecks key={championName} championName={championName} />
-            <ChampionPackage key={`package-${championName}`} championName={championName} />
-            <ChampionSeasonSnapshot key={`season-${championName}`} championName={championName} />
+            <ChampionPackage key={`package-${championName}`} championName={championName} scoped={overlay.data?.packages} />
+            <ChampionSeasonSnapshot key={`season-${championName}`} championName={championName} scoped={overlay.data?.trends} />
 
             <Section
               id="new"
@@ -379,7 +383,7 @@ export default function ChampionSynergy() {
               {newReleaseCards.length > 4 && <Button type="button" onClick={() => setShowAllReleases((value) => !value)} aria-expanded={showAllReleases} className="mt-3 min-h-control rounded-lg border border-ctp-surface1 px-3 py-2 text-sm text-ctp-blue hover:bg-ctp-surface0 focus-visible:outline-2">{showAllReleases ? "Show fewer new cards" : `Show all ${newReleaseCards.length} new cards`}</Button>}
             </Section>
 
-            <ChampionRelationships championName={championName} taxonomy={taxonomyData} catalog={catalogByName} error={taxonomyStatus.phase === "error" ? taxonomyStatus.error : undefined} onRetry={taxonomyStatus.retry} />
+            {!secret && <ChampionRelationships championName={championName} taxonomy={taxonomyData} catalog={catalogByName} error={taxonomyStatus.phase === "error" ? taxonomyStatus.error : undefined} onRetry={taxonomyStatus.retry} />}
 
 
           </div>

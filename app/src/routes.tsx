@@ -1,4 +1,3 @@
-import { secretChampionFromSlug } from "@gatcg/shared";
 import { CALCULATORS_ENABLED } from "./lib/archivedCalculators";
 import LegacyDeckEditorRedirect from "./features/deckbuilder/LegacyDeckEditorRedirect";
 const SearchReference = lazy(() => import("./features/cards/SearchReference"));
@@ -122,15 +121,6 @@ const Metagame = lazy(() => import("./features/metagame/Metagame"));
 const ChampionsIndex = lazy(() => import("./features/champions/ChampionsIndex"));
 const ChampionDetail = lazy(() => import("./features/champions/ChampionDetail"));
 const ChampionSynergy = lazy(() => import("./features/champions/ChampionSynergy"));
-const SecretChampionPage = lazy(() => import("./features/champions/SecretChampionPage"));
-
-function ChampionRoute({ stats = false }: { stats?: boolean }) {
-  const { name = "" } = useParams<{ name: string }>();
-  const secret = secretChampionFromSlug(name);
-  if (secret) return <SecretChampionPage key={secret} champion={secret} stats={stats} />;
-  return stats ? <ChampionDetail /> : <ChampionSynergy />;
-}
-
 const CompareIndex = lazy(() => import("./features/compare/CompareIndex"));
 const BrowseDecksIndex = lazy(() => import("./features/decks/BrowseDecksIndex"));
 const DeckDetail = lazy(() => import("./features/decks/DeckDetail"));
@@ -256,8 +246,8 @@ export default function AppRoutes() {
         <Route path="/top-decks" element={<TopDecksRedirect />} />
         <Route path="/metagame" element={<Metagame />} />
         <Route path="/champions" element={<ChampionsIndex />} />
-        <Route path="/champions/:name" element={<ChampionRoute />} />
-        <Route path="/champions/:name/stats" element={<ChampionRoute stats />} />
+        <Route path="/champions/:name" element={<ChampionSynergy />} />
+        <Route path="/champions/:name/stats" element={<ChampionDetail />} />
         <Route path="/champions/:name/synergy" element={<ChampionSynergyRedirect />} />
         <Route path="/compare" element={<CompareIndex />} />
         <Route path="/popular-decks" element={<PopularDecksRedirect />} />

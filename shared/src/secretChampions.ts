@@ -24,3 +24,13 @@ export function secretChampionFromSlug(slug: string): SecretChampion | undefined
   return (Object.keys(SECRET_CHAMPIONS) as SecretChampion[])
     .find(name => name.toLowerCase().replaceAll(" ", "-") === slug.toLowerCase());
 }
+
+export interface SecretChampionAnalysis {
+  generatedAt: string;
+  archetypes: import("./analysis-types.js").ArchetypeSummary[];
+  battleChart: import("./analysis-types.js").BattleChartEntry[];
+  trends: import("./analysis-types.js").ChampionTrendsData;
+  cardStats: import("./analysis-types.js").ChampionCardStats[];
+  staples: import("./cardStaples.js").CardStaplesData;
+  packages: import("./cardStaples.js").ChampionPackagesData;
+}

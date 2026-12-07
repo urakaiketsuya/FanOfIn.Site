@@ -17,7 +17,7 @@ export default function ChampionMatchups({ championName, rows }: { championName:
     <Tabs baseId="champion-matchups" label="Matchup results" variant="pill" wrap active={view} onChange={setView} tabs={VIEWS.map(key => ({ key, label: `${key} (${key === "All" ? matchups.length : matchups.filter(row => row.outlook === key).length})` }))} />
     {VIEWS.map(key => <TabPanel key={key} baseId="champion-matchups" tab={key} active={view}>
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {matchups.filter(row => key === "All" || row.outlook === key).map(row => <Link key={row.opponent} to={`/champions/${championNameToSlug(row.opponent)}?tab=matchups`} className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-3 hover:border-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">
+        {matchups.filter(row => key === "All" || row.outlook === key).map(row => <Link key={row.opponent} to={`/champions/${championNameToSlug(row.opponent)}/stats?tab=matchups`} className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-3 hover:border-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">
           <CardArtTile card={images.get(row.opponent)} name={row.opponent} />
           <div className="min-w-0">
             <h3 className="break-words font-semibold text-ctp-text">{row.opponent}</h3>

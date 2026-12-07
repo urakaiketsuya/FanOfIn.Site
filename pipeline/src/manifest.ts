@@ -1,3 +1,4 @@
+import { writeSecretChampionAnalysis } from "./analysis/secretChampionAnalysis.js";
 import {buildDeckDetailPartitions, SECRET_CHAMPIONS, shortHash, type DeckCardIndexData, type DeckPopularityIndexData} from "@gatcg/shared";
 import { writeFile, open, readFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -36,6 +37,7 @@ export const MANIFEST_ENTRIES: { key: string; file: string }[] = [
   ...["seasons", "battle", "players", "places", "teams"].map(name => ({ key: `competition-${name}`, file: `analysis/competition-${name}.json` })),
   { key: "analysis-field-history", file: "analysis/field-history.json" },
   { key: "analysis-archetypes", file: "analysis/archetypes.json" },
+  { key: "analysis-secret-champions", file: "analysis/secret-champions.json" },
   { key: "analysis-champion-trends", file: "analysis/champion-trends.json" },
   { key: "analysis-reference-archetypes", file: "analysis/reference-archetypes.json" },
   { key: "analysis-curated-strategies", file: "analysis/curated-strategies.json" },
@@ -116,6 +118,7 @@ export async function readGeneratedAt(filePath: string): Promise<string | null> 
 export async function writeManifest(dataDir = DATA_DIR): Promise<void> {
   // Publish bounded deck-page reads from the same generation as the full indexes.
   let partitions: ReturnType<typeof buildDeckDetailPartitions> = new Map();
+  let secretChampions: ReturnType<typeof buildDeckDetailPartitions> = new Map();
   let champions: ReturnType<typeof buildDeckDetailPartitions> = new Map();
   try {
   const cardIndex = JSON.parse(await readFile(path.join(dataDir,"analysis/deck-card-index.json"),"utf8")) as DeckCardIndexData;
@@ -126,7 +129,7 @@ export async function writeManifest(dataDir = DATA_DIR): Promise<void> {
   // not a missing dataset. Preview names only seed empty partitions; they never
   // contribute observations or change the official card catalog.
   const generatedAt = [cardIndex.generatedAt, popularity.generatedAt].sort().at(-1)!;
-  const secretChampions = buildDeckDetailPartitions(cardIndex,popularity,"secret-champion");
+  secretChampions = buildDeckDetailPartitions(cardIndex,popularity,"secret-champion");
   for (const name of Object.keys(SECRET_CHAMPIONS)) {
     const key = shortHash(name);
     champions.set(key, secretChampions.get(key) ?? {
@@ -161,6 +164,7 @@ export async function writeManifest(dataDir = DATA_DIR): Promise<void> {
     if ((reason as NodeJS.ErrnoException).code !== "ENOENT") throw reason;
     // A source-specific publish may run before tournament indexes exist.
   }
+  await writeSecretChampionAnalysis(dataDir, secretChampions.values());
   const manifest: Record<string, string> = {};
   for (const { key, file } of MANIFEST_ENTRIES) {
     const generatedAt = await readGeneratedAt(path.join(dataDir, file));
