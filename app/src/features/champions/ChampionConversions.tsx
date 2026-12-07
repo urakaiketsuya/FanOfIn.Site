@@ -2,7 +2,7 @@ import { SECRET_CHAMPIONS, type SecretChampion } from "@gatcg/shared";
 import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { useCardsByNames } from "../events/useCardsByNames";
 import ChampionDirectoryCard from "./ChampionDirectoryCard";
-import { championConversion } from "./championConversions";
+import { championConversion } from "./championConversionData";
 import { useSecretChampionAnalysis } from "./secretChampionData";
 
 const names = Object.keys(SECRET_CHAMPIONS) as SecretChampion[];

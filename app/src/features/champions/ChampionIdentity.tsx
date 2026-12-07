@@ -1,5 +1,5 @@
 import { SECRET_CHAMPIONS } from "@gatcg/shared";
-import { championConversion } from "./championConversions";
+import { championConversion } from "./championConversionData";
 import { getSecretChampion } from "./secretChampionData";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
