@@ -63,6 +63,7 @@ test("health verifies the latest required account schema without exposing data",
   assert.match(queries[0], /profile_discoverable/);
   assert.match(queries[0], /moderation_status/);
   assert.match(queries[1], /deck_reports/);
+  assert.ok(queries.some(query => query.includes("FROM collection_locations")));
 
   const missingSchema = {
     prepare() { return { async all() { throw new Error("no such column"); } }; },
