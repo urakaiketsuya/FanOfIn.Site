@@ -5,6 +5,8 @@ import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
 import { useSyncProgress } from "../../lib/sync/SyncProvider";
 import DialogSheet from "../../components/ui/DialogSheet";
+import { chanceAtLeastOne } from "../../lib/deckChangePreview";
+import { inferStartingHandSize, naturalCardsSeenByTurn } from "../../lib/turnToPlay";
 import { cardImagePath } from "../../lib/previewCards";
 
 const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format;
@@ -26,18 +28,29 @@ export function DeckResultsPicker({ decklist, cardsByName, open }: {
 
 type Results = NonNullable<ReturnType<typeof computeCardResults>>;
 
-function OddsChart({ points, turn }: { points: Results["points"]; turn: number }) {
-  return <section aria-label="Draw and play odds by turn" className="rounded-xl border border-ctp-surface1 p-3 sm:p-4">
+type OddsPoint = Pick<Results["points"][number], "turn" | "drawn"> & { playable?: number };
+
+function TurnPicker({ turn, selectTurn }: { turn: number; selectTurn: (turn: number) => void }) {
+  return <label className="flex items-center gap-2 text-sm font-semibold">Turn
+    <select aria-label="Turn" value={turn} onChange={event => selectTurn(Number(event.target.value))} className="min-h-control min-w-control rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue">
+      {Array.from({ length: CARD_RESULTS_TURNS }, (_, index) => index + 1).map(value => <option key={value} value={value}>{value}</option>)}
+    </select>
+  </label>;
+}
+
+function OddsChart({ points, turn }: { points: OddsPoint[]; turn: number }) {
+  const showPlayable = points.some(point => point.playable !== undefined);
+  return <section aria-label={showPlayable ? "Draw and play odds by turn" : "Draw odds by turn"} className="rounded-xl border border-ctp-surface1 p-3 sm:p-4">
     <table className="w-full table-fixed border-collapse text-sm tabular-nums">
       <caption className="mb-3 text-left font-semibold">Odds by turn</caption>
       <thead className="text-xs text-ctp-subtext1"><tr>
         <th scope="col" className="w-12 text-left">Turn</th>
         <th scope="col" className="px-2 pb-1 text-left font-medium">Drawn</th>
-        <th scope="col" className="px-2 pb-1 text-left font-medium">Playable</th>
+        {showPlayable && <th scope="col" className="px-2 pb-1 text-left font-medium">Playable</th>}
       </tr></thead>
       <tbody>{points.map(value => <tr key={value.turn} className={turn === value.turn ? "bg-ctp-surface0 font-semibold" : ""}>
         <th scope="row" aria-current={turn === value.turn ? "true" : undefined} className="rounded-l-lg pl-2 text-left">{value.turn}</th>
-        {[{ chance: value.drawn, color: "bg-ctp-mauve" }, { chance: value.playable, color: "bg-ctp-blue" }].map(({ chance, color }) => <td key={color} className="px-2 py-1.5 last:rounded-r-lg">
+        {[{ chance: value.drawn, color: "bg-ctp-mauve" }, { chance: value.playable, color: "bg-ctp-blue" }].map(({ chance, color }) => chance === undefined ? null : <td key={color} className="px-2 py-1.5 last:rounded-r-lg">
           <span>{percent(chance)}</span>
           <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-ctp-surface1"><div className={`h-full rounded-full ${color}`} style={{ width: `${chance * 100}%` }} /></div>
         </td>)}
@@ -58,6 +71,13 @@ export function CardResultsModal({ name, decklist, cardsByName, format, turn, se
     const lines = (section: OmnidexDecklist["main"]) => section.map(line => ({ name: line.card, quantity: line.quantity }));
     return computeCardResults({ main: lines(decklist.main), material: lines(decklist.material) }, cardsByName, name);
   }, [name, decklist, cardsByName, format]);
+  const mainCopies = decklist.main.reduce((count, line) => count + (line.card === name && line.quantity > 0 ? line.quantity : 0), 0);
+  const mainSize = decklist.main.reduce((count, line) => count + Math.max(0, line.quantity), 0);
+  const opening = inferStartingHandSize(decklist.material.filter(line => line.quantity > 0).map(line => ({ name: line.card })), cardsByName);
+  const drawOdds = !result && mainCopies > 0 ? Array.from({ length: CARD_RESULTS_TURNS }, (_, index) => ({
+    turn: index + 1,
+    drawn: chanceAtLeastOne(mainSize, mainCopies, naturalCardsSeenByTurn(index + 1, opening)),
+  })) : null;
   const point = result?.points[turn - 1];
   const blockers = point?.blockers.filter(blocker => blocker.chance > 0).sort((a, b) => b.chance - a.chance) ?? [];
   const [topBlocker] = blockers;
@@ -96,11 +116,7 @@ export function CardResultsModal({ name, decklist, cardsByName, format, turn, se
             <p className="mt-0.5 text-4xl font-semibold tabular-nums text-ctp-blue">{percent(point.playable)}</p>
             <p className="mt-2 text-sm text-ctp-subtext1"><strong className="font-semibold tabular-nums text-ctp-text">{percent(point.drawn)}</strong> drawn by turn {turn}</p>
           </div>
-          <label className="flex items-center gap-2 text-sm font-semibold">Turn
-            <select aria-label="Turn" value={turn} onChange={event => selectTurn(Number(event.target.value))} className="min-h-control min-w-control rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue">
-              {result.points.map(value => <option key={value.turn} value={value.turn}>{value.turn}</option>)}
-            </select>
-          </label>
+          <TurnPicker turn={turn} selectTurn={selectTurn} />
         </div>
         {topBlocker && <div className="mt-4 border-t border-ctp-surface1 pt-3 text-sm">
           <h3 className="font-semibold text-ctp-yellow">{topBlocker.key === "element" ? `${result.element} was inactive` : blockerLabels[topBlocker.key]}</h3>
@@ -143,6 +159,24 @@ export function CardResultsModal({ name, decklist, cardsByName, format, turn, se
         <p className="text-ctp-subtext1">Unplayable through turn {CARD_RESULTS_TURNS} · {percent(1 - result.points[CARD_RESULTS_TURNS - 1].playable)}</p>
       </section>
       <p className="text-xs text-ctp-subtext1">Jin sequencing estimate · {result.samples} games · Going first · No mulligan or opponent interaction</p>
-    </div> : <p role="status" className="mt-4 text-sm text-ctp-subtext1">{loading ? "Loading card details…" : "Calculation unavailable."}</p>}
+    </div> : drawOdds ? <div className="mt-4 space-y-4">
+      <section className="rounded-xl border border-ctp-mauve/30 bg-ctp-mantle p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div aria-live="polite">
+            <p className="text-sm font-medium text-ctp-subtext1">Drawn by turn {turn}</p>
+            <p className="mt-0.5 text-4xl font-semibold tabular-nums text-ctp-mauve">{percent(drawOdds[turn - 1].drawn)}</p>
+          </div>
+          <TurnPicker turn={turn} selectTurn={selectTurn} />
+        </div>
+        <p className="mt-3 text-sm text-ctp-subtext1">{mainCopies} of {mainSize} main-deck cards · Opening hand of {opening} · Going first, normal draws only</p>
+        {card?.cost_reserve != null && <p className="mt-1 text-sm text-ctp-subtext1">Printed reserve cost {card.cost_reserve}</p>}
+        <p className="mt-2 text-sm text-ctp-subtext1">{loading && name === CARD_RESULTS_TARGET ? "Checking for play estimates…" : "Play timing is not modeled for this card in this deck."}</p>
+      </section>
+      <OddsChart points={drawOdds} turn={turn} />
+    </div> : <div className="mt-4 space-y-1 text-sm text-ctp-subtext1">
+      <p>Draw odds apply to cards in the main deck.</p>
+      {card?.cost_memory != null && <p>Printed memory cost {card.cost_memory}</p>}
+      {card?.cost_reserve != null && <p>Printed reserve cost {card.cost_reserve}</p>}
+    </div>}
   </DialogSheet>;
 }

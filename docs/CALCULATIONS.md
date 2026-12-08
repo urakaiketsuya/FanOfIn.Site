@@ -7482,3 +7482,10 @@ use the samples that have drawn the target but have yet to find any eligible win
 The model uses physical graveyard copies for Floating Memory payments, and Dungeon Guide
 uses two random memory cards for its separate level-up effect. The regression deck is the
 committed event 56404 entry for player 24614.
+
+For other main-deck cards, Card Results shows the exact probability of drawing at
+least one copy without replacement. It uses the selected deck's main-deck size
+and copy count, the starting Spirit's printed opening draw when available (seven
+cards by default), and normal draws going first. Extra draws and mulligans are
+excluded. These odds do not estimate whether the card can be played. Material,
+Sideboard, and Song cards are excluded from normal main-deck draw odds.
