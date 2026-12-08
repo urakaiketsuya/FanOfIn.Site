@@ -10,10 +10,24 @@ export interface JinFuelCheckpoint {
   damage: number;
   discardedFire: number;
 }
+export interface JinPlayWindow {
+  turn: number;
+  drawn: boolean;
+  inHand: boolean;
+  influence: number;
+  reserve: number;
+  level: number;
+  discarded: number;
+  guideLevels: number;
+  floatingMemoryPaid: number;
+  discardedFloatingUsed: string[];
+}
+
 export interface JinFuelOptions {
   /** Once per turn from the turn after entry, without opponent removal. */
   messengerAttacks: boolean;
   maximumLevel?: number;
+  observeTarget?: { name: string; window: (state: JinPlayWindow) => void };
   checkpoint: (point: JinFuelCheckpoint) => void;
 }
 type Source = InfluenceDrawSource;
@@ -33,6 +47,7 @@ interface Zones {
 
 /** Opt-in Crescendo core-engine policy; the shared runner owns all physical zones and payments. */
 export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
+  let discarded = 0, guideLevels = 0;
   let melody = false, casts = 0, maxFuel = 0, harmonized = 0, damage = 0, discardedFire = 0;
   const fuel = () => zones.graveyard.filter(card => card.fireElement).length;
   const priority = (card: Source) => {
@@ -52,6 +67,8 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
     const hand = zones.hand();
     // Preserve one payoff and one of each engine; surplus copies remain usable fuel.
     const keep = new Set<Source>();
+    const target = hand.find(card => card.name === options.observeTarget?.name);
+    if (target) keep.add(target);
     for (const role of ['crescendo', 'songstress', 'loot', 'courier', 'messenger', 'curator'] as const) {
       const copy = hand.find(card => card.jinFuelRole === role);
       if (copy) keep.add(copy);
@@ -63,10 +80,13 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
     };
     zone.sort((a, b) => score(a) - score(b));
   };
+  const discardedCopies = new Set<Source>();
   const discard = (count: number) => {
     const hand = zones.hand();
     rank(hand, true);
     const cards = hand.splice(0, count);
+    if (options.observeTarget) for (const card of cards) discardedCopies.add(card);
+    discarded += cards.length;
     discardedFire += cards.filter(card => card.fireElement).length;
     zones.graveyard.push(...cards);
     return cards.length;
@@ -82,6 +102,8 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
   };
   return {
     rank, discard, priority, onLevel,
+    wasDiscarded: (source: Source) => discardedCopies.has(source),
+    tempo: () => ({ discarded, guideLevels }),
     beginTurn() { melody = false; },
     beforePlays() {
       // Called before new allies enter: no attack on the turn Messenger is played.
@@ -110,7 +132,7 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
         case 'dungeon':
           if (zones.level() < (options.maximumLevel ?? 3) && zones.memory().length >= 2) {
             for (let n = 0; n < 2; n++) zones.banished.push(...zones.memory().splice(Math.floor(zones.random() * zones.memory().length), 1));
-            zones.levelUp(); onLevel();
+            zones.levelUp(); guideLevels++; onLevel();
           }
           break;
         case 'crescendo': {

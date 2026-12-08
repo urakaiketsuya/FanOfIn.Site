@@ -7460,3 +7460,25 @@ whiskers. Identical quartiles render a narrow band. If quartiles themselves span
 Lu Bu and Triskit use `analysis/secret-champions.json` and their champion deck partitions. A qualifying event/player decklist contributes to one Secret Champion cohort as well as its registered champion's existing cohort. Lu Bu requires a positive main-deck count and a Diao Chan card in material. Triskit requires a positive main-deck count. If both qualify, the deck goes to Lu Bu. The regular archetype, metagame, and battle datasets retain registered champion identities.
 
 Secret Champion pages use the standard champion card, Spirit, season, matchup, and package calculations on the qualifying population. The season weighted-share denominator counts the registered-champion population once. Matchup results use published pairings where both deck identities are known and the standard minimum sample applies. Exact builds group main and material lists and rank by distinct players. Similarity reuses recorded deck similarities for qualifying lists. These results measure decks and matches associated with those lists. Match records do not establish whether an in-game conversion occurred.
+
+## Deck card results
+
+The initial card result covers Seething Intercession in a Jin lineage with Spirit of Fire.
+It uses 512 deterministic Jin engine samples over five turns, going first with seven cards,
+no mulligan and no opposing interaction. The engine prioritizes its reviewed discard and
+level-up plays while prioritizing one copy of the selected card during payments and discards.
+Unreviewed plays and material utilities are omitted. The selected card is observed from hand
+without resolving its effect, so the forecast measures access, not the cards subsequently
+played from banishment. Widen coverage by reviewing the activation rules and sequencing
+policy for each additional target.
+
+Drawn and playable are cumulative over legal Main phase windows. First playable is
+counted once per sample. Each turn's influence distribution takes the first eligible
+window that turn in each sample where one exists, before the selected card leaves hand.
+Reserve excludes the selected card. The Jin Bonus threshold uses influence after that
+card leaves hand, because paying reserve moves cards to memory and preserves influence.
+Level distributions and engine usage are through the selected turn. Blocker percentages
+use the samples that have drawn the target but have yet to find any eligible window.
+The model uses physical graveyard copies for Floating Memory payments, and Dungeon Guide
+uses two random memory cards for its separate level-up effect. The regression deck is the
+committed event 56404 entry for player 24614.

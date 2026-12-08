@@ -52,8 +52,10 @@ export default function DecklistView({
   showActions = true,
   collectionControl,
   renderCollectionPanel,
+  onCardResults,
 }: {
   decklist: OmnidexDecklist;
+  onCardResults?: (name: string) => void;
   deckTitle?: string;
   deckOwner?: string;
   cardsByName: Map<string, Card>;
@@ -261,15 +263,15 @@ export default function DecklistView({
         return displayPrefs.visualCommunity ? (
           <VisualCommunityGate format={format}>
             {(communityInclusionByName) => (
-              <VisualDeckSections winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={communityInclusionByName} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
+              <VisualDeckSections onCardResults={onCardResults} winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={communityInclusionByName} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
             )}
           </VisualCommunityGate>
         ) : (
-          <VisualDeckSections winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={undefined} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
+          <VisualDeckSections onCardResults={onCardResults} winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={undefined} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
         );
       })()}
       {displayMode === "detailed" && <div className="grid gap-4 sm:grid-cols-2">
-        {arrangedSections.map(section => <DetailedDeckSection winRateByName={winRateByName} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />)}
+        {arrangedSections.map(section => <DetailedDeckSection onCardResults={onCardResults} winRateByName={winRateByName} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />)}
       </div>}
 
       {showDeckStats && displayPrefs.winRate && deckId && (

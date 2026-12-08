@@ -68,6 +68,7 @@ export interface DrawProgressionPolicy {
 }
 
 export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], material: InfluenceDrawSource[], opening: number, order: 'first' | 'second', turns = 5, samples = 512, progression?: DrawProgressionPolicy, scenario: PaidDamageScenario = CHAMPION_DAMAGE_SCENARIO, checkpoint?: (state: { turn: number; hand: InfluenceDrawSource[]; memory: InfluenceDrawSource[]; graveyard: InfluenceDrawSource[]; level: number; recursion: { hand: number; memory: number; replayed: number; sources: string[]; targets: string[] } }) => void, jinFuel?: JinFuelOptions) {
+  const observation = jinFuel?.observeTarget;
   const deck = main.flatMap((source) => Array.from({ length: Math.max(0, Math.floor(source.quantity)) }, () => ({ ...source })));
   const damageSamples = Array.from({ length: turns }, () => [] as number[]);
   const allyDamageSamples = Array.from({ length: turns }, () => [] as number[]);
@@ -80,6 +81,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
   for (let sample = 0; sample < samples; sample++) {
     const library = [...deck];
     for (let i = library.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [library[i], library[j]] = [library[j], library[i]]; }
+    let targetDrawn = false;
     let seen = 0, level = 0, guides = 0, enlighten = 0, damage = 0;
     let allyDamage = 0, selfDamage = 0, recovered = 0, damageCounters = scenario.startingDamage ?? 0, kindlePaid = 0;
     const allyCounters = new Map<InfluenceDrawSource, number>();
@@ -94,6 +96,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     const field: InfluenceDrawSource[] = [];
     const spentRefinement = new Set<InfluenceDrawSource>();
     let floatingMemoryPaid = 0;
+    const discardedFloatingUsed: string[] = [];
     let returnedHand = 0, returnedMemory = 0, replayed = 0;
     const returned = new Set<InfluenceDrawSource>();
     const recursionSources = new Set<string>(), recursionTargets = new Set<string>();
@@ -101,7 +104,11 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     const available = material.flatMap((source) => Array.from({ length: source.quantity }, () => source));
     const draw = (count: number, destination: 'hand' | 'memory' = 'hand') => {
       const zone = destination === 'memory' ? memory : hand;
-      for (let i = 0; i < count && seen < library.length; i++) zone.push(library[seen++]);
+      for (let i = 0; i < count && seen < library.length; i++) {
+        const source = library[seen++];
+        zone.push(source);
+        if (observation?.name === source.name) targetDrawn = true;
+      }
     };
     const fuelSequence = jinFuel ? createJinFuelSequence({
       hand: () => hand, memory: () => memory, graveyard, banished, field, level: () => level,
@@ -160,7 +167,9 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
             // Declare Floating Memory first, then randomly banish the remaining payment.
             // No partial payment when the full cost cannot be afforded.
             for (let paid = 0; paid < floating; paid++) {
-              banished.push(...graveyard.splice(graveyard.findIndex(eligible), 1));
+              const [payment] = graveyard.splice(graveyard.findIndex(eligible), 1);
+              banished.push(payment);
+              if (observation && fuelSequence?.wasDiscarded(payment)) discardedFloatingUsed.push(payment.name);
             }
             floatingMemoryPaid += floating;
             for (let paid = floating; paid < cost; paid++) banished.push(...memory.splice(Math.floor(random() * memory.length), 1));
@@ -210,6 +219,15 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
         fuelSequence?.beforePlays();
         // Every activation pays again, including returned physical copies.
         while (championAlive()) {
+          if (observation && fuelSequence) {
+            observation.window({
+              turn, level, floatingMemoryPaid, discardedFloatingUsed: discardedFloatingUsed.slice(), ...fuelSequence.tempo(),
+              drawn: targetDrawn,
+              inHand: hand.some(card => card.name === observation.name),
+              influence: hand.length + memory.length,
+              reserve: Math.max(0, hand.length - 1),
+            });
+          }
           const reserveCost = (source: InfluenceDrawSource) => {
             if (source.reserve == null) return Infinity;
             const discount = !progression ? 0 : source.mechanic === 'careful-study' ? level
