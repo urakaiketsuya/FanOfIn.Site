@@ -34,3 +34,11 @@ export interface SecretChampionAnalysis {
   staples: import("./cardStaples.js").CardStaplesData;
   packages: import("./cardStaples.js").ChampionPackagesData;
 }
+
+/** Resolve the champion face for a Secret Champion card, retaining its selected printing. */
+export function secretChampionPortrait(card: import("./api-types.js").Card, editionUuid?: string) {
+  const edition = card.editions.find(item => item.uuid === editionUuid) ?? card.editions[0];
+  const face = edition?.other_orientations?.find(item => item.types.includes("CHAMPION"))
+    ?? card.editions.flatMap(item => item.other_orientations ?? []).find(item => item.types.includes("CHAMPION"));
+  return { name: face?.name ?? card.name, image: face?.edition.image || edition?.image };
+}

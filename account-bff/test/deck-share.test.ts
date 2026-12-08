@@ -108,3 +108,39 @@ test('public gateway serves crawlers without cookies, signs reads, and rechecks 
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+test("Secret Champion share previews use the qualifying card and transformed Lu Bu artwork", async () => {
+  const luBu = {
+    ...deck, decklist: { ...deck.decklist, main: [{ card: "Lu Bu, Indomitable Titan", quantity: 1 }] },
+  };
+  const triskit = {
+    ...deck, championName: null, decklist: { ...deck.decklist, main: [{ card: "Triskit, Guidance Angel", quantity: 1 }] },
+  };
+  const conversions = [{
+    name: "Lu Bu, Indomitable Titan", types: ["ALLY"], editions: [{
+      uuid: "lu-bu", image: "/cards/images/lu-bu.jpg", other_orientations: [{
+        name: "Lu Bu, Wrath Incarnate", types: ["CHAMPION"], edition: { image: "/cards/images/wrath.jpg" },
+      }],
+    }],
+  }, {
+    name: "Triskit, Guidance Angel", types: ["ALLY"], editions: [{ uuid: "triskit", image: "/cards/images/triskit.jpg" }],
+  }] as unknown as Card[];
+  assert.equal(championEdition(luBu, conversions), "/cards/images/wrath.jpg");
+  assert.equal(championEdition(triskit, conversions), "/cards/images/triskit.jpg");
+  const urls: URL[] = [];
+  const fetcher = (async (input: string) => {
+    urls.push(new URL(input));
+    return urls.length === 1 ? Response.json({ data: conversions }) : new Response("art", { headers: { "Content-Type": "image/jpeg" } });
+  }) as typeof fetch;
+  assert.ok(await championArtwork(triskit, fetcher));
+  assert.equal(urls[0].searchParams.get("name"), "Triskit, Guidance Angel");
+  assert.equal(urls[0].searchParams.has("type"), false);
+  assert.equal(urls[1].pathname, "/cards/images/triskit.jpg");
+  for (const [secret, name] of [[luBu, "Lu Bu"], [triskit, "Triskit"]] as const) {
+    const html = spotlightHtml(secret, "https://fanofin.site", "https://accounts.fanofin.site");
+    assert.ok(html.includes(`· ${name} ·`));
+    assert.ok(html.includes(`${name} deck`));
+    assert.notEqual(spotlightRevision(secret), spotlightRevision(deck));
+  }
+  assert.equal(championEdition({ ...luBu, decklist: { ...luBu.decklist, material: [] } }, conversions), undefined);
+});

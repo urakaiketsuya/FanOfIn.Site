@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import sharp, { type OverlayOptions } from "sharp";
 import type { Card } from "../../shared/src/api-types.js";
+import { SECRET_CHAMPIONS, secretChampionPortrait, secretDeckChampion } from "../../shared/src/secretChampions.js";
 import type { PublicDeck } from "../../shared/src/saved-deck-types.js";
 
 import { readBytes } from "./http-response.js";
@@ -20,10 +21,20 @@ export function spotlightText(deck: PublicDeck) {
   };
 }
 export function spotlightRevision(deck: PublicDeck): string {
-  return createHash("sha256").update(JSON.stringify(["spotlight-v1", spotlightText(deck), deck.championName, deck.decklist.material, deck.publishedAt])).digest("hex").slice(0, 20);
+  const secret = secretDeckChampion(deck.decklist);
+  const artSource = secret && deck.decklist.main.find(line => line.quantity > 0 && line.card.trim().toLowerCase() === SECRET_CHAMPIONS[secret].toLowerCase());
+  const inputs = ["spotlight-v1", spotlightText(deck), deck.championName, deck.decklist.material, deck.publishedAt, ...(secret ? [secret, artSource] : [])];
+  return createHash("sha256").update(JSON.stringify(inputs)).digest("hex").slice(0, 20);
 }
 
 export function championEdition(deck: PublicDeck, cards: Card[]): string | undefined {
+  const secret = secretDeckChampion(deck.decklist);
+  if (secret) {
+    const key = SECRET_CHAMPIONS[secret].toLowerCase();
+    const card = cards.find(candidate => candidate.name.trim().toLowerCase() === key);
+    const line = deck.decklist.main.find(candidate => candidate.quantity > 0 && candidate.card.trim().toLowerCase() === key);
+    return card && secretChampionPortrait(card, line?.printings?.find(printing => printing.quantity > 0)?.editionUuid).image;
+  }
   const lines = new Map(deck.decklist.material.filter(line => line.quantity > 0).map(line => [line.card, line]));
   const champion = cards.filter(card => card.types.includes("CHAMPION") && lines.has(card.name))
     .sort((a, b) => (b.level ?? 0) - (a.level ?? 0) || a.name.localeCompare(b.name))[0];
@@ -35,9 +46,11 @@ export function championEdition(deck: PublicDeck, cards: Card[]): string | undef
 
 /** Only catalog-owned image paths reach the network, never deck-authored URLs. */
 export async function championArtwork(deck: PublicDeck, fetcher: typeof fetch = fetch): Promise<Buffer | undefined> {
-  if (!deck.championName) return undefined;
+  const secret = secretDeckChampion(deck.decklist);
+  if (!secret && !deck.championName) return undefined;
   try {
-    const params = new URLSearchParams({ name: deck.championName, type: "CHAMPION", page_size: "100" });
+    const params = new URLSearchParams({ name: secret ? SECRET_CHAMPIONS[secret] : deck.championName!, page_size: "100" });
+    if (!secret) params.set("type", "CHAMPION");
     const result = await fetcher(`https://api.gatcg.com/cards/search?${params}`, { redirect: "error", signal: AbortSignal.timeout(5000) });
     const catalog = JSON.parse((await readBytes(result, 3_000_000)).toString()) as { data: Card[] };
     const path = championEdition(deck, catalog.data);
@@ -56,7 +69,7 @@ async function textLayer(text: string, size: number, width: number, maxHeight: n
   throw new Error("Unable to render text");
 }
 
-/** The image carries only the approved spotlight fields: artwork, title, author and branding. */
+/** The image carries artwork, the deck title, author, branding, and any qualifying Secret Champion. */
 export async function renderSpotlight(deck: PublicDeck, artwork?: Buffer): Promise<Buffer> {
   const { title, author } = spotlightText(deck);
   const overlays: OverlayOptions[] = [];
@@ -78,7 +91,8 @@ export async function renderSpotlight(deck: PublicDeck, artwork?: Buffer): Promi
   const width = hasArt ? 558 : 1056;
   const brand = await textLayer("FAN OF INSIGHT", 22, width, 36, "#cba6f7", true);
   const heading = await textLayer(title, 64, width, 270, "#cdd6f4", true);
-  const byline = await textLayer(`A deck by ${author}`, 28, width, 80, "#bac2de");
+  const secret = secretDeckChampion(deck.decklist);
+  const byline = await textLayer(secret ? `${secret} deck by ${author}` : `A deck by ${author}`, 28, width, 80, "#bac2de");
   const site = await textLayer("fanofin.site", 20, width, 30, "#a6adc8");
   overlays.push({ input: brand.data, left, top: 68 }, { input: heading.data, left, top: 162 }, { input: byline.data, left, top: Math.max(356, 190 + heading.info.height) }, { input: site.data, left, top: 558 });
   return sharp({ create: { width: 1200, height: 630, channels: 3, background: "#1e1e2e" } }).composite(overlays).png().toBuffer();
@@ -89,8 +103,9 @@ export function spotlightHtml(deck: PublicDeck, appOrigin: string, shareOrigin: 
   const deckUrl = `${appOrigin}/decks/${deck.publicSlug}`;
   const shareUrl = `${shareOrigin}/share/decks/${deck.publicSlug}`;
   const imageUrl = `${shareUrl}/image.png?v=${spotlightRevision(deck)}`;
-  const heading = `${title} · ${author}`;
-  const alt = `${title} — a deck by ${author}. Fan of Insight.`;
+  const secret = secretDeckChampion(deck.decklist);
+  const heading = `${title} · ${secret ? `${secret} · ` : ""}${author}`;
+  const alt = `${title} — ${secret ? `a ${secret} deck` : "a deck"} by ${author}. Fan of Insight.`;
   const meta = (attribute: string, name: string, value: string) => `<meta ${attribute}="${name}" content="${escapeHtml(value)}">`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(heading)} · Fan of Insight</title>
@@ -113,5 +128,5 @@ ${meta("name", "twitter:description", description)}
 ${meta("name", "twitter:image", imageUrl)}
 ${meta("name", "twitter:image:alt", alt)}
 <style>html{color-scheme:dark light}body{margin:0;background:light-dark(#eff1f5,#11111b);color:light-dark(#4c4f69,#cdd6f4);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:48px auto;padding:20px}img{display:block;width:100%;height:auto;border-radius:20px;background:#1e1e2e}h1{font-size:clamp(24px,5vw,36px);line-height:1.2;overflow-wrap:anywhere;margin-bottom:8px}p{overflow-wrap:anywhere}small{color:light-dark(#6c6f85,#a6adc8)}a{display:inline-flex;min-height:48px;align-items:center;box-sizing:border-box;padding:12px 20px;border-radius:10px;background:light-dark(#1e66f5,#89b4fa);color:light-dark(#fff,#11111b);text-decoration:none;font-weight:600}a:focus-visible{outline:3px solid light-dark(#8839ef,#cba6f7);outline-offset:4px}@media(max-width:480px){main{margin:12px auto;padding:16px}}</style>
-</head><body><main><img src="${escapeHtml(imageUrl)}" width="1200" height="630" alt="${escapeHtml(alt)}"><h1>${escapeHtml(title)}</h1><small>A deck by ${escapeHtml(author)}</small><p>${escapeHtml(description)}</p><a href="${escapeHtml(deckUrl)}">Open deck</a></main></body></html>`;
+</head><body><main><img src="${escapeHtml(imageUrl)}" width="1200" height="630" alt="${escapeHtml(alt)}"><h1>${escapeHtml(title)}</h1><small>${secret ? `${escapeHtml(secret)} deck · ` : ""}A deck by ${escapeHtml(author)}</small><p>${escapeHtml(description)}</p><a href="${escapeHtml(deckUrl)}">Open deck</a></main></body></html>`;
 }
