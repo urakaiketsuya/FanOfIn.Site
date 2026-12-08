@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import sharp, { type OverlayOptions } from "sharp";
 import type { Card } from "../../shared/src/api-types.js";
-import { SECRET_CHAMPIONS, secretChampionPortrait, secretDeckChampion } from "../../shared/src/secretChampions.js";
+import { SECRET_CHAMPIONS, SECRET_CHAMPION_SOCIAL, secretChampionPortrait, secretDeckChampion } from "../../shared/src/secretChampions.js";
 import type { PublicDeck } from "../../shared/src/saved-deck-types.js";
 
 import { readBytes } from "./http-response.js";
@@ -48,12 +48,16 @@ export function championEdition(deck: PublicDeck, cards: Card[]): string | undef
 export async function championArtwork(deck: PublicDeck, fetcher: typeof fetch = fetch): Promise<Buffer | undefined> {
   const secret = secretDeckChampion(deck.decklist);
   if (!secret && !deck.championName) return undefined;
+  let path: string | undefined;
   try {
     const params = new URLSearchParams({ name: secret ? SECRET_CHAMPIONS[secret] : deck.championName!, page_size: "100" });
     if (!secret) params.set("type", "CHAMPION");
     const result = await fetcher(`https://api.gatcg.com/cards/search?${params}`, { redirect: "error", signal: AbortSignal.timeout(5000) });
     const catalog = JSON.parse((await readBytes(result, 3_000_000)).toString()) as { data: Card[] };
-    const path = championEdition(deck, catalog.data);
+    path = championEdition(deck, catalog.data);
+  } catch { /* Use the catalog-verified default portrait for a qualifying deck. */ }
+  if (!path && secret) path = SECRET_CHAMPION_SOCIAL[secret].path;
+  try {
     if (!path || !/^\/cards\/images\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(path)) return undefined;
     const response = await fetcher(`https://api.gatcg.com${path}`, { redirect: "error", signal: AbortSignal.timeout(5000) });
     if (!/^image\/(jpeg|png|webp)(;|$)/i.test(response.headers.get("content-type") ?? "")) return undefined;

@@ -42,3 +42,9 @@ export function secretChampionPortrait(card: import("./api-types.js").Card, edit
     ?? card.editions.flatMap(item => item.other_orientations ?? []).find(item => item.types.includes("CHAMPION"));
   return { name: face?.name ?? card.name, image: face?.edition.image || edition?.image };
 }
+
+/** Catalog-verified default portraits for crawler metadata and artwork fallback. */
+export const SECRET_CHAMPION_SOCIAL = {
+  "Lu Bu": { name: "Lu Bu, Wrath Incarnate", path: "/cards/images/pkp61yhi4k.jpg" },
+  Triskit: { name: "Triskit, Guidance Angel", path: "/cards/images/htjm4wuq20.jpg" },
+} as const;

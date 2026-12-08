@@ -8,7 +8,7 @@ import MenuDetails from "../../components/ui/MenuDetails";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import type { DeckSocialState, PublicDeck } from "@gatcg/shared";
+import { SECRET_CHAMPION_SOCIAL, secretDeckChampion, type DeckSocialState, type PublicDeck } from "@gatcg/shared";
 import { accountApi, AccountApiError } from "../../lib/accountApi";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import UserDeckHeader from "./UserDeckHeader";
@@ -39,7 +39,12 @@ export default function PublicDeckDetail() {
   const [notice, setNotice] = useState<string | null>(null);
   const navigate = useNavigate();
   const [tab, setTab] = useTabParam<PublicDeckTab>("tab", PUBLIC_TABS.map(({ key }) => key), "decklist");
-  useDocumentTitle(deck?.title ?? "Decklist", deck?.description || "A community decklist on Fan of Insight.");
+  const secret = deck && secretDeckChampion(deck.decklist);
+  const portrait = secret ? SECRET_CHAMPION_SOCIAL[secret] : undefined;
+  useDocumentTitle(secret ? `${deck!.title} · ${secret}` : deck?.title ?? "Decklist",
+    deck?.description || "A community decklist on Fan of Insight.",
+    deck ? `/decks/${deck.publicSlug}` : undefined,
+    portrait ? { src: `https://api.gatcg.com${portrait.path}`, alt: portrait.name, portrait: true } : undefined);
 
   useEffect(() => {
     let active = true;
