@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { CARD_RESULTS_TARGET, CARD_RESULTS_TURNS, computeCardResults, type Card, type OmnidexDecklist } from "@gatcg/shared";
 import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
@@ -65,11 +65,24 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
 }) {
   const card = cardsByName.get(name);
   const sync = useSyncProgress();
+  const [params, setParams] = useSearchParams();
+  const heavenly = params.get("heavenly") === "1";
+  const guides = [
+    { name: "Dungeon Guide", effect: "Advanced the champion" },
+    { name: "Liminal Guide", effect: "Returned from the graveyard" },
+    { name: "Academy Guide", effect: "Reduced a paid materialization cost" },
+    { name: "Flagrant Guide", effect: "Advanced the champion with self-damage" },
+    { name: "Heavenly Guide", effect: "Advanced under the opposing-lineage assumption" },
+    { name: "Lacunarity Guide", effect: "Requires two Fractal phantasias" },
+    { name: "Ovation Guide", effect: "Requires the opponent to accept materialization" },
+    { name: "Morgan, Soul Guide", effect: "Glimpse and combat effects outside this estimate" },
+  ].filter(guide => decklist.main.some(line => line.card === guide.name && line.quantity > 0));
+  const hasHeavenly = guides.some(guide => guide.name === "Heavenly Guide");
   const copies = [...decklist.main, ...decklist.material, ...decklist.sideboard, ...(decklist.song ?? [])].reduce((count, line) => count + (line.card === name ? line.quantity : 0), 0);
   const result = useMemo(() => {
     const lines = (section: OmnidexDecklist["main"]) => section.map(line => ({ name: line.card, quantity: line.quantity }));
-    return computeCardResults({ main: lines(decklist.main), material: lines(decklist.material) }, cardsByName, name);
-  }, [name, decklist, cardsByName]);
+    return computeCardResults({ main: lines(decklist.main), material: lines(decklist.material) }, cardsByName, name, heavenly && hasHeavenly);
+  }, [name, decklist, cardsByName, heavenly, hasHeavenly]);
   const mainCopies = decklist.main.reduce((count, line) => count + (line.card === name && line.quantity > 0 ? line.quantity : 0), 0);
   const mainSize = decklist.main.reduce((count, line) => count + Math.max(0, line.quantity), 0);
   const opening = inferStartingHandSize(decklist.material.filter(line => line.quantity > 0).map(line => ({ name: line.card })), cardsByName);
@@ -151,8 +164,30 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
         </dl>
         {result.reviewed && <p className="text-ctp-subtext1">{point.influence ? `Influence range (middle 80%): ${point.influence.low}–${point.influence.high}. Jin Bonus threshold of 4 influence or less met in ${percent(point.influence.bonus)} of playable hands.` : "No playable windows sampled this turn."} No influence required to activate.</p>}
         <p className="text-ctp-subtext1">{Number.isFinite(result.levelRequired) ? `Modeled access at level ${result.levelRequired}.` : `No ${result.element} access along the modeled lineage.`} {point.levels.map((chance, level) => `Lv. ${level} ${percent(chance)}`).join(" · ")}</p>
-        <p className="text-ctp-subtext1">Dungeon Guide level-up {percent(point.guide)} · Floating Memory payment {percent(point.floating)} · Discard {percent(point.discard)}</p>
+        <p className="text-ctp-subtext1">Floating Memory payment {percent(point.floating)} · Discard {percent(point.discard)}</p>
       </section>
+      {guides.length > 0 && <section className="space-y-2 rounded-xl border border-ctp-surface1 p-3 text-sm sm:p-4">
+        <h3 className="font-semibold">Guide effects by turn {turn}</h3>
+        {hasHeavenly && <label className="flex min-h-control items-center gap-2">
+          <input type="checkbox" checked={heavenly} onChange={event => {
+            const next = new URLSearchParams(params);
+            if (event.target.checked) next.set("heavenly", "1");
+            else next.delete("heavenly");
+            setParams(next, { replace: true, preventScrollReset: true });
+          }} />
+          Assume the opposing lineage meets Heavenly Guide's condition
+        </label>}
+        <dl className="divide-y divide-ctp-surface1">
+          {guides.map(({ name: guide, effect }) => {
+            const chance = point.guideEffects.find(value => value.name === guide)?.chance ?? 0;
+            const modeled = ["Dungeon Guide", "Liminal Guide", "Academy Guide", "Flagrant Guide", "Heavenly Guide"].includes(guide);
+            return <div key={guide} className="flex items-start justify-between gap-2 py-2">
+              <div><dt className="font-medium">{guide}</dt><dd className="text-xs text-ctp-subtext1">{guide === "Heavenly Guide" && !heavenly ? "Opposing-lineage assumption is off" : effect}</dd></div>
+              {modeled && (guide !== "Heavenly Guide" || heavenly) && <dd className="shrink-0 font-semibold tabular-nums">{percent(chance)}</dd>}
+            </div>;
+          })}
+        </dl>
+      </section>}
       {example && <section className="rounded-xl border border-ctp-surface1 p-3 text-sm sm:p-4">
         <h3 className="font-semibold">Example window on turn {example.turn}</h3>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-ctp-subtext1">

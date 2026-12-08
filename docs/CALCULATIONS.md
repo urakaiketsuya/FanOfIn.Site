@@ -7512,3 +7512,19 @@ the first modeled Main phase window of each turn. Reserve counts hand cards
 after holding one back for the selected card, and influence counts hand plus
 memory. The affordability curve measures the share of those windows that can
 cover the printed reserve, independently of draw and element access.
+
+Card Results reports the share of sequences in which each tracked Guide has
+affected play by the selected turn. Academy Guide counts when its discount is
+used in a successful champion materialization. Liminal Guide counts when it
+returns from the graveyard on a level-up. Dungeon Guide and Flagrant Guide
+count successful level-ups. Flagrant Guide's unpreventable self-damage uses the
+incoming champion's base level, and the policy takes the line only if that
+champion can survive it through the end phase.
+
+Heavenly Guide's optional opposing-lineage assumption is stored in the result
+URL. It allows the trigger whenever the player has level 2+ and can advance.
+The scenario assumes the opponent already has a non-Spirit champion with an
+unplayed card on top of its lineage at the moment of entry. Baseline results
+leave this assumption off. Lacunarity Guide, Ovation Guide, and Morgan, Soul
+Guide are listed when present. Their Fractal sacrifice, opponent choice, and
+glimpse or combat effects are outside the sequence model.

@@ -1,7 +1,7 @@
 import type { Card } from './api-types.js';
 import { fixedDrawSteps, supportedDrawEffect, type InfluenceDrawSource } from './drawInfluence.js';
 import { aggregateLines, type AnalyticsDeck } from './fixtureResources.js';
-import { JIN_FUEL_ROLES } from './jinFuelReport.js';
+import { JIN_FUEL_ROLES, cardResultsGuideSetup } from './jinFuelReport.js';
 
 const basic = new Set(['NORM', 'FIRE', 'WATER', 'WIND']);
 export const isAdvancedResult = (element: string) => !!element && !basic.has(element);
@@ -61,7 +61,7 @@ export function createCardResultsPolicy(deck: AnalyticsDeck, catalog: ReadonlyMa
       jinFuelRole: role ?? (draw ? 'setup' : simpleAlly ? 'reserve-setup' : undefined),
       resolvesTo: card.types.includes('ACTION') ? 'graveyard' : 'field',
       subtypes: card.subtypes, fireElement: card.element === 'FIRE', floatingMemoryLevels,
-      minimumLevel: accessLevel(card.element, lineage), damage: role === 'ignite' ? 'ignite-fate' : undefined,
+      minimumLevel: accessLevel(card.element, lineage), ...cardResultsGuideSetup(card.name), damage: role === 'ignite' ? 'ignite-fate' : undefined,
     };
   });
   return {

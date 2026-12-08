@@ -10,12 +10,21 @@ export const JIN_FUEL_ROLES = {
   'Musical Curator': 'curator', 'Dungeon Guide': 'dungeon', 'Liminal Guide': 'liminal', 'Ignite Fate': 'ignite',
 } as const satisfies Record<string, JinFuelRole>;
 
+export function cardResultsGuideSetup(name: string): Pick<InfluenceDrawSource, 'jinFuelRole' | 'mechanic'> {
+  switch (name) {
+    case 'Academy Guide': return { jinFuelRole: 'academy', mechanic: 'academy-guide' };
+    case 'Flagrant Guide': return { jinFuelRole: 'flagrant' };
+    case 'Heavenly Guide': return { jinFuelRole: 'heavenly' };
+    default: return {};
+  }
+}
+
 export function hasJinFuelSources(deck: AnalyticsDeck) {
   return deck.main.some(line => line.quantity > 0 && ['Creative Shock', 'Creative Tinder', 'Package Courier', 'Hasty Messenger', 'Sly Songstress'].includes(line.name))
     && deck.main.some(line => line.quantity > 0 && line.name === 'Volcanic Crescendo');
 }
 
-export function createJinFuelPolicy(deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>) {
+export function createJinFuelPolicy(deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>, trackGuides = false) {
   const main = aggregateLines(deck.main).sort((a, b) => a.name.localeCompare(b.name));
   const material = aggregateLines(deck.material);
   if ([...main, ...material].some(line => !catalog.has(line.name))) return { status: 'missing' as const };
@@ -40,7 +49,7 @@ export function createJinFuelPolicy(deck: AnalyticsDeck, catalog: ReadonlyMap<st
       discard: role === 'loot' ? 1 : 0, resolvesTo: card.types.includes('ACTION') ? 'graveyard' : 'field',
       subtypes: card.subtypes, fireElement: card.element === 'FIRE', floatingMemory: floating,
       minimumLevel: reviewedElementMinimumLevel(card.element, access.element, access.advanced),
-      damage: role === 'ignite' ? 'ignite-fate' : undefined };
+      damage: role === 'ignite' ? 'ignite-fate' : undefined, ...(trackGuides ? cardResultsGuideSetup(line.name) : {}) };
   });
   if (sources.some(source => source.jinFuelRole && !valid(source.reserve))) return { status: 'missing' as const };
   return { status: 'ready' as const, main: sources,

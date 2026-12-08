@@ -1,6 +1,6 @@
 import type { InfluenceDrawSource } from './drawInfluence.js';
 
-export type JinFuelRole = 'crescendo' | 'courier' | 'messenger' | 'songstress' | 'curator' | 'dungeon' | 'liminal' | 'loot' | 'ignite' | 'setup' | 'reserve-setup';
+export type JinFuelRole = 'crescendo' | 'courier' | 'messenger' | 'songstress' | 'curator' | 'dungeon' | 'liminal' | 'loot' | 'ignite' | 'setup' | 'reserve-setup' | 'flagrant' | 'heavenly' | 'academy';
 export interface JinFuelCheckpoint {
   turn: number;
   fuel: number;
@@ -10,6 +10,7 @@ export interface JinFuelCheckpoint {
   damage: number;
   discardedFire: number;
 }
+export type GuideEffect = 'Dungeon Guide' | 'Liminal Guide' | 'Academy Guide' | 'Flagrant Guide' | 'Heavenly Guide';
 export interface JinPlayWindow {
   turn: number;
   drawn: boolean;
@@ -19,6 +20,7 @@ export interface JinPlayWindow {
   level: number;
   discarded: number;
   guideLevels: number;
+  guideEffects: Partial<Record<GuideEffect, number>>;
   floatingMemoryPaid: number;
   discardedFloatingUsed: string[];
 }
@@ -27,6 +29,7 @@ export interface JinFuelOptions {
   /** Once per turn from the turn after entry, without opponent removal. */
   messengerAttacks: boolean;
   maximumLevel?: number;
+  heavenlyCondition?: boolean;
   setupMemoryCosts?: readonly number[];
   observeTarget?: { name: string; window: (state: JinPlayWindow) => void };
   checkpoint: (point: JinFuelCheckpoint) => void;
@@ -44,12 +47,18 @@ interface Zones {
   random: () => number;
   scavenge: (subtype: string) => void;
   damage: (amount: number) => void;
+  canSurviveFlagrant?: () => boolean;
 }
 
 /** Opt-in Crescendo core-engine policy; the shared runner owns all physical zones and payments. */
 export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
   let discarded = 0, guideLevels = 0;
   let melody = false, casts = 0, maxFuel = 0, harmonized = 0, damage = 0, discardedFire = 0;
+  const guideEffects: Partial<Record<GuideEffect, number>> = {};
+  const trackGuide = (name: GuideEffect, amount = 1) => {
+    if (amount > 0) guideEffects[name] = (guideEffects[name] ?? 0) + amount;
+  };
+  const advance = (name: GuideEffect) => { zones.levelUp(); trackGuide(name); onLevel(); };
   const fuel = () => zones.graveyard.filter(card => card.fireElement).length;
   const priority = (card: Source) => {
     switch (card.jinFuelRole) {
@@ -59,6 +68,8 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
       case 'messenger': return 3;
       case 'curator': return 4;
       case 'dungeon': return 5;
+      case 'flagrant':
+      case 'heavenly': return 5.5;
       case 'ignite': return 7;
       case 'crescendo': return 6;
       default: return 8;
@@ -70,7 +81,8 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
     const keep = new Set<Source>();
     const target = hand.find(card => card.name === options.observeTarget?.name);
     if (target) keep.add(target);
-    for (const role of ['crescendo', 'songstress', 'loot', 'courier', 'messenger', 'curator'] as const) {
+    for (const role of ['crescendo', 'songstress', 'loot', 'courier', 'messenger', 'curator', 'academy', 'flagrant', 'heavenly'] as const) {
+      if (role === 'heavenly' && !options.heavenlyCondition) continue;
       const copy = hand.find(card => card.jinFuelRole === role);
       if (copy) keep.add(copy);
     }
@@ -98,13 +110,15 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
       zones.graveyard.splice(zones.graveyard.indexOf(card), 1);
       zones.field.push(card);
       zones.draw(1);
+      trackGuide('Liminal Guide');
       // No field removal is simulated in this policy, so ephemeral never changes its zone.
     }
   };
   return {
     rank, discard, priority, onLevel,
     wasDiscarded: (source: Source) => discardedCopies.has(source),
-    tempo: () => ({ discarded, guideLevels }),
+    trackGuide,
+    tempo: () => ({ discarded, guideLevels, guideEffects: { ...guideEffects } }),
     beginTurn() { melody = false; },
     beforePlays() {
       // Called before new allies enter: no attack on the turn Messenger is played.
@@ -114,9 +128,12 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
     },
     canPlay(card: Source) {
       if (card.name === options.observeTarget?.name) return false;
+      if (card.jinFuelRole === 'academy') return zones.level() < (options.maximumLevel ?? 3);
       if (card.jinFuelRole === 'reserve-setup') return zones.memory().length < (options.setupMemoryCosts?.[zones.level()] ?? 0);
       if (card.jinFuelRole === 'liminal') return false;
       if (card.jinFuelRole === 'crescendo') return fuel() >= 3;
+      if (card.jinFuelRole === 'flagrant') return zones.level() < (options.maximumLevel ?? 3) && !!zones.canSurviveFlagrant?.();
+      if (card.jinFuelRole === 'heavenly') return !!options.heavenlyCondition && zones.level() >= 2 && zones.level() < (options.maximumLevel ?? 3);
       if (card.jinFuelRole === 'dungeon') return zones.level() < (options.maximumLevel ?? 3);
       return Boolean(card.jinFuelRole);
     },
@@ -135,8 +152,15 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
         case 'dungeon':
           if (zones.level() < (options.maximumLevel ?? 3) && zones.memory().length >= 2) {
             for (let n = 0; n < 2; n++) zones.banished.push(...zones.memory().splice(Math.floor(zones.random() * zones.memory().length), 1));
-            zones.levelUp(); guideLevels++; onLevel();
+            guideLevels++; advance('Dungeon Guide');
           }
+          break;
+        case 'flagrant':
+          advance('Flagrant Guide');
+          zones.damage(6 + 4 * zones.level());
+          break;
+        case 'heavenly':
+          advance('Heavenly Guide');
           break;
         case 'crescendo': {
           // The resolving source is still outside the graveyard and cannot fuel itself.

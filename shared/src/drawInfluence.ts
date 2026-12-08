@@ -114,6 +114,11 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     const fuelSequence = jinFuel ? createJinFuelSequence({
       hand: () => hand, memory: () => memory, graveyard, banished, field, level: () => level,
       levelUp: () => { level++; }, draw, random,
+      canSurviveFlagrant: () => {
+        const next = progression?.lineage[level];
+        // Jin's immortality expires in the end phase, so require a surviving endpoint.
+        return next?.life != null && damageCounters + 6 + 4 * (level + 1) < next.life;
+      },
       damage: amount => { damage += amount; selfDamage += amount; damageCounters += amount; },
       scavenge: subtype => {
         // Only the selected card is drawn. Revealed misses go to the bottom, never the graveyard.
@@ -165,6 +170,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
           const eligible = floatingEligible;
           const floating = Math.min(cost, graveyard.filter(eligible).length);
           if (memory.length + floating >= cost) {
+            fuelSequence?.trackGuide('Academy Guide', progression.lineage[level].memory - cost);
             // Declare Floating Memory first, then randomly banish the remaining payment.
             // No partial payment when the full cost cannot be afforded.
             for (let paid = 0; paid < floating; paid++) {

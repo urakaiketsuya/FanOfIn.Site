@@ -4,7 +4,7 @@ import { estimateDrawAndDamageInfluence } from './drawInfluence.js';
 import type { AnalyticsDeck } from './fixtureResources.js';
 import { createJinFuelPolicy } from './jinFuelReport.js';
 import { createCardResultsPolicy, isAdvancedResult } from './cardResultsPolicy.js';
-import type { JinPlayWindow } from './jinFuelSequence.js';
+import type { GuideEffect, JinPlayWindow } from './jinFuelSequence.js';
 
 export const CARD_RESULTS_TURNS = 5;
 export const CARD_RESULTS_TARGET = 'Seething Intercession';
@@ -12,14 +12,14 @@ const SAMPLES = 512;
 const blockers = ['hand', 'element', 'reserve'] as const;
 
 /** The reviewed Jin policy observes legal activation windows without resolving the target. */
-export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>, name: string) {
+export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>, name: string, heavenlyCondition = false) {
   const card = catalog.get(name);
   if (!card || !isAdvancedResult(card.element) || card.cost_reserve == null || !Number.isFinite(card.cost_reserve)
     || card.cost_reserve < 0 || !deck.main.some(line => line.name === name && line.quantity > 0)) return null;
   const reserveCost = card.cost_reserve;
   const access = name === CARD_RESULTS_TARGET && REVIEWED_LINEAGES.jin.every(champion => deck.material.some(line => line.name === champion && line.quantity > 0))
     ? reviewedChampionAccess(deck.material, catalog, 'jin') : null;
-  const reviewed = access?.spirit.name === 'Spirit of Fire' ? createJinFuelPolicy(deck, catalog) : null;
+  const reviewed = access?.spirit.name === 'Spirit of Fire' ? createJinFuelPolicy(deck, catalog, true) : null;
   const policy = reviewed?.status === 'ready' && access
     ? { ...reviewed, opening: 7, levelRequired: reviewedElementMinimumLevel(card.element, access.element, access.advanced), reviewed: true }
     : createCardResultsPolicy(deck, catalog, card);
@@ -31,6 +31,7 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
     openingInfluence: [] as number[], openingReserve: [] as number[], affordable: 0,
     influence: [] as number[], bonus: 0, legalWindows: 0,
     blockers: { hand: 0, element: 0, reserve: 0 }, late: 0,
+    guideEffects: {} as Partial<Record<GuideEffect, number>>,
     guide: 0, floating: 0, discard: 0,
   }));
   let windows: JinPlayWindow[] = [];
@@ -57,6 +58,9 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
         if (opening.reserve >= reserveCost) total.affordable++;
       }
       const last = windows.at(-1);
+      for (const key of Object.keys(last?.guideEffects ?? {}) as GuideEffect[]) {
+        total.guideEffects[key] = (total.guideEffects[key] ?? 0) + 1;
+      }
       if (last?.guideLevels) total.guide++;
       if (last?.floatingMemoryPaid) total.floating++;
       if (last?.discarded) total.discard++;
@@ -79,6 +83,7 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
       windows = [];
       if (state.turn === CARD_RESULTS_TURNS) { firstPlayable = false; drawn = false; }
     }, {
+      heavenlyCondition,
       setupMemoryCosts: policy.progression.lineage.map(card => card.memory),
       maximumLevel: policy.progression.lineage.length, messengerAttacks: true, checkpoint: () => {},
       observeTarget: { name, window: state => windows.push(state) },
@@ -102,6 +107,7 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
         resources: { influence: range(total.openingInfluence), reserve: range(total.openingReserve),
           affordable: total.openingReserve.length ? total.affordable / total.openingReserve.length : null },
         blockers: blockers.map(key => ({ key, chance: total.late ? total.blockers[key] / total.late : 0 })),
+        guideEffects: Object.entries(total.guideEffects).map(([name, count]) => ({ name, chance: count / SAMPLES })),
         guide: total.guide / SAMPLES, floating: total.floating / SAMPLES, discard: total.discard / SAMPLES,
       };
     }),

@@ -99,3 +99,25 @@ test('advanced and Exalted cards use the selected champion route and expose reso
   assert.equal(noAdvanced.levelRequired, Infinity);
   assert.ok(noAdvanced.points.every(point => point.element === 0 && point.playable === 0));
 });
+
+test('Guide effects change tracked windows and Heavenly requires an opted-in opponent condition', () => {
+  const guideRun = (guides: InfluenceDrawSource[], heavenlyCondition = false) => {
+    const windows: JinPlayWindow[] = [];
+    const main = [...guides, source(CARD_RESULTS_TARGET), source('Filler', { quantity: 18 })];
+    estimateDrawAndDamageInfluence(main, [], 30, 'first', 4, 1, {
+      rai: false, lineage: [1, 2, 3].map(level => ({ name: `Champion ${level}`, memory: 3, life: 25 })),
+    }, undefined, undefined, {
+      messengerAttacks: false, heavenlyCondition, checkpoint: () => {},
+      observeTarget: { name: CARD_RESULTS_TARGET, window: point => windows.push(point) },
+    });
+    return windows;
+  };
+  const academy = source('Academy Guide', { reserve: 3, mechanic: 'academy-guide', jinFuelRole: 'academy' });
+  const dungeon = source('Dungeon Guide', { reserve: 3, quantity: 2, jinFuelRole: 'dungeon' });
+  const heavenly = source('Heavenly Guide', { reserve: 3, jinFuelRole: 'heavenly' });
+  const flagrant = source('Flagrant Guide', { reserve: 3, jinFuelRole: 'flagrant' });
+  assert.ok(guideRun([academy]).some(window => window.turn === 2 && window.guideEffects['Academy Guide'] === 1));
+  assert.ok(guideRun([flagrant]).some(window => window.turn === 1 && window.guideEffects['Flagrant Guide'] === 1));
+  assert.ok(guideRun([dungeon, flagrant, heavenly], true).some(window => window.turn === 1 && window.guideEffects['Heavenly Guide'] === 1 && window.level === 3));
+  assert.ok(guideRun([dungeon, flagrant, heavenly]).every(window => !window.guideEffects['Heavenly Guide']));
+});
