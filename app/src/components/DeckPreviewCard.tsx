@@ -1,6 +1,6 @@
 import { useId, useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { SECRET_CHAMPIONS, secretDeckChampion, type Card, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
+import { SECRET_CHAMPIONS, secretChampionFromSlug, secretDeckChampion, type SecretChampion, type Card, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
 import ElementIcon from "./ElementIcon";
 import { deckPreviewElements } from "../lib/deckPreviewElements";
 import CardArtTile from "./CardArtTile";
@@ -22,6 +22,7 @@ export interface DeckPreviewModel {
   /** Null until a source's full list is loaded. Samples must never masquerade as full lists. */
   decklist: OmnidexDecklist | null;
   championName?: string | null;
+  secretChampion?: SecretChampion;
   format?: DeckFormat;
   source?: { kind: "official" | "event" | "community"; label: string };
   metadata?: ReactNode;
@@ -48,7 +49,9 @@ export default function DeckPreviewCard({ model, cardsByName, championCard, view
   view: ListAction;
 }) {
   const contentId = useId();
-  const secret = model.decklist && secretDeckChampion(model.decklist);
+  const secret = model.decklist
+    ? secretDeckChampion(model.decklist)
+    : model.secretChampion ?? (model.championName ? secretChampionFromSlug(model.championName.replaceAll(" ", "-")) : undefined);
   const secretCardName = secret ? SECRET_CHAMPIONS[secret] : undefined;
   const names = useMemo(() => cardsByName ? (secretCardName && !cardsByName.has(secretCardName) ? [secretCardName] : []) : [
     ...(secretCardName ? [secretCardName] : []),

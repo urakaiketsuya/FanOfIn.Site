@@ -12,6 +12,7 @@ export function PublicDeckCard({ deck, onRemoveFavorite }: { deck: PublicDeckSum
     id: deck.publicSlug, title: deck.title, decklist, championName: deck.championName, format: deck.format,
     source: { kind: "community", label: deck.isSeed ? "Starter Library" : "Community" },
     materialPreview,
+    secretChampion: "secretChampion" in deck ? deck.secretChampion : undefined,
     preview: { section: materialPreview?.length ? undefined : "main", label: materialPreview?.length ? "Featured material cards" : "From the Main deck", lines: preview.map(line => ({ name: line.card, quantity: line.quantity })) },
     mainCount: "mainCount" in deck ? deck.mainCount : undefined,
     sideboardCount: "sideboardCount" in deck ? deck.sideboardCount : undefined,

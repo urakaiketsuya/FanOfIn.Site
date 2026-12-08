@@ -33,3 +33,27 @@ test('sitemap tracks discovery privacy, publication ownership, moderation and se
     await check(false);
   } finally { db.close(); }
 });
+
+test('discovery previews use the secret champion from the published list', async () => {
+  const { db, env } = databaseFixture();
+  try {
+    db.exec("INSERT INTO users(id,google_subject,email,display_name,created_at,updated_at,profile_discoverable) VALUES('a','a','a@test','A','now','now',1)");
+    for (const { title, championName, main, material, sideboard, expected } of [
+      { title: 'Triskit with Guo Jia', championName: 'Guo Jia', main: 'Triskit, Guidance Angel', material: "Guo Jia, Heaven's Favored", sideboard: [], expected: 'Triskit' },
+      { title: 'Lu Bu with Diao Chan', championName: 'Diao Chan', main: 'Lu Bu, Indomitable Titan', material: 'Diao Chan, Idyll Corsage', sideboard: [], expected: 'Lu Bu' },
+      { title: 'Guo Jia with sideboard Triskit', championName: 'Guo Jia', main: 'First', material: "Guo Jia, Heaven's Favored", sideboard: [{ card: 'Triskit, Guidance Angel', quantity: 1 }], expected: undefined },
+      { title: 'Lu Bu without Diao Chan', championName: 'Guo Jia', main: 'Lu Bu, Indomitable Titan', material: "Guo Jia, Heaven's Favored", sideboard: [], expected: undefined },
+    ]) {
+      const { id } = await saveDeck(env, { id: 'a' } as AuthUser, parseSaveInput({
+        title, championName, format: 'STANDARD',
+        source: { provider: "manual", externalDeckId: title, label: "Manual" },
+        decklist: { main: [{ card: main, quantity: 1 }], material: [{ card: material, quantity: 1 }], sideboard },
+      }));
+      db.prepare("UPDATE user_decks SET public_slug=?, visibility='public', published_version_id=current_version_id, published_title=?, published_description='', published_at='2026-10-14' WHERE id=?").run(id, title, id);
+      const { decks } = await discoverDecks(env, new URLSearchParams({ q: title }));
+      assert.equal(decks.length, 1);
+      assert.equal(decks[0].secretChampion, expected);
+      assert.equal(decks[0].championName, championName);
+    }
+  } finally { db.close(); }
+});

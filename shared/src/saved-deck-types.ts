@@ -77,6 +77,8 @@ export interface PublicDeck {
 }
 
 export interface PublicDeckSummary extends Omit<PublicDeck, "decklist" | "visibility" | "updatedAt"> {
+  /** Secret champion identified from the complete published list. */
+  secretChampion?: import("./secretChampions.js").SecretChampion;
   /** Complete published Main + Material membership, independent of printings. */
   cardNames?: string[];
   buildSignature?: string;

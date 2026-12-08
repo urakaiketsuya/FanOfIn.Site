@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { AccountUser, SavedDeck } from "@gatcg/shared";
+import { SECRET_CHAMPIONS, secretDeckChampion, type AccountUser, type SavedDeck } from "@gatcg/shared";
 import { Link } from "react-router-dom";
 import CardArtTile from "../components/CardArtTile";
 import Button from "../components/ui/Button";
@@ -21,10 +21,13 @@ export default function HomeReturnDeck({ user }: { user: AccountUser }) {
     return () => { active = false; };
   }, [user.id, attempt]);
   const deck = result?.deck;
-  const cards = useCardsByNames(deck?.decklist.material.map(line => line.card) ?? []);
-  const champion = deck ? findDeckChampionName(deck.decklist.material, cards) ?? deck.championName : null;
-  const representatives = useChampionCardImages(deck?.championName ? [deck.championName] : []);
-  const card = (champion ? cards.get(champion) : undefined) ?? (deck?.championName ? representatives.get(deck.championName) : undefined);
+  const secret = deck ? secretDeckChampion(deck.decklist) : undefined;
+  const secretCardName = secret ? SECRET_CHAMPIONS[secret] : undefined;
+  const cards = useCardsByNames(secretCardName ? [secretCardName] : deck?.decklist.material.map(line => line.card) ?? []);
+  const champion = secretCardName ?? (deck ? findDeckChampionName(deck.decklist.material, cards) ?? deck.championName : null);
+  const fallbackName = secretCardName ? undefined : deck?.championName;
+  const representatives = useChampionCardImages(fallbackName ? [fallbackName] : []);
+  const card = (champion ? cards.get(champion) : undefined) ?? (fallbackName ? representatives.get(fallbackName) : undefined);
   return <section aria-label="Continue your deck" className="mb-6 rounded-2xl border border-ctp-surface1 bg-ctp-mantle p-4">
     <p className="break-words text-sm text-ctp-subtext1">Welcome back, {user.displayName}</p>
     {deck ? <div className="mt-3 grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-4">
