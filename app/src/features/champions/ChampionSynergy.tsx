@@ -39,8 +39,8 @@ import { NewReleaseComboFooter } from "./ChampionSynergyCards";
 type SpiritFilter = { kind: "all" } | { kind: "element"; element: string } | { kind: "spirit"; spiritName: string };
 
 const JUMP_SECTIONS = [
-  { id: "cards", label: "Cards" },
   { id: "decks", label: "Decks" },
+  { id: "cards", label: "Cards" },
   { id: "season", label: "Season" },
   { id: "new", label: "New releases" },
   { id: "relationships", label: "Shared cards" },
@@ -263,40 +263,39 @@ export default function ChampionSynergy() {
         const champ = champion;
         const body = (communityInclusionByName: Map<string, CardInclusionEntry> | undefined) => (
         <>
-          <div className="identity-surface rounded-3xl rounded-br-lg p-5 sm:p-6">
-          <PageHeader
-            spacing="contained"
-            title={champ.signature}
-            description={
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                <span className="flex flex-wrap items-center gap-1.5">
-                  {champ.classes.map((c) => (
-                    <span key={c} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface1 bg-ctp-mantle py-0.5 pl-1 pr-2 text-xs font-medium text-ctp-subtext1">
-                      <ClassIcon cardClass={c} size={12} />
-                      {titleCase(c)}
-                    </span>
-                  ))}
-                  {champ.elements.map((e) => (
-                    <span key={e} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface1 bg-ctp-mantle py-0.5 pl-1 pr-2 text-xs font-medium text-ctp-subtext1">
-                      <ElementIcon element={e} size={12} />
-                      {titleCase(e)}
-                    </span>
-                  ))}
-                </span>
-                <span className="text-ctp-subtext1">
-                  <strong className="font-semibold text-ctp-text">{champ.deckCount.toLocaleString()}</strong> decks ·{" "}
-                  <strong className="font-semibold text-ctp-text">{champ.eventCount.toLocaleString()}</strong> events
-                </span>
-              </div>
-            }
-            actions={!secret && <div id="archetypes" className="flex scroll-mt-24 flex-wrap gap-x-4">
-              <Link to={archetypesPath} className="inline-flex min-h-control items-center rounded text-sm text-ctp-blue hover:underline focus-visible:outline-2">Browse archetypes</Link>
-            </div>}
-          />
+          <ChampionIdentity championName={championName} fallbackNames={champ.topCards.material.map((card) => card.name)}>
+            <PageHeader
+              spacing="contained"
+              title={champ.signature}
+              description={
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {champ.classes.map((c) => (
+                      <span key={c} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface1 bg-ctp-mantle py-0.5 pl-1 pr-2 text-xs font-medium text-ctp-subtext1">
+                        <ClassIcon cardClass={c} size={12} />
+                        {titleCase(c)}
+                      </span>
+                    ))}
+                    {champ.elements.map((e) => (
+                      <span key={e} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface1 bg-ctp-mantle py-0.5 pl-1 pr-2 text-xs font-medium text-ctp-subtext1">
+                        <ElementIcon element={e} size={12} />
+                        {titleCase(e)}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="text-ctp-subtext1">
+                    <strong className="font-semibold text-ctp-text">{champ.deckCount.toLocaleString()}</strong> decks ·{" "}
+                    <strong className="font-semibold text-ctp-text">{champ.eventCount.toLocaleString()}</strong> events
+                  </span>
+                </div>
+              }
+              actions={!secret && <div id="archetypes" className="flex scroll-mt-24 flex-wrap gap-x-4">
+                <Link to={archetypesPath} className="inline-flex min-h-control items-center rounded text-sm text-ctp-blue hover:underline focus-visible:outline-2">Browse archetypes</Link>
+              </div>}
+            />
+          </ChampionIdentity>
           <ChampionPageLinks championName={championName} />
           {secret && <p className="text-sm text-ctp-subtext1">Tournament results cover qualifying decklists. In-game conversions are untracked.</p>}
-          <ChampionIdentity championName={championName} fallbackNames={champ.topCards.material.map((card) => card.name)} contained />
-          </div>
 
           <nav aria-label="On this champion page" className="mb-6 mt-4 flex flex-wrap gap-x-4 border-b border-ctp-surface1 text-sm">
             {JUMP_SECTIONS.filter(section => !secret || section.id !== "relationships").map((s) => (
@@ -307,6 +306,7 @@ export default function ChampionSynergy() {
           </nav>
 
           <div className="space-y-8">
+            <ChampionDecks key={championName} championName={championName} />
             <Section id="cards" className="scroll-mt-48" title="Staples">
               <ChampionStaples key={championName} championName={championName} embedded scoped={overlay.data?.staples} />
               <details className="group/cards mt-4 border-t border-ctp-surface1">
@@ -351,7 +351,6 @@ export default function ChampionSynergy() {
                 {displayed && <TopCardsSections topCards={displayed.topCards} cardImages={cardImages} mainOverride={displayedMainCards} layout="grid" winRateByName={winRateByName} initialVisible={4} />}
               </details>
             </Section>
-            <ChampionDecks key={championName} championName={championName} />
             <ChampionPackage key={`package-${championName}`} championName={championName} scoped={overlay.data?.packages} />
             <ChampionSeasonSnapshot key={`season-${championName}`} championName={championName} scoped={overlay.data?.trends} />
 

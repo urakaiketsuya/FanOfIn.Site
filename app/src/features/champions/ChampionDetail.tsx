@@ -261,14 +261,15 @@ export default function ChampionDetail() {
       <PublishedSourceStatus label="Champion statistics" status={secret ? overlay.status : archetypeStatus} hasData={!!(secret ? overlay.data : archetypeData)} />
       {champion && (
         <>
-          <PageHeader
-            title={champion.signature}
-            description={<span className="flex flex-wrap gap-2"><span>{champion.classes.join(" / ")}</span><span aria-hidden="true">·</span><span>{champion.elements.join(" / ")}</span></span>}
-          />
-
+          <ChampionIdentity championName={championName} fallbackNames={champion.topCards.material.map((card) => card.name)}>
+            <PageHeader
+              spacing="contained"
+              title={champion.signature}
+              description={<span className="flex flex-wrap gap-2"><span>{champion.classes.join(" / ")}</span><span aria-hidden="true">·</span><span>{champion.elements.join(" / ")}</span></span>}
+            />
+          </ChampionIdentity>
           <ChampionPageLinks championName={championName} />
           {secret && <p className="text-sm text-ctp-subtext1">Tournament results cover qualifying decklists. In-game conversions are untracked.</p>}
-          <ChampionIdentity championName={championName} fallbackNames={champion.topCards.material.map((card) => card.name)} />
 
           <details className="group mb-6 rounded-2xl border border-ctp-surface1 bg-ctp-mantle px-4">
             <summary className="flex min-h-control cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue">
