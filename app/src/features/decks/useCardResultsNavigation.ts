@@ -25,4 +25,3 @@ export function useCardResultsNavigation(cardsByName: ReadonlyMap<string, Card>)
     showResults: (show: boolean) => update({ results: show ? "1" : null }),
   };
 }
-

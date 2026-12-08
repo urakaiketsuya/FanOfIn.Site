@@ -5,8 +5,9 @@ import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
 import { useSyncProgress } from "../../lib/sync/SyncProvider";
 import DialogSheet from "../../components/ui/DialogSheet";
+import { cardImagePath } from "../../lib/previewCards";
 
-const percent = (probability: number) => new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format(probability);
+const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format;
 const blockerLabels = { hand: "Copy unavailable in hand", element: "Element inactive", reserve: "Insufficient reserve at an eligible window" };
 
 export function DeckResultsPicker({ decklist, cardsByName, open }: {
@@ -23,6 +24,28 @@ export function DeckResultsPicker({ decklist, cardsByName, open }: {
   </div>;
 }
 
+type Results = NonNullable<ReturnType<typeof computeCardResults>>;
+
+function OddsChart({ points, turn }: { points: Results["points"]; turn: number }) {
+  return <section aria-label="Draw and play odds by turn" className="rounded-xl border border-ctp-surface1 p-3 sm:p-4">
+    <table className="w-full table-fixed border-collapse text-sm tabular-nums">
+      <caption className="mb-3 text-left font-semibold">Odds by turn</caption>
+      <thead className="text-xs text-ctp-subtext1"><tr>
+        <th scope="col" className="w-12 text-left">Turn</th>
+        <th scope="col" className="px-2 pb-1 text-left font-medium">Drawn</th>
+        <th scope="col" className="px-2 pb-1 text-left font-medium">Playable</th>
+      </tr></thead>
+      <tbody>{points.map(value => <tr key={value.turn} className={turn === value.turn ? "bg-ctp-surface0 font-semibold" : ""}>
+        <th scope="row" aria-current={turn === value.turn ? "true" : undefined} className="rounded-l-lg pl-2 text-left">{value.turn}</th>
+        {[{ chance: value.drawn, color: "bg-ctp-mauve" }, { chance: value.playable, color: "bg-ctp-blue" }].map(({ chance, color }) => <td key={color} className="px-2 py-1.5 last:rounded-r-lg">
+          <span>{percent(chance)}</span>
+          <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-ctp-surface1"><div className={`h-full rounded-full ${color}`} style={{ width: `${chance * 100}%` }} /></div>
+        </td>)}
+      </tr>)}</tbody>
+    </table>
+  </section>;
+}
+
 export function CardResultsModal({ name, decklist, cardsByName, format, turn, selectTurn, close }: {
   name: string; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; format?: DeckFormat;
   turn: number; selectTurn: (turn: number) => void; close: () => void;
@@ -36,6 +59,9 @@ export function CardResultsModal({ name, decklist, cardsByName, format, turn, se
     return computeCardResults({ main: lines(decklist.main), material: lines(decklist.material) }, cardsByName, name);
   }, [name, decklist, cardsByName, format]);
   const point = result?.points[turn - 1];
+  const blockers = point?.blockers.filter(blocker => blocker.chance > 0).sort((a, b) => b.chance - a.chance) ?? [];
+  const [topBlocker] = blockers;
+  const example = result?.example;
   const needsCatalog = name === CARD_RESULTS_TARGET && [...decklist.main, ...decklist.material].some(line => !cardsByName.has(line.card));
   const loading = (needsCatalog || !card) && (sync.phase === "idle" || sync.phase === "syncing");
   const [copyStatus, setCopyStatus] = useState("");
@@ -52,8 +78,10 @@ export function CardResultsModal({ name, decklist, cardsByName, format, turn, se
     <Button onClick={() => void copyLink()}>Copy result link</Button>
     <span role="status" className="text-sm">{copyStatus}</span>
   </div>}>
-    <div className="flex items-start gap-4">
-      <div className="w-24 shrink-0"><CardArtTile card={card} name={name} /></div>
+    <div className="flex items-center gap-3">
+      {cardImagePath(card) && <div aria-hidden="true" className="w-12 shrink-0 has-[[role=img]]:hidden">
+        <CardArtTile card={card} name={name} loading="eager" />
+      </div>}
       <div className="min-w-0 space-y-1">
         <h3 className="break-words text-lg font-semibold">{name}</h3>
         <p className="text-sm text-ctp-subtext1">{copies} {copies === 1 ? "copy" : "copies"} in deck</p>
@@ -61,44 +89,58 @@ export function CardResultsModal({ name, decklist, cardsByName, format, turn, se
       </div>
     </div>
     {result && point ? <div className="mt-4 space-y-5">
-      <label className="flex items-center gap-3 text-sm font-semibold">Turn
-        <select aria-label="Turn" value={turn} onChange={event => selectTurn(Number(event.target.value))} className="min-h-control rounded-lg border border-ctp-surface1 bg-ctp-mantle px-4">
-          {result.points.map(({ turn }) => <option key={turn} value={turn}>{turn}</option>)}
-        </select>
-      </label>
-      <div aria-live="polite" className="grid grid-cols-2 gap-2">
-        {[["Drawn", point.drawn], ["Playable", point.playable]].map(([label, chance]) => <div key={label} className="rounded-lg bg-ctp-mantle p-3">
-          <div className="text-xs">{label} by turn {turn}</div>
-          <div className="mt-1 text-2xl font-semibold tabular-nums">{percent(Number(chance))}</div>
-          <progress aria-label={`${label} by turn ${turn}`} value={Number(chance)} max={1} className="h-2 w-full accent-ctp-blue" />
-        </div>)}
-      </div>
-      <section className="space-y-1 text-sm">
-        <h3 className="font-semibold">Influence on turn {turn}</h3>
-        <p>Reserve cost {result.reserveCost} · No influence required to activate</p>
-        {point.influence ? <>
-          <p>Median {point.influence.median} · Middle 80% {point.influence.low}–{point.influence.high}</p>
-          <p>Jin Bonus threshold of 4 or less met in {percent(point.influence.bonus)} of playable hands.</p>
-        </> : <p>No playable windows sampled this turn.</p>}
+      <section className="rounded-xl border border-ctp-blue/30 bg-ctp-mantle p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div aria-live="polite" className="min-w-0">
+            <p className="text-sm font-medium text-ctp-subtext1">Playable by turn {turn}</p>
+            <p className="mt-0.5 text-4xl font-semibold tabular-nums text-ctp-blue">{percent(point.playable)}</p>
+            <p className="mt-2 text-sm text-ctp-subtext1"><strong className="font-semibold tabular-nums text-ctp-text">{percent(point.drawn)}</strong> drawn by turn {turn}</p>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-semibold">Turn
+            <select aria-label="Turn" value={turn} onChange={event => selectTurn(Number(event.target.value))} className="min-h-control min-w-control rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue">
+              {result.points.map(value => <option key={value.turn} value={value.turn}>{value.turn}</option>)}
+            </select>
+          </label>
+        </div>
+        {topBlocker && <div className="mt-4 border-t border-ctp-surface1 pt-3 text-sm">
+          <h3 className="font-semibold text-ctp-yellow">{topBlocker.key === "element" ? `${result.element} was inactive` : blockerLabels[topBlocker.key]}</h3>
+          <p className="mt-1 text-ctp-subtext1">In {percent(topBlocker.chance)} of simulations where the card was drawn but still unplayable by turn {turn}.</p>
+        </div>}
       </section>
-      <section className="space-y-1 text-sm">
-        <h3 className="font-semibold">Level-up and element access</h3>
-        <p>{percent(point.element)} reached level {result.levelRequired} and enabled {result.element} by turn {turn}.</p>
-        <p>{point.levels.map((chance, level) => `Lv. ${level} ${percent(chance)}`).join(" · ")}</p>
-        <p>Advanced with Dungeon Guide {percent(point.guide)} · Paid with Floating Memory {percent(point.floating)} · Discarded {percent(point.discard)}</p>
-        {result.example && <p className="text-ctp-subtext1">Example · Playable on turn {result.example.turn} after {result.example.guideLevels} Dungeon Guide level-ups, {result.example.floatingMemoryPaid} Floating Memory payments and {result.example.discarded} discards. {result.example.influence} influence and {result.example.reserve} reserve available before activation.{result.example.discardedFloatingUsed.length > 0 && ` Paid memory with discarded ${result.example.discardedFloatingUsed.join(", ")}.`}</p>}
+      <OddsChart points={result.points} turn={turn} />
+      <section className="space-y-3 text-sm">
+        <h3 className="font-semibold">Resources on turn {turn}</h3>
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="rounded-lg bg-ctp-mantle p-3"><dt>Median influence</dt><dd className="text-xl font-semibold tabular-nums">{point.influence?.median ?? "—"}</dd></div>
+          <div className="rounded-lg bg-ctp-mantle p-3"><dt>Reserve cost</dt><dd className="text-xl font-semibold tabular-nums">{result.reserveCost}</dd></div>
+          <div className="rounded-lg bg-ctp-mantle p-3"><dt>{result.element} access</dt><dd className="text-xl font-semibold tabular-nums">{percent(point.element)}</dd></div>
+        </dl>
+        <p className="text-ctp-subtext1">{point.influence ? `Influence range (middle 80%): ${point.influence.low}–${point.influence.high}. Jin Bonus threshold of 4 influence or less met in ${percent(point.influence.bonus)} of playable hands.` : "No playable windows sampled this turn."} No influence required to activate.</p>
+        <p className="text-ctp-subtext1">Level {result.levelRequired} unlocks {result.element}. {point.levels.map((chance, level) => `Lv. ${level} ${percent(chance)}`).join(" · ")}</p>
+        <p className="text-ctp-subtext1">Dungeon Guide level-up {percent(point.guide)} · Floating Memory payment {percent(point.floating)} · Discard {percent(point.discard)}</p>
       </section>
-      {point.blockers.some(blocker => blocker.chance > 0) && <section className="text-sm">
-        <h3 className="font-semibold">Drawn but still unplayable</h3>
-        <ul className="mt-1 space-y-1">{point.blockers.filter(blocker => blocker.chance > 0).map(blocker => <li key={blocker.key}>{blockerLabels[blocker.key]} · {percent(blocker.chance)}</li>)}</ul>
+      {example && <section className="rounded-xl border border-ctp-surface1 p-3 text-sm sm:p-4">
+        <h3 className="font-semibold">Example play on turn {example.turn}</h3>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-ctp-subtext1">
+          {example.discardedFloatingUsed.length > 0 && <>
+            <li>Discard {example.discardedFloatingUsed.join(", ")}.</li>
+            <li>Use the discarded {example.discardedFloatingUsed.length === 1 ? "card" : "cards"} to pay with Floating Memory.</li>
+          </>}
+          <li>Play {name} with {example.influence} influence and {example.reserve} reserve available.</li>
+        </ol>
+        {example.guideLevels > 0 && <p className="mt-2 text-ctp-subtext1">Dungeon Guide also advanced the champion in this simulation.</p>}
+      </section>}
+      {blockers.length > 1 && <section className="text-sm">
+        <h3 className="font-semibold">Other blockers when drawn but unplayable</h3>
+        <ul className="mt-1 space-y-1 text-ctp-subtext1">{blockers.slice(1).map(blocker => <li key={blocker.key}>{blockerLabels[blocker.key]} · {percent(blocker.chance)}</li>)}</ul>
       </section>}
       <section className="text-sm">
         <h3 className="font-semibold">First playable turn</h3>
-        <ul className="mt-1 space-y-1">{result.points.map(value => <li key={value.turn} className="grid grid-cols-[3.5rem_1fr_3.75rem] items-center gap-2">
-          <span>Turn {value.turn}</span><progress aria-label={`First playable on turn ${value.turn}`} value={value.firstPlayable} max={1} className="h-2 w-full accent-ctp-blue" /><span className="text-right tabular-nums">{percent(value.firstPlayable)}</span>
-        </li>)}</ul>
-        <p>Median first playable turn · {result.points.find(value => value.playable >= .5)?.turn ?? `Beyond turn ${CARD_RESULTS_TURNS}`}</p>
-        <p>Unplayable through turn {CARD_RESULTS_TURNS} · {percent(1 - result.points[CARD_RESULTS_TURNS - 1].playable)}</p>
+        <dl className="mt-2 grid grid-cols-5 gap-1 text-center tabular-nums">{result.points.map(value => <div key={value.turn} className="rounded-lg bg-ctp-mantle px-1 py-2">
+          <dt className="text-xs text-ctp-subtext1">Turn {value.turn}</dt><dd>{percent(value.firstPlayable)}</dd>
+        </div>)}</dl>
+        <p className="mt-2 text-ctp-subtext1">Median first playable turn · {result.points.find(value => value.playable >= .5)?.turn ?? `Beyond turn ${CARD_RESULTS_TURNS}`}</p>
+        <p className="text-ctp-subtext1">Unplayable through turn {CARD_RESULTS_TURNS} · {percent(1 - result.points[CARD_RESULTS_TURNS - 1].playable)}</p>
       </section>
       <p className="text-xs text-ctp-subtext1">Jin sequencing estimate · {result.samples} games · Going first · No mulligan or opponent interaction</p>
     </div> : <p role="status" className="mt-4 text-sm text-ctp-subtext1">{loading ? "Loading card details…" : "Calculation unavailable."}</p>}
