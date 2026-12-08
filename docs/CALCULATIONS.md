@@ -7525,6 +7525,17 @@ Heavenly Guide's optional opposing-lineage assumption is stored in the result
 URL. It allows the trigger whenever the player has level 2+ and can advance.
 The scenario assumes the opponent already has a non-Spirit champion with an
 unplayed card on top of its lineage at the moment of entry. Baseline results
-leave this assumption off. Lacunarity Guide, Ovation Guide, and Morgan, Soul
-Guide are listed when present. Their Fractal sacrifice, opponent choice, and
-glimpse or combat effects are outside the sequence model.
+leave this assumption off. Ovation Guide and Morgan, Soul Guide are listed
+when present. Their opponent-choice and glimpse or combat effects are outside
+the sequence model.
+
+For Water routes that include Lacunarity Guide, the policy plays a reviewed set
+of Fractal phantasias at printed reserve. Awake Fractals with Reservable
+contribute one reserve each and rest when used. Hindered Fractals enter rested
+and wake on the following turn. Fractal objects contribute to reserve but not
+to influence. If a champion materialization cannot be paid from memory and
+Floating Memory, a fielded Lacunarity Guide may pay by sacrificing two distinct
+Fractals from the field. The simulation records the payment and removes both
+objects before proceeding so they cannot fund another level or reserve payment.
+The policy preserves Fractals when ordinary materialization is affordable,
+and omits token creation, opponent interference, and optional Fractal abilities.

@@ -73,7 +73,7 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
     { name: "Academy Guide", effect: "Reduced a paid materialization cost" },
     { name: "Flagrant Guide", effect: "Advanced the champion with self-damage" },
     { name: "Heavenly Guide", effect: "Advanced under the opposing-lineage assumption" },
-    { name: "Lacunarity Guide", effect: "Requires two Fractal phantasias" },
+    { name: "Lacunarity Guide", effect: "Sacrificed two Fractal phantasias to materialize" },
     { name: "Ovation Guide", effect: "Requires the opponent to accept materialization" },
     { name: "Morgan, Soul Guide", effect: "Glimpse and combat effects outside this estimate" },
   ].filter(guide => decklist.main.some(line => line.card === guide.name && line.quantity > 0));
@@ -153,7 +153,7 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
             <td>{value.resources.affordable === null ? "—" : percent(value.resources.affordable)}</td>
           </tr>)}</tbody>
         </table>
-        <p className="mt-2 text-xs text-ctp-subtext1">At the first Main phase window. Median (middle 80%). Reserve leaves one card in hand for the play.</p>
+        <p className="mt-2 text-xs text-ctp-subtext1">At the first Main phase window. Median (middle 80%). Reserve leaves one card in hand for the play and includes modeled Reservable objects.</p>
       </section>
       <section className="space-y-3 text-sm">
         <h3 className="font-semibold">Resources on turn {turn}</h3>
@@ -180,7 +180,7 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
         <dl className="divide-y divide-ctp-surface1">
           {guides.map(({ name: guide, effect }) => {
             const chance = point.guideEffects.find(value => value.name === guide)?.chance ?? 0;
-            const modeled = ["Dungeon Guide", "Liminal Guide", "Academy Guide", "Flagrant Guide", "Heavenly Guide"].includes(guide);
+            const modeled = ["Dungeon Guide", "Liminal Guide", "Academy Guide", "Flagrant Guide", "Heavenly Guide", "Lacunarity Guide"].includes(guide);
             return <div key={guide} className="flex items-start justify-between gap-2 py-2">
               <div><dt className="font-medium">{guide}</dt><dd className="text-xs text-ctp-subtext1">{guide === "Heavenly Guide" && !heavenly ? "Opposing-lineage assumption is off" : effect}</dd></div>
               {modeled && (guide !== "Heavenly Guide" || heavenly) && <dd className="shrink-0 font-semibold tabular-nums">{percent(chance)}</dd>}

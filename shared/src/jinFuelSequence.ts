@@ -1,6 +1,6 @@
 import type { InfluenceDrawSource } from './drawInfluence.js';
 
-export type JinFuelRole = 'crescendo' | 'courier' | 'messenger' | 'songstress' | 'curator' | 'dungeon' | 'liminal' | 'loot' | 'ignite' | 'setup' | 'reserve-setup' | 'flagrant' | 'heavenly' | 'academy';
+export type JinFuelRole = 'crescendo' | 'courier' | 'messenger' | 'songstress' | 'curator' | 'dungeon' | 'liminal' | 'loot' | 'ignite' | 'setup' | 'reserve-setup' | 'flagrant' | 'heavenly' | 'academy' | 'lacunarity' | 'fractal';
 export interface JinFuelCheckpoint {
   turn: number;
   fuel: number;
@@ -10,7 +10,7 @@ export interface JinFuelCheckpoint {
   damage: number;
   discardedFire: number;
 }
-export type GuideEffect = 'Dungeon Guide' | 'Liminal Guide' | 'Academy Guide' | 'Flagrant Guide' | 'Heavenly Guide';
+export type GuideEffect = 'Dungeon Guide' | 'Liminal Guide' | 'Academy Guide' | 'Flagrant Guide' | 'Heavenly Guide' | 'Lacunarity Guide';
 export interface JinPlayWindow {
   turn: number;
   drawn: boolean;
@@ -68,6 +68,8 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
       case 'messenger': return 3;
       case 'curator': return 4;
       case 'dungeon': return 5;
+      case 'lacunarity': return 5.1;
+      case 'fractal': return 5.2;
       case 'flagrant':
       case 'heavenly': return 5.5;
       case 'ignite': return 7;
@@ -81,11 +83,13 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
     const keep = new Set<Source>();
     const target = hand.find(card => card.name === options.observeTarget?.name);
     if (target) keep.add(target);
-    for (const role of ['crescendo', 'songstress', 'loot', 'courier', 'messenger', 'curator', 'academy', 'flagrant', 'heavenly'] as const) {
+    for (const role of ['crescendo', 'songstress', 'loot', 'courier', 'messenger', 'curator', 'academy', 'flagrant', 'heavenly', 'lacunarity'] as const) {
       if (role === 'heavenly' && !options.heavenlyCondition) continue;
       const copy = hand.find(card => card.jinFuelRole === role);
       if (copy) keep.add(copy);
     }
+    const fractalsNeeded = Math.max(0, 2 - zones.field.filter(card => card.jinFuelRole === 'fractal').length);
+    for (const card of hand.filter(card => card.jinFuelRole === 'fractal').slice(0, fractalsNeeded)) keep.add(card);
     const score = (card: Source) => {
       if (!discarding) return (keep.has(card) ? 100 : 0) + (card.fireElement ? 10 : 0);
       // Liminal can return on the next paid level; otherwise prioritize spare Fire.
@@ -128,6 +132,10 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
     },
     canPlay(card: Source) {
       if (card.name === options.observeTarget?.name) return false;
+      if (card.jinFuelRole === 'lacunarity') return zones.level() < (options.maximumLevel ?? 3)
+        && !zones.field.some(source => source.jinFuelRole === 'lacunarity');
+      if (card.jinFuelRole === 'fractal') return zones.level() < (options.maximumLevel ?? 3)
+        && zones.field.filter(source => source.jinFuelRole === 'fractal').length < 2;
       if (card.jinFuelRole === 'academy') return zones.level() < (options.maximumLevel ?? 3);
       if (card.jinFuelRole === 'reserve-setup') return zones.memory().length < (options.setupMemoryCosts?.[zones.level()] ?? 0);
       if (card.jinFuelRole === 'liminal') return false;

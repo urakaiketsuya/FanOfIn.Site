@@ -121,3 +121,39 @@ test('Guide effects change tracked windows and Heavenly requires an opted-in opp
   assert.ok(guideRun([dungeon, flagrant, heavenly], true).some(window => window.turn === 1 && window.guideEffects['Heavenly Guide'] === 1 && window.level === 3));
   assert.ok(guideRun([dungeon, flagrant, heavenly]).every(window => !window.guideEffects['Heavenly Guide']));
 });
+
+test('Lacunarity spends exactly two field Fractals when memory cannot pay', () => {
+  const run = (quantity: number) => {
+    const windows: JinPlayWindow[] = [];
+    const main = [
+      source(CARD_RESULTS_TARGET),
+      source('Lacunarity Guide', { reserve: 0, jinFuelRole: 'lacunarity' }),
+      source('Unstable Fractal', { reserve: 0, quantity, jinFuelRole: 'fractal', entersRested: true }),
+      source('Filler', { quantity: 4 }),
+    ];
+    estimateDrawAndDamageInfluence(main, [], 10, 'first', 4, 1, {
+      rai: false, lineage: [{ name: 'First champion', memory: 3 }, { name: 'Second champion', memory: 3 }],
+    }, undefined, undefined, {
+      messengerAttacks: false, maximumLevel: 2, checkpoint: () => {},
+      observeTarget: { name: CARD_RESULTS_TARGET, window: point => windows.push(point) },
+    });
+    return windows;
+  };
+  const paid = run(2);
+  assert.ok(paid.filter(point => point.turn === 1).at(-1)?.reserve === 4, 'Hindered Fractals cannot reserve on entry');
+  assert.ok(paid.some(point => point.turn === 2 && point.level === 1 && point.guideEffects['Lacunarity Guide'] === 1));
+  assert.ok(paid.every(point => point.level <= 1), 'the spent Fractals cannot fund a second level');
+  const unpaid = run(1);
+  assert.ok(unpaid.some(point => point.turn === 2 && point.reserve === 5), 'unspent Fractal wakes and adds one reserve');
+  assert.ok(unpaid.every(point => point.level === 0 && !point.guideEffects['Lacunarity Guide']));
+});
+
+test('reviewed Water Fractals can fund Lacunarity in a real catalog lineage', () => {
+  const material = ['Spirit of Water', 'Tonoris, Lone Mercenary', 'Tonoris, Might of Humanity', 'Tonoris, Genesis Aegis']
+    .map(name => ({ name, quantity: 1 }));
+  const main = ['Lacunarity Guide', 'Fractal of Mana', 'Fractal of Snow', 'Unstable Fractal', 'Neos Sight']
+    .map(name => ({ name, quantity: 4 }));
+  const result = computeCardResults({ main, material }, catalog, 'Neos Sight');
+  assert.ok(result);
+  assert.ok(result.points.some(point => point.guideEffects.some(effect => effect.name === 'Lacunarity Guide' && effect.chance > 0)));
+});

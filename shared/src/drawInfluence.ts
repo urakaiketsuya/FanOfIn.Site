@@ -41,6 +41,7 @@ export interface InfluenceDrawSource {
   mechanic?: 'gloamspire' | 'academy-guide' | 'indolent-leisure' | 'careful-study' | 'peer-into-mana' | 'recollection-hand' | 'recollection-memory' | 'fireball' | 'gilded-pyre';
   /** Explicit reviewed zone/payment metadata; omitted by existing draw-only policies. */
   resolvesTo?: 'graveyard' | 'field';
+  entersRested?: boolean;
   floatingMemoryLevels?: number[];
   floatingMemory?: 'always' | 'mage' | 'level-1' | 'mage-level-2';
   conditionalDraw?: ConditionalDraw;
@@ -95,6 +96,8 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     const graveyard: InfluenceDrawSource[] = [];
     const banished: InfluenceDrawSource[] = [];
     const field: InfluenceDrawSource[] = [];
+    const restedFractals = new Set<InfluenceDrawSource>();
+    const awakeFractals = () => field.filter(source => source.jinFuelRole === 'fractal' && !restedFractals.has(source));
     const spentRefinement = new Set<InfluenceDrawSource>();
     let floatingMemoryPaid = 0;
     const discardedFloatingUsed: string[] = [];
@@ -162,6 +165,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     for (let turn = 1; turn <= turns; turn++) {
       let mageTriggered = false;
       fuelSequence?.beginTurn();
+      restedFractals.clear();
       const restedMarkets = new Set<InfluenceDrawSource>();
       if (championAlive()) {
         if (progression && turn > 1 && level < progression.lineage.length) {
@@ -169,7 +173,14 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
           // Check the current champion's class before leveling, not the incoming champion.
           const eligible = floatingEligible;
           const floating = Math.min(cost, graveyard.filter(eligible).length);
-          if (memory.length + floating >= cost) {
+          const paidWithMemory = memory.length + floating >= cost;
+          const fractalPayment = !paidWithMemory && field.some(card => card.jinFuelRole === 'lacunarity')
+            ? field.filter(card => card.jinFuelRole === 'fractal').slice(0, 2) : [];
+          if (fractalPayment.length === 2) {
+            for (const card of fractalPayment) graveyard.push(...field.splice(field.indexOf(card), 1));
+            fuelSequence?.trackGuide('Lacunarity Guide');
+          }
+          if (paidWithMemory) {
             fuelSequence?.trackGuide('Academy Guide', progression.lineage[level].memory - cost);
             // Declare Floating Memory first, then randomly banish the remaining payment.
             // No partial payment when the full cost cannot be afforded.
@@ -180,6 +191,8 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
             }
             floatingMemoryPaid += floating;
             for (let paid = floating; paid < cost; paid++) banished.push(...memory.splice(Math.floor(random() * memory.length), 1));
+          }
+          if (paidWithMemory || fractalPayment.length === 2) {
             level++;
             fuelSequence?.onLevel();
             if (level === 1 && progression.rai) { addEnlighten(2); spendEnlighten(); }
@@ -226,13 +239,14 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
         fuelSequence?.beforePlays();
         // Every activation pays again, including returned physical copies.
         while (championAlive()) {
+          const reservable = awakeFractals();
           if (observation && fuelSequence) {
             observation.window({
               turn, level, floatingMemoryPaid, discardedFloatingUsed: discardedFloatingUsed.slice(), ...fuelSequence.tempo(),
               drawn: targetDrawn,
               inHand: hand.some(card => card.name === observation.name),
               influence: hand.length + memory.length,
-              reserve: Math.max(0, hand.length - 1),
+              reserve: Math.max(0, hand.length - 1) + reservable.length,
             });
           }
           const reserveCost = (source: InfluenceDrawSource) => {
@@ -253,7 +267,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
               && (source.conditionalDraw !== 'floating-draw' || graveyard.some(floatingEligible))
               && (!needsAlly(effect) || scenario.allies > 0)
               && (effect !== 'innervate-fury' || (level > 0 && damageCounters >= 5))
-              && source.reserve != null && source.reserve >= 0 && reserveCost(source) - kindle(source) <= hand.length - 1;
+              && source.reserve != null && source.reserve >= 0 && reserveCost(source) - kindle(source) <= hand.length - 1 + reservable.length;
           });
           if (index < 0) {
             // Use recurring memory draws after paid plays, once per physical object.
@@ -289,7 +303,9 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
             banished.push(...graveyard.splice(nonFloating >= 0 ? nonFloating : graveyard.findIndex(card => card.fireElement), 1));
           }
           kindlePaid += kindlePayment;
-          memory.push(...take(hand, reservePayment));
+          const objectPayment = Math.min(reservePayment, reservable.length);
+          for (const fractal of reservable.slice(0, objectPayment)) restedFractals.add(fractal);
+          memory.push(...take(hand, reservePayment - objectPayment));
           if (source.recursion === 'Primeval Ritual') {
             const sacrificed = field.splice(field.findIndex(card => card.ally), 1)[0];
             graveyard.push(sacrificed);
@@ -348,6 +364,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
             addEnlighten(source.mechanic === 'careful-study' ? 5 : 2 + level);
             spendEnlighten();
           }
+          if (source.jinFuelRole === 'fractal' && source.entersRested) restedFractals.add(source);
           if (progression && source.mechanic === 'academy-guide') guides++;
           if (progression && source.mechanic === 'indolent-leisure' && level >= 3) draw(1, 'memory');
           fuelSequence?.resolve(source);
