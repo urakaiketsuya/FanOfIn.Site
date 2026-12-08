@@ -1,6 +1,6 @@
 import type { InfluenceDrawSource } from './drawInfluence.js';
 
-export type JinFuelRole = 'crescendo' | 'courier' | 'messenger' | 'songstress' | 'curator' | 'dungeon' | 'liminal' | 'loot' | 'ignite' | 'setup' | 'reserve-setup' | 'flagrant' | 'heavenly' | 'academy' | 'lacunarity' | 'fractal';
+export type JinFuelRole = 'crescendo' | 'courier' | 'messenger' | 'songstress' | 'curator' | 'dungeon' | 'liminal' | 'loot' | 'ignite' | 'setup' | 'reserve-setup' | 'flagrant' | 'heavenly' | 'academy' | 'lacunarity' | 'fractal' | 'seething' | 'harmonia';
 export interface JinFuelCheckpoint {
   turn: number;
   fuel: number;
@@ -11,7 +11,15 @@ export interface JinFuelCheckpoint {
   discardedFire: number;
 }
 export type GuideEffect = 'Dungeon Guide' | 'Liminal Guide' | 'Academy Guide' | 'Flagrant Guide' | 'Heavenly Guide' | 'Lacunarity Guide';
+export interface AlternatePlayWindow {
+  zone: 'memory' | 'banishment';
+  reserve: number;
+  discount: number;
+  damageCost: number;
+}
 export interface JinPlayWindow {
+  handDiscount: number;
+  alternate: AlternatePlayWindow[];
   turn: number;
   damageCounters: number;
   drawn: boolean;
@@ -32,7 +40,7 @@ export interface JinFuelOptions {
   maximumLevel?: number;
   heavenlyCondition?: boolean;
   setupMemoryCosts?: readonly number[];
-  observeTarget?: { name: string; window: (state: JinPlayWindow) => void };
+  observeTarget?: { name: string; harmonic?: boolean; window: (state: JinPlayWindow) => void };
   checkpoint: (point: JinFuelCheckpoint) => void;
 }
 type Source = InfluenceDrawSource;
@@ -133,6 +141,8 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
     },
     canPlay(card: Source) {
       if (card.name === options.observeTarget?.name) return false;
+      if (card.jinFuelRole === 'seething') return !!options.observeTarget;
+      if (card.jinFuelRole === 'harmonia') return !!options.observeTarget?.harmonic;
       if (card.jinFuelRole === 'lacunarity') return zones.level() < (options.maximumLevel ?? 3)
         && !zones.field.some(source => source.jinFuelRole === 'lacunarity');
       if (card.jinFuelRole === 'fractal') return zones.level() < (options.maximumLevel ?? 3)

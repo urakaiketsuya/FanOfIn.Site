@@ -182,3 +182,50 @@ test('Lightning’s Premonition can meet both gates before a champion unlocks it
   assert.ok(result.points[0].playable > 0);
   assert.equal(result.example?.requiredReserve, 4);
 });
+
+test('Avatar of Harmonia can open a same-turn window for a Melody reserved from hand', () => {
+  const windows: JinPlayWindow[] = [];
+  const main = [
+    source('Avatar of Harmonia', { reserve: 6, jinFuelRole: 'harmonia', subtypes: ['MELODY'] }),
+    source('Selected Melody', { reserve: 2, subtypes: ['MELODY'] }),
+    source('Filler', { quantity: 5 }),
+  ];
+  const observe = (harmonic: boolean) => {
+    windows.length = 0;
+    estimateDrawAndDamageInfluence(main, [], 7, 'first', 2, 1, undefined, undefined, undefined, {
+      messengerAttacks: false, checkpoint: () => {},
+      observeTarget: { name: 'Selected Melody', harmonic, window: window => windows.push(window) },
+    });
+  };
+  observe(true);
+  assert.deepEqual(windows.find(window => window.turn === 1 && !window.inHand)?.alternate, [
+    { zone: 'memory', reserve: 0, discount: 2, damageCost: 0 },
+  ]);
+  assert.ok(windows.filter(window => window.turn === 2).every(window => !window.alternate.length && window.handDiscount === 0));
+  observe(false);
+  assert.ok(windows.every(window => !window.alternate.length));
+});
+
+test('Seething Intercession exposes physical banished cards without counting them as draws', () => {
+  const windows: JinPlayWindow[] = [];
+  estimateDrawAndDamageInfluence([
+    source('Seething Intercession', { reserve: 2, quantity: 12, jinFuelRole: 'seething', resolvesTo: 'graveyard' }),
+    source('Selected card', { reserve: 1 }),
+  ], [], 5, 'first', 2, 32, { lineage: [], spiritLife: 10, rai: false }, undefined, undefined, {
+    messengerAttacks: false, checkpoint: () => {},
+    observeTarget: { name: 'Selected card', window: window => windows.push(window) },
+  });
+  const banished = windows.filter(window => window.alternate.some(alternate => alternate.zone === 'banishment'));
+  assert.ok(banished.some(window => window.turn === 1));
+  assert.ok(banished.some(window => window.turn === 2), 'permission persists beyond the turn of banishment');
+  assert.ok(banished.every(window => !window.inHand && !window.drawn));
+  assert.ok(banished.every(window => window.alternate[0].damageCost === 2));
+});
+
+test('recorded Jin results report banishment playability separately from draw odds', () => {
+  const lines = (section: OmnidexDecklist['main']) => section.map(line => ({ name: line.card, quantity: line.quantity }));
+  const result = computeCardResults({ main: lines(recorded.main), material: lines(recorded.material) }, catalog, 'Enrage');
+  assert.ok(result?.canUseBanishment);
+  assert.ok(result.points.some(point => point.fromBanishment > 0));
+  assert.ok(result.points.every(point => point.fromBanishment <= point.playable && point.fromMemory === 0));
+});

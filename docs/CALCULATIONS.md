@@ -7543,3 +7543,16 @@ Fractals from the field. The simulation records the payment and removes both
 objects before proceeding so they cannot fund another level or reserve payment.
 The policy preserves Fractals when ordinary materialization is affordable,
 and omits token creation, opponent interference, and optional Fractal abilities.
+
+Card Results can observe alternate activation windows for two reviewed effects.
+Seething Intercession banishes three physical cards from the next draws and
+grants permission to activate those copies while they remain banished. The
+estimate checks the additional two unpreventable champion damage and applies
+the Jin Bonus discount in the turn that qualifies. Avatar of Harmonia grants
+same-turn activation from memory to Harmony and Melody cards and discounts the
+next three Harmony or Melody activations. Modeled support activations consume
+those discounts. Alternate-zone payments use the full hand for reserve because
+the selected card is outside the hand. A simulated banishment is access, not
+a draw. The modal reports the chance of a qualifying window from each modeled
+zone separately. The policy observes the selected play's costs without
+resolving its effects or spending those resources on the selected play.

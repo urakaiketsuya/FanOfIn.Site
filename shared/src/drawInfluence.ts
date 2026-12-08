@@ -1,4 +1,4 @@
-import { createJinFuelSequence, type JinFuelRole, type JinFuelOptions } from './jinFuelSequence.js';
+import { createJinFuelSequence, type JinFuelRole, type JinFuelOptions, type AlternatePlayWindow } from './jinFuelSequence.js';
 import { recursionTarget, recursionDiscount, recursionDestination, resolveRecursion, type RecursionEffect } from './recursionPolicy.js';
 import type { ConditionalDraw } from './conditionalDrawPolicy.js';
 import { CHAMPION_DAMAGE_SCENARIO, needsAlly, paidDamageDiscount, paidDamageOutput, type PaidDamageEffect, type PaidDamageScenario } from './paidDamagePolicy.js';
@@ -95,6 +95,11 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     let memory: InfluenceDrawSource[] = [];
     const graveyard: InfluenceDrawSource[] = [];
     const banished: InfluenceDrawSource[] = [];
+    const seethingCards: InfluenceDrawSource[] = [];
+    let seethingDiscount = 0;
+    let harmoniaDiscounts: number[] = [];
+    let harmoniaMemory = false;
+    const harmonic = (source: InfluenceDrawSource) => source.subtypes?.some(type => type === 'HARMONY' || type === 'MELODY');
     const field: InfluenceDrawSource[] = [];
     const restedFractals = new Set<InfluenceDrawSource>();
     const awakeFractals = () => field.filter(source => source.jinFuelRole === 'fractal' && !restedFractals.has(source));
@@ -166,6 +171,9 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
       let mageTriggered = false;
       fuelSequence?.beginTurn();
       restedFractals.clear();
+      seethingDiscount = 0;
+      harmoniaDiscounts = [];
+      harmoniaMemory = false;
       const restedMarkets = new Set<InfluenceDrawSource>();
       if (championAlive()) {
         if (progression && turn > 1 && level < progression.lineage.length) {
@@ -241,7 +249,17 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
         while (championAlive()) {
           const reservable = awakeFractals();
           if (observation && fuelSequence) {
+            const handDiscount = observation.harmonic ? 2 * harmoniaDiscounts.length : 0;
+            const alternate: AlternatePlayWindow[] = [];
+            const reserve = hand.length + reservable.length;
+            if (harmoniaMemory && observation.harmonic && memory.some(card => card.name === observation.name)) {
+              alternate.push({ zone: 'memory', reserve, discount: handDiscount, damageCost: 0 });
+            }
+            if (seethingCards.some(card => card.name === observation.name) && damageCounters + 2 < championLife()) {
+              alternate.push({ zone: 'banishment', reserve, discount: seethingDiscount, damageCost: 2 });
+            }
             observation.window({
+              handDiscount, alternate,
               turn, level, damageCounters, floatingMemoryPaid, discardedFloatingUsed: discardedFloatingUsed.slice(), ...fuelSequence.tempo(),
               drawn: targetDrawn,
               inHand: hand.some(card => card.name === observation.name),
@@ -253,7 +271,8 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
             if (source.reserve == null) return Infinity;
             const discount = !progression ? 0 : source.mechanic === 'careful-study' ? level
               : paidDamageDiscount(damageEffect(source), level);
-            return Math.max(0, source.reserve - discount - recursionDiscount(source.recursion, level, field));
+            return Math.max(0, source.reserve - discount - recursionDiscount(source.recursion, level, field)
+              - (harmonic(source) ? 2 * harmoniaDiscounts.length : 0));
           };
           const kindle = (source: InfluenceDrawSource) => damageEffect(source) === 'intensified-pyre'
             ? Math.min(3, reserveCost(source), graveyard.filter(card => card.fireElement).length) : 0;
@@ -297,6 +316,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
           const effect = damageEffect(source);
           const kindlePayment = kindle(source);
           const reservePayment = reserveCost(source) - kindlePayment;
+          if (harmoniaDiscounts.length && harmonic(source)) harmoniaDiscounts = harmoniaDiscounts.map(remaining => remaining - 1).filter(remaining => remaining > 0);
           // Spend non-Floating fire cards first; both mechanisms consume the same graveyard.
           for (let paid = 0; paid < kindlePayment; paid++) {
             const nonFloating = graveyard.findIndex(card => card.fireElement && !card.floatingMemory);
@@ -368,6 +388,14 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
           if (progression && source.mechanic === 'academy-guide') guides++;
           if (progression && source.mechanic === 'indolent-leisure' && level >= 3) draw(1, 'memory');
           fuelSequence?.resolve(source);
+          if (source.jinFuelRole === 'seething') {
+            const revealed = library.splice(seen, 3);
+            banished.push(...revealed);
+            seethingCards.push(...revealed);
+            const champion = progression?.lineage[level - 1]?.name ?? '';
+            if (/^Jin(?:,|$)/i.test(champion) && hand.length + memory.length <= 4) seethingDiscount++;
+          }
+          if (source.jinFuelRole === 'harmonia') { harmoniaDiscounts.push(3); harmoniaMemory = true; }
           (source.recursion === 'Advantageous Perch' ? banished : source.resolvesTo === 'graveyard' ? graveyard : field).push(source);
           if (fuelSequence) fuelSequence.discard(source.discard);
           else graveyard.push(...take(hand, source.discard));

@@ -10,7 +10,7 @@ import { inferStartingHandSize, naturalCardsSeenByTurn } from "../../lib/turnToP
 import { cardImagePath } from "../../lib/previewCards";
 
 const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format;
-const blockerLabels = { hand: "Copy unavailable in hand", element: "Element inactive", reserve: "Insufficient reserve at an eligible window" };
+const blockerLabels = { hand: "Copy unavailable in a playable zone", element: "Element inactive", reserve: "Insufficient reserve at an eligible window" };
 
 export function DeckResultsPicker({ decklist, cardsByName, open }: {
   decklist: OmnidexDecklist; cardsByName: Map<string, Card>; open: (name: string) => void;
@@ -130,9 +130,13 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
           </div>
           <TurnPicker turn={turn} selectTurn={selectTurn} />
         </div>
+        {(result.canUseMemory || result.canUseBanishment) && <p className="mt-2 text-sm text-ctp-subtext1">
+          {result.canUseMemory && <span className="mr-3">From memory by turn {turn} · {percent(point.fromMemory)}</span>}
+          {result.canUseBanishment && <span>From banishment by turn {turn} · {percent(point.fromBanishment)}</span>}
+        </p>}
         {topBlocker && <div className="mt-4 border-t border-ctp-surface1 pt-3 text-sm">
           <h3 className="font-semibold text-ctp-yellow">{topBlocker.key === "element" ? `${result.element} was inactive` : blockerLabels[topBlocker.key]}</h3>
-          <p className="mt-1 text-ctp-subtext1">In {percent(topBlocker.chance)} of simulations where the card was drawn but still unplayable by turn {turn}.</p>
+          <p className="mt-1 text-ctp-subtext1">In {percent(topBlocker.chance)} of simulations where the card was {result.canUseMemory || result.canUseBanishment ? "seen or accessible" : "drawn"} but still unplayable by turn {turn}.</p>
         </div>}
       </section>
       <OddsChart points={result.points} turn={turn} playLabel={result.reviewed ? "Playable" : "Gates met"} />
@@ -155,7 +159,7 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
             <td>{value.resources.affordable === null ? "—" : percent(value.resources.affordable)}</td>
           </tr>)}</tbody>
         </table>
-        <p className="mt-2 text-xs text-ctp-subtext1">At the first Main phase window. Median (middle 80%). Reserve leaves one card in hand for the play and includes modeled Reservable objects.</p>
+        <p className="mt-2 text-xs text-ctp-subtext1">At the first Main phase window. Median (middle 80%). Reserve assumes a play from hand and includes modeled Reservable objects.</p>
       </section>
       <section className="space-y-3 text-sm">
         <h3 className="font-semibold">Resources on turn {turn}</h3>
@@ -197,12 +201,12 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
             <li>Discard {example.discardedFloatingUsed.join(", ")}.</li>
             <li>Use the discarded {example.discardedFloatingUsed.length === 1 ? "card" : "cards"} to pay with Floating Memory.</li>
           </>}
-          <li>{name} is in hand with {example.influence} influence and {example.reserve} reserve available. Modeled cost {example.requiredReserve}.</li>
+          <li>{name} is available from {example.zone} with {example.influence} influence and {example.reserve} reserve available. Modeled cost {example.requiredReserve} reserve{example.damageCost > 0 && ` and ${example.damageCost} unpreventable champion damage`}.</li>
         </ol>
         {example.guideLevels > 0 && <p className="mt-2 text-ctp-subtext1">Dungeon Guide also advanced the champion in this simulation.</p>}
       </section>}
       {blockers.length > 1 && <section className="text-sm">
-        <h3 className="font-semibold">Other blockers when drawn but unplayable</h3>
+        <h3 className="font-semibold">Other blockers when the card is unplayable</h3>
         <ul className="mt-1 space-y-1 text-ctp-subtext1">{blockers.slice(1).map(blocker => <li key={blocker.key}>{blockerLabels[blocker.key]} · {percent(blocker.chance)}</li>)}</ul>
       </section>}
       <section className="text-sm">

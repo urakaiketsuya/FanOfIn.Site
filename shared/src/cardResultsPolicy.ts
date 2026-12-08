@@ -56,7 +56,8 @@ export function createCardResultsPolicy(deck: AnalyticsDeck, catalog: ReadonlyMa
     const fractal = useLacunarity && reviewedFractals.has(card.name)
       && card.types.includes('PHANTASIA') && card.subtypes.includes('FRACTAL');
     const role = useLacunarity && card.name === 'Lacunarity Guide' ? 'lacunarity'
-      : fractal ? 'fractal' : JIN_FUEL_ROLES[card.name as keyof typeof JIN_FUEL_ROLES];
+      : fractal ? 'fractal' : card.name === 'Seething Intercession' ? 'seething'
+      : card.name === 'Avatar of Harmonia' ? 'harmonia' : JIN_FUEL_ROLES[card.name as keyof typeof JIN_FUEL_ROLES];
     // Play simple Allies to establish memory. Complex Allies remain payment fodder.
     const simpleAlly = card.types.includes('ALLY') && !card.types.includes('UNIQUE') && !card.types.includes('TOKEN') && (card.cost_reserve ?? 0) > 0
       && (!effect.trim() || /^(?:\*\*(?:Vigor|Taunt|Intercept|Stealth|Spellshroud|True Sight|Ranged \d+)\*\*[, .\s]*)+$/i.test(effect.trim()));

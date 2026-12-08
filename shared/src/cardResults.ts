@@ -5,7 +5,7 @@ import type { AnalyticsDeck } from './fixtureResources.js';
 import { createJinFuelPolicy } from './jinFuelReport.js';
 import { createCardResultsPolicy, isAdvancedResult } from './cardResultsPolicy.js';
 import { createCardResultsReserve } from './cardResultsReserve.js';
-import type { GuideEffect, JinPlayWindow } from './jinFuelSequence.js';
+import type { AlternatePlayWindow, GuideEffect, JinPlayWindow } from './jinFuelSequence.js';
 
 export const CARD_RESULTS_TURNS = 5;
 export const CARD_RESULTS_TARGET = 'Seething Intercession';
@@ -28,8 +28,11 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
   const { levelRequired } = policy;
   const reserve = createCardResultsReserve(card, policy.champions);
 
+  const harmonic = card.subtypes.some(type => type === 'HARMONY' || type === 'MELODY');
+  const canUseMemory = harmonic && policy.main.some(source => source.jinFuelRole === 'harmonia' && source.name !== name);
+  const canUseBanishment = policy.main.some(source => source.jinFuelRole === 'seething' && source.name !== name);
   const turns = Array.from({ length: CARD_RESULTS_TURNS }, () => ({
-    drawn: 0, playable: 0, firstPlayable: 0, element: 0, levels: Array.from({ length: policy.progression.lineage.length + 1 }, () => 0),
+    drawn: 0, fromMemory: 0, fromBanishment: 0, playable: 0, firstPlayable: 0, element: 0, levels: Array.from({ length: policy.progression.lineage.length + 1 }, () => 0),
     openingInfluence: [] as number[], openingReserve: [] as number[], requiredReserve: [] as number[], affordable: 0,
     influence: [] as number[], bonus: 0, legalWindows: 0,
     blockers: { hand: 0, element: 0, reserve: 0 }, late: 0,
@@ -37,17 +40,31 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
     guide: 0, floating: 0, discard: 0,
   }));
   let windows: JinPlayWindow[] = [];
-  let firstPlayable = false, drawn = false;
-  let example: (JinPlayWindow & { requiredReserve: number }) | undefined;
+  let firstPlayable = false, drawn = false, accessSeen = false, fromMemory = false, fromBanishment = false;
+  let example: (JinPlayWindow & { requiredReserve: number; zone: 'hand' | AlternatePlayWindow['zone']; damageCost: number }) | undefined;
   estimateDrawAndDamageInfluence(policy.main, [], policy.opening, 'first', CARD_RESULTS_TURNS, SAMPLES,
     policy.progression, undefined, state => {
       const total = turns[state.turn - 1];
       drawn ||= windows.some(window => window.drawn);
+      accessSeen ||= drawn || windows.some(window => window.alternate.length > 0);
       const evaluated = windows.map(window => {
         const requirement = reserve.at(window, window.level >= levelRequired);
-        return { ...window, elementEligible: requirement.eligible, requiredReserve: requirement.cost, affordable: window.reserve >= requirement.cost };
+        const requiredReserve = Math.max(0, requirement.cost - window.handDiscount);
+        return { ...window, elementEligible: requirement.eligible, requiredReserve, affordable: window.reserve >= requiredReserve };
       });
-      const legal = evaluated.find(window => window.inHand && window.elementEligible && window.affordable);
+      const candidates = evaluated.flatMap(window => [
+        ...(window.inHand ? [{ ...window, zone: 'hand' as const, damageCost: 0 }] : []),
+        ...window.alternate.map(alternate => {
+          const requirement = reserve.at(window, window.level >= levelRequired);
+          const requiredReserve = Math.max(0, requirement.cost - alternate.discount);
+          return { ...window, ...alternate, elementEligible: requirement.eligible, requiredReserve, affordable: alternate.reserve >= requiredReserve };
+        }),
+      ]);
+      const legal = candidates.find(window => window.elementEligible && window.affordable);
+      fromMemory ||= candidates.some(window => window.zone === 'memory' && window.elementEligible && window.affordable);
+      fromBanishment ||= candidates.some(window => window.zone === 'banishment' && window.elementEligible && window.affordable);
+      if (fromMemory) total.fromMemory++;
+      if (fromBanishment) total.fromBanishment++;
       if (!firstPlayable && legal) {
         firstPlayable = true;
         total.firstPlayable++;
@@ -76,25 +93,25 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
         total.legalWindows++;
         if (legal.influence - 1 <= 4) total.bonus++;
       }
-      if (drawn && !firstPlayable) {
+      if (accessSeen && !firstPlayable) {
         total.late++;
-        const held = evaluated.filter(window => window.inHand);
+        const held = candidates;
         if (!held.length) total.blockers.hand++;
         else if (!held.some(window => window.elementEligible)) total.blockers.element++;
         else total.blockers.reserve++;
       }
       windows = [];
-      if (state.turn === CARD_RESULTS_TURNS) { firstPlayable = false; drawn = false; }
+      if (state.turn === CARD_RESULTS_TURNS) { firstPlayable = false; drawn = false; accessSeen = false; fromMemory = false; fromBanishment = false; }
     }, {
       heavenlyCondition,
       setupMemoryCosts: policy.progression.lineage.map(card => card.memory),
       maximumLevel: policy.progression.lineage.length, messengerAttacks: true, checkpoint: () => {},
-      observeTarget: { name, window: state => windows.push(state) },
+      observeTarget: { name, harmonic, window: state => windows.push(state) },
     });
 
   return {
-    reviewed: 'reviewed' in policy, opening: policy.opening,
-    reserveCost, reserveAdjusted: reserve.adjusted, elementBypass: reserve.hasBypass, levelRequired, element: card.element, samples: SAMPLES, example,
+    reviewed: 'reviewed' in policy, opening: policy.opening, canUseBanishment, canUseMemory,
+    reserveCost, reserveAdjusted: reserve.adjusted || canUseMemory, elementBypass: reserve.hasBypass, levelRequired, element: card.element, samples: SAMPLES, example,
     points: turns.map((total, index) => {
       const range = (values: number[]) => {
         const sorted = values.sort((a, b) => a - b);
@@ -103,7 +120,8 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
       };
       const influence = range(total.influence);
       return {
-        turn: index + 1, drawn: total.drawn / SAMPLES, playable: total.playable / SAMPLES,
+        turn: index + 1, drawn: total.drawn / SAMPLES, fromMemory: total.fromMemory / SAMPLES,
+        fromBanishment: total.fromBanishment / SAMPLES, playable: total.playable / SAMPLES,
         firstPlayable: total.firstPlayable / SAMPLES, element: total.element / SAMPLES,
         levels: total.levels.map(count => count / SAMPLES),
         influence: influence ? { ...influence, bonus: total.bonus / total.legalWindows } : null,
