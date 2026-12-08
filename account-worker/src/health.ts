@@ -1,7 +1,7 @@
 import { databaseBatch } from "./database";
 import type { Env } from "./auth";
 
-export const REQUIRED_SCHEMA_VERSION = "0042";
+export const REQUIRED_SCHEMA_VERSION = "0043";
 
 export interface ServiceHealth {
   success: boolean;

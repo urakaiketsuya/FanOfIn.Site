@@ -2,13 +2,14 @@ import { assetJson } from "../src/assets";
 import { normalizeDeckTags, parseSaveInput } from "../src/deck-input";
 import { selectImportCandidates } from "../src/deck-imports";
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import test from "node:test";
 import { bffAllowed, clearGoogleKeyCacheForTest, consumeDiscordOAuthState, consumeOAuthNonce, createDiscordOAuthState, createOAuthNonce, discordAuthorizeUrl, exchangeDiscordCode, normalizeDisplayName, verifyGoogleCredential, type Env } from "../src/auth";
 import { deleteDeck, getDeck, getPublicDeck, renameDeck } from "../src/decks";
 import { getDeckSocialState, setDeckBookmark, setDeckLike } from "../src/deck-social";
 import { discoverDecks, discoverProfiles, getPublicProfile } from "../src/discovery";
 import { reportDeck } from "../src/moderation";
-import { REQUIRED_SCHEMA_VERSION, serviceHealth } from "../src/health";
+import { serviceHealth } from "../src/health";
 import { computeDeckCollectionStatus } from "@gatcg/shared";
 import { handleResendWebhook, hashPassword, normalizeLoginEmail, removePasswordCredential, validatePassword, verifyEmailToken, verifyPassword } from "../src/password-auth";
 import { parseTournamentFavoriteInput } from "../src/tournament-favorites";
@@ -46,6 +47,9 @@ test("analysis profile sync accepts versioned named plans and normalizes deck id
 });
 
 test("health verifies the latest required account schema without exposing data", async () => {
+  const latestMigration = readdirSync(new URL("../migrations/", import.meta.url))
+    .filter(name => /^\d{4}_.+\.sql$/.test(name)).sort().at(-1);
+  assert.ok(latestMigration);
   const queries: string[] = [];
   const database = {
     async batch(statements: { all(): Promise<unknown> }[]) { return Promise.all(statements.map(statement => statement.all())); },
@@ -58,12 +62,13 @@ test("health verifies the latest required account schema without exposing data",
     success: true,
     service: "fanofin-accounts",
     capabilities: { songDeck: true },
-    schema: { ready: true, requiredVersion: REQUIRED_SCHEMA_VERSION },
+    schema: { ready: true, requiredVersion: latestMigration.slice(0, 4) },
   });
   assert.match(queries[0], /profile_discoverable/);
   assert.match(queries[0], /moderation_status/);
   assert.match(queries[1], /deck_reports/);
   assert.ok(queries.some(query => query.includes("FROM collection_locations")));
+  assert.ok(queries.some(query => query.includes("card_order_json FROM deck_versions")));
 
   const missingSchema = {
     prepare() { return { async all() { throw new Error("no such column"); } }; },
