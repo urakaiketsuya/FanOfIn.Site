@@ -13,6 +13,7 @@ export interface JinFuelCheckpoint {
 export type GuideEffect = 'Dungeon Guide' | 'Liminal Guide' | 'Academy Guide' | 'Flagrant Guide' | 'Heavenly Guide' | 'Lacunarity Guide';
 export interface JinPlayWindow {
   turn: number;
+  damageCounters: number;
   drawn: boolean;
   inHand: boolean;
   influence: number;

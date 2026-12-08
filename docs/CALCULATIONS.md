@@ -7501,17 +7501,21 @@ from the graveyard. Ambiguous opening Spirits and non-fixed opening draws fall
 back to baseline draw odds. Changing the selected card can change the route and
 which copy is retained in hand.
 
-General results require the card in hand, its element enabled, and enough
-reserve at the same window. These are printed-cost and element estimates.
-Card-specific discounts, additional costs, targeting, alternate activation
-methods, other element enablers, and opponent interaction are outside this
-policy. Seething Intercession retains its reviewed Jin sequence.
+General results require the card in hand, elemental eligibility, and enough
+reserve at the same window. Recognized standalone reserve clauses include
+Efficiency, fixed discounts, and discounts per damage counter. Printed class,
+champion, level, and damage requirements apply to the simulated state at that
+window. Printed elemental bypasses with reserve surcharges, such as
+Lightning’s Premonition and Flourishing Restoration, are evaluated as
+alternative access. Other discounts, additional costs, targeting, alternate
+activation zones, and opponent interaction remain outside this policy.
+Seething Intercession retains its reviewed Jin sequence.
 
 The reserve and influence curves show the median and 10th–90th percentile at
 the first modeled Main phase window of each turn. Reserve counts hand cards
 after holding one back for the selected card, and influence counts hand plus
 memory. The affordability curve measures the share of those windows that can
-cover the printed reserve, independently of draw and element access.
+cover the modeled reserve cost, independently of draw and element access. When a printed modifier is recognized, the table also displays the required reserve distribution.
 
 Card Results reports the share of sequences in which each tracked Guide has
 affected play by the selected turn. Academy Guide counts when its discount is

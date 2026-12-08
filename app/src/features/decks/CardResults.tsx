@@ -124,7 +124,7 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
       <section className="rounded-xl border border-ctp-blue/30 bg-ctp-mantle p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div aria-live="polite" className="min-w-0">
-            <p className="text-sm font-medium text-ctp-subtext1">{result.reviewed ? "Playable" : "Element and reserve met"} by turn {turn}</p>
+            <p className="text-sm font-medium text-ctp-subtext1">{result.reviewed ? "Playable" : "Access and reserve met"} by turn {turn}</p>
             <p className="mt-0.5 text-4xl font-semibold tabular-nums text-ctp-blue">{percent(point.playable)}</p>
             <p className="mt-2 text-sm text-ctp-subtext1"><strong className="font-semibold tabular-nums text-ctp-text">{percent(point.drawn)}</strong> drawn by turn {turn}</p>
           </div>
@@ -143,13 +143,15 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
             <th scope="col" className="w-9 pb-2">Turn</th>
             <th scope="col" className="pb-2 pr-1">Reserve available</th>
             <th scope="col" className="pb-2 pr-1">Influence</th>
-            <th scope="col" className="pb-2">Can pay {result.reserveCost}</th>
+            {result.reserveAdjusted && <th scope="col" className="pb-2 pr-1">Cost</th>}
+            <th scope="col" className="pb-2">Can pay{result.reserveAdjusted ? "" : ` ${result.reserveCost}`}</th>
           </tr></thead>
           <tbody>{result.points.map(value => <tr key={value.turn} className={value.turn === turn ? "bg-ctp-surface0 font-semibold" : ""}>
             <th scope="row" aria-current={value.turn === turn ? "true" : undefined} className="px-1 py-2">{value.turn}</th>
             {[value.resources.reserve, value.resources.influence].map((range, index) => <td key={index} className="pr-1">
               {range ? <>{range.median} <span className="text-ctp-subtext1">({range.low}–{range.high})</span></> : "—"}
             </td>)}
+            {result.reserveAdjusted && <td className="pr-1">{value.resources.required ? <>{value.resources.required.median} <span className="text-ctp-subtext1">({value.resources.required.low}–{value.resources.required.high})</span></> : "—"}</td>}
             <td>{value.resources.affordable === null ? "—" : percent(value.resources.affordable)}</td>
           </tr>)}</tbody>
         </table>
@@ -159,11 +161,11 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
         <h3 className="font-semibold">Resources on turn {turn}</h3>
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <div className="rounded-lg bg-ctp-mantle p-3"><dt>Median influence</dt><dd className="text-xl font-semibold tabular-nums">{point.influence?.median ?? "—"}</dd></div>
-          <div className="rounded-lg bg-ctp-mantle p-3"><dt>Reserve cost</dt><dd className="text-xl font-semibold tabular-nums">{result.reserveCost}</dd></div>
+          <div className="rounded-lg bg-ctp-mantle p-3"><dt>Printed reserve cost</dt><dd className="text-xl font-semibold tabular-nums">{result.reserveCost}</dd></div>
           <div className="rounded-lg bg-ctp-mantle p-3"><dt>{result.element} access</dt><dd className="text-xl font-semibold tabular-nums">{percent(point.element)}</dd></div>
         </dl>
         {result.reviewed && <p className="text-ctp-subtext1">{point.influence ? `Influence range (middle 80%): ${point.influence.low}–${point.influence.high}. Jin Bonus threshold of 4 influence or less met in ${percent(point.influence.bonus)} of playable hands.` : "No playable windows sampled this turn."} No influence required to activate.</p>}
-        <p className="text-ctp-subtext1">{Number.isFinite(result.levelRequired) ? `Modeled access at level ${result.levelRequired}.` : `No ${result.element} access along the modeled lineage.`} {point.levels.map((chance, level) => `Lv. ${level} ${percent(chance)}`).join(" · ")}</p>
+        <p className="text-ctp-subtext1">{Number.isFinite(result.levelRequired) ? `Modeled access at level ${result.levelRequired}.` : `No ${result.element} access along the modeled lineage.`} {result.elementBypass && "The modeled bypass can allow play before element access."} {point.levels.map((chance, level) => `Lv. ${level} ${percent(chance)}`).join(" · ")}</p>
         <p className="text-ctp-subtext1">Floating Memory payment {percent(point.floating)} · Discard {percent(point.discard)}</p>
       </section>
       {guides.length > 0 && <section className="space-y-2 rounded-xl border border-ctp-surface1 p-3 text-sm sm:p-4">
@@ -195,7 +197,7 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
             <li>Discard {example.discardedFloatingUsed.join(", ")}.</li>
             <li>Use the discarded {example.discardedFloatingUsed.length === 1 ? "card" : "cards"} to pay with Floating Memory.</li>
           </>}
-          <li>{name} is in hand with {example.influence} influence and {example.reserve} reserve available.</li>
+          <li>{name} is in hand with {example.influence} influence and {example.reserve} reserve available. Modeled cost {example.requiredReserve}.</li>
         </ol>
         {example.guideLevels > 0 && <p className="mt-2 text-ctp-subtext1">Dungeon Guide also advanced the champion in this simulation.</p>}
       </section>}
@@ -211,7 +213,7 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
         <p className="mt-2 text-ctp-subtext1">Median first qualifying turn · {result.points.find(value => value.playable >= .5)?.turn ?? `Beyond turn ${CARD_RESULTS_TURNS}`}</p>
         <p className="text-ctp-subtext1">No qualifying window through turn {CARD_RESULTS_TURNS} · {percent(1 - result.points[CARD_RESULTS_TURNS - 1].playable)}</p>
       </section>
-      <p className="text-xs text-ctp-subtext1">{result.reviewed ? "Jin sequencing estimate" : "Printed reserve and element estimate. Card-specific restrictions and discounts are outside this estimate."} · {result.samples} games · Going first · Opening hand of {result.opening}</p>
+      <p className="text-xs text-ctp-subtext1">{result.reviewed ? "Jin sequencing estimate" : "Reserve and element estimate. Includes supported printed modifiers and elemental bypasses."} · {result.samples} games · Going first · Opening hand of {result.opening}</p>
     </div> : drawOdds ? <div className="mt-4 space-y-4">
       <section className="rounded-xl border border-ctp-mauve/30 bg-ctp-mantle p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">

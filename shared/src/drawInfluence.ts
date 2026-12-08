@@ -242,7 +242,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
           const reservable = awakeFractals();
           if (observation && fuelSequence) {
             observation.window({
-              turn, level, floatingMemoryPaid, discardedFloatingUsed: discardedFloatingUsed.slice(), ...fuelSequence.tempo(),
+              turn, level, damageCounters, floatingMemoryPaid, discardedFloatingUsed: discardedFloatingUsed.slice(), ...fuelSequence.tempo(),
               drawn: targetDrawn,
               inHand: hand.some(card => card.name === observation.name),
               influence: hand.length + memory.length,

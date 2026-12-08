@@ -78,7 +78,7 @@ export function createCardResultsPolicy(deck: AnalyticsDeck, catalog: ReadonlyMa
     };
   });
   return {
-    opening: starts[0].count,
+    opening: starts[0].count, champions: [spirit, ...lineage],
     levelRequired: accessLevel(target.element, lineage),
     progression: { rai: false, spiritLife: spirit.life ?? undefined, lineage: lineage.map(card => ({ name: card.name, memory: card.cost_memory!, life: card.life ?? undefined })) },
     main,

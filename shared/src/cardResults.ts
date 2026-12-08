@@ -4,6 +4,7 @@ import { estimateDrawAndDamageInfluence } from './drawInfluence.js';
 import type { AnalyticsDeck } from './fixtureResources.js';
 import { createJinFuelPolicy } from './jinFuelReport.js';
 import { createCardResultsPolicy, isAdvancedResult } from './cardResultsPolicy.js';
+import { createCardResultsReserve } from './cardResultsReserve.js';
 import type { GuideEffect, JinPlayWindow } from './jinFuelSequence.js';
 
 export const CARD_RESULTS_TURNS = 5;
@@ -21,14 +22,15 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
     ? reviewedChampionAccess(deck.material, catalog, 'jin') : null;
   const reviewed = access?.spirit.name === 'Spirit of Fire' ? createJinFuelPolicy(deck, catalog, true) : null;
   const policy = reviewed?.status === 'ready' && access
-    ? { ...reviewed, opening: 7, levelRequired: reviewedElementMinimumLevel(card.element, access.element, access.advanced), reviewed: true }
+    ? { ...reviewed, opening: 7, champions: [access.spirit, ...access.lineage.map(entry => catalog.get(entry.name))], levelRequired: reviewedElementMinimumLevel(card.element, access.element, access.advanced), reviewed: true }
     : createCardResultsPolicy(deck, catalog, card);
   if (!policy) return null;
   const { levelRequired } = policy;
+  const reserve = createCardResultsReserve(card, policy.champions);
 
   const turns = Array.from({ length: CARD_RESULTS_TURNS }, () => ({
     drawn: 0, playable: 0, firstPlayable: 0, element: 0, levels: Array.from({ length: policy.progression.lineage.length + 1 }, () => 0),
-    openingInfluence: [] as number[], openingReserve: [] as number[], affordable: 0,
+    openingInfluence: [] as number[], openingReserve: [] as number[], requiredReserve: [] as number[], affordable: 0,
     influence: [] as number[], bonus: 0, legalWindows: 0,
     blockers: { hand: 0, element: 0, reserve: 0 }, late: 0,
     guideEffects: {} as Partial<Record<GuideEffect, number>>,
@@ -36,12 +38,16 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
   }));
   let windows: JinPlayWindow[] = [];
   let firstPlayable = false, drawn = false;
-  let example: JinPlayWindow | undefined;
+  let example: (JinPlayWindow & { requiredReserve: number }) | undefined;
   estimateDrawAndDamageInfluence(policy.main, [], policy.opening, 'first', CARD_RESULTS_TURNS, SAMPLES,
     policy.progression, undefined, state => {
       const total = turns[state.turn - 1];
       drawn ||= windows.some(window => window.drawn);
-      const legal = windows.find(window => window.inHand && window.level >= levelRequired && window.reserve >= reserveCost);
+      const evaluated = windows.map(window => {
+        const requirement = reserve.at(window, window.level >= levelRequired);
+        return { ...window, elementEligible: requirement.eligible, requiredReserve: requirement.cost, affordable: window.reserve >= requirement.cost };
+      });
+      const legal = evaluated.find(window => window.inHand && window.elementEligible && window.affordable);
       if (!firstPlayable && legal) {
         firstPlayable = true;
         total.firstPlayable++;
@@ -51,11 +57,12 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
       if (firstPlayable) total.playable++;
       if (state.level >= levelRequired) total.element++;
       total.levels[state.level]++;
-      const opening = windows[0];
+      const opening = evaluated[0];
       if (opening) {
         total.openingInfluence.push(opening.influence);
         total.openingReserve.push(opening.reserve);
-        if (opening.reserve >= reserveCost) total.affordable++;
+        total.requiredReserve.push(opening.requiredReserve);
+        if (opening.affordable) total.affordable++;
       }
       const last = windows.at(-1);
       for (const key of Object.keys(last?.guideEffects ?? {}) as GuideEffect[]) {
@@ -71,14 +78,10 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
       }
       if (drawn && !firstPlayable) {
         total.late++;
-        if (!windows.some(window => window.inHand)) total.blockers.hand++;
-        else {
-          if (!windows.some(window => window.inHand && window.level >= levelRequired)) total.blockers.element++;
-          if (!windows.some(window => window.inHand && window.reserve >= reserveCost)) total.blockers.reserve++;
-          // Costs and access must be satisfied at the same window.
-          if (windows.some(window => window.inHand && window.level >= levelRequired)
-            && windows.some(window => window.inHand && window.reserve >= reserveCost)) total.blockers.reserve++;
-        }
+        const held = evaluated.filter(window => window.inHand);
+        if (!held.length) total.blockers.hand++;
+        else if (!held.some(window => window.elementEligible)) total.blockers.element++;
+        else total.blockers.reserve++;
       }
       windows = [];
       if (state.turn === CARD_RESULTS_TURNS) { firstPlayable = false; drawn = false; }
@@ -91,7 +94,7 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
 
   return {
     reviewed: 'reviewed' in policy, opening: policy.opening,
-    reserveCost, levelRequired, element: card.element, samples: SAMPLES, example,
+    reserveCost, reserveAdjusted: reserve.adjusted, elementBypass: reserve.hasBypass, levelRequired, element: card.element, samples: SAMPLES, example,
     points: turns.map((total, index) => {
       const range = (values: number[]) => {
         const sorted = values.sort((a, b) => a - b);
@@ -104,7 +107,7 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
         firstPlayable: total.firstPlayable / SAMPLES, element: total.element / SAMPLES,
         levels: total.levels.map(count => count / SAMPLES),
         influence: influence ? { ...influence, bonus: total.bonus / total.legalWindows } : null,
-        resources: { influence: range(total.openingInfluence), reserve: range(total.openingReserve),
+        resources: { influence: range(total.openingInfluence), reserve: range(total.openingReserve), required: range(total.requiredReserve),
           affordable: total.openingReserve.length ? total.affordable / total.openingReserve.length : null },
         blockers: blockers.map(key => ({ key, chance: total.late ? total.blockers[key] / total.late : 0 })),
         guideEffects: Object.entries(total.guideEffects).map(([name, count]) => ({ name, chance: count / SAMPLES })),

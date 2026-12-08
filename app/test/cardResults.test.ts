@@ -157,3 +157,28 @@ test('reviewed Water Fractals can fund Lacunarity in a real catalog lineage', ()
   assert.ok(result);
   assert.ok(result.points.some(point => point.guideEffects.some(effect => effect.name === 'Lacunarity Guide' && effect.chance > 0)));
 });
+
+test('printed reserve modifiers respect damage, level, class, and champion gates', async () => {
+  const { createCardResultsReserve } = await import('../../shared/src/cardResultsReserve');
+  const champions = ['Spirit of Fire', 'Jin, Fate Defiant', 'Jin, Zealous Maverick', 'Jin, Undying Resolve'].map(name => catalog.get(name));
+  const cost = (name: string, level: number, damageCounters = 0) =>
+    createCardResultsReserve(catalog.get(name)!, champions).at({ level, damageCounters }, true).cost;
+  assert.equal(cost('Enrage', 3, 19), 4);
+  assert.equal(cost('Enrage', 3, 20), 2);
+  assert.equal(cost('Exia Elemental', 3, 19), 6);
+  assert.equal(cost('Arcane Blast', 3), 8);
+  assert.equal(cost('Aenean Cyclone', 3), 13, 'Jin does not share a class with the card');
+  assert.equal(cost('Seize Fate', 3), 4);
+  assert.equal(cost('Seize Fate', 0), 6);
+});
+
+test('Lightning’s Premonition can meet both gates before a champion unlocks its element', () => {
+  const name = "Lightning's Premonition";
+  const deck = { main: [{ name, quantity: 4 }, { name: 'Baby Slime', quantity: 8 }], material: [{ name: 'Spirit of Fire', quantity: 1 }] };
+  const result = computeCardResults(deck, catalog, name);
+  assert.ok(result?.elementBypass);
+  assert.equal(result.points[0].resources.required?.median, 4);
+  assert.equal(result.points[0].element, 0);
+  assert.ok(result.points[0].playable > 0);
+  assert.equal(result.example?.requiredReserve, 4);
+});
