@@ -1,6 +1,6 @@
 import type { InfluenceDrawSource } from './drawInfluence.js';
 
-export type JinFuelRole = 'crescendo' | 'courier' | 'messenger' | 'songstress' | 'curator' | 'dungeon' | 'liminal' | 'loot' | 'ignite';
+export type JinFuelRole = 'crescendo' | 'courier' | 'messenger' | 'songstress' | 'curator' | 'dungeon' | 'liminal' | 'loot' | 'ignite' | 'setup' | 'reserve-setup';
 export interface JinFuelCheckpoint {
   turn: number;
   fuel: number;
@@ -27,6 +27,7 @@ export interface JinFuelOptions {
   /** Once per turn from the turn after entry, without opponent removal. */
   messengerAttacks: boolean;
   maximumLevel?: number;
+  setupMemoryCosts?: readonly number[];
   observeTarget?: { name: string; window: (state: JinPlayWindow) => void };
   checkpoint: (point: JinFuelCheckpoint) => void;
 }
@@ -112,6 +113,8 @@ export function createJinFuelSequence(zones: Zones, options: JinFuelOptions) {
       }
     },
     canPlay(card: Source) {
+      if (card.name === options.observeTarget?.name) return false;
+      if (card.jinFuelRole === 'reserve-setup') return zones.memory().length < (options.setupMemoryCosts?.[zones.level()] ?? 0);
       if (card.jinFuelRole === 'liminal') return false;
       if (card.jinFuelRole === 'crescendo') return fuel() >= 3;
       if (card.jinFuelRole === 'dungeon') return zones.level() < (options.maximumLevel ?? 3);

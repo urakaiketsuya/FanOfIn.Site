@@ -41,6 +41,7 @@ export interface InfluenceDrawSource {
   mechanic?: 'gloamspire' | 'academy-guide' | 'indolent-leisure' | 'careful-study' | 'peer-into-mana' | 'recollection-hand' | 'recollection-memory' | 'fireball' | 'gilded-pyre';
   /** Explicit reviewed zone/payment metadata; omitted by existing draw-only policies. */
   resolvesTo?: 'graveyard' | 'field';
+  floatingMemoryLevels?: number[];
   floatingMemory?: 'always' | 'mage' | 'level-1' | 'mage-level-2';
   conditionalDraw?: ConditionalDraw;
   spell?: boolean;
@@ -134,7 +135,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     const addEnlighten = (count: number) => {
       enlighten += count + field.filter(card => card.conditionalDraw === 'forecaster').length;
     };
-    const floatingEligible = (source: InfluenceDrawSource) => source.floatingMemory === 'always'
+    const floatingEligible = (source: InfluenceDrawSource) => source.floatingMemoryLevels?.includes(level) || source.floatingMemory === 'always'
       || ((source.floatingMemory === 'mage' || source.floatingMemory === 'level-1') && level >= 1)
       || (source.floatingMemory === 'mage-level-2' && level >= 2);
     const consumeFloating = () => {

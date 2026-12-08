@@ -7489,3 +7489,26 @@ and copy count, the starting Spirit's printed opening draw when available (seven
 cards by default), and normal draws going first. Extra draws and mulligans are
 excluded. These odds do not estimate whether the card can be played. Material,
 Sideboard, and Song cards are excluded from normal main-deck draw odds.
+
+Advanced and Exalted main-deck cards with a printed reserve cost also have a
+general sequencing estimate. It selects a contiguous printed champion route
+that enables the selected card's element when one is available. It uses the
+starting Spirit's fixed draw and tracks physical hand, memory, and graveyard
+zones. Reviewed setup effects, fixed draw/discard Actions, and simple Allies
+fund materialization. Dungeon Guide advances the chosen route by spending
+random memory cards, and modeled Floating Memory can pay materialization costs
+from the graveyard. Ambiguous opening Spirits and non-fixed opening draws fall
+back to baseline draw odds. Changing the selected card can change the route and
+which copy is retained in hand.
+
+General results require the card in hand, its element enabled, and enough
+reserve at the same window. These are printed-cost and element estimates.
+Card-specific discounts, additional costs, targeting, alternate activation
+methods, other element enablers, and opponent interaction are outside this
+policy. Seething Intercession retains its reviewed Jin sequence.
+
+The reserve and influence curves show the median and 10th–90th percentile at
+the first modeled Main phase window of each turn. Reserve counts hand cards
+after holding one back for the selected card, and influence counts hand plus
+memory. The affordability curve measures the share of those windows that can
+cover the printed reserve, independently of draw and element access.

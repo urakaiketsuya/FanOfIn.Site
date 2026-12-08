@@ -55,7 +55,7 @@ export default function UserDecklistPanel({ decklist, deckTitle, deckOwner, form
       <Tabs tabs={cardViews} active={view} onChange={next => cardNavigation.showResults(next === "results")} label="Decklist view" baseId={viewsId} />
       <TabPanel baseId={viewsId} tab="list" active={view} keepMounted>{list}</TabPanel>
       <TabPanel baseId={viewsId} tab="results" active={view}><DeckResultsPicker decklist={decklist} cardsByName={cardsByName} open={cardNavigation.open} /></TabPanel>
-      {selected && <CardResultsModal key={selected} name={selected} decklist={decklist} cardsByName={cardsByName} format={format} turn={cardNavigation.turn} selectTurn={cardNavigation.selectTurn} close={cardNavigation.close} />}
+      {selected && <CardResultsModal key={selected} name={selected} decklist={decklist} cardsByName={cardsByName} turn={cardNavigation.turn} selectTurn={cardNavigation.selectTurn} close={cardNavigation.close} />}
     </> : list}
     {showStats && <DeckStats decklist={decklist} cardsByName={cardsByName} format={format} championName={builderParams?.championName} />}
     {showAnalysis && format !== "PANTHEON" && displayPrefs.metaGaps && <DeckDecaySignals decklist={decklist} cardsByName={cardsByName} />}

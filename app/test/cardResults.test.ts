@@ -68,3 +68,34 @@ test('discarded physical Floating Memory pays the missing point before recollect
   const noFuel = observeOpening([loot, { ...fuel, floatingMemory: undefined }, filler], 4);
   assert.ok(noFuel.every(window => window.level === 0 && window.floatingMemoryPaid === 0));
 });
+
+test('advanced and Exalted cards use the selected champion route and expose resource curves', () => {
+  const material = ['Spirit of Water', 'Tonoris, Lone Mercenary', 'Tonoris, Might of Humanity', 'Tonoris, Genesis Aegis']
+    .map(name => ({ name, quantity: 1 }));
+  const main = [
+    { name: 'Neos Sight', quantity: 4 },
+    { name: 'Accelerate', quantity: 4 },
+    { name: 'Dungeon Guide', quantity: 4 },
+    { name: 'Baby Slime', quantity: 4 },
+    { name: 'Lost Being', quantity: 4 },
+    { name: 'Giant Tortoise', quantity: 4 },
+  ];
+  for (const name of ['Neos Sight', 'Accelerate']) {
+    const result = computeCardResults({ main, material }, catalog, name);
+    assert.ok(result);
+    assert.equal(result.reviewed, false);
+    assert.equal(result.levelRequired, 3);
+    assert.equal(result.points[0].playable, 0);
+    assert.ok(result.points.some(point => point.playable > 0));
+    for (const point of result.points) {
+      assert.ok(point.resources.reserve && point.resources.influence);
+      assert.ok(point.resources.reserve.median < point.resources.influence.median);
+      assert.ok(point.resources.affordable !== null && point.resources.affordable >= 0);
+      assert.ok(point.playable <= point.drawn);
+    }
+  }
+  const noAdvanced = computeCardResults({ main, material: material.slice(0, -1) }, catalog, 'Accelerate');
+  assert.ok(noAdvanced);
+  assert.equal(noAdvanced.levelRequired, Infinity);
+  assert.ok(noAdvanced.points.every(point => point.element === 0 && point.playable === 0));
+});

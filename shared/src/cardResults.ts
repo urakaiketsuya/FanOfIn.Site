@@ -3,6 +3,7 @@ import { REVIEWED_LINEAGES, reviewedChampionAccess, reviewedElementMinimumLevel 
 import { estimateDrawAndDamageInfluence } from './drawInfluence.js';
 import type { AnalyticsDeck } from './fixtureResources.js';
 import { createJinFuelPolicy } from './jinFuelReport.js';
+import { createCardResultsPolicy, isAdvancedResult } from './cardResultsPolicy.js';
 import type { JinPlayWindow } from './jinFuelSequence.js';
 
 export const CARD_RESULTS_TURNS = 5;
@@ -12,18 +13,22 @@ const blockers = ['hand', 'element', 'reserve'] as const;
 
 /** The reviewed Jin policy observes legal activation windows without resolving the target. */
 export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>, name: string) {
-  if (name !== CARD_RESULTS_TARGET || !deck.main.some(line => line.name === name && line.quantity > 0)
-    || !REVIEWED_LINEAGES.jin.every(champion => deck.material.some(line => line.name === champion && line.quantity > 0))) return null;
-  const access = reviewedChampionAccess(deck.material, catalog, 'jin');
-  const policy = createJinFuelPolicy(deck, catalog);
   const card = catalog.get(name);
-  if (access?.spirit.name !== 'Spirit of Fire' || policy.status !== 'ready' || card?.cost_reserve == null || card.cost_reserve < 0) return null;
+  if (!card || !isAdvancedResult(card.element) || card.cost_reserve == null || !Number.isFinite(card.cost_reserve)
+    || card.cost_reserve < 0 || !deck.main.some(line => line.name === name && line.quantity > 0)) return null;
   const reserveCost = card.cost_reserve;
-  const levelRequired = reviewedElementMinimumLevel(card.element, access.element, access.advanced);
-  if (!Number.isFinite(levelRequired)) return null;
+  const access = name === CARD_RESULTS_TARGET && REVIEWED_LINEAGES.jin.every(champion => deck.material.some(line => line.name === champion && line.quantity > 0))
+    ? reviewedChampionAccess(deck.material, catalog, 'jin') : null;
+  const reviewed = access?.spirit.name === 'Spirit of Fire' ? createJinFuelPolicy(deck, catalog) : null;
+  const policy = reviewed?.status === 'ready' && access
+    ? { ...reviewed, opening: 7, levelRequired: reviewedElementMinimumLevel(card.element, access.element, access.advanced), reviewed: true }
+    : createCardResultsPolicy(deck, catalog, card);
+  if (!policy) return null;
+  const { levelRequired } = policy;
 
   const turns = Array.from({ length: CARD_RESULTS_TURNS }, () => ({
-    drawn: 0, playable: 0, firstPlayable: 0, element: 0, levels: [0, 0, 0, 0],
+    drawn: 0, playable: 0, firstPlayable: 0, element: 0, levels: Array.from({ length: policy.progression.lineage.length + 1 }, () => 0),
+    openingInfluence: [] as number[], openingReserve: [] as number[], affordable: 0,
     influence: [] as number[], bonus: 0, legalWindows: 0,
     blockers: { hand: 0, element: 0, reserve: 0 }, late: 0,
     guide: 0, floating: 0, discard: 0,
@@ -31,7 +36,7 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
   let windows: JinPlayWindow[] = [];
   let firstPlayable = false, drawn = false;
   let example: JinPlayWindow | undefined;
-  estimateDrawAndDamageInfluence(policy.main, [], 7, 'first', CARD_RESULTS_TURNS, SAMPLES,
+  estimateDrawAndDamageInfluence(policy.main, [], policy.opening, 'first', CARD_RESULTS_TURNS, SAMPLES,
     policy.progression, undefined, state => {
       const total = turns[state.turn - 1];
       drawn ||= windows.some(window => window.drawn);
@@ -45,6 +50,12 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
       if (firstPlayable) total.playable++;
       if (state.level >= levelRequired) total.element++;
       total.levels[state.level]++;
+      const opening = windows[0];
+      if (opening) {
+        total.openingInfluence.push(opening.influence);
+        total.openingReserve.push(opening.reserve);
+        if (opening.reserve >= reserveCost) total.affordable++;
+      }
       const last = windows.at(-1);
       if (last?.guideLevels) total.guide++;
       if (last?.floatingMemoryPaid) total.floating++;
@@ -68,20 +79,28 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
       windows = [];
       if (state.turn === CARD_RESULTS_TURNS) { firstPlayable = false; drawn = false; }
     }, {
+      setupMemoryCosts: policy.progression.lineage.map(card => card.memory),
       maximumLevel: policy.progression.lineage.length, messengerAttacks: true, checkpoint: () => {},
       observeTarget: { name, window: state => windows.push(state) },
     });
 
   return {
+    reviewed: 'reviewed' in policy, opening: policy.opening,
     reserveCost, levelRequired, element: card.element, samples: SAMPLES, example,
     points: turns.map((total, index) => {
-      const influence = total.influence.sort((a, b) => a - b);
-      const at = (p: number) => influence[Math.floor((influence.length - 1) * p)];
+      const range = (values: number[]) => {
+        const sorted = values.sort((a, b) => a - b);
+        const at = (p: number) => sorted[Math.floor((sorted.length - 1) * p)];
+        return sorted.length ? { low: at(.1), median: at(.5), high: at(.9) } : null;
+      };
+      const influence = range(total.influence);
       return {
         turn: index + 1, drawn: total.drawn / SAMPLES, playable: total.playable / SAMPLES,
         firstPlayable: total.firstPlayable / SAMPLES, element: total.element / SAMPLES,
         levels: total.levels.map(count => count / SAMPLES),
-        influence: influence.length ? { low: at(.1), median: at(.5), high: at(.9), bonus: total.bonus / total.legalWindows } : null,
+        influence: influence ? { ...influence, bonus: total.bonus / total.legalWindows } : null,
+        resources: { influence: range(total.openingInfluence), reserve: range(total.openingReserve),
+          affordable: total.openingReserve.length ? total.affordable / total.openingReserve.length : null },
         blockers: blockers.map(key => ({ key, chance: total.late ? total.blockers[key] / total.late : 0 })),
         guide: total.guide / SAMPLES, floating: total.floating / SAMPLES, discard: total.discard / SAMPLES,
       };
