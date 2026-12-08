@@ -24,3 +24,11 @@ test('unknown lists never match requirements or exclusions; existing exclusions 
   assert.equal(deckMatchesSearch(null, ['B'], { champion: '', cards: ['B', '-A'] }), true);
   assert.equal(deckMatchesSearch(null, ['A', 'B'], { champion: '', cards: ['B', '-A'] }), false);
 });
+
+test("browse champion filters merge family labels and recognize legacy shared Triskit decks", async () => {
+  const { championSearchOptions, sharedSearchSecretChampion } = await import("../src/features/decks/deckSearchChampions");
+  assert.deepEqual(championSearchOptions(["Diao Chan, Enchantress", "Diao-Chan", "Diao Chan", "Triskit", null]), ["Diao Chan", "Triskit"]);
+  assert.equal(sharedSearchSecretChampion({ cardNames: ["Triskit, Guidance Angel", "Diao Chan, Enchantress"] }), "Triskit");
+  assert.equal(sharedSearchSecretChampion({ cardNames: ["Lu Bu, Indomitable Titan"] }), undefined);
+  assert.equal(sharedSearchSecretChampion({ cardNames: ["Triskit, Guidance Angel", "Lu Bu, Indomitable Titan", "Diao Chan, Enchantress"] }), "Lu Bu");
+});

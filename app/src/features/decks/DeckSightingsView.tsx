@@ -12,7 +12,7 @@ import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
 import { useBrowseParams } from "../../lib/useBrowseParams";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { decodeCardLines, EVENT_CATEGORY_LABELS, EVENT_CATEGORY_ORDER } from "@gatcg/shared";
+import { decodeCardLines, deckSearchChampion, EVENT_CATEGORY_LABELS, EVENT_CATEGORY_ORDER } from "@gatcg/shared";
 import LoadMore from "../../components/LoadMore";
 import { InlineState } from "../../components/ui/ContentState";
 import { useArchetypeData, useDeckCardIndexData } from "../archetypes/data";
@@ -27,6 +27,9 @@ import SegmentedFilter from "../../components/filters/SegmentedFilter";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import DeckContentFilterControls from "./DeckContentFilterControls";
 import { deckContentFilterCount, deckContentRelevance, deckMatchesContentFilters, type DeckContentFilterState } from "./deckContentFilters";
+
+import { championSearchOptions } from "./deckSearchChampions";
+import { useSearchSecretChampions } from "./useSearchSecretChampions";
 
 const SIGHTINGS_PAGE_SIZE = 50;
 
@@ -65,6 +68,7 @@ export default function DeckSightingsView({
 }) {
   const [, setSearchParams] = useBrowseParams();
   const sightingsData = useDeckSightingsData();
+  const secretByDeck = useSearchSecretChampions();
   const sightingsStatus = usePublishedDataStatus("analysis-deck-sightings", "/data/analysis/deck-sightings.json");
   const cardIndexStatus = usePublishedDataStatus("analysis-deck-card-index", "/data/analysis/deck-card-index.json", deckContentFilterCount(contentFilters) > 0);
   const playerName = usePlayerNameById();
@@ -130,16 +134,16 @@ export default function DeckSightingsView({
 
   const championsPresent = useMemo(() => {
     if (!sightingsData) return [];
-    return Array.from(new Set(sightingsData.sightings.map((s) => s.championName).filter((n): n is string => n !== null))).sort();
-  }, [sightingsData]);
+    return championSearchOptions(sightingsData.sightings.map(s => secretByDeck.get(s.deckId) ?? s.championName));
+  }, [sightingsData, secretByDeck]);
 
   const classesPresent = useMemo(() => {
     const present = new Set<string>();
-    for (const name of championsPresent) {
+    for (const name of new Set(sightingsData?.sightings.map(sighting => sighting.championName ?? ""))) {
       for (const cls of classesByChampion.get(name) ?? []) present.add(cls);
     }
     return Array.from(present).sort();
-  }, [championsPresent, classesByChampion]);
+  }, [sightingsData, classesByChampion]);
 
   const keywordsPresent = useMemo(() => {
     if (!sightingsData) return [];
@@ -157,13 +161,13 @@ export default function DeckSightingsView({
         deckDateInRange(s.eventDate, dateFrom, dateTo) &&
         (!category || s.eventCategory === category) &&
         (seasonId === null || s.seasonId === seasonId) &&
-        (!championName || s.championName === championName) &&
+        (!championName || deckSearchChampion(secretByDeck.get(s.deckId) ?? s.championName) === deckSearchChampion(championName)) &&
         (!contentRelevanceByDeckId || contentRelevanceByDeckId.has(s.deckId)) &&
         matchesFilterValues(classesByChampion.get(s.championName ?? "") ?? [], selectedClasses) &&
         (!keyword || (s.keywords ?? []).some((k) => k.keyword === keyword)) &&
         (maxPrice === null || (s.price !== null && s.price <= maxPrice)) &&
         (outcome === "all" || (outcome === "winner" && s.winner) || (outcome === "topCut" && s.topCut) || (outcome === "high" && s.high)) &&
-        (!query || `${s.championName ?? ""} ${s.eventName} ${playerName(s.player)}`.toLowerCase().includes(query.toLowerCase())),
+        (!query || `${secretByDeck.get(s.deckId) ?? ""} ${s.championName ?? ""} ${s.eventName} ${playerName(s.player)}`.toLowerCase().includes(query.toLowerCase())),
     );
     const compare = (mode: SightingSortMode, a: (typeof rows)[number], b: (typeof rows)[number]) => {
       if (mode === "relevance") {
@@ -190,7 +194,7 @@ export default function DeckSightingsView({
     return secondarySortMode
       ? balancedSort(rows, primary, (a, b) => compare(secondarySortMode, a, b), fallback, sortPriority)
       : [...rows].sort((a, b) => primary(a, b) || fallback(a, b));
-  }, [sightingsData, category, seasonId, championName, contentRelevanceByDeckId, selectedClasses, classesByChampion, keyword, maxPrice, outcome, sortMode, secondarySortMode, sortPriority, dateFrom, dateTo, query, playerName]);
+  }, [sightingsData, secretByDeck, category, seasonId, championName, contentRelevanceByDeckId, selectedClasses, classesByChampion, keyword, maxPrice, outcome, sortMode, secondarySortMode, sortPriority, dateFrom, dateTo, query, playerName]);
 
   useEffect(() => {
     if (secondarySortMode === sortMode) setSecondarySortMode(null);
@@ -239,7 +243,7 @@ export default function DeckSightingsView({
       <BrowseDeckFilters filters={contentFilters} setFilters={setContentFilters} items={activeItems} onClear={clearFilters} resultLabel={`Show ${filtered.length.toLocaleString()} ${filtered.length === 1 ? "deck" : "decks"}`}>
         <label className="flex flex-col gap-1 text-sm">Champion
           <select
-            value={championName ?? ""}
+            value={championsPresent.find(name => deckSearchChampion(name) === deckSearchChampion(championName)) ?? championName ?? ""}
             aria-label="Champion"
             onChange={(e) => setChampionName(e.target.value || null)}
             className="min-h-control min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-2 py-2.5 text-sm text-ctp-text"
@@ -337,7 +341,7 @@ export default function DeckSightingsView({
       <div className={`mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 ${contentFiltersLoading ? "hidden" : ""}`}>
         {visible.map((sighting) => (
           <BrowseComparisonChoice key={sighting.deckId} deck={sightingComparison(sighting, playerName(sighting.player))}><DeckSightingRow
-            sighting={sighting}
+            sighting={sighting} secretChampion={secretByDeck.get(sighting.deckId)}
             playerName={playerName(sighting.player)}
             championCard={sighting.championName ? championImages.get(sighting.championName) : undefined}
             browseCard

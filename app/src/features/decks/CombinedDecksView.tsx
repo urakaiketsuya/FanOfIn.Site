@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { collectedDecklist, isCollectedOnlyBuild } from "@gatcg/shared";
+import { collectedDecklist, isCollectedOnlyBuild, secretDeckChampion } from "@gatcg/shared";
 import { useCollectedDecks, useCollectedStatus, collectedSignature } from "./collectedData";
 import CollectedDeckCard from "./CollectedDeckCard";
 import { BrowseComparisonChoice } from "./BrowseComparison";
@@ -28,6 +28,8 @@ import { InlineState } from "../../components/ui/ContentState";
 import { PublicDeckCard } from "../account/PublicDeckCard";
 import { useDeckSightingsData } from "../topdecks/data";
 import DeckSightingRow from "../topdecks/DeckSightingRow";
+import { championSearchOptions, sharedSearchSecretChampion } from "./deckSearchChampions";
+import { useSearchSecretChampions } from "./useSearchSecretChampions";
 import { usePlayerNameById } from "../tournaments/data";
 
 export default function CombinedDecksView({ contentFilters, setContentFilters }: {
@@ -76,10 +78,11 @@ export default function CombinedDecksView({ contentFilters, setContentFilters }:
   const [visibleCount, setVisibleCount] = useState(30);
   const [pending, startTransition] = useTransition();
   const sightings = useDeckSightingsData();
+  const secretByDeck = useSearchSecretChampions(source === "all");
   const tournamentHashes = useMemo(() => new Set(sightings?.sightings.map(d => d.deckHash)), [sightings]);
   const collectedBuilds = useMemo(() => (collected?.decks ?? []).map(deck => {
     const list = collectedDecklist(deck.variants[0], collected!.cardNames);
-    return { ...deck, signature: collectedSignature(deck, collected!.cardNames), lines: [...list.main, ...list.material].map(l => ({ name: l.card, quantity: l.quantity })) };
+    return { ...deck, secretChampion: secretDeckChampion(list), signature: collectedSignature(deck, collected!.cardNames), lines: [...list.main, ...list.material].map(l => ({ name: l.card, quantity: l.quantity })) };
   }), [collected]);
   const catalog = useCardCatalog();
   const cardsByName = useMemo(() => new Map(catalog.map(card => [card.name, card])), [catalog]);
@@ -108,7 +111,7 @@ export default function CombinedDecksView({ contentFilters, setContentFilters }:
         if (!active) return;
         for (const deck of result.decks) progress.decks.set(deck.publicSlug, deck);
         progress.next = result.nextPage;
-        setShared([...progress.decks.values()]);
+        setShared([...progress.decks.values()].map(deck => ({ ...deck, secretChampion: sharedSearchSecretChampion(deck) })));
       }
     })().catch((reason: unknown) => {
       if (active) setError(reason instanceof Error ? reason.message : "Shared decks could not be loaded.");
@@ -117,24 +120,30 @@ export default function CombinedDecksView({ contentFilters, setContentFilters }:
     });
     return () => { active = false; };
   }, [retry, showShared]);
-  const champions = useMemo(() => [...new Set([...collectedBuilds.map(d => d.championName), ...shared.map(d => d.championName), ...(sightings?.sightings ?? []).map(d => d.championName)].filter((name): name is string => Boolean(name)))].sort(), [shared, sightings, collectedBuilds]);
+  const champions = useMemo(() => championSearchOptions([
+    ...collectedBuilds.map(d => d.secretChampion ?? d.championName),
+    ...shared.map(d => d.secretChampion ?? d.championName),
+    ...(source === "all" ? (sightings?.sightings ?? []).map(d => secretByDeck.get(d.deckId) ?? d.championName) : []),
+  ]), [shared, sightings, collectedBuilds, secretByDeck, source]);
   const rows = useMemo(() => {
     const search = query.trim().toLowerCase();
-    const matches = (name: string | null, text: string) => (!champion || deckSearchChampion(champion) === deckSearchChampion(name)) && (!search || text.toLowerCase().includes(search));
-    const collectedRows = showCollected && sightings ? collectedBuilds.filter(d => isCollectedOnlyBuild(d, tournamentHashes) && (!format || d.format === format) && matches(d.championName, d.title) && (!contentActive || deckMatchesContentFilters(d.lines, contentFilters, cardsByName)) && deckDateInRange(d.collectedAt, dateFrom, dateTo)).map(deck => ({ kind: "collected" as const, id: deck.id, date: deck.collectedAt, deck })) : [];
-    const sharedSignatures = new Set(source === "all" ? shared.filter(d => d.buildSignature && (!format || d.format === format) && matches(d.championName, `${d.title} ${d.championName ?? ""} ${d.owner.displayName}`) && deckDateInRange(d.publishedAt, dateFrom, dateTo) && (!contentActive || (d.cardNames && deckMatchesContentFilters(d.cardNames.map(name => ({ name, quantity: 1 })), contentFilters, cardsByName)))).map(d => `${d.format}:${d.buildSignature}`) : []);
+    const matches = (name: string | null, text: string) => (!champion || deckSearchChampion(champion) === deckSearchChampion(name)) && (!search || `${name ?? ""} ${text}`.toLowerCase().includes(search));
+    const collectedRows = showCollected && sightings ? collectedBuilds.filter(d => isCollectedOnlyBuild(d, tournamentHashes) && (!format || d.format === format) && matches(d.secretChampion ?? d.championName, d.title) && (!contentActive || deckMatchesContentFilters(d.lines, contentFilters, cardsByName)) && deckDateInRange(d.collectedAt, dateFrom, dateTo)).map(deck => ({ kind: "collected" as const, id: deck.id, date: deck.collectedAt, deck })) : [];
+    const sharedSignatures = new Set(source === "all" ? shared.filter(d => d.buildSignature && (!format || d.format === format) && matches(d.secretChampion ?? d.championName, `${d.title} ${d.championName ?? ""} ${d.owner.displayName}`) && deckDateInRange(d.publishedAt, dateFrom, dateTo) && (!contentActive || (d.cardNames && deckMatchesContentFilters(d.cardNames.map(name => ({ name, quantity: 1 })), contentFilters, cardsByName)))).map(d => `${d.format}:${d.buildSignature}`) : []);
     return [
       ...collectedRows.filter(row => !sharedSignatures.has(`${row.deck.format}:${row.deck.signature}`)),
-      ...((source === "all" || source === "shared") ? shared.filter(d => (!contentActive || (d.cardNames && deckMatchesContentFilters(d.cardNames.map(name => ({ name, quantity: 1 })), contentFilters, cardsByName))) && (!format || d.format === format) && matches(d.championName, `${d.title} ${d.championName ?? ""} ${d.owner.displayName}`)).map(deck => ({ kind: "shared" as const, id: deck.publicSlug, date: deck.publishedAt, deck })) : []),
-      ...(source === "all" && format !== "PANTHEON" ? (sightings?.sightings ?? []).filter(d => (!matchingIds || matchingIds.has(d.deckId)) && matches(d.championName, `${d.championName ?? ""} ${d.eventName} ${playerName(d.player)}`)).map(deck => ({ kind: "tournament" as const, id: deck.deckId, date: deck.eventDate.slice(0, 10), deck })) : []),
+      ...((source === "all" || source === "shared") ? shared.filter(d => (!contentActive || (d.cardNames && deckMatchesContentFilters(d.cardNames.map(name => ({ name, quantity: 1 })), contentFilters, cardsByName))) && (!format || d.format === format) && matches(d.secretChampion ?? d.championName, `${d.title} ${d.championName ?? ""} ${d.owner.displayName}`)).map(deck => ({ kind: "shared" as const, id: deck.publicSlug, date: deck.publishedAt, deck })) : []),
+      ...(source === "all" && format !== "PANTHEON" ? (sightings?.sightings ?? []).filter(d => (!matchingIds || matchingIds.has(d.deckId)) && matches(secretByDeck.get(d.deckId) ?? d.championName, `${d.championName ?? ""} ${d.eventName} ${playerName(d.player)}`)).map(deck => ({ kind: "tournament" as const, id: deck.deckId, date: deck.eventDate.slice(0, 10), deck })) : []),
     ].filter(row => deckDateInRange(row.date, dateFrom, dateTo)).sort((a, b) => {
       const byDate = b.date.localeCompare(a.date);
-      const byChampion = a.deck.championName === null ? (b.deck.championName === null ? 0 : 1)
-        : b.deck.championName === null ? -1 : a.deck.championName.localeCompare(b.deck.championName);
+      const aChampion = (a.kind === "tournament" ? secretByDeck.get(a.deck.deckId) : a.deck.secretChampion) ?? a.deck.championName;
+      const bChampion = (b.kind === "tournament" ? secretByDeck.get(b.deck.deckId) : b.deck.secretChampion) ?? b.deck.championName;
+      const byChampion = aChampion === null ? (bChampion === null ? 0 : 1)
+        : bChampion === null ? -1 : aChampion.localeCompare(bChampion);
       return (sort === "oldest" ? -byDate : sort === "champion" ? byChampion || byDate : byDate)
         || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id);
     });
-  }, [source, shared, sightings, query, champion, format, playerName, dateFrom, dateTo, sort, contentActive, contentFilters, cardsByName, matchingIds, showCollected, collectedBuilds, tournamentHashes]);
+  }, [source, shared, sightings, query, champion, format, playerName, dateFrom, dateTo, sort, contentActive, contentFilters, cardsByName, matchingIds, showCollected, collectedBuilds, tournamentHashes, secretByDeck]);
   function update(key: string, value: string) {
     const apply = () => { setParams(previous => { const next = new URLSearchParams(previous); if (value) next.set(key, value); else next.delete(key); next.delete("page"); return next; }, { replace: true }); setVisibleCount(30); };
     startTransition(apply);
@@ -172,7 +181,7 @@ export default function CombinedDecksView({ contentFilters, setContentFilters }:
     <BrowseDeckFilters filters={contentFilters} setFilters={setContentFilters} items={activeItems} onClear={clearFilters} resultLabel={`Show ${rows.length.toLocaleString()} ${rows.length === 1 ? "deck" : "decks"}`}>
       <div className="space-y-4">
         <label className="flex min-w-0 flex-col gap-1 text-sm">Champion
-          <Select aria-label="Champion" value={champion} onChange={e => update("champion", e.target.value)}><option value="">All champions</option>{champions.map(name => <option key={name}>{name}</option>)}</Select>
+          <Select aria-label="Champion" value={champions.find(name => deckSearchChampion(name) === deckSearchChampion(champion)) ?? champion} onChange={e => update("champion", e.target.value)}><option value="">All champions</option>{champions.map(name => <option key={name}>{name}</option>)}</Select>
         </label>
         <label className="flex min-w-0 flex-col gap-1 text-sm">Format
           <Select aria-label="Deck format" value={format} onChange={e => update("format", e.target.value)}><option value="">All formats</option><option value="STANDARD">Standard</option><option value="PANTHEON">Pantheon</option></Select>
@@ -205,7 +214,7 @@ export default function CombinedDecksView({ contentFilters, setContentFilters }:
       </label>
     </DeckResultsOrder>
     {!rows.length && !waiting && !failed && (!contentActive || source !== "all" || !!cardIndex) && <InlineState className="mt-4">No decks match these filters.</InlineState>}
-    <div className="mt-3 grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]">{rows.slice(0, visibleCount).map(row => row.kind === "collected" ? <CollectedDeckCard key={`collected:${row.id}`} deck={row.deck} names={collected!.cardNames} /> : row.kind === "shared" ? <BrowseComparisonChoice key={`shared:${row.id}`} deck={publicComparison(row.deck)}><PublicDeckCard deck={row.deck} />{source === "all" && collectedBuilds.filter(d => isCollectedOnlyBuild(d, tournamentHashes) && d.format === row.deck.format && d.signature === row.deck.buildSignature).map(d => <Link className="inline-flex min-h-control items-center px-3 text-sm text-ctp-blue" key={d.id} to={`/decks/collected/${d.id}`}>Collected list variants</Link>)}</BrowseComparisonChoice> : <BrowseComparisonChoice key={`tournament:${row.id}`} deck={sightingComparison(row.deck, playerName(row.deck.player))}><DeckSightingRow sighting={row.deck} championCard={undefined} playerName={playerName(row.deck.player)} browseCard /></BrowseComparisonChoice>)}</div>
+    <div className="mt-3 grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]">{rows.slice(0, visibleCount).map(row => row.kind === "collected" ? <CollectedDeckCard key={`collected:${row.id}`} deck={row.deck} names={collected!.cardNames} /> : row.kind === "shared" ? <BrowseComparisonChoice key={`shared:${row.id}`} deck={publicComparison(row.deck)}><PublicDeckCard deck={row.deck} />{source === "all" && collectedBuilds.filter(d => isCollectedOnlyBuild(d, tournamentHashes) && d.format === row.deck.format && d.signature === row.deck.buildSignature).map(d => <Link className="inline-flex min-h-control items-center px-3 text-sm text-ctp-blue" key={d.id} to={`/decks/collected/${d.id}`}>Collected list variants</Link>)}</BrowseComparisonChoice> : <BrowseComparisonChoice key={`tournament:${row.id}`} deck={sightingComparison(row.deck, playerName(row.deck.player))}><DeckSightingRow sighting={row.deck} secretChampion={secretByDeck.get(row.deck.deckId)} championCard={undefined} playerName={playerName(row.deck.player)} browseCard /></BrowseComparisonChoice>)}</div>
     {rows.length > visibleCount && <Button className="mt-4" onClick={() => setVisibleCount(value => value + 30)}>Load more</Button>}
     </>}
   </>;

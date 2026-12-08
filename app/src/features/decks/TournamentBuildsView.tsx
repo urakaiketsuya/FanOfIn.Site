@@ -7,7 +7,7 @@ import type { ActiveDeckFilter } from "../../components/deck-search/ActiveDeckFi
 import { matchesFilterValues, toggleFilterValue, filterLabel } from "@gatcg/shared";
 import DeckDateRangeFilter from "./DeckDateRangeFilter";
 import { deckDateInRange } from "./deckDateRange";
-import { balancedSort, type SortPriority } from "@gatcg/shared";
+import { balancedSort, deckSearchChampion, secretDeckChampion, type SortPriority } from "@gatcg/shared";
 import { useDeckCardIndexData } from "../archetypes/data";
 import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
@@ -26,6 +26,8 @@ import { useDeckPriceIndexData, useDeckPopularityIndexData } from "../topdecks/d
 import DeckResultsSkeleton from "./DeckResultsSkeleton";
 import DeckContentFilterControls from "./DeckContentFilterControls";
 import { deckContentFilterCount, deckContentRelevance, deckMatchesContentFilters, type DeckContentFilterState } from "./deckContentFilters";
+
+import { championSearchOptions } from "./deckSearchChampions";
 
 const BUILDS_PAGE_SIZE = 30;
 
@@ -65,7 +67,7 @@ export default function TournamentBuildsView({
   // controls update first while the results show their recalculating state.
   const [isPending, startTransition] = useTransition();
 
-  const { decks: allDecks, loading, error, retry } = useDeckPopularity(championName, 1);
+  const { decks: allDecks, loading, error, retry } = useDeckPopularity(null, 1);
   const cardIndexData = useDeckCardIndexData();
   const popularityIndexData = useDeckPopularityIndexData();
   const popularityStatus = usePublishedDataStatus("analysis-deck-popularity-index", "/data/analysis/deck-popularity-index.json");
@@ -79,15 +81,23 @@ export default function TournamentBuildsView({
     const byDeck = new Map(priceIndexData?.entries ?? []);
     return new Map(allDecks.map(deck => [deck.signature, deck.deckIds.map(id => byDeck.get(id)).find(price => price != null) ?? null]));
   }, [allDecks, priceIndexData]);
+  const searchDecks = useMemo(() => allDecks.map(deck => {
+    const secret = secretDeckChampion({
+      main: deck.main.map(({ name: card, quantity }) => ({ card, quantity })),
+      material: deck.material.map(({ name: card, quantity }) => ({ card, quantity })),
+    });
+    return secret ? { ...deck, championName: secret } : deck;
+  }), [allDecks]);
+
   const decks = useMemo(
-    () => allDecks.filter((d) => d.playerCount >= minPlayers),
-    [allDecks, minPlayers],
+    () => searchDecks.filter(deck => deck.playerCount >= minPlayers
+      && (!championName || deckSearchChampion(deck.championName) === deckSearchChampion(championName))),
+    [searchDecks, championName, minPlayers],
   );
 
-  const championsPresent = useMemo(() => {
-    if (!popularityIndexData) return [];
-    return Array.from(new Set(popularityIndexData.entries.map((s) => s.championName).filter((n): n is string => n !== null))).sort();
-  }, [popularityIndexData]);
+  const championsPresent = useMemo(() => championSearchOptions(
+    loading ? (popularityIndexData?.entries ?? []).map(deck => deck.championName) : searchDecks.map(deck => deck.championName),
+  ), [popularityIndexData, searchDecks, loading]);
 
   const elementsPresent = useMemo(() => {
     const set = new Set<string>();
@@ -167,7 +177,7 @@ export default function TournamentBuildsView({
       <BrowseDeckFilters filters={contentFilters} setFilters={setContentFilters} items={activeItems} onClear={clearFilters} resultLabel={`Show ${sorted.length.toLocaleString()} ${sorted.length === 1 ? "build" : "builds"}`}>
         <label className="flex flex-col gap-1 text-sm">Champion
           <select
-            value={championName ?? ""}
+            value={championsPresent.find(name => deckSearchChampion(name) === deckSearchChampion(championName)) ?? championName ?? ""}
             aria-label="Champion"
             onChange={(e) => setChampionName(e.target.value || null)}
             className="min-h-control min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-2 py-2.5 text-sm text-ctp-text sm:flex-1"
