@@ -1,3 +1,4 @@
+import { indexDeckCards } from "../../lib/deckCardLookup";
 import { loadActiveDeckWorkspace, saveActiveDeckWorkspace } from "../deckbuilder/persistence/deckWorkspace";
 import { newDeckWorkspace, restoreReviewedDraft } from "./newDeckWorkspace";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -65,8 +66,8 @@ export default function NewDeck() {
   const [storageError, setStorageError] = useState(false);
   const [textOpen, setTextOpen] = useState(false);
   const cards = useCardCatalog();
-  const catalog = useMemo(() => new Map(cards.map(card => [card.name, card])), [cards]);
-  const names = useMemo(() => [...catalog.keys()].sort(), [catalog]);
+  const catalog = useMemo(() => indexDeckCards(cards), [cards]);
+  const names = useMemo(() => [...new Set(cards.map(card => card.name.trim()))].sort(), [cards]);
   const decklist = useMemo(() => parseDecklist(session.deckText).decklist, [session.deckText]);
   const deck = useMemo<EditableDeck>(() => ({ ...decklist, maybeboard: parseDecklist(`Main\n${session.maybeboardText}`).decklist.main }), [decklist, session.maybeboardText]);
   const champion = findDeckChampionName(deck.material, catalog)?.split(",")[0].trim() ?? null;

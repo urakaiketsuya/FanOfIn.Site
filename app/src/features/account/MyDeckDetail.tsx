@@ -1,3 +1,4 @@
+import { indexDeckCards } from "../../lib/deckCardLookup";
 import { addCardToSnapshot, type CardDeckAddition } from "./cardDeckDraft";
 import PackagePicker from "../../components/deck-editor/PackagePicker";
 import DecklistActions from "../events/DecklistActions";
@@ -89,7 +90,7 @@ export default function MyDeckDetail() {
   const [cardInput, setCardInput] = useState("");
   const [addDestination, setAddDestination] = useState<"automatic" | "main" | "material" | "sideboard" | "maybeboard" | "song">("automatic");
   const cardCatalog = useCardCatalog();
-  const catalogByName = useMemo(() => new Map(cardCatalog.map((card) => [card.name, card])), [cardCatalog]);
+  const catalogByName = useMemo(() => indexDeckCards(cardCatalog), [cardCatalog]);
   const savedChampionName = findDeckChampionName(deck?.decklist.material ?? [], catalogByName)?.split(",")[0].trim() ?? deck?.championName ?? null;
   const cardNames = useMemo(() => Array.from(new Set(cardCatalog.map((card) => card.name))).sort(), [cardCatalog]);
   const [browserOpen, setBrowserOpen] = useState(false);

@@ -1,3 +1,4 @@
+import { indexDeckCards } from "../src/lib/deckCardLookup";
 import { cardLegalityStatus } from "@gatcg/shared";
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -168,4 +169,17 @@ test('spoiler sorts preserve set order, stable dates, and source order', () => {
   assert.deepEqual(groupSpoilers(cards, 'name')[0].cards.map(card => card.name), ['Alpha', 'Beta', 'Zebra']);
   assert.deepEqual(groupSpoilers(cards, 'name-desc')[0].cards.map(card => card.name), ['Zebra', 'Beta', 'Alpha']);
   assert.deepEqual(cards.map(card => card.name), ['Zebra', 'Alpha', 'Beta', 'Other']);
+});
+
+test('Statius resolves in trimmed and legacy deck lines after the official printing supersedes the preview', () => {
+  const name = 'Statius, Absolving Keeper';
+  const preview = withSpoilerCards([]).find(card => card.name === name);
+  assert.ok(preview);
+  const official = { ...preview, uuid: 'statius-official', name: `${name} ` };
+  const catalog = withSpoilerCards([official]);
+  const lookup = indexDeckCards(catalog, [name, official.name, 'Missing card']);
+  assert.equal(lookup.get(name)?.uuid, official.uuid);
+  assert.equal(lookup.get(official.name)?.name, name);
+  assert.equal(lookup.has('Missing card'), false);
+  assert.equal(indexDeckCards(catalog).get(name)?.slug, 'statius-absolving-keeper');
 });
