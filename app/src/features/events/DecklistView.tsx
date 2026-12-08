@@ -36,6 +36,7 @@ export default function DecklistView({
   deckOwner,
   cardsByName,
   showThumbnails = false,
+  useSavedOrder = false,
   deckId,
   format,
   championFallback = true,
@@ -57,6 +58,7 @@ export default function DecklistView({
   deckOwner?: string;
   cardsByName: Map<string, Card>;
   showThumbnails?: boolean;
+  useSavedOrder?: boolean;
   /** `${eventId}:${player}` – when present, resolves this decklist's named-build cluster for `DeckTuningEvidence`'s "Cards that might help" box, and (with the "Win rate" display preference on) this specific sighting's own match record. Omit for a pasted/custom decklist with no real deckId – `DeckTuningEvidence` still falls back to Champion-scoped evidence unless `championFallback` is false, and the win-rate section simply doesn't render. */
   deckId?: string;
   /** Suppresses `DeckTuningEvidence` entirely when "PANTHEON" – the tournament pipeline that evidence is built from doesn't track that format. Omit for tournament decklists, which are always Standard. */
@@ -159,13 +161,13 @@ export default function DecklistView({
     };
     return {
       extra: extraSections.map((section) => ({ ...section, lines: filter(section.lines) })),
-      main: sortDeckCardsByElement(filter(decklist.main), displayCardsByName),
+      main: useSavedOrder ? filter(decklist.main) : sortDeckCardsByElement(filter(decklist.main), displayCardsByName),
       material: filter(decklist.material),
       sideboard: (filterMissing || inPlaceLocation) && !includeFilteredSideboard ? [] : filter(decklist.sideboard),
       song: filter(decklist.song ?? []),
       trailing: displayTrailingSections.map((section) => ({ ...section, lines: filter(section.lines) })),
     };
-  }, [decklist, displayCardsByName, displayTrailingSections, extraSections, missingCardNames, filterMissing, includeFilteredSideboard, inPlaceLocation, visibleLocationIssues]);
+  }, [decklist, displayCardsByName, displayTrailingSections, extraSections, useSavedOrder, missingCardNames, filterMissing, includeFilteredSideboard, inPlaceLocation, visibleLocationIssues]);
 
   const arrangedSections = useMemo(() => arrangeDeckSections([...visibleSections.extra, { title: "Main", lines: visibleSections.main }, { title: "Material", lines: visibleSections.material }, { title: "Sideboard", lines: visibleSections.sideboard }, { title: "Song", lines: visibleSections.song }, ...visibleSections.trailing], displayCardsByName, priceByName, grouping, displayPrefs.sorting), [visibleSections, displayCardsByName, priceByName, grouping, displayPrefs.sorting]);
 

@@ -21,6 +21,7 @@ export default function DeckEditor({ deck, catalog, onEdit, onReplace, format, o
   return <div className="mt-3 space-y-4">
     {error && <p role="alert" className="text-sm text-ctp-red">{error}</p>}
     <EditableDecklistGrid format={format} decklist={deck} cardsByName={catalog} onAdd={onAdd}
+      onReorder={(section, order) => onEdit({ type: "reorder", section, order })}
       onPrintings={(section, name, printings) => onEdit({ type: "printings", section, name, printings })}
       onChangeQuantity={(section, name, quantity, printings) => onEdit({ type: "quantity", section, name, quantity, printings })}
       onMove={(section, destination, name, quantity, printings) => onEdit({ type: "move", section, destination, name, quantity, printings })}

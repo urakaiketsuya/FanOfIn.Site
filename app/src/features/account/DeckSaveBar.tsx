@@ -4,6 +4,7 @@ interface DeckSaveBarProps {
   onUndo: () => void; onRedo: () => void; canUndo: boolean; canRedo: boolean;
   busy: boolean;
   changedEntries: number;
+  orderChanged: boolean;
   currentChampion: string | null;
   detectedChampion: string | null;
   detailsOpen: boolean;
@@ -16,7 +17,7 @@ interface DeckSaveBarProps {
   onSave: () => void;
 }
 
-export default function DeckSaveBar({ onUndo, onRedo, canUndo, canRedo, busy, changedEntries, currentChampion, detectedChampion, detailsOpen, saveAsNewVersion, changeNote, onDetailsOpenChange, onSaveModeChange, onChangeNote, onCancel, onSave }: DeckSaveBarProps) {
+export default function DeckSaveBar({ onUndo, onRedo, canUndo, canRedo, busy, changedEntries, orderChanged, currentChampion, detectedChampion, detailsOpen, saveAsNewVersion, changeNote, onDetailsOpenChange, onSaveModeChange, onChangeNote, onCancel, onSave }: DeckSaveBarProps) {
   return <form className="contents" onSubmit={(event) => { event.preventDefault(); onSave(); }}>
     <div id="mobile-deck-save-details" className="mt-4 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-3">
       {detectedChampion !== currentChampion && <p role="status" className={`text-sm ${detectedChampion && detectedChampion === currentChampion ? "text-ctp-subtext1" : "text-ctp-yellow"}`}>{detectedChampion ? `Champion detected: ${detectedChampion}${detectedChampion !== currentChampion ? ` (currently ${currentChampion ?? "none"})` : ""}` : `No Champion detected${currentChampion ? ` (currently ${currentChampion})` : ""}.`}</p>}
@@ -28,7 +29,7 @@ export default function DeckSaveBar({ onUndo, onRedo, canUndo, canRedo, busy, ch
       {saveAsNewVersion && <><button type="button" aria-expanded={detailsOpen} aria-controls="deck-change-note" onClick={() => onDetailsOpenChange(!detailsOpen)} className="flex min-h-12 flex-wrap items-center gap-2 text-sm text-ctp-blue">Change note (optional)<DisclosureChevron className={detailsOpen ? "rotate-180" : ""} /></button><div id="deck-change-note" hidden={!detailsOpen}><input aria-label="Change note" value={changeNote} maxLength={240} onChange={(event) => onChangeNote(event.target.value)} placeholder="What changed? (optional)" className="mt-2 w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" /></div></>}
     </div>
     <div className="sticky bottom-2 z-20 mt-2 flex min-h-12 flex-wrap items-center gap-2 rounded-xl border border-ctp-blue/40 bg-ctp-mantle p-2 shadow-xl">
-      <div className="min-w-0 basis-full sm:basis-auto sm:flex-1 text-xs text-ctp-subtext1">{changedEntries} changed {changedEntries === 1 ? "entry" : "entries"}</div>
+      <div className="min-w-0 basis-full sm:basis-auto sm:flex-1 text-xs text-ctp-subtext1">{changedEntries > 0 && `${changedEntries} changed ${changedEntries === 1 ? "entry" : "entries"}`}{orderChanged && (changedEntries > 0 ? " · Card order changed" : "Card order changed")}{!changedEntries && !orderChanged && "No changes"}</div>
       <Button size="sm" disabled={busy || !canUndo} onClick={onUndo}>Undo</Button>
       <Button size="sm" disabled={busy || !canRedo} onClick={onRedo}>Redo</Button>
       <button type="button" onClick={onCancel} className="min-h-12 shrink-0 rounded-md px-3 py-2 text-sm text-ctp-subtext1">Cancel</button>

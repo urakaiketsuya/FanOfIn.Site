@@ -6,6 +6,7 @@ export type DeckEditSection = EditableDeckDestination;
 /** Song is optional for older saved decks. */
 export type EditableDeck = Record<Exclude<DeckEditSection, "song">, OmnidexDecklistCardLine[]> & { song?: OmnidexDecklistCardLine[] };
 export type DeckEdit =
+  | { type: "reorder"; section: DeckEditSection; order: number[] }
   | { type: "replace-main"; name: string; replacement: string; quantity: number }
   | { type: "add-many"; additions: { name: string; section: DeckEditSection; quantity: number }[] }
   | { type: "printings"; section: DeckEditSection; name: string; printings: CardPrintingAllocation[] }
@@ -41,6 +42,14 @@ export function editDeck(deck: EditableDeck, edit: DeckEdit, catalog: ReadonlyMa
       next = editDeck(next, { type: "quantity", ...item, quantity }, catalog);
     }
     return next;
+  }
+  if (edit.type === "reorder") {
+    const lines = deck[edit.section] ?? [];
+    const { order } = edit;
+    if (order.length !== lines.length || new Set(order).size !== lines.length ||
+      order.some(index => !Number.isInteger(index) || index < 0 || index >= lines.length) ||
+      order.every((index, position) => index === position)) return deck;
+    return { ...deck, [edit.section]: order.map(index => lines[index]) };
   }
   const current = (deck[edit.section] ?? []).find((line) => line.card === edit.name);
   const songTarget = edit.type === "quantity" ? edit.section : edit.type === "move" ? edit.destination : null;
