@@ -3,7 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PUBLIC_PAGE_ROUTES, canonicalSiteUrl } from '../shared/src/seo.ts';
 import { renderDiscoveryPage } from './build-discovery-pages.mjs';
-import { escapeHtml as escape } from './discovery-social-image.mjs';
+import { escapeHtml as escape, renderDiscoveryImage } from './discovery-social-image.mjs';
+import { blogDescription, blogPostImage, blogPostPath, blogPosts, blogTitle, renderBlogMarkdown } from '../app/src/features/blog/blogContent.ts';
 import { storyArcs } from '../app/src/features/story/arcs.ts';
 import { storyIntro, storySocialImage } from '../app/src/features/story/storySeo.ts';
 import { PRODUCTS } from '../app/src/features/products/data.ts';
@@ -41,6 +42,27 @@ function tiles(cards) {
     const src = image?.startsWith('/images/spoilers/') ? image : image ? `https://api.gatcg.com${image}` : null;
     return `<a href="${escape(card.slug ? canonicalSiteUrl(`/cards/${card.slug}`) : canonicalSiteUrl('/cards/spoilers'))}">${src ? `<img loading="lazy" src="${escape(src)}" alt="" width="250" height="349">` : ''}<span>${escape(card.name)}</span></a>`;
   }).join('')}</div>`;
+}
+
+async function blogEntries(outDir) {
+  const seen = new Set();
+  const index = page('/blog', blogTitle, blogDescription, list(blogPosts.map(post =>
+    `${link(blogPostPath(post), post.title)}${paragraph(post.description)}`)));
+  const posts = await Promise.all(blogPosts.map(async post => {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug) || seen.has(post.slug)) throw new Error(`Invalid or duplicate blog slug: ${post.slug}`);
+    seen.add(post.slug);
+    const markdown = await readFile(new URL(`../app/src/features/blog/posts/${post.slug}.md`, import.meta.url), 'utf8');
+    if (!markdown.trim()) throw new Error(`Missing article body: ${post.slug}`);
+    const image = blogPostImage(post);
+    const destination = path.join(outDir, image);
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, await renderDiscoveryImage({ label: 'Fan of Insight Blog', title: post.title, subtitle: post.description }));
+    const byline = `<p>${escape(post.author)} · <time datetime="${escape(post.date)}">${escape(post.date)}</time></p>`;
+    const entry = page(blogPostPath(post), post.title, post.description, byline + renderBlogMarkdown(markdown) + link('/blog', 'All articles'));
+    Object.assign(entry.meta, { image: new URL(image, entry.meta.url).href, imageAlt: post.title });
+    return entry;
+  }));
+  return [index, ...posts];
 }
 
 /** Uses published data only; never requires an account or a live API during a build. */
@@ -114,14 +136,15 @@ export async function buildPublicPages({ dataDir = path.join(root, 'data'), outD
   if (!shell.includes('<div id="root"></div>')) throw new Error('Missing empty shared app shell');
   shell = shell.replace('</head>', '<link rel="canonical" href="https://fanofin.site/"></head>');
   const entries = publicEntries({ cards: catalog.cards, index, primers, official, stats, spoilers, stores, teams, achievements, tags, strategies, changelog, matches });
+  entries.push(...await blogEntries(outDir));
   for (const entry of entries) {
     entry.html = renderDiscoveryPage(shell, entry.meta, entry.body).replace('<div id="root">', '<div id="root"><!--public-entry-start-->').replace('</main></div>', '</main><!--public-entry-end--></div>');
   }
   let xml = await readFile(path.join(outDir, 'sitemap.xml'), 'utf8');
   const urls = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => canonicalSiteUrl(new URL(match[1]).pathname)));
   urls.add(canonicalSiteUrl('/'));
-  // Primers and seasons are generated from the current source, dropping removed entries.
-  for (const url of urls) if (/\/(?:seasons\/[^/]+|official-decks\/[^/]+\/primer)\/$/.test(new URL(url).pathname)) urls.delete(url);
+  // Rebuild routes for content that can be removed from its source.
+  for (const url of urls) if (/\/(?:seasons\/[^/]+|official-decks\/[^/]+\/primer|blog\/[^/]+)\/$/.test(new URL(url).pathname)) urls.delete(url);
   for (const entry of entries) urls.add(entry.meta.url);
   xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...urls].sort().map(url => `  <url><loc>${escape(url)}</loc></url>`).join('\n')}\n</urlset>\n`;
   for (const entry of entries) {
@@ -130,7 +153,7 @@ export async function buildPublicPages({ dataDir = path.join(root, 'data'), outD
   }
   await writeFile(path.join(outDir, 'index.html'), shell);
   await writeFile(path.join(outDir, 'sitemap.xml'), xml);
-  console.log(`Public entry pages: ${entries.length} landing pages, seasons and primers`);
+  console.log(`Public entry pages: ${entries.length} landing pages, seasons, primers and articles`);
   return entries.length;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await buildPublicPages();

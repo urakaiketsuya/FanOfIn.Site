@@ -132,6 +132,7 @@ const DeckAnalysisIndex = lazy(() => import("./features/deck-analysis/DeckAnalys
 const DeckReviewIndex = lazy(() => import("./features/deck-review/DeckReviewIndex"));
 const ComboLabIndex = lazy(() => import("./features/combo-lab/ComboLabIndex"));
 const PublicComboDetail = lazy(() => import("./features/combo-lab/PublicComboDetail"));
+const BlogPage = lazy(() => import("./features/blog/BlogPage"));
 const LearnPage = lazy(() => import("./features/learn/LearnPage"));
 const GoldfishIndex = lazy(() => import("./features/goldfish/GoldfishIndex"));
 const MatchLogIndex = lazy(() => import("./features/match-log/MatchLogIndex"));
@@ -270,6 +271,8 @@ export default function AppRoutes() {
         <Route path="/deck-review" element={<DeckReviewIndex />} />
         <Route path="/combo-lab" element={CALCULATORS_ENABLED ? <ComboLabIndex /> : <ArchivedCalculatorRedirect />} />
         <Route path="/combos/:publicSlug" element={<PublicComboDetail />} />
+        <Route path="/blog" element={<BlogPage />} />
+        <Route path="/blog/:slug" element={<BlogPage />} />
         <Route path="/learn" element={<LearnPage />} />
         <Route path="/goldfish" element={<GoldfishIndex />} />
         <Route path="/match-log" element={<MatchLogIndex />} />
