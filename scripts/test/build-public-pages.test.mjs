@@ -43,6 +43,11 @@ test('build supplies readable content for every public URL, preserves detail ent
       const image = await readFile(path.join(outDir, blogPostImage(post)));
       assert.deepEqual([...image.subarray(0, 3)], [255, 216, 255]);
     }
+    const testArticle = await readFile(path.join(outDir, 'blog/plan-your-first-four-turns/index.html'), 'utf8');
+    assert.match(testArticle, /<aside class="result"><h3><a href="\/cards\/seething-intercession">Seething Intercession/);
+    assert.match(testArticle, /<aside class="result"><h3><a href="\/decks\/97t7r">Jin tournament deck/);
+    assert.match(testArticle, /Fortress RDO Store Championship/);
+    assert.match(testArticle, /card=seething-intercession&amp;turn=4/);
     const story = await readFile(path.join(outDir, 'story/index.html'), 'utf8');
     const homeworld = await readFile(path.join(outDir, 'story/homeworld/index.html'), 'utf8');
     const asphodel = await readFile(path.join(outDir, 'story/asphodel/index.html'), 'utf8');

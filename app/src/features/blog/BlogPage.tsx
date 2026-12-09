@@ -1,7 +1,8 @@
 import { Link, useParams } from "react-router-dom";
+import BlogArticleBody from "./BlogArticleBody";
 import PageLayout from "../../components/layout/PageLayout";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { blogDescription, blogPostImage, blogPostPath, blogPosts, blogTitle, renderBlogMarkdown, type BlogPost } from "./blogContent";
+import { blogDescription, blogPostImage, blogPostPath, blogPosts, blogTitle, type BlogPost } from "./blogContent";
 
 const markdown = import.meta.glob<string>("./posts/*.md", { eager: true, import: "default", query: "?raw" });
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" });
@@ -29,8 +30,7 @@ export default function BlogPage() {
       <h1 className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">{post.title}</h1>
       <p className="mb-3 mt-4 text-lg text-ctp-subtext1">{post.description}</p>
       <Byline post={post} />
-      <div className="mt-7 space-y-4 break-words border-t border-ctp-surface1 pt-6 leading-relaxed [&_a]:text-ctp-blue [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
-        dangerouslySetInnerHTML={{ __html: renderBlogMarkdown(source) }} />
+      <BlogArticleBody source={source} />
     </article> : <h1 className="mt-3 text-3xl font-semibold">Article not found</h1>}
   </PageLayout>;
 

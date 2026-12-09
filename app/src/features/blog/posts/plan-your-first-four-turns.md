@@ -2,7 +2,17 @@ A card can be in your hand for several turns before your deck can use it. When y
 
 ## Start with a turn you can explain
 
-Pick one card that matters to your opening plan, then name the turn when you want to play it. For example, open [this recorded decklist](/decks/97t7r) and look for [Seething Intercession](/cards/seething-intercession). Its card page tells you what to look for in the deck. Its Card Results view lets you check the same card against the list.
+Pick one card that matters to your opening plan, then name the turn when you want to play it. Try this exercise with Seething Intercession in a recorded Jin list.
+
+:::card [Seething Intercession](/cards/seething-intercession)
+Drawing a copy gets it into reach. Your line still has to make EXIA active and leave enough reserve to play it.
+:::
+
+:::deck [Jin tournament deck](/decks/97t7r) Jin
+Fortress RDO Store Championship · July 5, 2026 · Placed 28th.
+
+[Open Seething Intercession’s turn-four result](/decks/97t7r?card=seething-intercession&turn=4).
+:::
 
 In the decklist, select Seething Intercession and compare turns three and four. Keep two questions separate:
 

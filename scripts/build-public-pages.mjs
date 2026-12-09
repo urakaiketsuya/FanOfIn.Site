@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { PUBLIC_PAGE_ROUTES, canonicalSiteUrl } from '../shared/src/seo.ts';
 import { renderDiscoveryPage } from './build-discovery-pages.mjs';
 import { escapeHtml as escape, renderDiscoveryImage } from './discovery-social-image.mjs';
-import { blogDescription, blogPostImage, blogPostPath, blogPosts, blogTitle, renderBlogMarkdown } from '../app/src/features/blog/blogContent.ts';
+import { blogDescription, blogPostImage, blogPostPath, blogPosts, blogTitle, renderBlogArticle } from '../app/src/features/blog/blogContent.ts';
 import { storyArcs } from '../app/src/features/story/arcs.ts';
 import { storyIntro, storySocialImage } from '../app/src/features/story/storySeo.ts';
 import { PRODUCTS } from '../app/src/features/products/data.ts';
@@ -58,7 +58,7 @@ async function blogEntries(outDir) {
     await mkdir(path.dirname(destination), { recursive: true });
     await writeFile(destination, await renderDiscoveryImage({ label: 'Fan of Insight Blog', title: post.title, subtitle: post.description }));
     const byline = `<p>${escape(post.author)} · <time datetime="${escape(post.date)}">${escape(post.date)}</time></p>`;
-    const entry = page(blogPostPath(post), post.title, post.description, byline + renderBlogMarkdown(markdown) + link('/blog', 'All articles'));
+    const entry = page(blogPostPath(post), post.title, post.description, byline + renderBlogArticle(markdown) + link('/blog', 'All articles'));
     Object.assign(entry.meta, { image: new URL(image, entry.meta.url).href, imageAlt: post.title });
     return entry;
   }));
