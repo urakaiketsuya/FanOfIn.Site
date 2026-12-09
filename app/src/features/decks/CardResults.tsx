@@ -172,6 +172,16 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
         <p className="text-ctp-subtext1">{Number.isFinite(result.levelRequired) ? `Modeled access at level ${result.levelRequired}.` : `No ${result.element} access along the modeled lineage.`} {result.elementBypass && "The modeled bypass can allow play before element access."} {point.levels.map((chance, level) => `Lv. ${level} ${percent(chance)}`).join(" · ")}</p>
         <p className="text-ctp-subtext1">Floating Memory payment {percent(point.floating)} · Discard {percent(point.discard)}</p>
       </section>
+      {point.materialDiscounts.length > 0 && <section className="space-y-2 rounded-xl border border-ctp-surface1 p-3 text-sm sm:p-4">
+        <h3 className="font-semibold">Reserve reductions on turn {turn}</h3>
+        <ul className="divide-y divide-ctp-surface1">
+          {point.materialDiscounts.map(source => <li key={source.name} className="flex flex-wrap justify-between gap-x-3 py-2">
+            <span>{source.name} <span className="text-ctp-subtext1">· {source.memory} memory to materialize · −{source.reduction} reserve</span></span>
+            <span className="tabular-nums text-ctp-subtext1">{percent(source.chance)} ready</span>
+          </li>)}
+        </ul>
+        <p className="text-xs text-ctp-subtext1">Ready at the first Main phase window. The model pays for these Regalia on spare materializations and saves their reductions for the selected card.</p>
+      </section>}
       {guides.length > 0 && <section className="space-y-2 rounded-xl border border-ctp-surface1 p-3 text-sm sm:p-4">
         <h3 className="font-semibold">Guide effects by turn {turn}</h3>
         {hasHeavenly && <label className="flex min-h-control items-center gap-2">

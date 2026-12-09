@@ -57,3 +57,31 @@ export function createCardResultsReserve(card: Card, champions: (Champion | unde
     },
   };
 }
+
+type TargetMatch = (card: Card) => boolean;
+const allySubtype = (subtype: string): TargetMatch =>
+  card => card.types.includes('ALLY') && card.subtypes.includes(subtype);
+
+const materialRules: Record<string, { reduction: number; matches?: TargetMatch; classBonus?: boolean; level?: number; readyDelay?: number }> = {
+  'Channeling Stone': { reduction: 2 },
+  'Focusing Gem': { reduction: 3, readyDelay: 1 },
+  'Horn of Beastcalling': { reduction: 3, matches: allySubtype('BEAST') },
+  'Slime Nexus': { reduction: 3, matches: allySubtype('SLIME') },
+  'Gearstride Gloves': { reduction: 1, matches: card => card.subtypes.includes('REACTION'), classBonus: true, level: 2 },
+};
+
+export function cardResultsMaterialDiscounts(target: Card, material: readonly { name: string; quantity: number }[], catalog: ReadonlyMap<string, Card>, champions: (Champion & Pick<Card, 'element'> | undefined)[]) {
+  return Object.entries(materialRules).flatMap(([name, rule]) => {
+    const source = catalog.get(name);
+    const memory = source?.cost_memory;
+    if (!source?.types.includes('REGALIA') || memory == null || !Number.isInteger(memory) || memory < 0
+      || !material.some(line => line.name === name && line.quantity > 0)
+      || (rule.matches && !rule.matches(target))) return [];
+    const minimumLevel = source.element === 'NORM' ? 0 : champions.findIndex(champion => champion &&
+      (champion.element === source.element || (source.element === 'EXALTED' && !['NORM', 'FIRE', 'WATER', 'WIND', 'EXALTED'].includes(champion.element))));
+    const activationLevels = champions.flatMap((champion, level) => champion && level >= (rule.level ?? 0)
+      && (!rule.classBonus || champion.classes.some(value => source.classes.includes(value))) ? [level] : []);
+    if (minimumLevel < 0 || !activationLevels.some(level => level >= minimumLevel)) return [];
+    return [{ name, memory, minimumLevel, reduction: rule.reduction, activationLevels, readyDelay: rule.readyDelay ?? 0 }];
+  }).sort((a, b) => b.reduction - a.reduction || a.memory - b.memory || a.name.localeCompare(b.name));
+}

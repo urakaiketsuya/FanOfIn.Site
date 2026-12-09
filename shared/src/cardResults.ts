@@ -4,7 +4,7 @@ import { estimateDrawAndDamageInfluence } from './drawInfluence.js';
 import type { AnalyticsDeck } from './fixtureResources.js';
 import { createJinFuelPolicy } from './jinFuelReport.js';
 import { createCardResultsPolicy, isAdvancedResult } from './cardResultsPolicy.js';
-import { createCardResultsReserve } from './cardResultsReserve.js';
+import { cardResultsMaterialDiscounts, createCardResultsReserve } from './cardResultsReserve.js';
 import type { AlternatePlayWindow, GuideEffect, JinPlayWindow } from './jinFuelSequence.js';
 
 export const CARD_RESULTS_TURNS = 5;
@@ -27,6 +27,8 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
   if (!policy) return null;
   const { levelRequired } = policy;
   const reserve = createCardResultsReserve(card, policy.champions);
+  const materialDiscounts = reserveCost > 0 || reserve.hasBypass ? cardResultsMaterialDiscounts(card, deck.material, catalog, policy.champions) : [];
+  const materialReduction = (window: JinPlayWindow) => window.materialDiscounts?.reduce((sum, source) => sum + source.reduction, 0) ?? 0;
 
   const harmonic = card.subtypes.some(type => type === 'HARMONY' || type === 'MELODY');
   const canUseMemory = harmonic && policy.main.some(source => source.jinFuelRole === 'harmonia' && source.name !== name);
@@ -38,6 +40,7 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
     blockers: { hand: 0, element: 0, reserve: 0 }, late: 0,
     guideEffects: {} as Partial<Record<GuideEffect, number>>,
     guide: 0, floating: 0, discard: 0,
+    discountWindows: new Map<string, number>(),
   }));
   let windows: JinPlayWindow[] = [];
   let firstPlayable = false, drawn = false, accessSeen = false, fromMemory = false, fromBanishment = false;
@@ -49,14 +52,14 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
       accessSeen ||= drawn || windows.some(window => window.alternate.length > 0);
       const evaluated = windows.map(window => {
         const requirement = reserve.at(window, window.level >= levelRequired);
-        const requiredReserve = Math.max(0, requirement.cost - window.handDiscount);
+        const requiredReserve = Math.max(0, requirement.cost - window.handDiscount - materialReduction(window));
         return { ...window, elementEligible: requirement.eligible, requiredReserve, affordable: window.reserve >= requiredReserve };
       });
       const candidates = evaluated.flatMap(window => [
         ...(window.inHand ? [{ ...window, zone: 'hand' as const, damageCost: 0 }] : []),
         ...window.alternate.map(alternate => {
           const requirement = reserve.at(window, window.level >= levelRequired);
-          const requiredReserve = Math.max(0, requirement.cost - alternate.discount);
+          const requiredReserve = Math.max(0, requirement.cost - alternate.discount - materialReduction(window));
           return { ...window, ...alternate, elementEligible: requirement.eligible, requiredReserve, affordable: alternate.reserve >= requiredReserve };
         }),
       ]);
@@ -80,6 +83,9 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
         total.openingReserve.push(opening.reserve);
         total.requiredReserve.push(opening.requiredReserve);
         if (opening.affordable) total.affordable++;
+        for (const discount of opening.materialDiscounts ?? []) {
+          total.discountWindows.set(discount.name, (total.discountWindows.get(discount.name) ?? 0) + 1);
+        }
       }
       const last = windows.at(-1);
       for (const key of Object.keys(last?.guideEffects ?? {}) as GuideEffect[]) {
@@ -103,7 +109,7 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
       windows = [];
       if (state.turn === CARD_RESULTS_TURNS) { firstPlayable = false; drawn = false; accessSeen = false; fromMemory = false; fromBanishment = false; }
     }, {
-      heavenlyCondition,
+      heavenlyCondition, materialDiscounts,
       setupMemoryCosts: policy.progression.lineage.map(card => card.memory),
       maximumLevel: policy.progression.lineage.length, messengerAttacks: true, checkpoint: () => {},
       observeTarget: { name, harmonic, window: state => windows.push(state) },
@@ -111,7 +117,8 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
 
   return {
     reviewed: 'reviewed' in policy, opening: policy.opening, canUseBanishment, canUseMemory,
-    reserveCost, reserveAdjusted: reserve.adjusted || canUseMemory, elementBypass: reserve.hasBypass, levelRequired, element: card.element, samples: SAMPLES, example,
+    reserveCost, reserveAdjusted: reserve.adjusted || canUseMemory || materialDiscounts.length > 0, elementBypass: reserve.hasBypass, levelRequired, element: card.element, samples: SAMPLES, example,
+    materialDiscounts,
     points: turns.map((total, index) => {
       const range = (values: number[]) => {
         const sorted = values.sort((a, b) => a - b);
@@ -128,6 +135,7 @@ export function computeCardResults(deck: AnalyticsDeck, catalog: ReadonlyMap<str
         resources: { influence: range(total.openingInfluence), reserve: range(total.openingReserve), required: range(total.requiredReserve),
           affordable: total.openingReserve.length ? total.affordable / total.openingReserve.length : null },
         blockers: blockers.map(key => ({ key, chance: total.late ? total.blockers[key] / total.late : 0 })),
+        materialDiscounts: materialDiscounts.map(source => ({ name: source.name, memory: source.memory, reduction: source.reduction, chance: (total.discountWindows.get(source.name) ?? 0) / SAMPLES })),
         guideEffects: Object.entries(total.guideEffects).map(([name, count]) => ({ name, chance: count / SAMPLES })),
         guide: total.guide / SAMPLES, floating: total.floating / SAMPLES, discard: total.discard / SAMPLES,
       };

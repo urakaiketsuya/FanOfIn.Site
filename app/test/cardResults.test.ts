@@ -229,3 +229,41 @@ test('recorded Jin results report banishment playability separately from draw od
   assert.ok(result.points.some(point => point.fromBanishment > 0));
   assert.ok(result.points.every(point => point.fromBanishment <= point.playable && point.fromMemory === 0));
 });
+
+test('material reducers respect spare turns, Hindered, target types, and the reserve floor', () => {
+  const material = ['Spirit of Water', 'Tonoris, Lone Mercenary', 'Tonoris, Might of Humanity', 'Tonoris, Genesis Aegis']
+    .map(name => ({ name, quantity: 1 }));
+  const main = [{ name: 'Accelerate', quantity: 4 }, { name: 'Dungeon Guide', quantity: 4 }, { name: 'Baby Slime', quantity: 12 }];
+  const deck = { main, material };
+  const base = computeCardResults(deck, catalog, 'Accelerate');
+  const result = computeCardResults({
+    main,
+    material: [...material, ...['Channeling Stone', 'Focusing Gem', 'Slime Nexus', 'Horn of Beastcalling', 'Gearstride Gloves']
+      .map(name => ({ name, quantity: 1 }))],
+  }, catalog, 'Accelerate');
+  assert.ok(result && base);
+  assert.deepEqual(result.materialDiscounts.map(source => source.name), ['Focusing Gem', 'Channeling Stone']);
+  assert.ok(result.points[0].materialDiscounts.every(source => source.chance === 0));
+  assert.ok(result.points.some(point => point.materialDiscounts.some(source => source.chance > 0)));
+  assert.ok(result.points.some((point, i) => point.resources.required!.median < base.points[i].resources.required!.median));
+  assert.ok(result.points.every(point => point.resources.required!.low >= 0));
+
+  const observed: JinPlayWindow[] = [];
+  estimateDrawAndDamageInfluence([
+    source('Target', { quantity: 6 }),
+    source('Paid setup', { reserve: 1, jinFuelRole: 'setup' }),
+  ], [], 7, 'first', 4, 1, { lineage: [], rai: false }, undefined, undefined, {
+    messengerAttacks: false, checkpoint: () => {},
+    observeTarget: { name: 'Target', window: window => observed.push(window) },
+    materialDiscounts: [
+      { name: 'Stone', memory: 1, minimumLevel: 0, reduction: 2, activationLevels: [0], readyDelay: 0 },
+      { name: 'Gem', memory: 0, minimumLevel: 0, reduction: 3, activationLevels: [0], readyDelay: 1 },
+    ],
+  });
+  // Stone pays with a card reserved on turn one. Gem must wait for the next
+  // materialization, then a further turn because it enters rested.
+  const first = (turn: number) => observed.find(window => window.turn === turn);
+  assert.deepEqual([1, 2, 3, 4].map(turn => first(turn)?.materialDiscounts?.map(entry => entry.name)),
+    [[], ['Stone'], ['Stone'], ['Stone', 'Gem']]);
+  assert.equal(first(2)?.influence, 5);
+});

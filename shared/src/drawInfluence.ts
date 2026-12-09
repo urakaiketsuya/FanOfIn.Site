@@ -101,6 +101,8 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     let harmoniaMemory = false;
     const harmonic = (source: InfluenceDrawSource) => source.subtypes?.some(type => type === 'HARMONY' || type === 'MELODY');
     const field: InfluenceDrawSource[] = [];
+    const discountsInMaterial = [...(jinFuel?.materialDiscounts ?? [])];
+    const discountsInPlay: { source: (typeof discountsInMaterial)[number]; readyTurn: number }[] = [];
     const restedFractals = new Set<InfluenceDrawSource>();
     const awakeFractals = () => field.filter(source => source.jinFuelRole === 'fractal' && !restedFractals.has(source));
     const spentRefinement = new Set<InfluenceDrawSource>();
@@ -176,6 +178,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
       harmoniaMemory = false;
       const restedMarkets = new Set<InfluenceDrawSource>();
       if (championAlive()) {
+        const openingLevel = level;
         if (progression && turn > 1 && level < progression.lineage.length) {
           const cost = Math.max(0, progression.lineage[level].memory - guides);
           // Check the current champion's class before leveling, not the incoming champion.
@@ -204,6 +207,24 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
             level++;
             fuelSequence?.onLevel();
             if (level === 1 && progression.rai) { addEnlighten(2); spendEnlighten(); }
+          }
+        }
+        // Use a spare materialization, after the champion's paid advancement takes priority.
+        if (progression && turn > 1 && level === openingLevel && discountsInMaterial.length) {
+          const floating = graveyard.filter(floatingEligible);
+          const index = discountsInMaterial.findIndex(source => source.minimumLevel <= level && source.memory <= memory.length + floating.length);
+          if (index >= 0) {
+            const [source] = discountsInMaterial.splice(index, 1);
+            const floatingPayment = floating.slice(0, source.memory);
+            for (const card of floatingPayment) {
+              banished.push(...graveyard.splice(graveyard.indexOf(card), 1));
+              if (observation && fuelSequence?.wasDiscarded(card)) discardedFloatingUsed.push(card.name);
+            }
+            floatingMemoryPaid += floatingPayment.length;
+            for (let paid = floatingPayment.length; paid < source.memory; paid++) {
+              banished.push(...memory.splice(Math.floor(random() * memory.length), 1));
+            }
+            discountsInPlay.push({ source, readyTurn: turn + source.readyDelay });
           }
         }
         // One materialization before recollection, with actual memory payment.
@@ -258,8 +279,10 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
             if (seethingCards.some(card => card.name === observation.name) && damageCounters + 2 < championLife()) {
               alternate.push({ zone: 'banishment', reserve, discount: seethingDiscount, damageCost: 2 });
             }
+            const materialDiscounts = discountsInPlay.flatMap(({ source, readyTurn }) =>
+              readyTurn <= turn && source.activationLevels.includes(level) ? [{ name: source.name, reduction: source.reduction }] : []);
             observation.window({
-              handDiscount, alternate,
+              handDiscount, alternate, materialDiscounts,
               turn, level, damageCounters, floatingMemoryPaid, discardedFloatingUsed: discardedFloatingUsed.slice(), ...fuelSequence.tempo(),
               drawn: targetDrawn,
               inHand: hand.some(card => card.name === observation.name),

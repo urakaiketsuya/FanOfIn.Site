@@ -7556,3 +7556,14 @@ the selected card is outside the hand. A simulated banishment is access, not
 a draw. The modal reports the chance of a qualifying window from each modeled
 zone separately. The policy observes the selected play's costs without
 resolving its effects or spending those resources on the selected play.
+
+Card Results also models Channeling Stone, Focusing Gem, Horn of Beastcalling,
+Slime Nexus, and Gearstride Gloves when their Material list and selected target
+allow them. The policy prioritizes champion advancement, then pays printed
+memory costs for one eligible Regalia on a spare materialization, starting on
+turn two. Payment uses eligible Floating Memory before cards in memory. Focusing
+Gem becomes ready on a later turn because it enters rested. The model holds
+each eligible reduction for the selected activation, applies target and class
+requirements, and floors reserve at zero. The modal reports how often each
+Regalia is ready at the first Main phase window. It assumes no opponent removal
+and does not optimize which turn to materialize a Regalia.

@@ -19,6 +19,7 @@ export interface AlternatePlayWindow {
 }
 export interface JinPlayWindow {
   handDiscount: number;
+  materialDiscounts?: { name: string; reduction: number }[];
   alternate: AlternatePlayWindow[];
   turn: number;
   damageCounters: number;
@@ -40,6 +41,7 @@ export interface JinFuelOptions {
   maximumLevel?: number;
   heavenlyCondition?: boolean;
   setupMemoryCosts?: readonly number[];
+  materialDiscounts?: readonly { name: string; memory: number; minimumLevel: number; reduction: number; activationLevels: number[]; readyDelay: number }[];
   observeTarget?: { name: string; harmonic?: boolean; window: (state: JinPlayWindow) => void };
   checkpoint: (point: JinFuelCheckpoint) => void;
 }
