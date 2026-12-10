@@ -56,8 +56,10 @@ export default function DeckSightingsView({
   onClearSearch,
   contentFilters,
   setContentFilters,
+  openShared,
 }: {
   query: string;
+  openShared?: () => void;
   searchText: string;
   onSearchTextChange: (value: string) => void;
   onClearSearch: () => void;
@@ -154,11 +156,10 @@ export default function DeckSightingsView({
     return Array.from(present).sort();
   }, [sightingsData]);
 
-  const filtered = useMemo(() => {
-    if (!sightingsData) return [];
-    const rows = sightingsData.sightings.filter(
+  const { filtered, withoutDatesCount } = useMemo(() => {
+    if (!sightingsData) return { filtered: [], withoutDatesCount: 0 };
+    const matching = sightingsData.sightings.filter(
       (s) =>
-        deckDateInRange(s.eventDate, dateFrom, dateTo) &&
         (!category || s.eventCategory === category) &&
         (seasonId === null || s.seasonId === seasonId) &&
         (!championName || deckSearchChampion(secretByDeck.get(s.deckId) ?? s.championName) === deckSearchChampion(championName)) &&
@@ -169,6 +170,7 @@ export default function DeckSightingsView({
         (outcome === "all" || (outcome === "winner" && s.winner) || (outcome === "topCut" && s.topCut) || (outcome === "high" && s.high)) &&
         (!query || `${secretByDeck.get(s.deckId) ?? ""} ${s.championName ?? ""} ${s.eventName} ${playerName(s.player)}`.toLowerCase().includes(query.toLowerCase())),
     );
+    const rows = matching.filter(s => deckDateInRange(s.eventDate, dateFrom, dateTo));
     const compare = (mode: SightingSortMode, a: (typeof rows)[number], b: (typeof rows)[number]) => {
       if (mode === "relevance") {
         const aBand = Math.round((contentRelevanceByDeckId?.get(a.deckId) ?? 0) * 20);
@@ -191,9 +193,10 @@ export default function DeckSightingsView({
     };
     const primary = (a: (typeof rows)[number], b: (typeof rows)[number]) => compare(sortMode, a, b);
     const fallback = (a: Parameters<typeof primary>[0], b: Parameters<typeof primary>[0]) => b.eventDate.localeCompare(a.eventDate);
-    return secondarySortMode
+    const sorted = secondarySortMode
       ? balancedSort(rows, primary, (a, b) => compare(secondarySortMode, a, b), fallback, sortPriority)
       : [...rows].sort((a, b) => primary(a, b) || fallback(a, b));
+    return { filtered: sorted, withoutDatesCount: matching.length };
   }, [sightingsData, secretByDeck, category, seasonId, championName, contentRelevanceByDeckId, selectedClasses, classesByChampion, keyword, maxPrice, outcome, sortMode, secondarySortMode, sortPriority, dateFrom, dateTo, query, playerName]);
 
   useEffect(() => {
@@ -226,6 +229,10 @@ export default function DeckSightingsView({
       setSearchParams(previous => { const next = new URLSearchParams(previous); for (const key of [...next.keys()]) if (key.startsWith('content-') || key === 'champion' || key === 'q') next.delete(key); return next; });
     });
   }
+  const contentActive = deckContentFilterCount(contentFilters) > 0;
+  const ready = !!sightingsData && !contentFiltersLoading && !isPending && searchText === query && sightingsStatus.phase !== "error" && (!contentActive || cardIndexStatus.phase !== "error") && !(dateFrom && dateTo && dateFrom > dateTo);
+  const hasFilters = activeItems.length > 0 || contentActive;
+  const onlySharedFilters = activeItems.every(item => item.key === "champion");
   const championImages = useChampionCardImages(Array.from(new Set(visible.map((s) => s.championName).filter((n): n is string => n !== null))));
 
   return (
@@ -240,7 +247,11 @@ export default function DeckSightingsView({
         />
       </div>
 
-      <BrowseDeckFilters filters={contentFilters} setFilters={setContentFilters} items={activeItems} onClear={clearFilters} resultLabel={`Show ${filtered.length.toLocaleString()} ${filtered.length === 1 ? "deck" : "decks"}`}>
+      <BrowseDeckFilters filters={contentFilters} setFilters={setContentFilters} items={activeItems} onClear={clearFilters} prompt={ready ? {
+        count: filtered.length, champion: championName,
+        removeDates: (dateFrom || dateTo) && withoutDatesCount ? () => startTransition(() => { setDateFrom(""); setDateTo(""); }) : undefined,
+        openShared: onlySharedFilters ? openShared : undefined,
+      } : undefined} resultLabel={`Show ${filtered.length.toLocaleString()} ${filtered.length === 1 ? "deck" : "decks"}`}>
         <label className="flex flex-col gap-1 text-sm">Champion
           <select
             value={championsPresent.find(name => deckSearchChampion(name) === deckSearchChampion(championName)) ?? championName ?? ""}
@@ -299,7 +310,7 @@ export default function DeckSightingsView({
       <PublishedSourceStatus label="Tournament results" status={sightingsStatus} hasData={Boolean(sightingsData)} />
       {deckContentFilterCount(contentFilters) > 0 && <PublishedSourceStatus label="Deck card filters" status={cardIndexStatus} hasData={Boolean(cardIndexData)} />}
       {((!sightingsData && sightingsStatus.phase !== "error") || (contentFiltersLoading && cardIndexStatus.phase !== "error")) && <DeckResultsSkeleton />}
-      {sightingsData && !contentFiltersLoading && filtered.length === 0 && <InlineState className="mt-6">No decks match this filter yet.</InlineState>}
+      {sightingsData && !contentFiltersLoading && filtered.length === 0 && !(ready && hasFilters) && <InlineState className="mt-6">No decks match this filter yet.</InlineState>}
       <DeckResultsOrder summary={<>{(!sightingsData && sightingsStatus.phase === "error") || (contentFiltersLoading && cardIndexStatus.phase === "error") ? "Results unavailable" : !sightingsData || contentFiltersLoading ? "Loading decks…" : `${filtered.length.toLocaleString()} ${filtered.length === 1 ? "deck" : "decks"}`}{isPending && " · Recalculating…"}</>} label={SORT_LABELS[sortMode] + (secondarySortMode ? ` + ${SORT_LABELS[secondarySortMode]}` : "")}>
         <label className="flex flex-col gap-1 text-sm">Sort by
           <select

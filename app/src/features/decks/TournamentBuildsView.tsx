@@ -105,13 +105,14 @@ export default function TournamentBuildsView({
     return Array.from(set).sort();
   }, [decks]);
 
-  const filtered = useMemo(() => {
-    let result = decks.filter(d => deckDateInRange(d.lastPlayedDate, dateFrom, dateTo));
+  const matching = useMemo(() => {
+    let result = decks;
     if (maxPrice !== null) result = result.filter(d => { const price = priceBySignature.get(d.signature); return price != null && price <= maxPrice; });
     if (elementFilter.length > 0) result = result.filter((d) => matchesFilterValues(d.elements, new Set(elementFilter), true));
     if (deckContentFilterCount(contentFilters) > 0) result = result.filter((d) => deckMatchesContentFilters([...d.main, ...d.material], contentFilters, cardsByName));
     return result;
-  }, [decks, dateFrom, dateTo, maxPrice, priceBySignature, elementFilter, contentFilters, cardsByName]);
+  }, [decks, maxPrice, priceBySignature, elementFilter, contentFilters, cardsByName]);
+  const filtered = useMemo(() => matching.filter(d => deckDateInRange(d.lastPlayedDate, dateFrom, dateTo)), [matching, dateFrom, dateTo]);
 
   function toggleElement(element: string) {
     startTransition(() =>
@@ -170,11 +171,17 @@ export default function TournamentBuildsView({
       setSearchParams(previous => { const next = new URLSearchParams(previous); for (const key of [...next.keys()]) if (key.startsWith('content-') || key === 'champion') next.delete(key); return next; });
     });
   }
+  const contentActive = deckContentFilterCount(contentFilters) > 0;
+  const ready = !loading && !error && !isPending && popularityStatus.phase !== "error" && cardIndexStatus.phase !== "error" && (maxPrice === null || !!priceIndexData) && !(dateFrom && dateTo && dateFrom > dateTo);
+  const hasFilters = activeItems.length > 0 || contentActive;
   const championImages = useChampionCardImages(Array.from(new Set(visible.map((d) => d.championName).filter((n): n is string => n !== null))));
 
   return (
     <>
-      <BrowseDeckFilters filters={contentFilters} setFilters={setContentFilters} items={activeItems} onClear={clearFilters} resultLabel={`Show ${sorted.length.toLocaleString()} ${sorted.length === 1 ? "build" : "builds"}`}>
+      <BrowseDeckFilters filters={contentFilters} setFilters={setContentFilters} items={activeItems} onClear={clearFilters} prompt={ready ? {
+        count: sorted.length, champion: championName, unit: "build",
+        removeDates: (dateFrom || dateTo) && matching.length ? () => startTransition(() => { setDateFrom(""); setDateTo(""); }) : undefined,
+      } : undefined} resultLabel={`Show ${sorted.length.toLocaleString()} ${sorted.length === 1 ? "build" : "builds"}`}>
         <label className="flex flex-col gap-1 text-sm">Champion
           <select
             value={championsPresent.find(name => deckSearchChampion(name) === deckSearchChampion(championName)) ?? championName ?? ""}
@@ -202,7 +209,7 @@ export default function TournamentBuildsView({
       <PublishedSourceStatus label="Most played deck lists" status={cardIndexStatus} hasData={Boolean(cardIndexData)} />
       {error && <div role="alert" className="mt-4"><p>{error}</p><Button onClick={retry}>Try again</Button></div>}
       {loading && popularityStatus.phase !== "error" && cardIndexStatus.phase !== "error" && <DeckResultsSkeleton />}
-      {!loading && !error && sorted.length === 0 && <EmptyState className="mt-6" title="No matching decks" description="Include all champions and players to explore more lists." action={<Button onClick={clearFilters}>Clear filters</Button>} />}
+      {!loading && !error && sorted.length === 0 && !(ready && hasFilters) && <EmptyState className="mt-6" title="No matching decks" description="Include all champions and players to explore more lists." action={<Button onClick={clearFilters}>Clear filters</Button>} />}
       <DeckResultsOrder summary={<>{loading ? "Loading builds…" : `${sorted.length.toLocaleString()} ${sorted.length === 1 ? "build" : "builds"}`}{isPending && " · Recalculating…"}</>} label={BUILD_SORT_LABELS[sortMode] + (secondarySortMode ? ` + ${BUILD_SORT_LABELS[secondarySortMode]}` : "")}>
         <label className="flex flex-col gap-1 text-sm">Sort by
           <select
