@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { SECRET_CHAMPION_SOCIAL, SECRET_CHAMPIONS, secretDeckChampion, type Card, type SavedDeck, type SecretChampion } from "@gatcg/shared";
+import CardImage from "../../components/CardImage";
+import { cardImagePath } from "../../lib/previewCards";
 import { PersonAvatar } from "../players/PlayerSearchResult";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import { findDeckChampionName } from "../../lib/ttsExport";
@@ -29,6 +31,7 @@ function ChallengeRoster({ title, rows }: { title: string; rows: ChallengeRow[] 
     </div>
     <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {rows.map(({ name, card, portrait, deck }) => {
+        const image = portrait?.path ?? cardImagePath(card);
         const printingName = portrait?.name ?? card?.name;
         const epithet = printingName?.startsWith(`${name},`) ? printingName.slice(name.length + 1).trim() : undefined;
         return <li key={name} className="min-w-0">
@@ -36,16 +39,22 @@ function ChallengeRoster({ title, rows }: { title: string; rows: ChallengeRow[] 
             to={deck ? `/decks/${deck.id}` : `/decks/new?${new URLSearchParams({ build: name })}`}
             aria-label={deck ? `Built: open ${name} deck` : `Build a ${name} deck`}
             style={identityStyle(deckAccent(name))}
-            className="identity-surface flex min-h-20 items-center gap-3 rounded-lg border border-ctp-surface1 px-3 py-2 hover:border-[var(--identity-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue"
+            className="identity-surface relative isolate flex h-full min-h-32 flex-col items-start justify-center gap-2 overflow-hidden rounded-xl border border-ctp-surface1 px-3 py-3 hover:border-[var(--identity-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue"
           >
-            <div aria-hidden="true" className="rounded-full border border-[var(--identity-accent)] p-0.5">
-              <PersonAvatar card={card} championName={name} imagePath={portrait?.path} showPreview={false} size="large" />
+            {image && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 end-0 -z-10 w-[63%] overflow-hidden mask-[linear-gradient(to_right,transparent,black_72%)]">
+              <CardImage image={image} alt="" className="absolute start-1/2 top-1/2 w-[116%] min-w-44 max-w-none -translate-x-1/2 -translate-y-[34%] [&[role=img]]:hidden" />
+              <div className="absolute inset-0 bg-linear-to-t from-ctp-mantle/85 via-ctp-mantle/15 to-transparent" />
+            </div>}
+            <div className="flex max-w-[72%] items-center gap-2">
+              <div aria-hidden="true" className="shrink-0 rounded-full border border-[var(--identity-accent)] p-0.5">
+                <PersonAvatar card={card} championName={name} imagePath={portrait?.path} showPreview={false} size="large" />
+              </div>
+              <div className="min-w-0 rounded-lg bg-ctp-mantle/85 px-1.5 py-1">
+                <p className="break-words font-semibold text-ctp-text">{name}</p>
+                {epithet && <p className="break-words text-xs text-ctp-subtext1">{epithet}</p>}
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="break-words font-semibold text-ctp-text">{name}</p>
-              {epithet && <p className="break-words text-xs text-ctp-subtext1">{epithet}</p>}
-            </div>
-            <span className={`shrink-0 text-sm font-medium ${deck ? "text-ctp-green" : "text-ctp-blue"}`}>{deck ? "✓ Built" : "Build →"}</span>
+            <span className={`inline-flex min-h-12 items-center rounded-lg border bg-ctp-base px-3 text-sm font-semibold ${deck ? "border-ctp-green/40 text-ctp-green" : "border-ctp-blue/40 text-ctp-blue"}`}>{deck ? "✓ Built" : "Build →"}</span>
           </Link>
         </li>;
       })}
