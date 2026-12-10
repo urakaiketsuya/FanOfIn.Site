@@ -267,8 +267,8 @@ export default function MyDecksIndex() {
         </>}
       </section>
     </TabPanel>
-    <TabPanel baseId="deck-library" tab="challenges" active={libraryView}>
-      {libraryReady ? <ChampionBuildChallenge decks={decks} /> : !libraryError && <p role="status" className="mt-4 text-sm text-ctp-subtext1">Loading challenge progress…</p>}
+    <TabPanel baseId="deck-library" tab="challenges" active={libraryView} keepMounted>
+      {libraryReady ? <ChampionBuildChallenge key={user.id} accountId={user.id} decks={decks} active={libraryView === "challenges"} /> : !libraryError && <p role="status" className="mt-4 text-sm text-ctp-subtext1">Loading challenge progress…</p>}
     </TabPanel>
     <TabPanel baseId="deck-library" tab="official" active={libraryView}>
       {cardFilters}

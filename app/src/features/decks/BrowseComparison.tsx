@@ -9,11 +9,7 @@ import { saveBrowseHandoff } from "../compare/browseHandoff";
 import { readBrowseComparison, type BrowseComparisonDeck } from "./browseComparisonModel";
 
 const STORAGE_KEY = "foi:browse-comparison:v1";
-const ComparisonContext = createContext<{ decks: BrowseComparisonDeck[]; toggle: (deck: BrowseComparisonDeck) => void; compare: () => Promise<void>; busy: boolean } | null>(null);
-
-export function useBrowseComparisonSelection() {
-  return useContext(ComparisonContext);
-}
+const ComparisonContext = createContext<{ decks: BrowseComparisonDeck[]; toggle: (deck: BrowseComparisonDeck) => void; busy: boolean } | null>(null);
 
 export function BrowseComparisonChoice({ deck, children }: { deck: BrowseComparisonDeck; children: ReactNode }) {
   const context = useContext(ComparisonContext);
@@ -99,7 +95,7 @@ export default function BrowseComparison({ children }: { children: ReactNode }) 
     finally { if (current === request.current) setBusy(false); }
   }
   const remove = (key: string) => { setError(null); setDecks(previous => previous.filter(deck => deck.key !== key)); };
-  return <ComparisonContext.Provider value={{ decks, toggle, compare, busy }}>
+  return <ComparisonContext.Provider value={{ decks, toggle, busy }}>
     {children}
     {visible && <>
       {!keyboard && <div aria-hidden="true" style={{ height }} />}
