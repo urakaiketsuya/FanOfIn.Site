@@ -21,10 +21,11 @@ interface Props {
   /** Optional tournament or source statistics below the shared champion and format metadata. */
   statLine?: ReactNode;
   actions?: ReactNode;
+  socialActions?: ReactNode;
   titleAction?: ReactNode;
 }
 
-export default function UserDeckHeader({ title, championName, format, eyebrow, description, versionNumber, visibility, statLine, decklist, actions, titleAction }: Props) {
+export default function UserDeckHeader({ title, championName, format, eyebrow, description, versionNumber, visibility, statLine, decklist, actions, socialActions, titleAction }: Props) {
   const secret = decklist && secretDeckChampion(decklist);
   const secretCardName = secret ? SECRET_CHAMPIONS[secret] : undefined;
   const championImages = useChampionCardImages(championName ? [championName] : []);
@@ -49,6 +50,7 @@ export default function UserDeckHeader({ title, championName, format, eyebrow, d
         {visibility && <span className="rounded-full border border-ctp-surface1 bg-ctp-base/60 px-3 py-1 text-xs capitalize text-ctp-subtext1">{visibility}</span>}
       </div>
       {statLine && <p className="break-words text-sm text-ctp-subtext1">{statLine}</p>}
+      {socialActions && <div role="group" aria-label="Deck social actions" className="mt-2 flex flex-wrap items-center gap-1 [&>button:first-child]:pl-0">{socialActions}</div>}
       </div>{actions && <div className="relative flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto [&>details]:ml-auto">{actions}</div>}</div>
       {description && <details className="group mt-1 max-w-3xl"><summary className="inline-flex min-h-control items-center cursor-pointer list-none text-sm font-medium text-ctp-blue [&::-webkit-details-marker]:hidden">About this deck <DisclosureChevron className="ml-1 inline-block transition-transform group-open:rotate-180" /></summary><p className="whitespace-pre-wrap break-words pb-1 text-sm leading-6 text-ctp-subtext1">{description}</p></details>}
     </div>

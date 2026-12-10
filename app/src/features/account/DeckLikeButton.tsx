@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import { accountApi, AccountApiError } from "../../lib/accountApi";
 
-export default function DeckLikeButton({ slug, count, liked: initialLiked }: { slug: string; count: number; liked?: boolean }) {
+export default function DeckLikeButton({ slug, count, liked: initialLiked, variant = "outline" }: { slug: string; count: number; liked?: boolean; variant?: "outline" | "quiet" }) {
   const [result, setResult] = useState<{ liked: boolean; likeCount: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -32,7 +32,11 @@ export default function DeckLikeButton({ slug, count, liked: initialLiked }: { s
     }
   }
 
-  return <button type="button" aria-label={`Like deck, ${likeCount} ${likeCount === 1 ? "like" : "likes"}`} aria-pressed={liked} disabled={busy} onClick={() => void toggle()} className={`inline-flex min-h-control items-center gap-2 rounded-lg border px-3 text-sm font-medium hover:border-ctp-pink hover:text-ctp-pink disabled:opacity-50 ${liked ? "border-ctp-pink bg-ctp-pink/10 text-ctp-pink" : "border-ctp-surface1 text-ctp-text"}`}>
+  const appearance = variant === "quiet"
+    ? `px-2.5 hover:bg-ctp-mantle ${liked ? "text-ctp-pink" : "text-ctp-text"}`
+    : `border px-3 hover:border-ctp-pink ${liked ? "border-ctp-pink bg-ctp-pink/10 text-ctp-pink" : "border-ctp-surface1 text-ctp-text"}`;
+
+  return <button type="button" aria-label={`Like deck, ${likeCount} ${likeCount === 1 ? "like" : "likes"}`} aria-pressed={liked} disabled={busy} onClick={() => void toggle()} className={`inline-flex min-h-control items-center gap-2 rounded-lg text-sm font-medium hover:text-ctp-pink disabled:opacity-50 ${appearance}`}>
     <span aria-hidden="true">{liked ? "♥" : "♡"}</span> Like <span className="tabular-nums">{likeCount}</span>
   </button>;
 }
