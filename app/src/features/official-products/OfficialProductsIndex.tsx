@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { starterPrimers, primerPath } from "./primers/data";
 import { useToast } from "../../components/ui/toast/ToastContext";
@@ -241,8 +242,10 @@ export default function OfficialProductsIndex() {
         {(["starter", "recollection", "pantheon"] as const).map((value) => <button key={value} type="button" aria-pressed={section === value} onClick={() => { setSection(value); setProduct("all"); }} className={`min-h-12 rounded-md px-3 py-1.5 text-sm ${section === value ? "bg-ctp-blue text-ctp-base" : "text-ctp-subtext1 hover:text-ctp-text"}`}>{value === "pantheon" ? "Pantheon" : value === "recollection" ? "Re:Collection" : "Starter"}</button>)}
       </div>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 rounded-xl border border-ctp-surface0 bg-ctp-mantle/50 p-3">
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Champion or product…" aria-label="Search official decks" className="min-h-12 min-w-0 w-full sm:w-auto flex-1 rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm text-ctp-text placeholder:text-ctp-overlay0" />
+      <div className="mb-6 grid items-end gap-3 sm:grid-cols-2 rounded-xl border border-ctp-surface0 bg-ctp-mantle/50 p-3">
+        <AliceSearchArtwork reserveSpace>
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Champion or product…" aria-label="Search official decks" className="min-h-12 min-w-0 w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm text-ctp-text placeholder:text-ctp-overlay0" />
+        </AliceSearchArtwork>
         <select value={product} onChange={(event) => setProduct(event.target.value)} aria-label="Product" className="min-h-12 min-w-0 max-w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm text-ctp-text">
           <option value="all">All products ({officialProductDecks.filter((deck) => section === "pantheon" ? deck.productCode === "RDOPD" : section === "recollection" ? deck.productCode.startsWith("ReC-") : !deck.productCode.startsWith("ReC-") && deck.productCode !== "RDOPD").length})</option>
           {products.map((code) => <option key={code} value={code}>{PRODUCT_LABELS[code] ?? code}</option>)}

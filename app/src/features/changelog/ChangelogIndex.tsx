@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { useMemo, useRef, useState } from "react";
 import { useSiteChangelogData } from "./data";
@@ -54,7 +55,7 @@ export default function ChangelogIndex() {
       {data && <>
       <Panel tone="info" padding="lg" className="mt-8 rounded-2xl!">
         <label htmlFor="changelog-search" className="block text-xl font-bold text-ctp-text">Find a change</label>
-        <input ref={searchRef} id="changelog-search" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setVisibleCount(20); }} placeholder="Search changes or commit hash" className="mt-3 min-h-control w-full rounded-lg border border-ctp-overlay0 bg-ctp-base px-4 py-2 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/30" />
+        <AliceSearchArtwork reserveSpace><input ref={searchRef} id="changelog-search" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setVisibleCount(20); }} placeholder="Search changes or commit hash" className="mt-3 min-h-control w-full rounded-lg border border-ctp-overlay0 bg-ctp-base px-4 py-2 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/30" /></AliceSearchArtwork>
         <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-ctp-subtext1">
           <span role="status">{matching.length} {matching.length === 1 ? "change" : "changes"}{query.trim() ? " found" : " in the archive"}</span>
           <span>Published snapshot: {new Date(data.generatedAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</span>

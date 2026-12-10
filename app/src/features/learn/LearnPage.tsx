@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import ChampionMessage from "../../components/ChampionMessage";
 import ExampleCard from "./ExampleCard";
 import FirstGameWalkthrough from "./FirstGameWalkthrough";
@@ -40,8 +41,8 @@ function KeywordDirectory() {
     <Panel className="space-y-4">
       <div>
         <label htmlFor="keyword-search" className="block text-sm font-semibold">Search keywords</label>
-        <input id="keyword-search" type="search" value={query} onChange={event => setQuery(event.target.value)}
-          className="mt-1 min-h-control w-full max-w-md rounded-lg border border-ctp-surface2 bg-ctp-base px-3 text-base focus-visible:outline-2 focus-visible:outline-ctp-blue" />
+        <AliceSearchArtwork reserveSpace className="max-w-md"><input id="keyword-search" type="search" value={query} onChange={event => setQuery(event.target.value)}
+          className="min-h-control rounded-lg border border-ctp-surface2 bg-ctp-base px-3 text-base focus-visible:outline-2 focus-visible:outline-ctp-blue" /></AliceSearchArtwork>
       </div>
       <p role="status" className="text-sm text-ctp-subtext1">{visible.length ? `${visible.length} of ${keywordLessons.length} keywords` : "No keywords match your search."}</p>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

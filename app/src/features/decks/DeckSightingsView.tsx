@@ -2,6 +2,7 @@ import { useBrowseState } from "../../lib/useBrowseState";
 import { BrowseComparisonChoice } from "./BrowseComparison";
 import { sightingComparison } from "./browseComparisonModel";
 import BrowseDeckFilters from "./BrowseDeckFilters";
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import DeckResultsOrder from "./DeckResultsOrder";
 import type { ActiveDeckFilter } from "../../components/deck-search/ActiveDeckFilters";
 import { matchesFilterValues, toggleFilterValue, filterLabel } from "@gatcg/shared";
@@ -237,14 +238,16 @@ export default function DeckSightingsView({
 
   return (
     <>
-      <div className="mt-4 grid grid-cols-2 gap-2 text-sm sm:flex sm:flex-wrap sm:items-center">
-        <input
-          value={searchText}
-          onChange={(e) => onSearchTextChange(e.target.value)}
-          placeholder="Search player, event, or champion…"
-          aria-label="Search tournament results"
-          className="col-span-2 min-h-control min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 py-2.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 sm:min-w-64 sm:flex-1"
-        />
+      <div className="mt-7">
+        <AliceSearchArtwork>
+          <input
+            value={searchText}
+            onChange={(e) => onSearchTextChange(e.target.value)}
+            placeholder="Search player, event, or champion…"
+            aria-label="Search tournament results"
+            className="min-h-control min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 py-2.5 text-sm text-ctp-text placeholder:text-ctp-subtext0"
+          />
+        </AliceSearchArtwork>
       </div>
 
       <BrowseDeckFilters filters={contentFilters} setFilters={setContentFilters} items={activeItems} onClear={clearFilters} prompt={ready ? {

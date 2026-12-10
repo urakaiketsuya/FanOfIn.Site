@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { useBrowseState } from "../../lib/useBrowseState";
 import PlayerSearchResult, { PersonAvatar } from "./PlayerSearchResult";
 import { championEventCounts, matchesPlayerSearch, playerDirectoryRows } from "./playerDirectory";
@@ -98,14 +99,16 @@ function PlayerRankingView({ topChampionById }: { topChampionById: Map<number, s
 
   return (
     <>
-      <input
-        type="text"
-        aria-label="Search by username or Omni ID"
-        placeholder="Username or Omni ID…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="mt-4 min-h-control w-full rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-1.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none sm:max-w-sm"
-      />
+      <AliceSearchArtwork reserveSpace className="mt-4 sm:max-w-sm">
+        <input
+          type="text"
+          aria-label="Search by username or Omni ID"
+          placeholder="Username or Omni ID…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="min-h-control w-full rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-1.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none"
+        />
+      </AliceSearchArtwork>
 
       <label className="mt-4 block text-xs text-ctp-subtext1">Play region
         <select value={region} disabled={!regions} onChange={e => startTransition(() => setRegion(e.target.value))} className="mt-1 min-h-control w-full rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 text-sm sm:max-w-sm">
@@ -176,14 +179,16 @@ function JudgesView({ topChampionById }: { topChampionById: Map<number, string> 
 
   return (
     <>
-      <input
-        type="text"
-        aria-label="Search by username"
-        placeholder="Search by username…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="mt-4 min-h-control w-full rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-1.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none sm:max-w-sm"
-      />
+      <AliceSearchArtwork reserveSpace className="mt-4 sm:max-w-sm">
+        <input
+          type="text"
+          aria-label="Search by username"
+          placeholder="Search by username…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="min-h-control w-full rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-1.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none"
+        />
+      </AliceSearchArtwork>
 
       <PublishedSourceStatus label="Judges" status={judgesStatus} hasData={!!judgesData} />
       {judgesData && judges.length === 0 && <InlineState className="mt-6">No judges match "{search}".</InlineState>}

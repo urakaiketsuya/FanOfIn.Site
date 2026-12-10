@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { useTabParam } from "../../lib/useTabParam";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { discoveryIndexMetadata, discoverySocial } from "@gatcg/shared";
@@ -78,7 +79,9 @@ export default function ChampionsIndex() {
         {view !== "meta-race" && <Button aria-pressed={showStats} onClick={() => setShowStats(value => !value)}>{showStats ? "Hide tournament stats" : "Show tournament stats"}</Button>}
       </div>
       {view !== "meta-race" && <label className="mt-3 block max-w-lg text-sm text-ctp-subtext1">{view === "secret-champions" ? "Find a card that becomes a champion" : "Find a champion or spirit"}
-        <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, class, or element" className="mt-1 min-h-control w-full rounded-xl border border-ctp-surface1 bg-ctp-mantle px-3 text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue" />
+        <AliceSearchArtwork reserveSpace>
+          <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, class, or element" className="min-h-control w-full rounded-xl border border-ctp-surface1 bg-ctp-mantle px-3 text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue" />
+        </AliceSearchArtwork>
       </label>}
       <TabPanel baseId="champion-directory" tab="champions" active={view} keepMounted>
         {archetypes?.length === 0 && <p role="status" className="mt-6 text-ctp-subtext1">No champions have been published yet.</p>}

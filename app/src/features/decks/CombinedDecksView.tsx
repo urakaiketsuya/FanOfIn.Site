@@ -5,6 +5,7 @@ import CollectedDeckCard from "./CollectedDeckCard";
 import { BrowseComparisonChoice } from "./BrowseComparison";
 import { publicComparison, sightingComparison } from "./browseComparisonModel";
 import BrowseDeckFilters from "./BrowseDeckFilters";
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import DeckResultsOrder from "./DeckResultsOrder";
 import type { ActiveDeckFilter } from "../../components/deck-search/ActiveDeckFilters";
 import { decodeCardLines, deckSearchChampion } from "@gatcg/shared";
@@ -201,7 +202,9 @@ export default function CombinedDecksView({ contentFilters, setContentFilters }:
     {source !== "tournament" && <>
     <div className="mt-4 flex flex-wrap items-end gap-2">
       <label className="flex min-w-0 basis-full flex-col gap-1 text-xs sm:flex-1">Search decks
-        <TextInput aria-label="Search decks" placeholder="Deck, champion, player, or event" value={searchText} onChange={e => editSearch(e.target.value)} />
+        <AliceSearchArtwork>
+          <TextInput aria-label="Search decks" placeholder="Deck, champion, player, or event" value={searchText} onChange={e => editSearch(e.target.value)} />
+        </AliceSearchArtwork>
       </label>
     </div>
     <BrowseDeckFilters filters={contentFilters} setFilters={setContentFilters} items={activeItems} onClear={clearFilters} prompt={ready ? {
