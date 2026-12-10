@@ -5,6 +5,7 @@ import { deckMatchesSearch, searchableDeckCards } from "@gatcg/shared";
 import DeckSearchFilters from "../../components/deck-search/DeckSearchFilters";
 import { useDeckSearch } from "../../components/deck-search/useDeckSearch";
 import DisclosureChevron from "../../components/DisclosureChevron";
+import { useTabParam } from "../../lib/useTabParam";
 import ChampionBuildChallenge from "./ChampionBuildChallenge";
 import DeckVisualStrip from "./DeckVisualStrip";
 import DeckFolderGallery from "./DeckFolderGallery";
@@ -85,7 +86,7 @@ export default function MyDecksIndex() {
     try { const draft = readNewDeckDraft(localStorage); return Boolean(draft && (draft.deckText.trim() || draft.maybeboardText.trim() || draft.title !== "Untitled deck")); } catch { return false; }
   });
   const hasPasteDraft = Boolean(title.trim() || deckText.trim());
-  const [libraryView, setLibraryView] = useState<"builds" | "favorites" | "official">("builds");
+  const [libraryView, setLibraryView] = useTabParam("tab", ["builds", "challenges", "official", "favorites"] as const, "builds");
   const deckSearchInput = useRef<HTMLInputElement>(null);
   const [deckSearch, setDeckSearch] = useState("");
   const [favoriteSearch, setFavoriteSearch] = useState("");
@@ -224,9 +225,8 @@ export default function MyDecksIndex() {
     {addMode === "paste" && <section><div><h2 className="text-xl font-semibold text-ctp-text">Add a pasted decklist</h2><p className="mt-1 text-xs text-ctp-subtext1">Paste a list formatted for Omnidex.</p><Button variant="ghost" disabled={busy} onClick={() => { dismiss(actionErrorToast.current); setError(null); setAddMode("choose"); }}>Other ways to add</Button></div>{deckText.trim() && <div className="identity-surface mt-3 rounded-xl p-3"><p className="text-xs text-ctp-subtext1">Pasted draft</p><h3 className="mt-1 break-words text-xl font-semibold">{title.trim() || "Untitled deck"}</h3><DeckVisualStrip newTab decklist={pastedDeck} championName={pastedChampionName} /></div>}<div className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_10rem]"><input disabled={busy} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Deck name" aria-label="Deck name" className="min-h-control min-w-0 rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-2 text-sm" /><select disabled={busy} value={format} onChange={(event) => setFormat(event.target.value as DeckFormat)} aria-label="Deck format" className="min-h-control min-w-0 rounded-md border border-ctp-surface1 bg-ctp-mantle px-2 py-2 text-sm"><option value="STANDARD">Standard</option><option value="PANTHEON">Pantheon</option><option value="UNKNOWN">Unknown</option></select></div><textarea disabled={busy} rows={9} value={deckText} onChange={(event) => setDeckText(event.target.value)} placeholder={"Main\n4x Dungeon Guide\n\nMaterial\n1x Spirit of Water"} aria-label="Decklist" className="mt-3 w-full rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-2 font-mono text-sm" />{deckText.trim() && <p className={`mt-2 text-sm ${pastedChampionName ? "text-ctp-green" : "text-ctp-yellow"}`}>{pastedChampionName ? `Champion detected: ${pastedChampionName}` : "No Champion detected in the Material section."}</p>}<DeckLegalityWarning deck={pastedDeck} catalog={pastedCardsByName} format={format} /></section>}
     </DialogSheet>}
 
-    <div className="mt-5"><Tabs tabs={[{ key: "builds", label: libraryReady ? `Builds (${decks.length})` : "Builds" }, { key: "official", label: officialLoading || officialError ? "Official" : `Official (${officialDecks.length})` }, { key: "favorites", label: !libraryReady || favoritesUnavailable ? "Favorites" : `Favorites (${favoriteCount})` }]} active={libraryView} onChange={setLibraryView} label="Deck library" baseId="deck-library" variant="pill" wrap /></div>
+    <div className="mt-5"><Tabs tabs={[{ key: "builds", label: libraryReady ? `Builds (${decks.length})` : "Builds" }, { key: "challenges", label: "Challenges" }, { key: "official", label: officialLoading || officialError ? "Official" : `Official (${officialDecks.length})` }, { key: "favorites", label: !libraryReady || favoritesUnavailable ? "Favorites" : `Favorites (${favoriteCount})` }]} active={libraryView} onChange={setLibraryView} label="Deck library" baseId="deck-library" variant="pill" wrap /></div>
     <TabPanel baseId="deck-library" tab="builds" active={libraryView}>
-      {libraryReady && <ChampionBuildChallenge decks={decks} />}
       <section aria-label="Your builds" className="mt-4">
         {decks.length > 0 && <div className="flex flex-wrap items-center gap-2">
             <input ref={deckSearchInput} value={deckSearch} onChange={(event) => setDeckSearch(event.target.value)} placeholder="Search decks or Champions" aria-label="Search my decks" className="min-h-12 min-w-0 basis-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 py-2 text-sm focus:border-ctp-blue focus:outline-none sm:flex-1" />
@@ -263,6 +263,9 @@ export default function MyDecksIndex() {
             </div>}
         </>}
       </section>
+    </TabPanel>
+    <TabPanel baseId="deck-library" tab="challenges" active={libraryView}>
+      {libraryReady ? <ChampionBuildChallenge decks={decks} /> : !libraryError && <p role="status" className="mt-4 text-sm text-ctp-subtext1">Loading challenge progress…</p>}
     </TabPanel>
     <TabPanel baseId="deck-library" tab="official" active={libraryView}>
       {cardFilters}

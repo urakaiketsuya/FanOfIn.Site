@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { SECRET_CHAMPION_SOCIAL, SECRET_CHAMPIONS, secretDeckChampion, type Card, type SavedDeck, type SecretChampion } from "@gatcg/shared";
-import CardArtTile from "../../components/CardArtTile";
-import DisclosureChevron from "../../components/DisclosureChevron";
+import { PersonAvatar } from "../players/PlayerSearchResult";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import { findDeckChampionName } from "../../lib/ttsExport";
 
@@ -38,24 +37,23 @@ export default function ChampionBuildChallenge({ decks }: { decks: SavedDeck[] }
     };
   }, [cards, decks]);
 
-  return <details className="group mt-4 rounded-xl border border-ctp-surface1 bg-ctp-mantle px-3 sm:px-4">
-    <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-x-3 rounded [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-ctp-blue">
-      <span className="mr-auto py-2 text-base font-semibold">Champion deck challenge</span>
+  return <section aria-labelledby="champion-challenge-title" className="mt-4 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-4">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h2 id="champion-challenge-title" className="text-lg font-semibold">Champion deck challenge</h2>
       {progress && <span className="text-sm font-medium tabular-nums text-ctp-subtext1">{progress.built} / {progress.rows.length} built</span>}
-      <DisclosureChevron className="shrink-0 text-ctp-subtext1 group-open:rotate-180" />
-      {progress && <span aria-hidden="true" className="mb-3 block h-1.5 basis-full overflow-hidden rounded-full bg-ctp-surface1">
-        <span className="block h-full rounded-full bg-ctp-green" style={{ width: `${100 * progress.built / progress.rows.length}%` }} />
-      </span>}
-    </summary>
-    <div className="border-t border-ctp-surface1 pb-4 pt-3">
+    </div>
+    {progress && <div aria-hidden="true" className="my-3 h-1.5 overflow-hidden rounded-full bg-ctp-surface1">
+      <div className="h-full rounded-full bg-ctp-green" style={{ width: `${100 * progress.built / progress.rows.length}%` }} />
+    </div>}
+    <div className="mt-2">
       {progress ? <>
         <p className="text-sm text-ctp-subtext1">Save a deck with main-deck cards for each champion to check them off.</p>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {progress.rows.map(({ name, card, deck }) => {
             const portrait = Object.hasOwn(SECRET_CHAMPION_SOCIAL, name) ? SECRET_CHAMPION_SOCIAL[name as SecretChampion] : undefined;
             return <li key={name} className="min-w-0">
-              <Link to={deck ? `/decks/${deck.id}` : `/decks/new?${new URLSearchParams({ build: name })}`} aria-label={deck ? `Built: open ${name} deck` : `Build a ${name} deck`} style={identityStyle(deckAccent(name))} className="flex min-h-16 items-center gap-3 rounded-lg border border-ctp-surface1 border-s-[3px] border-s-[var(--identity-accent)] bg-ctp-base py-1 ps-1 pe-3 hover:bg-ctp-surface0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">
-                <div aria-hidden="true" className="w-20 shrink-0 sm:w-24"><CardArtTile card={card} name={portrait?.name ?? name} imagePath={portrait?.path} artworkOnly /></div>
+              <Link to={deck ? `/decks/${deck.id}` : `/decks/new?${new URLSearchParams({ build: name })}`} aria-label={deck ? `Built: open ${name} deck` : `Build a ${name} deck`} style={identityStyle(deckAccent(name))} className="flex min-h-16 items-center gap-3 rounded-lg border border-ctp-surface1 border-s-[3px] border-s-[var(--identity-accent)] bg-ctp-base px-3 py-2 hover:bg-ctp-surface0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">
+                <div aria-hidden="true"><PersonAvatar card={card} championName={name} imagePath={portrait?.path} showPreview={false} /></div>
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-sm font-semibold text-ctp-text">{name}</p>
                   {portrait && <p className="text-xs text-ctp-subtext1">Secret champion</p>}
@@ -67,5 +65,5 @@ export default function ChampionBuildChallenge({ decks }: { decks: SavedDeck[] }
         </ul>
       </> : <p className="text-sm text-ctp-subtext1">Champion checklist will appear when the card catalog is available.</p>}
     </div>
-  </details>;
+  </section>;
 }

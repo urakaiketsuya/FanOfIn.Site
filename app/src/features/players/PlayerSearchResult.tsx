@@ -5,16 +5,17 @@ import { cardImagePath } from "../../lib/previewCards";
 import CardImage from "../../components/CardImage";
 import CardHoverPreview from "../../components/CardHoverPreview";
 
-export function PersonAvatar({ championName, card }: { championName: string; card: Card | undefined }) {
+export function PersonAvatar({ championName, card, imagePath = cardImagePath(card), showPreview = true }: {
+  championName: string;
+  card?: Card;
+  imagePath?: string;
+  showPreview?: boolean;
+}) {
   return (
-    <CardHoverPreview image={cardImagePath(card)} alt={championName}>
+    <CardHoverPreview image={showPreview ? imagePath : undefined} alt={championName}>
       <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-ctp-surface0">
-        {card && cardImagePath(card) && (
-          <CardImage
-            image={cardImagePath(card)}
-            alt={championName}
-            className="h-full w-full origin-[50%_20%] scale-[3] object-cover object-top"
-          />
+        {imagePath && (
+          <CardImage image={imagePath} alt={championName} className="h-full w-full origin-[50%_20%] scale-[3] object-cover object-top" />
         )}
       </div>
     </CardHoverPreview>
