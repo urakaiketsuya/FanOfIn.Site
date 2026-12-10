@@ -30,8 +30,8 @@ interface DecklistDisplayPrefs {
 
 const DEFAULTS: DecklistDisplayPrefs = {
   displayMode: null,
-  grouping: "location",
-  sorting: "original",
+  grouping: "locationElement",
+  sorting: "name",
   showPrices: false,
   tuningEvidence: false,
   metaGaps: false,

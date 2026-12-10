@@ -5,6 +5,7 @@ import { deckMatchesSearch, searchableDeckCards } from "@gatcg/shared";
 import DeckSearchFilters from "../../components/deck-search/DeckSearchFilters";
 import { useDeckSearch } from "../../components/deck-search/useDeckSearch";
 import DisclosureChevron from "../../components/DisclosureChevron";
+import ChampionBuildChallenge from "./ChampionBuildChallenge";
 import DeckVisualStrip from "./DeckVisualStrip";
 import DeckFolderGallery from "./DeckFolderGallery";
 import DeckFolderPreview from "./DeckFolderPreview";
@@ -225,6 +226,7 @@ export default function MyDecksIndex() {
 
     <div className="mt-5"><Tabs tabs={[{ key: "builds", label: libraryReady ? `Builds (${decks.length})` : "Builds" }, { key: "official", label: officialLoading || officialError ? "Official" : `Official (${officialDecks.length})` }, { key: "favorites", label: !libraryReady || favoritesUnavailable ? "Favorites" : `Favorites (${favoriteCount})` }]} active={libraryView} onChange={setLibraryView} label="Deck library" baseId="deck-library" variant="pill" wrap /></div>
     <TabPanel baseId="deck-library" tab="builds" active={libraryView}>
+      {libraryReady && <ChampionBuildChallenge decks={decks} />}
       <section aria-label="Your builds" className="mt-4">
         {decks.length > 0 && <div className="flex flex-wrap items-center gap-2">
             <input ref={deckSearchInput} value={deckSearch} onChange={(event) => setDeckSearch(event.target.value)} placeholder="Search decks or Champions" aria-label="Search my decks" className="min-h-12 min-w-0 basis-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 py-2 text-sm focus:border-ctp-blue focus:outline-none sm:flex-1" />

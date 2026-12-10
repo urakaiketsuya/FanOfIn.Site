@@ -1,3 +1,4 @@
+import { SECRET_CHAMPIONS, secretChampionFromSlug } from "@gatcg/shared";
 import { indexDeckCards } from "../../lib/deckCardLookup";
 import { loadActiveDeckWorkspace, saveActiveDeckWorkspace } from "../deckbuilder/persistence/deckWorkspace";
 import { newDeckWorkspace, restoreReviewedDraft } from "./newDeckWorkspace";
@@ -34,6 +35,8 @@ export default function NewDeck() {
   useDocumentTitle("New deck", "Build a deck from an empty card list.");
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestedChampion = searchParams.get("build")?.trim() ?? "";
+  const secret = secretChampionFromSlug(requestedChampion.replaceAll(" ", "-"));
   const [initial] = useState<NewDeckDraft>(() => {
     try {
       const saved = readNewDeckDraft(localStorage);
@@ -46,17 +49,17 @@ export default function NewDeck() {
   });
   // Consume the handoff once; a later reload must retain edits made after returning.
   useEffect(() => {
-    if (!searchParams.has("workspace")) return;
-    setSearchParams(current => { const next = new URLSearchParams(current); next.delete("workspace"); return next; }, { replace: true });
+    if (!searchParams.has("workspace") && !searchParams.has("build")) return;
+    setSearchParams(current => { const next = new URLSearchParams(current); next.delete("workspace"); next.delete("build"); return next; }, { replace: true });
   }, [searchParams, setSearchParams]);
   const session = useDeckEditSession(initial);
   const [title, setTitle] = useState(initial.title);
   const [format, setFormat] = useState<DeckFormat>(initial.format);
   const [tab, setTab] = useState<"deck" | "stats">("deck");
   const [rename, setRename] = useState(false);
-  const [browser, setBrowser] = useState(false);
-  const [query, setQuery] = useState("");
-  const [destination, setDestination] = useState<keyof EditableDeck | "automatic">("automatic");
+  const [browser, setBrowser] = useState(Boolean(requestedChampion));
+  const [query, setQuery] = useState(secret ? SECRET_CHAMPIONS[secret] : requestedChampion);
+  const [destination, setDestination] = useState<keyof EditableDeck | "automatic">(secret ? "main" : requestedChampion ? "material" : "automatic");
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const completed = useRef(false);

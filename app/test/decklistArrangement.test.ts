@@ -21,3 +21,18 @@ test('price sorting uses unit prices, preserves zero, and puts missing prices la
   assert.deepEqual(arrangeDeckSections(sections,cards,prices,'none','priceDesc')[0].lines.map(l=>l.card), ['B','A','Free','Unknown']);
   assert.deepEqual(arrangeDeckSections([],cards,prices,'set','name'), []);
 });
+
+test('location then element then name keeps separate sections and preserves original lists', () => {
+  const catalog = new Map([
+    ['B', { element: 'FIRE' } as Card], ['A', { element: 'FIRE' } as Card],
+    ['Z', { element: 'NORM' } as Card],
+  ]);
+  const lines = ['B', 'Unknown', 'A', 'Z'].map(card => ({ card, quantity: 1 }));
+  const sections = [{ title: 'Main', lines }, { title: 'Sideboard', lines: [{ card: 'A', quantity: 2 }] }];
+  const labels = (groups: ReturnType<typeof arrangeDeckSections>) => groups.map(group => [group.title, group.lines.map(line => line.card)]);
+  assert.deepEqual(labels(arrangeDeckSections(sections, catalog, new Map(), 'locationElement', 'name')), [
+    ['Main · NORM', ['Z']], ['Main · FIRE', ['A', 'B']], ['Main · Unknown element', ['Unknown']], ['Sideboard · FIRE', ['A']],
+  ]);
+  assert.deepEqual(labels(arrangeDeckSections(sections, catalog, new Map(), 'locationElement', 'original'))[1], ['Main · FIRE', ['B', 'A']]);
+  assert.deepEqual(lines.map(line => line.card), ['B', 'Unknown', 'A', 'Z']);
+});

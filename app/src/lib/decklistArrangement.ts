@@ -1,12 +1,23 @@
 import { previewCardSet, PREVIEW_SET } from "./previewCards";
-import { setFamily, type Card, type OmnidexDecklistCardLine } from '@gatcg/shared';
+import { setFamily, sortDeckCardsByElement, type Card, type OmnidexDecklistCardLine } from '@gatcg/shared';
 
-export const DECK_GROUPS = { location: 'Deck location', set: 'Set', element: 'Element', type: 'Card type', none: 'No groups' } as const;
+export const DECK_GROUPS = { locationElement: 'Deck location → element', location: 'Deck location', set: 'Set', element: 'Element', type: 'Card type', none: 'No groups' } as const;
 export const DECK_SORTS = { original: 'Deck order', name: 'Name A–Z', cost: 'Cost: low to high', quantity: 'Quantity: high to low', priceAsc: 'Unit price: low to high', priceDesc: 'Unit price: high to low' } as const;
 export type DeckGrouping = keyof typeof DECK_GROUPS;
 export type DeckSorting = keyof typeof DECK_SORTS;
 export type DisplayDeckLine = OmnidexDecklistCardLine & { location?: string; displayKey?: string };
 export type DisplayDeckSection = { title: string; lines: DisplayDeckLine[] };
+
+export function groupDeckLocationByElement(lines: DisplayDeckLine[], cards: Map<string, Card>) {
+  const groups = new Map<string, DisplayDeckLine[]>();
+  for (const line of sortDeckCardsByElement(lines, cards)) {
+    const element = cards.get(line.card)?.element?.trim().toUpperCase() || "Unknown element";
+    const group = groups.get(element);
+    if (group) group.push(line);
+    else groups.set(element, [line]);
+  }
+  return Array.from(groups, ([title, lines]) => ({ title, lines }));
+}
 
 /** Display-only regrouping: preserve locations, allocations and total copies. Tokens stay separate. */
 export function arrangeDeckSections(sections: DisplayDeckSection[], cards: Map<string, Card>, prices: Map<string, number>, grouping: DeckGrouping, sorting: DeckSorting): DisplayDeckSection[] {
@@ -20,6 +31,16 @@ export function arrangeDeckSections(sections: DisplayDeckSection[], cards: Map<s
     const av = numeric(a), bv = numeric(b);
     if (av === undefined || bv === undefined) return av === bv ? a.card.localeCompare(b.card) : av === undefined ? 1 : -1;
     return (av - bv) * (sorting === 'quantity' || sorting === 'priceDesc' ? -1 : 1) || a.card.localeCompare(b.card);
+  });
+  if (grouping === 'locationElement') return sections.flatMap(section => {
+    if (section.title === 'Tokens') return [{ ...section, lines: sort(section.lines) }];
+    const originalPositions = new Map(section.lines.map((line, index) => [line, index]));
+    return groupDeckLocationByElement(section.lines, cards).map(group => ({
+      title: `${section.title} · ${group.title}`,
+      lines: sorting === 'original'
+        ? [...group.lines].sort((a, b) => originalPositions.get(a)! - originalPositions.get(b)!)
+        : sort(group.lines),
+    }));
   });
   if (grouping === 'location') return sections.map(section => ({ ...section, lines: sort(section.lines) }));
   const groups = new Map<string, DisplayDeckLine[]>();

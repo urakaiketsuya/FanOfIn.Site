@@ -49,7 +49,7 @@ export function DeckVersionHistory({ deck, busy, onRestore }: { deck: SavedDeckD
         </button>
         {expanded && <>
           <React.Suspense fallback={<p className="py-3 text-sm text-ctp-subtext0">Loading version…</p>}>
-            {version.decklist ? <UserDecklistPanel useSavedOrder decklist={version.decklist} format={version.format} showAnalysis={false} /> : <p role="status">{error ? "Close and reopen this version to retry." : "Loading version…"}</p>}
+            {version.decklist ? <UserDecklistPanel decklist={version.decklist} format={version.format} showAnalysis={false} /> : <p role="status">{error ? "Close and reopen this version to retry." : "Loading version…"}</p>}
           </React.Suspense>
           {version.id !== deck.currentVersionId && <button disabled={busy} type="button" onClick={() => onRestore(version.id)} className="mt-2 min-h-12 rounded border border-ctp-blue px-3 text-xs text-ctp-blue disabled:opacity-50">Restore as new version</button>}
         </>}
