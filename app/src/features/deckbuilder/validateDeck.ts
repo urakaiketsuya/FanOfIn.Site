@@ -16,6 +16,7 @@ type Line = { cardName: string; quantity: number };
  * all-Regalia/Champion sideboard (5 × 3) and a 15-card all-Main-type sideboard (15 × 1) are both
  * exactly at budget; anything in between is legal too. */
 export const SIDEBOARD_POINT_BUDGET = 15;
+export const MAIN_DECK_MINIMUM = 60;
 const SIDEBOARD_MATERIAL_TYPE_POINT_COST = 3;
 
 /** Point cost for one copy of a card in the sideboard. Unknown cards use the conservative
@@ -81,7 +82,7 @@ export function validateDeck(
   const mainTotal = sections.main.reduce((sum, line) => sum + line.quantity, 0);
   const materialTotal = sections.material.reduce((sum, line) => sum + line.quantity, 0);
   const sideboardTotal = sections.sideboard.reduce((sum, line) => sum + line.quantity, 0);
-  if (mainTotal < 60) incomplete.push(`Main deck needs ${60 - mainTotal} more card${60 - mainTotal === 1 ? "" : "s"} for ${format === "PANTHEON" ? "Pantheon" : "Standard"}.`);
+  if (mainTotal < MAIN_DECK_MINIMUM) incomplete.push(`Main deck needs ${MAIN_DECK_MINIMUM - mainTotal} more card${MAIN_DECK_MINIMUM - mainTotal === 1 ? "" : "s"} for ${format === "PANTHEON" ? "Pantheon" : "Standard"}.`);
   if (materialTotal > 12) illegal.push(`Material deck has ${materialTotal} cards; maximum supported is 12.`);
   // Sideboard is a 15-point budget, not a flat card cap: a Regalia/Champion (a Material-deck-type
   // card) costs 3 points instead of 1, so swapping one in for cheaper Main-deck-type tech costs

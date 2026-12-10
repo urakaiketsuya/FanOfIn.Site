@@ -86,7 +86,7 @@ export function EditableDecklistGrid({ format, decklist, cardsByName, onPrinting
         </div>
       </MenuDetails>
     </div></details>
-    {sections.map((section) => <details key={section.key} open className="group rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:p-4">
+    {sections.map((section) => <details key={section.key} data-deck-section={section.key} open className="group rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:p-4">
     <summary className="flex min-h-12 cursor-pointer scroll-mt-24 list-none items-center justify-between gap-3 rounded-lg bg-ctp-surface0 px-3 text-base font-bold text-ctp-text focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/40 [&::-webkit-details-marker]:hidden"><span>{section.title} Deck</span><span className="flex items-center gap-2"><span className="rounded-full bg-ctp-base px-2 py-0.5 text-xs font-normal text-ctp-subtext1">{section.lines.reduce((total, line) => total + line.quantity, 0)} cards</span><DisclosureChevron className="text-ctp-subtext0 group-open:rotate-180" /></span></summary>
     {section.lines.length > 1 && <div className="mt-2 flex justify-end">
       <Button size="sm" variant="ghost" onClick={() => setReorderSection(section.key)} aria-label={`Reorder ${section.title} Deck`}>Reorder</Button>

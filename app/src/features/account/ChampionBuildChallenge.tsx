@@ -1,3 +1,5 @@
+import ChampionMessage from "../../components/ChampionMessage";
+import { gatcgApi } from "../../lib/api/client";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { SECRET_CHAMPION_SOCIAL, SECRET_CHAMPIONS, secretDeckChampion, type Card, type SavedDeck, type SecretChampion } from "@gatcg/shared";
@@ -20,6 +22,11 @@ interface ChallengeRow {
 
 function ChallengeRoster({ title, rows }: { title: string; rows: ChallengeRow[] }) {
   const completed = rows.filter(row => row.deck).length;
+  const latest = rows.reduce<ChallengeRow | undefined>((best, row) => {
+    if (!row.deck) return best;
+    return !best?.deck || row.deck.updatedAt > best.deck.updatedAt ? row : best;
+  }, undefined);
+  const latestImage = latest?.portrait?.path ?? cardImagePath(latest?.card);
 
   return <section aria-label={title} className="mt-5">
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -29,6 +36,9 @@ function ChallengeRoster({ title, rows }: { title: string; rows: ChallengeRow[] 
     <div aria-hidden="true" className="my-2 h-1.5 overflow-hidden rounded-full bg-ctp-surface1">
       <div className="h-full rounded-full bg-ctp-green" style={{ width: `${rows.length ? 100 * completed / rows.length : 0}%` }} />
     </div>
+    {latest?.deck && <ChampionMessage speaker={latest.name} imageUrl={latestImage ? gatcgApi.imageUrl(latestImage) : undefined} className="mb-3 mt-3" action={{ label: `View ${latest.name} deck`, to: `/decks/${latest.deck.id}` }}>
+      Your {latest.name} build is checked off. {completed === rows.length ? "You’ve finished this roster." : `You’ve built ${completed} of ${rows.length}.`}
+    </ChampionMessage>}
     <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {rows.map(({ name, card, portrait, deck }) => {
         const image = portrait?.path ?? cardImagePath(card);

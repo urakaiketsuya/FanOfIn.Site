@@ -1,3 +1,5 @@
+import { MAIN_DECK_MINIMUM } from "../deckbuilder/validateDeck";
+import ChampionMessage from "../../components/ChampionMessage";
 import { SECRET_CHAMPIONS, secretChampionFromSlug } from "@gatcg/shared";
 import { indexDeckCards } from "../../lib/deckCardLookup";
 import { loadActiveDeckWorkspace, saveActiveDeckWorkspace } from "../deckbuilder/persistence/deckWorkspace";
@@ -74,6 +76,7 @@ export default function NewDeck() {
   const decklist = useMemo(() => parseDecklist(session.deckText).decklist, [session.deckText]);
   const deck = useMemo<EditableDeck>(() => ({ ...decklist, maybeboard: parseDecklist(`Main\n${session.maybeboardText}`).decklist.main }), [decklist, session.maybeboardText]);
   const champion = findDeckChampionName(deck.material, catalog)?.split(",")[0].trim() ?? null;
+  const mainCount = deck.main.reduce((total, line) => total + line.quantity, 0);
   const count = Object.values(deck).flat().reduce((total, line) => total + line.quantity, 0);
   const canSave = deck.main.length + deck.material.length > 0;
   const snapshot = useMemo<NewDeckDraft>(() => ({ sourceId: initial.sourceId, title, format, deckText: session.deckText, maybeboardText: session.maybeboardText }), [initial.sourceId, title, format, session.deckText, session.maybeboardText]);
@@ -128,6 +131,9 @@ export default function NewDeck() {
     <TabPanel baseId="new-deck" tab="deck" active={tab} keepMounted>
       <fieldset disabled={busy} className="min-w-0 border-0 p-0">
         <legend className="sr-only">Deck cards</legend>
+        {format !== "UNKNOWN" && mainCount < MAIN_DECK_MINIMUM && <ChampionMessage speaker="Beatrice" className="mt-3" action={{ label: "Add Main deck cards", onClick: () => { setDestination("main"); setQuery(""); setBrowser(true); } }}>
+          Your Main deck has {mainCount} cards. Add {MAIN_DECK_MINIMUM - mainCount} to reach the {MAIN_DECK_MINIMUM}-card minimum.
+        </ChampionMessage>}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2"><PackagePicker deck={deck} catalog={catalog} onEdit={applyEdit} /><Button onClick={() => setTextOpen(true)}>Edit text</Button></div>
           <div className="flex gap-2"><Button disabled={busy || !session.editHistory.past.length} onClick={session.undo}>Undo</Button><Button disabled={busy || !session.editHistory.future.length} onClick={session.redo}>Redo</Button></div>

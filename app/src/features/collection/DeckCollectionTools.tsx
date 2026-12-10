@@ -1,3 +1,4 @@
+import ChampionMessage from "../../components/ChampionMessage";
 import DeckCollectionCards from "./DeckCollectionCards";
 import DeckReadinessSummary, { DeckCoverageMetrics } from "./DeckReadinessSummary";
 import { useCardLocations } from "./useCardLocations";
@@ -229,10 +230,11 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
         <p role="alert" className="text-sm text-ctp-red">{loadError || error}</p>
         <Button disabled={busy} onClick={() => void retry()}>Refresh ownership</Button>
       </div>}
+      {nextReview === "missing" && onReview && <ChampionMessage speaker="Silvie" action={{ label: "Review missing cards", onClick: () => onReview("missing") }}>
+        You’re missing {status.missingCopies} {status.missingCopies === 1 ? "copy" : "copies"} for this deck.
+      </ChampionMessage>}
       <div className="flex flex-wrap gap-2">
-        {nextReview && onReview && <Button variant="primary" onClick={() => onReview(nextReview)}>
-          {nextReview === "missing" ? "Review missing cards" : "Review locations"}
-        </Button>}
+        {nextReview === "location" && onReview && <Button variant="primary" onClick={() => onReview("location")}>Review locations</Button>}
         {assignmentIsPrimary && <Button variant="primary" aria-disabled={assignmentLoading} onClick={event => void openAssignment(event.currentTarget)}>
           {assignmentLoading ? "Loading locations…" : "Assign copies"}
         </Button>}
@@ -249,7 +251,8 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       {!showSummary && decklist.sideboard.length > 0 && <div className="mt-2">{sideboardControl}</div>}
       <div className="mt-3 flex flex-wrap gap-2">
         {!status.complete && <Button variant={showSummary ? "secondary" : "primary"} disabled={busy || !!unresolved || !required.length} onClick={() => void ownAll()}>{busy ? "Saving…" : "I own all these cards"}</Button>}
-        {missingLines.length > 0 && <Button onClick={() => setShopping(true)}>Shop missing cards</Button>}
+        {missingLines.length > 0 && !showSummary && <ChampionMessage speaker="Silvie" action={{ label: "Review missing cards", onClick: () => setShopping(true) }}>You’re missing {status.missingCopies} {status.missingCopies === 1 ? "copy" : "copies"} for this deck.</ChampionMessage>}
+        {missingLines.length > 0 && showSummary && <Button onClick={() => setShopping(true)}>Shop missing cards</Button>}
         <Button disabled={busy || !required.length} onClick={() => setEditing(true)}>Edit owned quantities</Button>
       </div>
       <p className="mt-2 text-xs text-ctp-subtext1">{OWNERSHIP_COVERAGE_NOTE} <Link to={ownerDeckId ? `/card-locations?deck=${encodeURIComponent(ownerDeckId)}` : "/card-locations"} className={linkClass}>Check locations and loans</Link></p>

@@ -1,5 +1,7 @@
+import ChampionMessage from "../../components/ChampionMessage";
+import { gatcgApi } from "../../lib/api/client";
 import DeckStats from "../../components/DeckStats";
-import { computeDeckCollectionStatus, type CollectionEntry, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
+import { championPath, computeDeckCollectionStatus, SECRET_CHAMPION_SOCIAL, secretDeckChampion, type CollectionEntry, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
 import type { ReactNode } from "react";
 import { useId, useMemo, useState } from "react";
 import DecklistView from "../events/DecklistView";
@@ -28,6 +30,7 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
   const cardNavigation = useCardResultsNavigation(cardsByName);
   const enableResults = cardResults && !children;
   const view = enableResults && cardNavigation.results ? "results" : "list";
+  const secret = !children && view === "list" ? secretDeckChampion(decklist) : undefined;
   const showBackdrop = !children && view === "list" && (backdrop === "parallax" || backdrop === "static");
   const viewsId = useId();
   const selected = enableResults && cardNavigation.selection
@@ -55,6 +58,9 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
   return <section data-component="UserDecklistPanel" className={showBackdrop ? "relative isolate mt-6" : "mt-6"}>
     {showBackdrop && <DeckChampionBackdrop mode={backdrop} decklist={decklist} cardsByName={cardsByName} championName={championName} />}
     <h2 className="sr-only">Decklist</h2>
+    {secret && <ChampionMessage speaker={secret} imageUrl={gatcgApi.imageUrl(SECRET_CHAMPION_SOCIAL[secret].path)} className="mb-4" action={{ label: `Explore ${secret}`, to: `${championPath(secret, true)}?tab=decks` }}>
+      {secret === "Triskit" ? "This list qualifies as a Triskit build because Triskit, Guidance Angel is in the Main deck." : "This list qualifies as a Lu Bu build because it pairs Lu Bu, Indomitable Titan with a Diao Chan champion."}
+    </ChampionMessage>}
     {enableResults ? <>
       <Tabs tabs={cardViews} active={view} onChange={next => cardNavigation.showResults(next === "results")} label="Decklist view" baseId={viewsId} />
       <TabPanel baseId={viewsId} tab="list" active={view} keepMounted>{list}</TabPanel>

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import ChampionMessage from "../../components/ChampionMessage";
+import { useId, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CARD_RESULTS_TARGET, CARD_RESULTS_TURNS, computeCardResults, type Card, type OmnidexDecklist } from "@gatcg/shared";
 import CardArtTile from "../../components/CardArtTile";
@@ -77,6 +78,7 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
     { name: "Ovation Guide", effect: "Requires the opponent to accept materialization" },
     { name: "Morgan, Soul Guide", effect: "Glimpse and combat effects outside this estimate" },
   ].filter(guide => decklist.main.some(line => line.card === guide.name && line.quantity > 0));
+  const guidesId = useId();
   const hasHeavenly = guides.some(guide => guide.name === "Heavenly Guide");
   const copies = [...decklist.main, ...decklist.material, ...decklist.sideboard, ...(decklist.song ?? [])].reduce((count, line) => count + (line.card === name ? line.quantity : 0), 0);
   const result = useMemo(() => {
@@ -139,6 +141,12 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
           <p className="mt-1 text-ctp-subtext1">In {percent(topBlocker.chance)} of simulations where the card was {result.canUseMemory || result.canUseBanishment ? "seen or accessible" : "drawn"} but still unplayable by turn {turn}.</p>
         </div>}
       </section>
+      <ChampionMessage speaker="Ari" action={guides.length ? { label: "See Guide effects", onClick: () => { const section = document.getElementById(guidesId); section?.focus({ preventScroll: true }); section?.scrollIntoView({ block: "nearest" }); } } : undefined}>
+        {topBlocker?.key === "element" ? `By turn ${turn}, the most common blocker after seeing this card was unlocking ${result.element}.`
+          : topBlocker?.key === "reserve" ? `By turn ${turn}, the most common blocker after seeing this card was having enough reserve to pay for it.`
+          : topBlocker?.key === "hand" ? `By turn ${turn}, seeing a copy didn’t always mean it was in a zone you could play it from.`
+          : `This estimate checks when you can access the card and meet its modeled play requirements by turn ${turn}.`}
+      </ChampionMessage>
       <OddsChart points={result.points} turn={turn} playLabel={result.reviewed ? "Playable" : "Gates met"} />
       <section className="rounded-xl border border-ctp-surface1 p-3 sm:p-4">
         <table className="w-full table-fixed text-left text-xs tabular-nums sm:text-sm">
@@ -182,7 +190,7 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
         </ul>
         <p className="text-xs text-ctp-subtext1">Ready at the first Main phase window. The model pays for these Regalia on spare materializations and saves their reductions for the selected card.</p>
       </section>}
-      {guides.length > 0 && <section className="space-y-2 rounded-xl border border-ctp-surface1 p-3 text-sm sm:p-4">
+      {guides.length > 0 && <section id={guidesId} tabIndex={-1} className="space-y-2 rounded-xl border border-ctp-surface1 p-3 text-sm sm:p-4">
         <h3 className="font-semibold">Guide effects by turn {turn}</h3>
         {hasHeavenly && <label className="flex min-h-control items-center gap-2">
           <input type="checkbox" checked={heavenly} onChange={event => {
@@ -241,6 +249,7 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
         {card?.cost_reserve != null && <p className="mt-1 text-sm text-ctp-subtext1">Printed reserve cost {card.cost_reserve}</p>}
         <p className="mt-2 text-sm text-ctp-subtext1">{loading && name === CARD_RESULTS_TARGET ? "Checking for play estimates…" : "Play timing is not modeled for this card in this deck."}</p>
       </section>
+      {!loading && <ChampionMessage speaker="Ari">These odds estimate when you’ll draw the card. Play timing is unavailable for this card in this deck.</ChampionMessage>}
       <OddsChart points={drawOdds} turn={turn} />
     </div> : <div className="mt-4 space-y-1 text-sm text-ctp-subtext1">
       <p>Draw odds apply to cards in the main deck.</p>

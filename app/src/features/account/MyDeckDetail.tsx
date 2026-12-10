@@ -1,3 +1,4 @@
+import ChampionMessage from "../../components/ChampionMessage";
 import { indexDeckCards } from "../../lib/deckCardLookup";
 import { addCardToSnapshot, type CardDeckAddition } from "./cardDeckDraft";
 import PackagePicker from "../../components/deck-editor/PackagePicker";
@@ -42,7 +43,7 @@ import Button from "../../components/ui/Button";
 import { EmptyState, InlineState } from "../../components/ui/ContentState";
 import { encodeCustomDecks } from "../../lib/compareShareLink";
 import DeckSectionBalance from "./DeckSectionBalance";
-import { sideboardPointCost, validateDeck } from "../deckbuilder/validateDeck";
+import { MAIN_DECK_MINIMUM, SIDEBOARD_POINT_BUDGET, sideboardPointCost, validateDeck } from "../deckbuilder/validateDeck";
 import { EditableDecklistGrid, EDIT_SECTIONS, type DeckCardDestination, type DeckSectionKey } from "../../components/deck-editor/EditableDecklistGrid";
 import DeckSaveBar from "./DeckSaveBar";
 import { DeckVersionHistory } from "./MyDeckDetailSections";
@@ -68,6 +69,7 @@ export default function MyDeckDetail() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loadingDeck, setLoadingDeck] = useState(true);
   const [publicView, setPublicView] = useState(false);
+  const deckEditorRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const [editorMode, setEditorMode] = useState<"cards" | "text">("cards");
   const [maybeboardOpen, setMaybeboardOpen] = useState(false);
@@ -346,6 +348,7 @@ export default function MyDeckDetail() {
   if (deck === undefined) return <PageLayout width="fluid" data-component="MyDeckDetail"><InlineState className="mt-10">Loading deck…</InlineState></PageLayout>;
   if (deck?.publicSlug && location.pathname !== `/decks/${deck.publicSlug}`) return <Navigate to={{ pathname: `/decks/${deck.publicSlug}`, search: location.search, hash: location.hash }} replace state={location.state} />;
   if (!deck) return <PageLayout width="fluid" data-component="MyDeckDetail"><EmptyState title="Deck unavailable" description={error} action={<div className="flex flex-wrap items-center justify-center gap-3"><Button variant="primary" disabled={loadingDeck} onClick={() => setLoadAttempt((attempt) => attempt + 1)}>{loadingDeck ? "Retrying…" : "Retry loading deck"}</Button><Link to="/decks/edit" className="inline-flex min-h-control items-center text-ctp-blue hover:underline">Back to My Decks</Link></div>} /></PageLayout>;
+  const editedMainCount = editedDecklist.main.reduce((total, line) => total + line.quantity, 0);
   const editingValidation = validateDeck({ main: editedDecklist.main.map((line) => ({ cardName: line.card, quantity: line.quantity })), material: editedDecklist.material.map((line) => ({ cardName: line.card, quantity: line.quantity })), sideboard: editedDecklist.sideboard.map((line) => ({ cardName: line.card, quantity: line.quantity })) }, catalogByName, new Set(["NORM"]), deck.format);
   const comparePath = `/compare?custom=${encodeURIComponent(encodeCustomDecks([{ label: deck.title, decklist: deck.decklist, format: deck.format }]))}`;
   const goldfishPath = `/goldfish?deck=${encodeURIComponent(deck.id)}&custom=${encodeURIComponent(encodeCustomDecks([{ label: deck.title, decklist: deck.decklist, format: deck.format }]))}`;
@@ -402,9 +405,19 @@ export default function MyDeckDetail() {
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-ctp-surface1 bg-ctp-base p-2"><span className="mr-auto text-xs text-ctp-subtext1">{hasUnsavedChanges ? "Draft saved on this device" : "No unsaved changes"}</span><button type="button" disabled={editHistory.past.length === 0} onClick={undoEdit} className="min-h-12 rounded-md border border-ctp-surface1 px-3 text-xs disabled:opacity-40">Undo</button><button type="button" disabled={editHistory.future.length === 0} onClick={redoEdit} className="min-h-12 rounded-md border border-ctp-surface1 px-3 text-xs disabled:opacity-40">Redo</button></div>
         <div className="mb-4 rounded-lg border border-ctp-surface1 bg-ctp-base p-3"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">Section balance</p><DeckSectionBalance compact sideboardPoints={editedSideboardPoints} counts={{ main: editedDecklist.main.reduce((sum, line) => sum + line.quantity, 0), material: editedDecklist.material.reduce((sum, line) => sum + line.quantity, 0), sideboard: editedDecklist.sideboard.reduce((sum, line) => sum + line.quantity, 0) }} /></div>
         {browserOpen && <EditorDialog count={EDIT_SECTIONS.reduce((sum, { key }) => sum + (editedDecklist[key] ?? []).reduce((n, line) => n + line.quantity, 0), 0)} onDismiss={() => setBrowserOpen(false)}><DeckAddCardBrowser format={deck.format} query={cardInput} onQuery={setCardInput} destination={addDestination} onDestination={setAddDestination} names={cardNames} catalog={catalogByName} deck={{ ...editedDecklist, maybeboard: maybeboardLines }} onEdit={applySharedEdit} /></EditorDialog>}
-        {editingValidation.status === "Illegal" && <div role="status" className="mt-3 rounded-lg border border-ctp-yellow/40 p-3 text-sm text-ctp-yellow">{editingValidation.reasons.map((reason) => <p key={reason}>{reason}</p>)}</div>}
+        {editingValidation.status === "Illegal" ? <ChampionMessage speaker="Lorraine" className="mt-3" action={editedSideboardPoints !== undefined && editedSideboardPoints > SIDEBOARD_POINT_BUDGET && editorMode !== "text" ? { label: "Review sideboard", onClick: () => {
+          const section = deckEditorRef.current?.querySelector<HTMLDetailsElement>('[data-deck-section="sideboard"]');
+          if (!section) return;
+          section.open = true;
+          section.querySelector("summary")?.focus({ preventScroll: true });
+          section.scrollIntoView({ block: "nearest" });
+        } } : undefined}>
+          <ul className="space-y-1">{editingValidation.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+        </ChampionMessage> : deck.format !== "UNKNOWN" && editedMainCount < MAIN_DECK_MINIMUM && <ChampionMessage speaker="Beatrice" className="mt-3" action={{ label: "Add Main deck cards", onClick: () => { setAddDestination("main"); setCardInput(""); setBrowserOpen(true); } }}>
+          Your Main deck has {editedMainCount} cards. Add {MAIN_DECK_MINIMUM - editedMainCount} to reach the {MAIN_DECK_MINIMUM}-card minimum.
+        </ChampionMessage>}
 
-        <div className="mt-4">{editorMode === "text" ? <label className="block text-sm">Deck list text<textarea aria-label="Deck list text" rows={18} value={deckText} onChange={event => commitEdit(event.target.value)} className="mt-2 w-full rounded-md border border-ctp-surface1 bg-ctp-base p-4 font-mono text-sm" /></label> : <EditableDecklistGrid onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editedDecklist} cardsByName={editedCardsByName} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />}</div>
+        <div ref={deckEditorRef} className="mt-4">{editorMode === "text" ? <label className="block text-sm">Deck list text<textarea aria-label="Deck list text" rows={18} value={deckText} onChange={event => commitEdit(event.target.value)} className="mt-2 w-full rounded-md border border-ctp-surface1 bg-ctp-base p-4 font-mono text-sm" /></label> : <EditableDecklistGrid onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editedDecklist} cardsByName={editedCardsByName} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />}</div>
         <details className="group mt-3 rounded-lg border border-ctp-surface1 bg-ctp-mantle p-3">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">Bulk tools<DisclosureChevron className="group-open:rotate-180" /></summary>
           <div className="flex flex-wrap items-center gap-2">

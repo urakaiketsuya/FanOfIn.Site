@@ -1,3 +1,4 @@
+import ChampionMessage from "../../components/ChampionMessage";
 import ExampleCard from "./ExampleCard";
 import FirstGameWalkthrough from "./FirstGameWalkthrough";
 import SecondTurnWalkthrough from "./SecondTurnWalkthrough";
@@ -160,7 +161,7 @@ function LessonPractice({ lesson }: { lesson: Lesson }) {
         </fieldset>
         {attempt.checked ? <Panel tone={correct ? "success" : "warning"} className="space-y-2">
           <h3 ref={feedback} tabIndex={-1} className="font-bold">{correct ? "Correct" : "Try this one again"}</h3>
-          <p className="text-sm leading-6">{question.explanation}</p>
+          <ChampionMessage speaker="Rai">{question.explanation}</ChampionMessage>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={continueLesson}>Continue</Button>
             <a className={secondaryLink} href={lesson.source} target="_blank" rel="noreferrer">{lesson.source.startsWith("https://index.gatcg.com/") ? "Official card text (new tab)" : "Official rules (new tab)"}</a>
