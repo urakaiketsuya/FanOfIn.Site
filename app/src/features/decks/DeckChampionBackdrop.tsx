@@ -19,10 +19,10 @@ export default function DeckChampionBackdrop({ mode, decklist, cardsByName, cham
   const image = (secret && SECRET_CHAMPION_SOCIAL[secret].path)
     || cardImagePath(leadCard)
     || cardImagePath(family ? fallback.get(family) : undefined);
-  const motion = mode === "parallax" ? "motion-safe:sm:sticky motion-safe:sm:top-16" : "";
+  const motion = mode === "parallax" ? "motion-safe:sticky motion-safe:top-16" : "";
 
   return <div data-component="DeckChampionBackdrop" aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={identityStyle(deckAccent(secret ?? family ?? null))}>
-    <div className={`relative h-[min(58svh,36rem)] overflow-hidden rounded-xl ${motion}`}>
+    <div className={`relative h-[min(38svh,18rem)] overflow-hidden sm:h-[min(58svh,36rem)] rounded-xl ${motion}`}>
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,color-mix(in_srgb,var(--identity-accent)_28%,transparent),transparent_66%)]" />
       {image && <div className="absolute inset-y-0 end-0 w-[85%] overflow-hidden opacity-55 mask-[linear-gradient(to_right,transparent,black_68%)] sm:w-[75%]">
         <CardImage image={image} alt="" className="absolute start-1/2 top-1/2 w-[116%] max-w-none -translate-x-1/2 -translate-y-[33%] [&[role=img]]:hidden" />
