@@ -2,16 +2,16 @@
   "matchSources": [
     {
       "sourceId": "gao",
-      "matches": 532,
+      "matches": 539,
       "draws": 0,
-      "decks": 1064,
-      "games": 532,
-      "gamesWithTurns": 532,
-      "avgTurns": 10.197368421052632,
+      "decks": 1078,
+      "games": 539,
+      "gamesWithTurns": 539,
+      "avgTurns": 10.196660482374767,
       "firstPlayer": {
-        "games": 532,
-        "wins": 288,
-        "winRate": 0.5413533834586466
+        "games": 539,
+        "wins": 292,
+        "winRate": 0.5417439703153989
       }
     },
     {
@@ -31,14 +31,14 @@
   ],
   "schemaVersion": 1,
   "source": "GrandArchiveSim",
-  "generatedAt": "2026-12-09T20:00:20.572Z",
-  "games": 36,
+  "generatedAt": "2026-12-10T21:58:53.081Z",
+  "games": 37,
   "firstPlayer": {
-    "games": 36,
-    "wins": 21,
-    "winRate": 0.5833333333333334
+    "games": 37,
+    "wins": 22,
+    "winRate": 0.5945945945945946
   },
-  "avgTurns": 5.027777777777778,
+  "avgTurns": 4.945945945945946,
   "champions": [
     {
       "championId": "tafqldAGRF",
@@ -65,20 +65,20 @@
       "winRate": 0.2
     },
     {
+      "championId": "j6dkdoxyqt",
+      "championName": "Guo Jia, Chosen Disciple",
+      "element": "NORM",
+      "games": 5,
+      "wins": 3,
+      "winRate": 0.6
+    },
+    {
       "championId": "00xbh8oc00",
       "championName": "Diao Chan, Enchantress",
       "element": "NORM",
       "games": 4,
       "wins": 4,
       "winRate": 1
-    },
-    {
-      "championId": "j6dkdoxyqt",
-      "championName": "Guo Jia, Chosen Disciple",
-      "element": "NORM",
-      "games": 4,
-      "wins": 2,
-      "winRate": 0.5
     },
     {
       "championId": "LMyKyVC2O9",
@@ -108,6 +108,14 @@
       "championId": "2TCyILvBYa",
       "championName": "Merlin, Brilliant Vestige",
       "element": "CRUX",
+      "games": 2,
+      "wins": 0,
+      "winRate": 0
+    },
+    {
+      "championId": "346vgwz3y4",
+      "championName": "Kongming, Wayward Maven",
+      "element": "NORM",
       "games": 2,
       "wins": 0,
       "winRate": 0
@@ -188,14 +196,6 @@
       "championId": "1trn0yetae",
       "championName": "Fragmented Spirit of Wind",
       "element": "WIND",
-      "games": 1,
-      "wins": 0,
-      "winRate": 0
-    },
-    {
-      "championId": "346vgwz3y4",
-      "championName": "Kongming, Wayward Maven",
-      "element": "NORM",
       "games": 1,
       "wins": 0,
       "winRate": 0
@@ -530,6 +530,15 @@
       "champion2Wins": 0
     },
     {
+      "champion1": "j6dkdoxyqt",
+      "champion1Name": "Guo Jia, Chosen Disciple",
+      "champion2": "346vgwz3y4",
+      "champion2Name": "Kongming, Wayward Maven",
+      "games": 1,
+      "champion1Wins": 1,
+      "champion2Wins": 0
+    },
+    {
       "champion1": "l5izukgdmh",
       "champion1Name": "Lu Bu, Wrath Incarnate",
       "champion2": "x9sSpjpP3G",
@@ -691,6 +700,20 @@
       "lethalHits": 0
     },
     {
+      "cardId": "em6eEh9q8y",
+      "games": 9,
+      "avgDrawn": 1.0909090909090908,
+      "avgDrawnToMemory": 0.18181818181818182,
+      "avgMaterialized": 0.6363636363636364,
+      "avgReserved": 1,
+      "avgDiscarded": 0,
+      "avgActivated": 0,
+      "winRate": 0.5555555555555556,
+      "attackEvents": 12,
+      "avgDamageDealt": 1.3333333333333333,
+      "lethalHits": 1
+    },
+    {
       "cardId": "6ffqsuo6gb",
       "games": 8,
       "avgDrawn": 1.625,
@@ -719,6 +742,20 @@
       "lethalHits": 0
     },
     {
+      "cardId": "BqDw4Mei4C",
+      "games": 8,
+      "avgDrawn": 1.5,
+      "avgDrawnToMemory": 0.125,
+      "avgMaterialized": 0,
+      "avgReserved": 0.875,
+      "avgDiscarded": 0,
+      "avgActivated": 0,
+      "winRate": 0.125,
+      "attackEvents": 0,
+      "avgDamageDealt": 0,
+      "lethalHits": 0
+    },
+    {
       "cardId": "eifnz0fgm3",
       "games": 8,
       "avgDrawn": 1.5,
@@ -733,18 +770,18 @@
       "lethalHits": 0
     },
     {
-      "cardId": "em6eEh9q8y",
+      "cardId": "io7maIjC4u",
       "games": 8,
-      "avgDrawn": 1.1,
-      "avgDrawnToMemory": 0.2,
-      "avgMaterialized": 0.7,
-      "avgReserved": 1.1,
+      "avgDrawn": 1,
+      "avgDrawnToMemory": 0.125,
+      "avgMaterialized": 0,
+      "avgReserved": 1.375,
       "avgDiscarded": 0,
       "avgActivated": 0,
-      "winRate": 0.625,
-      "attackEvents": 12,
-      "avgDamageDealt": 1.5,
-      "lethalHits": 1
+      "winRate": 0.75,
+      "attackEvents": 0,
+      "avgDamageDealt": 0,
+      "lethalHits": 0
     },
     {
       "cardId": "o3M5ZWSL6E",
@@ -761,34 +798,6 @@
       "lethalHits": 0
     },
     {
-      "cardId": "BqDw4Mei4C",
-      "games": 7,
-      "avgDrawn": 1.4285714285714286,
-      "avgDrawnToMemory": 0.14285714285714285,
-      "avgMaterialized": 0,
-      "avgReserved": 0.8571428571428571,
-      "avgDiscarded": 0,
-      "avgActivated": 0,
-      "winRate": 0.14285714285714285,
-      "attackEvents": 0,
-      "avgDamageDealt": 0,
-      "lethalHits": 0
-    },
-    {
-      "cardId": "io7maIjC4u",
-      "games": 7,
-      "avgDrawn": 1,
-      "avgDrawnToMemory": 0.14285714285714285,
-      "avgMaterialized": 0,
-      "avgReserved": 1.4285714285714286,
-      "avgDiscarded": 0,
-      "avgActivated": 0,
-      "winRate": 0.7142857142857143,
-      "attackEvents": 0,
-      "avgDamageDealt": 0,
-      "lethalHits": 0
-    },
-    {
       "cardId": "rp5k1vt1cn",
       "games": 7,
       "avgDrawn": 1.1428571428571428,
@@ -800,6 +809,20 @@
       "winRate": 0.5714285714285714,
       "attackEvents": 0,
       "avgDamageDealt": 0,
+      "lethalHits": 0
+    },
+    {
+      "cardId": "rpOaAjgtue",
+      "games": 7,
+      "avgDrawn": 1,
+      "avgDrawnToMemory": 0.25,
+      "avgMaterialized": 0.75,
+      "avgReserved": 1,
+      "avgDiscarded": 0,
+      "avgActivated": 0,
+      "winRate": 0.5714285714285714,
+      "attackEvents": 6,
+      "avgDamageDealt": 1.7142857142857142,
       "lethalHits": 0
     },
     {
@@ -887,17 +910,17 @@
       "lethalHits": 4
     },
     {
-      "cardId": "rpOaAjgtue",
+      "cardId": "IPmK09iEIT",
       "games": 6,
-      "avgDrawn": 0.8571428571428571,
-      "avgDrawnToMemory": 0.2857142857142857,
-      "avgMaterialized": 0.5714285714285714,
-      "avgReserved": 1.1428571428571428,
+      "avgDrawn": 1.1428571428571428,
+      "avgDrawnToMemory": 0,
+      "avgMaterialized": 0,
+      "avgReserved": 1.4285714285714286,
       "avgDiscarded": 0,
       "avgActivated": 0,
-      "winRate": 0.5,
-      "attackEvents": 4,
-      "avgDamageDealt": 1.3333333333333333,
+      "winRate": 0.6666666666666666,
+      "attackEvents": 0,
+      "avgDamageDealt": 0,
       "lethalHits": 0
     },
     {
@@ -966,6 +989,20 @@
       "avgDiscarded": 0,
       "avgActivated": 0,
       "winRate": 0.4,
+      "attackEvents": 0,
+      "avgDamageDealt": 0,
+      "lethalHits": 0
+    },
+    {
+      "cardId": "346vgwz3y4",
+      "games": 5,
+      "avgDrawn": 0,
+      "avgDrawnToMemory": 0,
+      "avgMaterialized": 1,
+      "avgReserved": 0,
+      "avgDiscarded": 0,
+      "avgActivated": 0,
+      "winRate": 0.2,
       "attackEvents": 0,
       "avgDamageDealt": 0,
       "lethalHits": 0
@@ -1055,12 +1092,12 @@
       "lethalHits": 0
     },
     {
-      "cardId": "IPmK09iEIT",
+      "cardId": "j6dkdoxyqt",
       "games": 5,
-      "avgDrawn": 1.1666666666666667,
+      "avgDrawn": 0,
       "avgDrawnToMemory": 0,
-      "avgMaterialized": 0,
-      "avgReserved": 1.5,
+      "avgMaterialized": 1,
+      "avgReserved": 0,
       "avgDiscarded": 0,
       "avgActivated": 0,
       "winRate": 0.6,
@@ -1143,27 +1180,27 @@
   "turnStats": [
     {
       "turn": 1,
-      "games": 35,
-      "avgCardsPlayed": 0.9857142857142858,
+      "games": 36,
+      "avgCardsPlayed": 0.9722222222222222,
       "avgMemorySpent": 0,
-      "avgReserveSpent": 2.7285714285714286,
-      "avgDamageDealt": 0.38571428571428573,
-      "avgDamageTaken": 0.07142857142857142,
+      "avgReserveSpent": 2.736111111111111,
+      "avgDamageDealt": 0.375,
+      "avgDamageTaken": 0.06944444444444445,
       "avgHealed": 0,
       "avgLevel": 0,
       "avgHp": 15
     },
     {
       "turn": 2,
-      "games": 34,
-      "avgCardsPlayed": 1.746031746031746,
-      "avgMemorySpent": 0.49206349206349204,
-      "avgReserveSpent": 3.5873015873015874,
-      "avgDamageDealt": 1.492063492063492,
-      "avgDamageTaken": 1.126984126984127,
-      "avgHealed": 0.1111111111111111,
-      "avgLevel": 0.7936507936507936,
-      "avgHp": 18.238095238095237
+      "games": 35,
+      "avgCardsPlayed": 1.7384615384615385,
+      "avgMemorySpent": 0.49230769230769234,
+      "avgReserveSpent": 3.5692307692307694,
+      "avgDamageDealt": 1.5076923076923077,
+      "avgDamageTaken": 1.1538461538461537,
+      "avgHealed": 0.1076923076923077,
+      "avgLevel": 0.8,
+      "avgHp": 18.26153846153846
     },
     {
       "turn": 3,
