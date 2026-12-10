@@ -1,5 +1,4 @@
 import { findDeckChampionName } from "../../lib/ttsExport";
-import CardArtTile from "../../components/CardArtTile";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import DecklistActions from "../events/DecklistActions";
 import DeckStats from "../../components/DeckStats";
@@ -9,7 +8,7 @@ import CopyDeckLink from "./CopyDeckLink";
 import MenuDetails from "../../components/ui/MenuDetails";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import { useEffect, useState, useRef } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { SECRET_CHAMPION_SOCIAL, secretDeckChampion, type DeckSocialState, type PublicDeck } from "@gatcg/shared";
 import { accountApi, AccountApiError } from "../../lib/accountApi";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -34,8 +33,6 @@ export default function PublicDeckDetail() {
   const cardsByName = useCardsByNames([...(deck?.decklist.main ?? []), ...(deck?.decklist.material ?? []), ...(deck?.decklist.sideboard ?? []), ...(deck?.decklist.song ?? [])].map(line => line.card));
   const leadName = findDeckChampionName(deck?.decklist.material ?? [], cardsByName);
   const championName = leadName?.split(",")[0].trim() ?? deck?.championName ?? null;
-  const leadCard = leadName ? cardsByName.get(leadName) : undefined;
-  const backdropMode = new URLSearchParams(useLocation().search).get("championBackdrop");
   const [error, setError] = useState<string | null>(null);
   const [social, setSocial] = useState<DeckSocialState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,16 +97,7 @@ export default function PublicDeckDetail() {
     {notice && <p className="mt-3 text-sm text-ctp-yellow">{notice}</p>}
     <div className="mt-6"><Tabs tabs={PUBLIC_TABS} active={tab} onChange={setTab} label="Published deck details" baseId="public-deck" wrap /></div>
     <TabPanel baseId="public-deck" tab="decklist" active={tab} keepMounted>
-      <div className={backdropMode ? "relative isolate" : undefined}>
-        {(backdropMode === "parallax" || backdropMode === "static") && (portrait || leadCard) && <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className={`relative h-[min(64svh,36rem)] overflow-hidden rounded-xl opacity-35 ${backdropMode === "parallax" ? "motion-safe:sm:sticky motion-safe:sm:top-16" : ""}`}>
-            <div className="absolute inset-0"><CardArtTile card={leadCard} name={portrait?.name ?? leadName ?? ""} imagePath={portrait?.path} artworkOnly /></div>
-            <div className="absolute inset-0 bg-linear-to-b from-ctp-base/45 via-ctp-base/45 to-ctp-base" />
-            <div className="absolute inset-0 bg-linear-to-r from-ctp-base via-ctp-base/50 to-transparent" />
-          </div>
-        </div>}
-        <UserDecklistPanel cardResults showActions={false} showStats={false} deckTitle={deck.title} deckOwner={deck.owner.displayName} decklist={deck.decklist} format={deck.format} collectionSource={`Shared deck: ${deck.title}`} />
-      </div>
+      <UserDecklistPanel cardResults showActions={false} showStats={false} championName={championName} deckTitle={deck.title} deckOwner={deck.owner.displayName} decklist={deck.decklist} format={deck.format} collectionSource={`Shared deck: ${deck.title}`} />
     </TabPanel>
     <TabPanel baseId="public-deck" tab="stats" active={tab}><DeckStats decklist={deck.decklist} cardsByName={cardsByName} format={deck.format} championName={championName} /></TabPanel>
     <TabPanel baseId="public-deck" tab="performance" active={tab} keepMounted><UserDeckStats decklist={deck.decklist} championName={championName} format={deck.format} title={deck.title} /></TabPanel>

@@ -58,7 +58,8 @@ function ChampionSynergyRedirect() {
 // already shared via "Copy link" keep working through these redirects.
 function PublicDeckDetailRedirect() {
   const { publicSlug = "" } = useParams<{ publicSlug: string }>();
-  return <Navigate to={`/decks/${encodeURIComponent(publicSlug)}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/decks/${encodeURIComponent(publicSlug)}`, search, hash }} replace />;
 }
 function SharedDecksRedirect() {
   return <Navigate to="/decks/shared" replace />;
@@ -69,7 +70,8 @@ function SharedDecksRedirect() {
 // was live keep working.
 function SharedDeckDetailRedirect() {
   const { publicSlug = "" } = useParams<{ publicSlug: string }>();
-  return <Navigate to={`/decks/${encodeURIComponent(publicSlug)}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/decks/${encodeURIComponent(publicSlug)}`, search, hash }} replace />;
 }
 
 // /my-decks moved under the same /decks namespace as every other deck page – the list at
@@ -81,7 +83,8 @@ function MyDecksIndexRedirect() {
 }
 function MyDeckDetailRedirect() {
   const { deckId = "" } = useParams<{ deckId: string }>();
-  return <Navigate to={`/decks/${encodeURIComponent(deckId)}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/decks/${encodeURIComponent(deckId)}`, search, hash }} replace />;
 }
 
 // Lazy-loaded so each route's JS is a separate chunk, fetched on demand – previously the whole
