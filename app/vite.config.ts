@@ -6,11 +6,13 @@ import { artistSocialManifest } from '../scripts/artist-social-manifest.mjs'
 
 function championPortraits() {
   const { cards } = JSON.parse(readFileSync(new URL('../data/card-catalog.json', import.meta.url), 'utf8')) as {
-    cards: { name: string; types: string[]; editions: { image?: string; is_default?: boolean }[] }[];
+    cards: { name: string; types: string[]; subtypes: string[]; editions: { image?: string; is_default?: boolean }[] }[];
   };
   const portraits: Record<string, string> = {};
   for (const card of cards) {
     if (!card.types.includes('CHAMPION')) continue;
+    // Named spirits have a personal name before the comma, e.g. Kaze, Spirit of Wind.
+    if (card.subtypes.includes('SPIRIT') && !card.name.includes(',')) continue;
     const name = card.name.split(',')[0].trim();
     const image = card.editions.find(edition => edition.is_default && edition.image)?.image
       ?? card.editions.find(edition => edition.image)?.image;
