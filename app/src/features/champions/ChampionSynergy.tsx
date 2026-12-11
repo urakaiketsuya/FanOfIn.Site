@@ -2,6 +2,7 @@ import { championMetadata, discoverySocial } from "@gatcg/shared";
 import { getSecretChampion, useSecretChampionAnalysis } from "./secretChampionData";
 import ChampionIdentity from "./ChampionIdentity";
 import ChampionRelationships from "./ChampionRelationships";
+import ChampionMessage from "../../components/ChampionMessage";
 import ChampionDecks from "./ChampionDecks";
 import ChampionSeasonSnapshot from "./ChampionSeasonSnapshot";
 import ChampionStaples from "./ChampionStaples";
@@ -59,6 +60,10 @@ export default function ChampionSynergy() {
   const archetypeStatus = usePublishedDataStatus("analysis-archetypes", "/data/analysis/archetypes.json", !secret);
   const taxonomyData = useArchetypeTaxonomyData(!secret);
   const taxonomyStatus = usePublishedDataStatus("analysis-archetype-taxonomy", "/data/analysis/archetype-taxonomy.json", !secret);
+  const merlinBuilds = useMemo(() => championName === "Merlin"
+    ? (taxonomyData?.clusters ?? []).filter(build => build.championName === championName && build.playerCount > 0)
+      .sort((a, b) => b.playerCount - a.playerCount || a.id.localeCompare(b.id))
+    : [], [championName, taxonomyData]);
   const cardImpactData = useCardImpactData();
   const catalog = useCardCatalog();
 
@@ -306,7 +311,12 @@ export default function ChampionSynergy() {
           </nav>
 
           <div className="space-y-8">
-            <ChampionDecks key={championName} championName={championName} />
+            <ChampionDecks key={championName} championName={championName} guidance={merlinBuilds.length > 1 && <ChampionMessage speaker="Merlin" className="mb-4" action={{
+              label: "View most-played build",
+              to: `/archetypes/${encodeURIComponent(merlinBuilds[0].id)}?tab=report`,
+            }}>
+              Players brought {merlinBuilds.length.toLocaleString()} recorded Merlin builds. {merlinBuilds[0].name} has the most distinct players.
+            </ChampionMessage>} />
             <Section id="cards" className="scroll-mt-48" title="Staples">
               <ChampionStaples key={championName} championName={championName} embedded scoped={overlay.data?.staples} />
               <details className="group/cards mt-4 border-t border-ctp-surface1">

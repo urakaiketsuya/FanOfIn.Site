@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_ORDER, type metaFreshness } from '@gatcg/shared';
+import ChampionMessage from '../../components/ChampionMessage';
 import Button from '../../components/ui/Button';
 import { CardIdentity } from '../events/EventReportVisuals';
 import { useChampionCardImages } from '../players/useChampionCardImages';
@@ -65,6 +66,8 @@ export default function TournamentPrep({ prep, format, eventTiers, sortTier, onS
   const sortOptions = eventTiers.length ? eventTiers : EVENT_CATEGORY_ORDER;
   const sortLabel = EVENT_CATEGORY_LABELS[sortTier];
   const { likelyOpponents, worthTesting } = prep;
+  const featured = likelyOpponents[0];
+  const featuredDeck = format === 'standard' && featured?.deckHash;
   const images = useChampionCardImages([...likelyOpponents, ...worthTesting].map(build => build.champion));
   const groups: PrepGroup[] = [
     { title: 'Likely opponents', builds: likelyOpponents, empty: 'No classified decks in this scope.', testing: false },
@@ -144,6 +147,12 @@ export default function TournamentPrep({ prep, format, eventTiers, sortTier, onS
                 })}
               </ul>
             )}
+            {!testing && featured && <ChampionMessage speaker="Diana" action={{
+              label: featuredDeck ? `View a ${featured.champion} deck` : 'Explore the build',
+              to: featuredDeck ? `/decks/${encodeURIComponent(featuredDeck)}` : `/archetypes/${encodeURIComponent(featured.id)}?tab=report`,
+            }}>
+              {featured.name} is the most common classified build in this public decklist sample.
+            </ChampionMessage>}
           </div>
         ))}
       </div>

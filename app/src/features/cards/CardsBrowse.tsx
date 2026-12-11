@@ -31,6 +31,7 @@ import SearchSelectFilter from "../../components/filters/SearchSelectFilter";
 import SegmentedFilter from "../../components/filters/SegmentedFilter";
 import { toggleSetValue } from "../../components/filters/filterUtils";
 import { applyRarity, isRaritySort, rarityOptions } from "./rarities";
+import ChampionMessage from "../../components/ChampionMessage";
 import CardGrid from "./CardGrid";
 import { useFeaturedSets } from "../sets/useFeaturedSets";
 import { isBoosterSet } from "../packs/boosterSets";
@@ -69,6 +70,10 @@ export default function CardsBrowse() {
     }
     return matches.sort((a, b) => sort === "win-rate" ? compareCardWinRates(a.name, b.name, winRates) : sort === "name" ? a.name.localeCompare(b.name) : compareCardPrices(a.name, b.name, prices, sort === "price-desc"));
   }, [cards, filters, cardTags.lookup, sort, prices, winRates]);
+  const setRecoveryCount = useMemo(() => {
+    if (tab !== "browse" || !cards.length || filtered.length || !filters.sets.size || (filters.tags?.size && !cardTags.data)) return 0;
+    return filterCards(cards, { ...filters, sets: new Set() }, cardTags.lookup).length;
+  }, [tab, cards, filtered.length, filters, cardTags.data, cardTags.lookup]);
   const activeFilterCount = (filters.name.trim() ? 1 : 0) + (filters.artist.trim() ? 1 : 0) + filters.classes.size + filters.types.size + filters.subtypes.size + filters.elements.size + filters.sets.size + (filters.speed === "any" ? 0 : 1) + (filters.printingSets?.size ?? 0) + (filters.rarities?.size ?? 0) + (filters.tags?.size ?? 0);
 
   const artistOptions = useMemo(() => {
@@ -275,7 +280,11 @@ export default function CardsBrowse() {
           {!cards.length && (syncProgress.phase === "idle" || syncProgress.phase === "syncing") && <InlineState className="mt-6">Loading cards…</InlineState>}
           {!cards.length && syncProgress.phase === "done" && <InlineState className="mt-6">No cards are available.</InlineState>}
           {cards.length > 0 && filtered.length === 0 && (!filters.tags?.size || !!cardTags.data) && (
-            <div className="mt-6 rounded-xl border border-ctp-surface1 p-5"><h2 className="text-lg font-semibold">No matching cards</h2><p className="mt-2 text-sm text-ctp-subtext1">Try a different name or clear your filters to browse the catalog.</p><Button className="mt-3" onClick={() => setFilters(emptyFilterState())}>Browse all cards</Button></div>
+            <div className="mt-6 rounded-xl border border-ctp-surface1 p-5"><h2 className="text-lg font-semibold">No matching cards</h2>{setRecoveryCount > 0 ? <ChampionMessage speaker="Nico" className="mt-3" action={{
+              label: "Clear set filter", onClick: () => setFilters(current => ({ ...current, sets: new Set() })),
+            }}>
+              {setRecoveryCount === 1 ? "One card matches" : `${setRecoveryCount.toLocaleString()} cards match`} when you clear the set filter.
+            </ChampionMessage> : <><p className="mt-2 text-sm text-ctp-subtext1">Try a different name or clear your filters to browse the catalog.</p><Button className="mt-3" onClick={() => setFilters(emptyFilterState())}>Browse all cards</Button></>}</div>
           )}
 
           {filtered.length > 0 && (!filters.tags?.size || !!cardTags.data) && <CardGrid cards={filtered} pickEdition={pickEdition} prices={priceSort ? prices : undefined} winRates={sort === "win-rate" ? winRates : undefined} />}
