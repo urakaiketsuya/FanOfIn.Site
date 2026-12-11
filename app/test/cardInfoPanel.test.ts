@@ -2,15 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
-import type { Card, CardStat } from '@gatcg/shared';
-import CardInfoPanel from '../src/features/cards/CardInfoPanel';
+import type { CardStat } from '@gatcg/shared';
+import { CardTournamentResults } from '../src/features/cards/CardInfoPanel';
 
-const card = { name: 'Example', legality: {}, references: [], referenced_by: [] } as unknown as Card;
 function render(loading = false, cardStat?: CardStat) {
-  return renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(CardInfoPanel, {
-    card, loading, cardStat, metaShare: cardStat ? 0 : null, quantityBuckets: [], resolveReference: () => undefined,
-  })));
+  return renderToStaticMarkup(createElement(CardTournamentResults, { loading, cardStat, metaShare: cardStat ? 0 : null }));
 }
 test('loading stats never appear as missing data or zero results', () => {
   const html = render(true);
