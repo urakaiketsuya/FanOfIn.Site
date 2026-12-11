@@ -1,6 +1,7 @@
 import { cardLegalityStatus } from "@gatcg/shared";
 import type { Card, CardQuantityBucket, CardStat } from "@gatcg/shared";
 import { Link } from "react-router-dom";
+import ChampionMessage from "../../components/ChampionMessage";
 import CardArtTile from "../../components/CardArtTile";
 import Section from "../../components/ui/Section";
 
@@ -28,6 +29,9 @@ export default function CardInfoPanel({ card, communityShare, resolveReference }
 }) {
   const references = card.references ?? [];
   const referencedBy = card.referenced_by ?? [];
+  const namedReference = references.find(reference =>
+    reference.direction === "TO" && reference.kind === "REFERENCE" && card.effect?.includes(reference.name));
+  const namedCard = namedReference && resolveReference(namedReference);
   return <>
     {communityShare !== undefined && <Section className="mt-4" heading="dense" title="Community usage"><Metric label="Community inclusion" value={`${(communityShare * 100).toFixed(1)}%`} /></Section>}
     <Section className="mt-4" heading="dense" title="Legality"><div className="mt-1 flex flex-wrap gap-2 text-sm">{(["STANDARD", "PANTHEON"] as const).map((format) => { const limit = card.legality?.[format]?.limit; const status = cardLegalityStatus(card, format); const effectiveLimit = limit ?? (format === "PANTHEON" ? 1 : 4); return <span key={format} className="text-ctp-subtext1">{format}: {status === "banned" ? <span className="text-ctp-red">Banned</span> : status === "unavailable" ? <span>Unavailable</span> : status === "unverified" ? <span className="text-ctp-yellow">Legality unverified</span> : <>Legal · Max {effectiveLimit}</>}</span>; })}</div></Section>
@@ -36,6 +40,12 @@ export default function CardInfoPanel({ card, communityShare, resolveReference }
         <CardArtTile card={resolveReference(reference)} name={reference.name} />
         <span className="mt-1 block break-words">{reference.name}</span>
       </Link>)}</div>
+      {group.title === "References" && namedReference && namedCard && <ChampionMessage speaker="Diao Chan" className="mt-3" action={{
+        label: `View ${namedReference.name}`,
+        to: `/cards/${encodeURIComponent(namedCard.slug)}`,
+      }}>
+        This effect names {namedReference.name}.
+      </ChampionMessage>}
     </Section>)}
   </>;
 }
