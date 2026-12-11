@@ -31,7 +31,6 @@ import { titleCase } from "../../lib/format";
 import ElementIcon from "../../components/ElementIcon";
 import ClassIcon from "../../components/ClassIcon";
 import PageLayout from "../../components/layout/PageLayout";
-import PageHeader from "../../components/ui/PageHeader";
 import Section from "../../components/ui/Section";
 import { EmptyState, InlineState } from "../../components/ui/ContentState";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -268,39 +267,35 @@ export default function ChampionSynergy() {
         const champ = champion;
         const body = (communityInclusionByName: Map<string, CardInclusionEntry> | undefined) => (
         <>
-          <ChampionIdentity championName={championName} fallbackNames={champ.topCards.material.map((card) => card.name)}>
-            <PageHeader
-              spacing="contained"
-              title={champ.signature}
-              description={
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    {champ.classes.map((c) => (
-                      <span key={c} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface1 bg-ctp-mantle py-0.5 pl-1 pr-2 text-xs font-medium text-ctp-subtext1">
-                        <ClassIcon cardClass={c} size={12} />
-                        {titleCase(c)}
-                      </span>
-                    ))}
-                    {champ.elements.map((e) => (
-                      <span key={e} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface1 bg-ctp-mantle py-0.5 pl-1 pr-2 text-xs font-medium text-ctp-subtext1">
-                        <ElementIcon element={e} size={12} />
-                        {titleCase(e)}
-                      </span>
-                    ))}
-                  </span>
-                  <span className="text-ctp-subtext1">
-                    <strong className="font-semibold text-ctp-text">{champ.deckCount.toLocaleString()}</strong> decks ·{" "}
-                    <strong className="font-semibold text-ctp-text">{champ.eventCount.toLocaleString()}</strong> events
-                  </span>
-                </div>
-              }
-              actions={!secret && <div id="archetypes" className="flex scroll-mt-24 flex-wrap gap-x-4">
-                <Link to={archetypesPath} className="inline-flex min-h-control items-center rounded text-sm text-ctp-blue hover:underline focus-visible:outline-2">Browse archetypes</Link>
-              </div>}
-            />
+          <ChampionIdentity championName={championName} fallbackNames={champ.topCards.material.map((card) => card.name)} deckCount={champ.deckCount} eventCount={champ.eventCount}>
+            <ul aria-label="Classes and elements" className="mt-3 flex flex-wrap gap-1.5">
+              {champ.classes.map(cardClass => (
+                <li key={cardClass} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface0 bg-ctp-crust px-2 py-0.5 text-xs font-medium text-ctp-subtext1">
+                  <ClassIcon cardClass={cardClass} size={12} /> {titleCase(cardClass)}
+                </li>
+              ))}
+              {champ.elements.map(element => (
+                <li key={element} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface0 bg-ctp-crust px-2 py-0.5 text-xs font-medium text-ctp-subtext1">
+                  <ElementIcon element={element} size={12} /> {titleCase(element)}
+                </li>
+              ))}
+            </ul>
+            {!secret && <div id="archetypes" className="scroll-mt-24">
+              <Link to={archetypesPath} className="inline-flex min-h-control items-center rounded text-sm text-ctp-blue hover:underline focus-visible:outline-2">Browse archetypes</Link>
+            </div>}
           </ChampionIdentity>
           <ChampionPageLinks championName={championName} />
           {secret && <p className="text-sm text-ctp-subtext1">Tournament results cover qualifying decklists. In-game conversions are untracked.</p>}
+
+          <section aria-labelledby="champion-results-heading" className="mt-4 rounded-xl border border-ctp-surface0 bg-ctp-crust p-4">
+            <h2 id="champion-results-heading" className="text-lg font-semibold text-ctp-subtext1">Tournament results</h2>
+            <dl className="mt-2">
+              <div className="flex flex-col-reverse">
+                <dt className="text-sm text-ctp-subtext0">Average win rate</dt>
+                <dd className="text-2xl font-semibold tabular-nums text-ctp-subtext1">{champ.deckCount ? `${(champ.avgWinRate * 100).toFixed(0)}%` : "—"}</dd>
+              </div>
+            </dl>
+          </section>
 
           <nav aria-label="On this champion page" className="mb-6 mt-4 flex flex-wrap gap-x-4 border-b border-ctp-surface1 text-sm">
             {JUMP_SECTIONS.filter(section => !secret || section.id !== "relationships").map((s) => (
