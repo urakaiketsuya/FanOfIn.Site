@@ -30,13 +30,13 @@ export default function CardCommunityTags({ cardUuid, editionUuid }: { cardUuid:
         </ul>}
     </div>
     <button type="button" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(value => !value)} className="mt-1 flex min-h-12 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-ctp-subtext0 transition-colors duration-200 hover:bg-ctp-surface0 focus-visible:outline-2 focus-visible:outline-ctp-blue">
-      Tag details and sources
+      Tag details
       <DisclosureChevron className={`ml-auto shrink-0 ${expanded ? "rotate-180" : ""}`} />
     </button>
     <div id={id} hidden={!expanded} className="px-2 pb-2">
       {local.isError && <p role="status" className="text-sm">Local contributions unavailable; showing imported tags.</p>}
       {!data ? <p role="status" className="text-sm text-ctp-subtext0">{status.phase === "error" ? <>Community tags unavailable. <button type="button" onClick={status.retry} className="min-h-12 px-3 text-ctp-blue focus-visible:outline-2">Retry tags</button></> : "Loading community tags…"}</p> : <>
-        <p className="mb-3 text-xs leading-relaxed text-ctp-subtext0">Community labels from <a href={data.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center text-ctp-blue underline">silvie.gg Art Tagger</a>, mostly unreviewed, plus approved local contributions. Tags cover all printings; “Other printing” means the selected artwork is not tagged. Gameplay labels are discovery hints, not verified effects.</p>
+        <p className="mb-3 text-xs leading-relaxed text-ctp-subtext0">Tags cover all printings; “Other printing” means the selected artwork is not tagged. Gameplay labels are discovery hints, not verified effects.</p>
         {names.length === 0 && <p className="text-sm text-ctp-subtext0">No community tags yet. Missing tags do not mean a character or effect is absent.</p>}
         {CARD_TAG_CATEGORIES.map(category => {
           const tags = names.filter(name => cardTagCategory(name) === category);
