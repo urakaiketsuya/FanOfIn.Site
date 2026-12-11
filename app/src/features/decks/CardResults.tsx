@@ -112,35 +112,58 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
     <Button onClick={() => void copyLink()}>Copy result link</Button>
     <span role="status" className="text-sm">{copyStatus}</span>
   </div>}>
-    <div className="flex items-center gap-3">
-      {cardImagePath(card) && <div aria-hidden="true" className="w-12 shrink-0 has-[[role=img]]:hidden">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+      {cardImagePath(card) && <div className="mx-auto w-52 max-w-full shrink-0 has-[[role=img]]:hidden sm:mx-0 sm:w-56">
         <CardArtTile card={card} name={name} loading="eager" />
       </div>}
-      <div className="min-w-0 space-y-1">
-        <h3 className="break-words text-lg font-semibold">{name}</h3>
-        <p className="text-sm text-ctp-subtext1">{copies} {copies === 1 ? "copy" : "copies"} in deck</p>
-        {card && <Link to={`/cards/${card.slug}`} className="inline-flex min-h-control items-center text-sm text-ctp-blue hover:underline">View card page</Link>}
+      <div className="min-w-0 flex-1 space-y-3">
+        <div className="space-y-1">
+          <h3 className="wrap-anywhere text-xl font-semibold">{name}</h3>
+          <p className="text-sm text-ctp-subtext1">{copies} {copies === 1 ? "copy" : "copies"} in deck</p>
+          {card && <Link to={`/cards/${card.slug}`} className="inline-flex min-h-control items-center text-sm text-ctp-blue hover:underline">View card page</Link>}
+        </div>
+        {result && point ? (
+          <section className="rounded-xl border border-ctp-blue/30 bg-ctp-mantle p-3 sm:p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div aria-live="polite" className="min-w-0">
+                <p className="text-sm font-medium text-ctp-subtext1">{result.reviewed ? "Playable" : "Access and reserve met"} by turn {turn}</p>
+                <p className="mt-0.5 text-4xl font-semibold tabular-nums text-ctp-blue">{percent(point.playable)}</p>
+                <p className="mt-2 text-sm text-ctp-subtext1"><strong className="font-semibold tabular-nums text-ctp-text">{percent(point.drawn)}</strong> drawn by turn {turn}</p>
+              </div>
+              <TurnPicker turn={turn} selectTurn={selectTurn} />
+            </div>
+            {(result.canUseMemory || result.canUseBanishment) && <p className="mt-2 text-sm text-ctp-subtext1">
+              {result.canUseMemory && <span className="mr-3">From memory by turn {turn} · {percent(point.fromMemory)}</span>}
+              {result.canUseBanishment && <span>From banishment by turn {turn} · {percent(point.fromBanishment)}</span>}
+            </p>}
+            {topBlocker && <div className="mt-4 border-t border-ctp-surface1 pt-3 text-sm">
+              <h3 className="font-semibold text-ctp-yellow">{topBlocker.key === "element" ? `${result.element} was inactive` : blockerLabels[topBlocker.key]}</h3>
+              <p className="mt-1 text-ctp-subtext1">In {percent(topBlocker.chance)} of simulations where the card was {result.canUseMemory || result.canUseBanishment ? "seen or accessible" : "drawn"} but still unplayable by turn {turn}.</p>
+            </div>}
+          </section>
+        ) : drawOdds ? (
+          <section className="rounded-xl border border-ctp-mauve/30 bg-ctp-mantle p-3 sm:p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div aria-live="polite">
+                <p className="text-sm font-medium text-ctp-subtext1">Drawn by turn {turn}</p>
+                <p className="mt-0.5 text-4xl font-semibold tabular-nums text-ctp-mauve">{percent(drawOdds[turn - 1].drawn)}</p>
+              </div>
+              <TurnPicker turn={turn} selectTurn={selectTurn} />
+            </div>
+            <p className="mt-3 text-sm text-ctp-subtext1">{mainCopies} of {mainSize} main-deck cards · Opening hand of {opening} · Going first, normal draws only</p>
+            {card?.cost_reserve != null && <p className="mt-1 text-sm text-ctp-subtext1">Printed reserve cost {card.cost_reserve}</p>}
+            <p className="mt-2 text-sm text-ctp-subtext1">{loading && name === CARD_RESULTS_TARGET ? "Checking for play estimates…" : "Play timing is not modeled for this card in this deck."}</p>
+          </section>
+        ) : (
+          <div className="space-y-1 text-sm text-ctp-subtext1">
+            <p>Draw odds apply to cards in the main deck.</p>
+            {card?.cost_memory != null && <p>Printed memory cost {card.cost_memory}</p>}
+            {card?.cost_reserve != null && <p>Printed reserve cost {card.cost_reserve}</p>}
+          </div>
+        )}
       </div>
     </div>
     {result && point ? <div className="mt-4 space-y-5">
-      <section className="rounded-xl border border-ctp-blue/30 bg-ctp-mantle p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div aria-live="polite" className="min-w-0">
-            <p className="text-sm font-medium text-ctp-subtext1">{result.reviewed ? "Playable" : "Access and reserve met"} by turn {turn}</p>
-            <p className="mt-0.5 text-4xl font-semibold tabular-nums text-ctp-blue">{percent(point.playable)}</p>
-            <p className="mt-2 text-sm text-ctp-subtext1"><strong className="font-semibold tabular-nums text-ctp-text">{percent(point.drawn)}</strong> drawn by turn {turn}</p>
-          </div>
-          <TurnPicker turn={turn} selectTurn={selectTurn} />
-        </div>
-        {(result.canUseMemory || result.canUseBanishment) && <p className="mt-2 text-sm text-ctp-subtext1">
-          {result.canUseMemory && <span className="mr-3">From memory by turn {turn} · {percent(point.fromMemory)}</span>}
-          {result.canUseBanishment && <span>From banishment by turn {turn} · {percent(point.fromBanishment)}</span>}
-        </p>}
-        {topBlocker && <div className="mt-4 border-t border-ctp-surface1 pt-3 text-sm">
-          <h3 className="font-semibold text-ctp-yellow">{topBlocker.key === "element" ? `${result.element} was inactive` : blockerLabels[topBlocker.key]}</h3>
-          <p className="mt-1 text-ctp-subtext1">In {percent(topBlocker.chance)} of simulations where the card was {result.canUseMemory || result.canUseBanishment ? "seen or accessible" : "drawn"} but still unplayable by turn {turn}.</p>
-        </div>}
-      </section>
       <ChampionMessage speaker="Ari" action={guides.length ? { label: "See Guide effects", onClick: () => { const section = document.getElementById(guidesId); section?.focus({ preventScroll: true }); section?.scrollIntoView({ block: "nearest" }); } } : undefined}>
         {topBlocker?.key === "element" ? `By turn ${turn}, the most common blocker after seeing this card was unlocking ${result.element}.`
           : topBlocker?.key === "reserve" ? `By turn ${turn}, the most common blocker after seeing this card was having enough reserve to pay for it.`
@@ -237,24 +260,8 @@ export function CardResultsModal({ name, decklist, cardsByName, turn, selectTurn
       </section>
       <p className="text-xs text-ctp-subtext1">{result.reviewed ? "Jin sequencing estimate" : "Reserve and element estimate. Includes supported printed modifiers and elemental bypasses."} · {result.samples} games · Going first · Opening hand of {result.opening}</p>
     </div> : drawOdds ? <div className="mt-4 space-y-4">
-      <section className="rounded-xl border border-ctp-mauve/30 bg-ctp-mantle p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div aria-live="polite">
-            <p className="text-sm font-medium text-ctp-subtext1">Drawn by turn {turn}</p>
-            <p className="mt-0.5 text-4xl font-semibold tabular-nums text-ctp-mauve">{percent(drawOdds[turn - 1].drawn)}</p>
-          </div>
-          <TurnPicker turn={turn} selectTurn={selectTurn} />
-        </div>
-        <p className="mt-3 text-sm text-ctp-subtext1">{mainCopies} of {mainSize} main-deck cards · Opening hand of {opening} · Going first, normal draws only</p>
-        {card?.cost_reserve != null && <p className="mt-1 text-sm text-ctp-subtext1">Printed reserve cost {card.cost_reserve}</p>}
-        <p className="mt-2 text-sm text-ctp-subtext1">{loading && name === CARD_RESULTS_TARGET ? "Checking for play estimates…" : "Play timing is not modeled for this card in this deck."}</p>
-      </section>
       {!loading && <ChampionMessage speaker="Ari">These odds estimate when you’ll draw the card. Play timing is unavailable for this card in this deck.</ChampionMessage>}
       <OddsChart points={drawOdds} turn={turn} />
-    </div> : <div className="mt-4 space-y-1 text-sm text-ctp-subtext1">
-      <p>Draw odds apply to cards in the main deck.</p>
-      {card?.cost_memory != null && <p>Printed memory cost {card.cost_memory}</p>}
-      {card?.cost_reserve != null && <p>Printed reserve cost {card.cost_reserve}</p>}
-    </div>}
+    </div> : null}
   </DialogSheet>;
 }
