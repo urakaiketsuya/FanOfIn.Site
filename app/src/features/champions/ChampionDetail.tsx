@@ -20,7 +20,6 @@ import { useChampionBonusCards } from "./useChampionBonusCards";
 import { useChampionRegionalBreakdown } from "../regions/useChampionRegionalBreakdown";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useTabParam } from "../../lib/useTabParam";
-import PageHeader from "../../components/ui/PageHeader";
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import PageLayout from "../../components/layout/PageLayout";
 import Section from "../../components/ui/Section";
@@ -261,29 +260,22 @@ export default function ChampionDetail() {
       <PublishedSourceStatus label="Champion statistics" status={secret ? overlay.status : archetypeStatus} hasData={!!(secret ? overlay.data : archetypeData)} />
       {champion && (
         <>
-          <ChampionIdentity championName={championName} fallbackNames={champion.topCards.material.map((card) => card.name)}>
-            <PageHeader
-              spacing="contained"
-              title={champion.signature}
-              description={<span className="flex flex-wrap gap-2"><span>{champion.classes.join(" / ")}</span><span aria-hidden="true">·</span><span>{champion.elements.join(" / ")}</span></span>}
-            />
+          <ChampionIdentity championName={championName} fallbackNames={champion.topCards.material.map((card) => card.name)} deckCount={champion.deckCount} eventCount={champion.eventCount}>
+            <p className="mt-3 flex flex-wrap gap-2 text-sm text-ctp-subtext1"><span>{champion.classes.join(" / ")}</span><span aria-hidden="true">·</span><span>{champion.elements.join(" / ")}</span></p>
           </ChampionIdentity>
           <ChampionPageLinks championName={championName} />
           {secret && <p className="text-sm text-ctp-subtext1">Tournament results cover qualifying decklists. In-game conversions are untracked.</p>}
 
           <details className="group mb-6 rounded-2xl border border-ctp-surface1 bg-ctp-mantle px-4">
             <summary className="flex min-h-control cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue">
-              All recorded results<DisclosureChevron className="group-open:rotate-180" />
+              Overall win rate<DisclosureChevron className="group-open:rotate-180" />
             </summary>
-            <p className="mb-3 text-sm text-ctp-subtext1">Totals across recorded events, separate from the season statistics below.</p>
-            <dl className="grid grid-cols-1 gap-3 pb-4 sm:grid-cols-3">
+            <dl className="pb-4">
               <div><dt className="text-sm text-ctp-subtext0">Average win rate</dt><dd className="text-2xl font-semibold text-ctp-text">{(champion.avgWinRate * 100).toFixed(0)}%</dd></div>
-              <div><dt className="text-sm text-ctp-subtext0">Decks</dt><dd className="text-2xl font-semibold text-ctp-text">{champion.deckCount.toLocaleString()}</dd></div>
-              <div><dt className="text-sm text-ctp-subtext0">Events</dt><dd className="text-2xl font-semibold text-ctp-text">{champion.eventCount.toLocaleString()}</dd></div>
             </dl>
           </details>
 
-          <Tabs baseId="champion-statistics" tabs={SURFACES} active={surface} onChange={(next) => setTab(next === "overview" ? "season" : next === "matchups" ? "matchups" : next === "decks" ? "decks" : moreTab)} label={`${champion.signature} details`} variant="pill" wrap />
+          <Tabs baseId="champion-statistics" tabs={SURFACES} active={surface} onChange={(next) => setTab(next === "overview" ? "season" : next === "matchups" ? "matchups" : next === "decks" ? "decks" : moreTab)} label={`${champion.signature} details`} variant="neutral" wrap />
 
           <TabPanel baseId="champion-statistics" tab="overview" active={surface}>
           <Tabs baseId="champion-overview" label="Overview sections" wrap active={tab} onChange={setTab} tabs={[{ key: "season", label: "Season" }, { key: "cards", label: "Cards by Spirit" }, { key: "builds", label: "Build results" }]} />

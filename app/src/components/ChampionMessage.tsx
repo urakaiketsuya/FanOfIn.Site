@@ -11,6 +11,10 @@ const portraits: Record<string, string> = {
   Silvie: "/cards/images/yeavwjn06z.jpg",
   Zander: "/cards/images/igkaejvddo.jpg",
   Rai: "/cards/images/hqq1460hsm.jpg",
+  "Diao Chan": "/cards/images/ukhioaub17.jpg",
+  Diana: "/cards/images/99Z26vFjSz.jpg",
+  Nico: "/cards/images/tb4fr2763u.jpg",
+  Merlin: "/cards/images/8asrY6g9wr.jpg",
   "Guo Jia": "/cards/images/aerw4i1s9o.jpg",
 };
 

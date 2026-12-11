@@ -105,12 +105,14 @@ test('tournament prep uses current-period list share, pooled match results and a
   assert.equal(candidate.deckHash, 'common');
 });
 
-test('event tiers pool matches before ranking and leave trends independent', () => {
+test('event tiers filter both comparison periods and pool prep matches before ranking', () => {
   const { index, entries, taxonomy } = fixture();
   const scopedEvents = [
-    { ...events[0], category: 'regionals' },
-    { ...events[1], category: 'regionals' },
-    { ...events[0], id: 3, category: 'store-championships' },
+    { ...events[0], category: 'regionals', playerCount: 100 },
+    { ...events[1], category: 'regionals', playerCount: 80 },
+    { ...events[0], id: 3, category: 'store-championships', playerCount: 20 },
+    { ...events[0], id: 4, category: 'regionals', playerCount: 64 },
+    { ...events[1], id: 5, category: 'store-championships', playerCount: 22 },
   ];
   Object.assign(entries[0], { wins: 7, losses: 2, ties: 1, deckHash: 'regional' });
   Object.assign(entries[1], { wins: 9, losses: 0, ties: 1, deckHash: 'store', eventId: 3, deckId: '3:1' });
@@ -119,8 +121,8 @@ test('event tiers pool matches before ranking and leave trends independent', () 
   index.decks[2].deckId = entries[2].deckId;
   taxonomy.clusters[0].deckIds = [entries[0].deckId, entries[1].deckId];
   Object.assign(entries[3], { wins: 40, losses: 0, ties: 0, deckHash: 'earlier' });
-  const report = (...prepEventTiers: string[]) => metaFreshness(index, entries, scopedEvents, taxonomy, {
-    ...scope, tournamentPrep: true, prepEventTiers,
+  const report = (...eventTiers: string[]) => metaFreshness(index, entries, scopedEvents, taxonomy, {
+    ...scope, tournamentPrep: true, eventTiers,
   }, '2026-10-30');
 
   const regional = report('regionals');
@@ -154,8 +156,22 @@ test('event tiers pool matches before ranking and leave trends independent', () 
   ]);
   assert.equal(report().tournamentPrep.likelyOpponents[0].count, 2);
   assert.deepEqual(report('worlds').tournamentPrep, { decks: 0, events: 0, likelyOpponents: [], worthTesting: [] });
-  assert.deepEqual(regional.current, report().current);
-  assert.deepEqual(regional.cardChanges, report().cardChanges);
+  assert.equal(regional.current.decks, 1);
+  assert.equal(regional.previous.decks, 3);
+  assert.equal(report().current.decks, 3);
+  assert.deepEqual(regional.coverage, {
+    current: [{ tier: 'regionals', events: 2, entries: 164, listCount: 1, classified: 1 }],
+    previous: [{ tier: 'regionals', events: 1, entries: 80, listCount: 3, classified: 0 }],
+  });
+  assert.deepEqual(report('store-championships').coverage.previous, [
+    { tier: 'store-championships', events: 1, entries: 22, listCount: 0, classified: 0 },
+  ]);
+  const champion = metaFreshness(index, entries, [...scopedEvents, scopedEvents[0]], taxonomy, {
+    ...scope, champion: 'Unknown', eventTiers: ['regionals'], buildId: 'a',
+  }, '2026-10-30');
+  assert.deepEqual(champion.coverage.current, [
+    { tier: 'regionals', events: 2, entries: 164, listCount: 0, classified: 0 },
+  ]);
 });
 
 test('tier score ranks combined-eligible builds before taking the top three', () => {
@@ -183,7 +199,7 @@ test('tier score ranks combined-eligible builds before taking the top three', ()
     })),
   };
   const report = (prepSortTier?: string, prepTierMinMatches?: number) => metaFreshness(index, entries, scopedEvents, taxonomy, {
-    ...scope, tournamentPrep: true, prepEventTiers: ['regionals', 'store-championships', 'worlds'], prepSortTier, prepTierMinMatches,
+    ...scope, tournamentPrep: true, eventTiers: ['regionals', 'store-championships', 'worlds'], prepSortTier, prepTierMinMatches,
   }, '2026-10-30').tournamentPrep;
   const combined = report();
   assert.deepEqual(combined.worthTesting.map(build => build.id), ['a', 'b', 'c']);

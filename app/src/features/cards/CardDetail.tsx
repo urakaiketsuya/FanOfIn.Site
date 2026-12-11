@@ -3,7 +3,7 @@ import AddCardToDeck from "./AddCardToDeck";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { cardPageMetadata, cardSocialImage, currentProductHistory, priceKey, type PackageCandidateEvidence, type PriceHistoryPoint, type TopCardsBySection } from "@gatcg/shared";
+import { cardPageMetadata, cardSocialImage, currentProductHistory, decodeCardLines, priceKey, type OmnidexDecklist, type PackageCandidateEvidence, type PriceHistoryPoint, type TopCardsBySection } from "@gatcg/shared";
 import { gatcgApi } from "../../lib/api/client";
 import { useCard } from "./useCard";
 import { usePriceLookup } from "../pricing/usePriceLookup";
@@ -28,9 +28,10 @@ import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import PageLayout from "../../components/layout/PageLayout";
 import { EmptyState } from "../../components/ui/ContentState";
 import { CardComparePanel, CardPlayedWithPanel, CardSynergyPanel } from "./CardRelationshipPanels";
-import CardInfoPanel from "./CardInfoPanel";
+import CardInfoPanel, { CardCopyDistribution, CardTournamentResults } from "./CardInfoPanel";
 import ObservedCardChoices from "./ObservedCardChoices";
 import CardBuildCopies from "./CardBuildCopies";
+import CardAdoptionReport from "./CardAdoptionReport";
 import CardDecksPanel from "./CardDecksPanel";
 import CardSimilarEffectsPanel from "./CardSimilarEffectsPanel";
 import CardIntentPanel from "./CardIntentPanel";
@@ -59,7 +60,7 @@ type CardSurface = "overview" | "decks" | "more";
 
 const SURFACES: { key: CardSurface; label: string }[] = [
   { key: "overview", label: "Overview" },
-  { key: "decks", label: "Decks" },
+  { key: "decks", label: "In Decks" },
   { key: "more", label: "Related" },
 ];
 const OVERVIEW_TABS: CardTab[] = ["info"];
@@ -108,20 +109,20 @@ export default function CardDetail() {
   const hipsterStatus = usePublishedDataStatus("analysis-hipster", "/data/analysis/hipster.json", needsDecksTab);
   const communityDeckStatus = usePublishedDataStatus("community-blended-deck-references", "/data/community/deck-references.json", needsDecksTab);
   const packageStatus = usePublishedDataStatus("analysis-package-candidates", "/data/analysis/package-candidates.json", needsIntentTab);
-  const cardStatsStatus = usePublishedDataStatus("analysis-cards", "/data/analysis/cards.json", showOverview || (surface === "more" && moreTab === "similar"));
-  const quantityStatsStatus = usePublishedDataStatus("analysis-card-quantity-stats", "/data/analysis/card-quantity-stats.json", showOverview);
+  const cardStatsStatus = usePublishedDataStatus("analysis-cards", "/data/analysis/cards.json", needsDecksTab || (surface === "more" && moreTab === "similar"));
+  const quantityStatsStatus = usePublishedDataStatus("analysis-card-quantity-stats", "/data/analysis/card-quantity-stats.json", needsDecksTab);
   const communityInclusionStatus = usePublishedDataStatus("community-blended-card-inclusion-STANDARD", "/data/community/card-inclusion.json", showOverview);
   const eventIndexStatus = usePublishedDataStatus("omnidex-index", "/data/omnidex/index.json", needsDecksTab);
   const playersStatus = usePublishedDataStatus("omnidex-players", "/data/omnidex/players.json", needsDecksTab);
 
   const prices = usePriceLookup();
   const priceHistoryData = usePriceHistoryData();
-  const cardStatsData = useCardStatsData(showOverview || (surface === "more" && moreTab === "similar"));
+  const cardStatsData = useCardStatsData(needsDecksTab || (surface === "more" && moreTab === "similar"));
   const cardStat = cardStatsData?.cards.find((c) => c.name === card?.name);
   const metaShare = cardStat && cardStatsData && cardStatsData.decksConsidered > 0 ? cardStat.deckCount / cardStatsData.decksConsidered : null;
   const communityCardInclusion = useCommunityBlendedCardInclusion("STANDARD", showOverview);
   const communityInclusion = communityCardInclusion?.overall.find((c) => c.name === card?.name);
-  const cardQuantityStatsData = useCardQuantityStatsData(showOverview);
+  const cardQuantityStatsData = useCardQuantityStatsData(needsDecksTab);
   const cardQuantityStat = cardQuantityStatsData?.cards.find((c) => c.name === card?.name);
   const quantityBuckets = cardQuantityStat?.quantities ?? [];
 
@@ -233,9 +234,9 @@ export default function CardDetail() {
     card ? packageEvidenceByPair.get([card.name, otherCardName].sort().join("\u0000")) : undefined;
 
   const tabFailure = (tab === "decks"
-    ? [deckIndexStatus, popularityStatus, taxonomyStatus, hipsterStatus, communityDeckStatus, eventIndexStatus, playersStatus]
+    ? [deckIndexStatus, popularityStatus, taxonomyStatus, hipsterStatus, communityDeckStatus, eventIndexStatus, playersStatus, cardStatsStatus, quantityStatsStatus]
     : tab === "info"
-      ? [cardStatsStatus, quantityStatsStatus, communityInclusionStatus]
+      ? [communityInclusionStatus]
       : tab === "usedWith" ? [deckIndexStatus]
       : tab === "synergy"
         ? [deckIndexStatus, popularityStatus]
@@ -254,7 +255,7 @@ export default function CardDetail() {
       .map((entry) => ({
         ...toTopDecksListEntry(entry, eventNameById),
         eventDate: entry.eventDate,
-        deckHash: entry.deckHash,
+        championName: entry.championName,
         cardSections: cardSectionsByDeck.get(entry.deckId),
       }));
   }, [popularityIndexData, deckIdSet, eventNameById, cardSectionsByDeck]);
@@ -268,7 +269,7 @@ export default function CardDetail() {
       .map((entry) => ({
         ...toTopDecksListEntry(entry, eventNameById),
         eventDate: entry.eventDate,
-        deckHash: entry.deckHash,
+        championName: entry.championName,
         cardSections: cardSectionsByDeck.get(entry.deckId),
       }));
   }, [popularityIndexData, deckIdSet, eventNameById, cardSectionsByDeck]);
@@ -280,6 +281,23 @@ export default function CardDetail() {
       .sort((a, b) => b.score - a.score)
       .slice(0, MAX_UNIQUE_DECKS_SHOWN);
   }, [hipsterData, deckIdSet]);
+
+  const tournamentPreviews = useMemo(() => {
+    const lists = new Map<string, OmnidexDecklist>();
+    if (!deckCardPresence) return lists;
+    const ids = new Set([
+      ...recentDecks.map(deck => deck.deckId),
+      ...topDecks.map(deck => deck.deckId),
+      ...uniqueDecks.map(deck => `${deck.eventId}:${deck.player}`),
+    ]);
+    const { decks, cardNames } = deckCardPresence.data;
+    for (const deck of decks) {
+      if (!ids.has(deck.deckId)) continue;
+      const section = (lines: typeof deck.main) => decodeCardLines(lines, cardNames).map(({ name, quantity }) => ({ card: name, quantity }));
+      lists.set(deck.deckId, { main: section(deck.main), material: section(deck.material), sideboard: section(deck.sideboard) });
+    }
+    return lists;
+  }, [deckCardPresence, recentDecks, topDecks, uniqueDecks]);
 
   // Cluster-level ("Water Diao Chan", not just "Diao Chan") builds this card is a *defining*
   // member of – a strict upgrade over the older per-Champion `playedByChampions` this replaced,
@@ -352,12 +370,12 @@ export default function CardDetail() {
       <TabPanel baseId="card-data" tab="overview" active={surface} keepMounted>
 
         {showOverview && !tabFailure && (
-          <CardInfoPanel loading={!cardStatsData || !cardQuantityStatsData} card={card} cardStat={cardStat} adoptionPeriods={cardStatsData?.adoptionPeriods} metaShare={metaShare} communityShare={communityInclusion?.percentOfDecks} quantityBuckets={quantityBuckets} resolveReference={resolveReference} />
+          <CardInfoPanel card={card} communityShare={communityInclusion?.percentOfDecks} resolveReference={resolveReference} />
         )}
 
         <CardTrivia slug={card.slug} />
-        <CardCollectionSummary key={`collection:${card.uuid}`} card={card} />
-        <CardCommunityTags key={`tags:${card.uuid}`} cardUuid={card.uuid} editionUuid={edition?.uuid} />
+        <CardCollectionSummary key={`collection:${card.uuid}`} card={card} active={showOverview} />
+        <CardCommunityTags key={`tags:${card.uuid}`} cardUuid={card.uuid} editionUuid={edition?.uuid} editions={card.editions} onEditionChange={setEditionIndex} />
       </TabPanel>
 
       <TabPanel baseId="card-data" tab="more" active={surface}>
@@ -368,7 +386,7 @@ export default function CardDetail() {
           )}
 
           {surface === "more" && moreTab === "synergy" && !tabFailure && (
-            <CardSynergyPanel cardName={card.name} cards={synergy.cards} totalDecks={synergy.totalDecks} cardImages={synergyCardImages} loading={synergy.loading} />
+            <CardSynergyPanel cards={synergy.cards} totalDecks={synergy.totalDecks} cardImages={synergyCardImages} loading={synergy.loading} />
           )}
 
           {surface === "more" && moreTab === "similar" && (
@@ -386,10 +404,16 @@ export default function CardDetail() {
         </TabPanel>
       </TabPanel>
       <TabPanel baseId="card-data" tab="decks" active={surface}>
-          <CardBuildCopies key={card.name} name={card.name} />
-          <ObservedCardChoices key={`choices-${card.name}`} name={card.name} />
-        {tab === "decks" && !tabFailure && <CardDecksPanel cardName={card.name} archetypes={playedByArchetypes} recentDecks={recentDecks} topDecks={topDecks} uniqueDecks={uniqueDecks} communityDecks={communityDeckRefs} playerName={playerName} loading={!archetypeTaxonomyData || !popularityIndexData || !hipsterData || !cardDeckReferences || combination.deckCount === undefined} />}
-          <BestPlayers cardName={card.name} />
+        {!tabFailure && <>
+          <CardTournamentResults loading={!cardStatsData || !cardQuantityStatsData} cardStat={cardStat} metaShare={metaShare} />
+          <CardDecksPanel key={card.uuid} cardName={card.name} archetypes={playedByArchetypes} recentDecks={recentDecks} topDecks={topDecks} uniqueDecks={uniqueDecks} communityDecks={communityDeckRefs} playerName={playerName} decklists={tournamentPreviews} loading={!archetypeTaxonomyData || !popularityIndexData || !hipsterData || !cardDeckReferences || combination.deckCount === undefined} />
+          {combination.deckCount ? <CardPlayedWithPanel cardName={card.name} deckCount={combination.deckCount} topCards={comboTopCards} cardImages={comboCardImages} /> : null}
+          {cardStat && cardStatsData?.adoptionPeriods && <CardAdoptionReport card={cardStat} periods={cardStatsData.adoptionPeriods} />}
+          {quantityBuckets.length > 0 && <CardCopyDistribution buckets={quantityBuckets} />}
+        </>}
+        <CardBuildCopies key={card.name} name={card.name} />
+        <ObservedCardChoices key={`choices-${card.name}`} name={card.name} />
+        <BestPlayers cardName={card.name} />
       </TabPanel>
     </PageLayout>
   );

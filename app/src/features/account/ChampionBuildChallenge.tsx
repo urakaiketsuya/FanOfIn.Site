@@ -1,6 +1,6 @@
 import ChampionMessage from "../../components/ChampionMessage";
 import { gatcgApi } from "../../lib/api/client";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { SECRET_CHAMPION_SOCIAL, SECRET_CHAMPIONS, secretDeckChampion, type Card, type SavedDeck, type SecretChampion } from "@gatcg/shared";
 import CardImage from "../../components/CardImage";
@@ -8,6 +8,7 @@ import { cardImagePath } from "../../lib/previewCards";
 import { PersonAvatar } from "../players/PlayerSearchResult";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import { findDeckChampionName } from "../../lib/ttsExport";
+import { useSyncProgress } from "../../lib/sync/SyncProvider";
 import { deckAccent, identityStyle } from "./deckAppearance";
 
 const family = (name: string) => name.split(",")[0].trim();
@@ -22,12 +23,6 @@ interface ChallengeRow {
 
 function ChallengeRoster({ title, rows }: { title: string; rows: ChallengeRow[] }) {
   const completed = rows.filter(row => row.deck).length;
-  const latest = rows.reduce<ChallengeRow | undefined>((best, row) => {
-    if (!row.deck) return best;
-    return !best?.deck || row.deck.updatedAt > best.deck.updatedAt ? row : best;
-  }, undefined);
-  const latestImage = latest?.portrait?.path ?? cardImagePath(latest?.card);
-
   return <section aria-label={title} className="mt-5">
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <h3 className="text-base font-semibold">{title}</h3>
@@ -36,9 +31,6 @@ function ChallengeRoster({ title, rows }: { title: string; rows: ChallengeRow[] 
     <div aria-hidden="true" className="my-2 h-1.5 overflow-hidden rounded-full bg-ctp-surface1">
       <div className="h-full rounded-full bg-ctp-green" style={{ width: `${rows.length ? 100 * completed / rows.length : 0}%` }} />
     </div>
-    {latest?.deck && <ChampionMessage speaker={latest.name} imageUrl={latestImage ? gatcgApi.imageUrl(latestImage) : undefined} className="mb-3 mt-3" action={{ label: `View ${latest.name} deck`, to: `/decks/${latest.deck.id}` }}>
-      Your {latest.name} build is checked off. {completed === rows.length ? "You’ve finished this roster." : `You’ve built ${completed} of ${rows.length}.`}
-    </ChampionMessage>}
     <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {rows.map(({ name, card, portrait, deck }) => {
         const image = portrait?.path ?? cardImagePath(card);
@@ -72,8 +64,19 @@ function ChallengeRoster({ title, rows }: { title: string; rows: ChallengeRow[] 
   </section>;
 }
 
-export default function ChampionBuildChallenge({ decks }: { decks: SavedDeck[] }) {
+export default function ChampionBuildChallenge({ decks, accountId, active }: { decks: SavedDeck[]; accountId: string; active: boolean }) {
+  const storageKey = `foi:champion-challenge:seen:${accountId}`;
+  const [seen, setSeen] = useState<string[] | null>(() => {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+      return Array.isArray(stored) ? stored.filter((name): name is string => typeof name === "string") : null;
+    } catch { return null; }
+  });
+  const [celebration, setCelebration] = useState<string>();
+
   const cards = useCardCatalog();
+  const { phase } = useSyncProgress();
+  const catalogSettled = phase === "done" || phase === "error";
   const progress = useMemo(() => {
     if (!cards.length) return null;
     const catalog = new Map(cards.map(card => [card.name, card]));
@@ -99,10 +102,30 @@ export default function ChampionBuildChallenge({ decks }: { decks: SavedDeck[] }
     };
   }, [cards, decks]);
 
+  useEffect(() => {
+    if (!active) setCelebration(undefined);
+    if (!catalogSettled || !progress || (!active && seen !== null)) return;
+    const built = [...progress.champions, ...progress.secrets].flatMap(row => row.deck ? [{ name: row.name, deck: row.deck }] : []);
+    const newBuilds = built.filter(row => !seen?.includes(row.name));
+    if (seen !== null && !newBuilds.length) return;
+    const next = [...(seen ?? []), ...newBuilds.map(row => row.name)];
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Keep progress feedback for the current visit. */ }
+    setSeen(next);
+    if (seen !== null && active) {
+      newBuilds.sort((a, b) => b.deck.updatedAt.localeCompare(a.deck.updatedAt));
+      setCelebration(newBuilds[0]?.name);
+    }
+  }, [active, catalogSettled, progress, seen, storageKey]);
+  const latest: ChallengeRow | undefined = progress ? [...progress.champions, ...progress.secrets].find(row => row.name === celebration) : undefined;
+  const latestImage = latest?.portrait?.path ?? cardImagePath(latest?.card);
+
   return <section aria-labelledby="champion-challenge-title" className="mt-4 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-4">
     <h2 id="champion-challenge-title" className="text-lg font-semibold">Champion deck challenge</h2>
     {progress ? <>
       <p className="mt-1 text-sm text-ctp-subtext1">Save a deck with main-deck cards for each champion to check them off.</p>
+      {active && latest?.deck && <ChampionMessage speaker={latest.name} imageUrl={latestImage ? gatcgApi.imageUrl(latestImage) : undefined} className="mt-3 state-arrive" action={{ label: `View ${latest.name} deck`, to: `/decks/${latest.deck.id}` }}>
+        <span role="status">Your {latest.name} build is checked off.</span>
+      </ChampionMessage>}
       <ChallengeRoster title="Champions" rows={progress.champions} />
       <ChallengeRoster title="Secret Champions" rows={progress.secrets} />
     </> : <p className="mt-2 text-sm text-ctp-subtext1">Champion checklist will appear when the card catalog is available.</p>}
