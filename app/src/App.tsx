@@ -1,3 +1,4 @@
+import WordmarkHomeLink from "./components/WordmarkHomeLink";
 import RouteBreadcrumbs from "./components/RouteBreadcrumbs";
 import DiscordIcon from "./components/DiscordIcon";
 import { NAV_ENTRIES, entryIsActive, linkIsActive } from "./lib/navigation";
@@ -45,7 +46,7 @@ export default function App() {
     <header className="sticky top-0 z-40 flex max-h-dvh flex-col border-b border-ctp-surface0 bg-ctp-base/95 backdrop-blur">
       <div className="relative">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3">
-          <Link to="/" className="flex min-h-control shrink-0 items-center font-semibold tracking-tight text-ctp-blue">Fan of Insight</Link>
+          <WordmarkHomeLink />
           <nav className="hidden min-w-0 flex-wrap items-center gap-1 xl:flex" aria-label="Primary navigation">
             {NAV_ENTRIES.map((entry) => {
               if (entry.kind === "link") {
