@@ -35,7 +35,7 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
   const canImprove = Boolean(builderParams?.spiritFilter);
   const renderList: NonNullable<React.ComponentProps<typeof DeckCollectionTools>["renderDeck"]> = collection => <><DecklistView
       onCardResults={enableResults ? cardNavigation.open : undefined}
-      showActions={showActions} decklist={decklist} deckTitle={deckTitle} deckOwner={deckOwner} cardsByName={cardsByName} showAnalysis={showAnalysis} showThumbnails format={format} ownershipByName={collection.ownership} showOwnership={Boolean(collection.ownership)}
+      showActions={showActions} decklist={decklist} deckTitle={deckTitle} deckOwner={deckOwner} cardsByName={cardsByName} showAnalysis={showAnalysis} showMetaGaps={showAnalysis && format !== "PANTHEON"} showThumbnails format={format} ownershipByName={collection.ownership} showOwnership={Boolean(collection.ownership)}
       collectionFilterScope={collectionSource ? { includeSideboard: collection.includeSideboard, locationIssues: collection.locationIssues } : undefined}
       collectionControl={collection.control} renderOwnedQuantity={collection.renderOwnedQuantity} savedMissingNames={collection.savedMissingNames}
       compactToolbar={enableResults}
