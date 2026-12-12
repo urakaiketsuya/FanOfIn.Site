@@ -36,7 +36,7 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
   const selected = enableResults && cardNavigation.selection
     ? cardNames.find(name => name === cardNavigation.selection || cardsByName.get(name)?.slug === cardNavigation.selection)
     : undefined;
-  const builderParams = useMemo(() => deckBuilderParamsFromDecklist(decklist, cardsByName), [decklist, cardsByName]);
+  const builderParams = useMemo(() => showStats || (showActions && showBuilderAction) ? deckBuilderParamsFromDecklist(decklist, cardsByName) : null, [decklist, cardsByName, showStats, showActions, showBuilderAction]);
   const canImprove = Boolean(builderParams?.spiritFilter);
   const [showCollection, setShowCollection] = useState(false);
   const [collection, setCollection] = useState<CollectionEntry[] | null>(null);
