@@ -51,8 +51,14 @@ import { DeckVersionHistory } from "./MyDeckDetailSections";
 import DeckMatchLogSummary from "./DeckMatchLogSummary";
 
 type DeckTab = "stats" | "decklist" | "performance" | "primer" | "manage" | "history";
-const DECK_TABS = [{ key: "decklist", label: "Deck" }, { key: "stats", label: "Stats" }, { key: "primer", label: "Primer" }, { key: "performance", label: "Analysis" }, { key: "history", label: "History" }, { key: "manage", label: "Sharing" }] satisfies { key: DeckTab; label: string }[];
-const DECK_TAB_KEYS: DeckTab[] = DECK_TABS.map(({ key }) => key);
+const DECK_TABS: { key: DeckTab; label: string }[] = [
+  { key: "decklist", label: "Deck" },
+  { key: "performance", label: "Analysis" },
+  { key: "manage", label: "Manage" },
+];
+const DECK_TAB_KEYS: DeckTab[] = [...DECK_TABS.map(({ key }) => key), "stats", "primer", "history"];
+const manageDisclosure = "group rounded-xl border border-ctp-surface1 bg-ctp-mantle px-4";
+const manageSummary = "flex min-h-control cursor-pointer list-none items-center justify-between font-semibold text-ctp-text [&::-webkit-details-marker]:hidden";
 
 export default function MyDeckDetail() {
   const { id: deckId = "" } = useParams<{ id: string }>();
@@ -89,6 +95,8 @@ export default function MyDeckDetail() {
   const { notify, dismiss } = useToast();
   const actionErrorToast = useRef("");
   const [tab, setTab] = useTabParam<DeckTab>("tab", DECK_TAB_KEYS, "decklist");
+  const active = tab === "stats" ? "performance" : tab === "primer" || tab === "history" ? "manage" : tab;
+  const [showHistory, setShowHistory] = useState(false);
   const [cardInput, setCardInput] = useState("");
   const [addDestination, setAddDestination] = useState<"automatic" | "main" | "material" | "sideboard" | "maybeboard" | "song">("automatic");
   const cardCatalog = useCardCatalog();
@@ -345,34 +353,52 @@ export default function MyDeckDetail() {
   return <PageLayout width="fluid" data-component="MyDeckDetail">
     <Link to="/decks/edit" onClick={(event) => { if (!allowNavigation()) event.preventDefault(); }} className="inline-flex min-h-control items-center text-sm text-ctp-blue hover:underline">← My Decks</Link>
     <div className="mt-4">
-      <UserDeckHeader actions={<> {!editing && <button type="button" onClick={() => startEditing()} className="min-h-12 shrink-0 rounded-lg bg-ctp-blue px-4 py-2 text-sm font-medium text-ctp-base">Edit deck</button>}<Link to={goldfishPath} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "test" }); }} className="min-h-12 inline-flex items-center border border-ctp-surface1 rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Playtest</Link><MenuDetails className="relative"><summary className="flex min-h-12 cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-4 py-2 text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary><div className="absolute right-0 top-full z-30 mt-2 grid max-h-[60dvh] max-w-[calc(100vw-2rem)] overflow-y-auto [&>a]:min-h-control [&>button]:min-h-control min-w-52 gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><Link to={`/deck-review?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "tune" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Improve deck</Link><Link to={`/match-log?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "record" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-blue hover:bg-ctp-mantle">Record a match</Link><Link to={comparePath} state={{ compareOwnedDeckId: deck.id }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Compare decks</Link><div className="my-1 border-t border-ctp-surface1" /><DecklistActions decklist={deck.decklist} cardsByName={catalogByName} deckTitle={deck.title} deckOwner={exportOwner} /></div></MenuDetails> </>} decklist={editing ? editedDecklist : deck.decklist} title={deck.title} championName={savedChampionName} format={deck.format} visibility={deck.visibility} />
+      <UserDeckHeader actions={<> {!editing && <button type="button" onClick={() => startEditing()} className="min-h-12 shrink-0 rounded-lg bg-ctp-blue px-4 py-2 text-sm font-medium text-ctp-base">Edit deck</button>}<MenuDetails className="relative"><summary className="flex min-h-12 cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-4 py-2 text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary><div className="absolute right-0 top-full z-30 mt-2 grid max-h-[60dvh] max-w-[calc(100vw-2rem)] overflow-y-auto [&>a]:min-h-control [&>button]:min-h-control min-w-52 gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><Link to={goldfishPath} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "test" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Playtest</Link><Link to={`/deck-review?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "tune" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Improve deck</Link><Link to={`/match-log?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "record" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-blue hover:bg-ctp-mantle">Record a match</Link><Link to={comparePath} state={{ compareOwnedDeckId: deck.id }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Compare decks</Link><div className="my-1 border-t border-ctp-surface1" /><DecklistActions decklist={deck.decklist} cardsByName={catalogByName} deckTitle={deck.title} deckOwner={exportOwner} /></div></MenuDetails> </>} decklist={editing ? editedDecklist : deck.decklist} title={deck.title} championName={savedChampionName} format={deck.format} visibility={deck.visibility} />
     </div>
     {editing && tab !== "decklist" && <button type="button" onClick={() => setTab("decklist")} className="mt-4 min-h-12 rounded-lg border border-ctp-blue px-3 text-sm text-ctp-blue">Return to card draft{hasUnsavedChanges ? " · Unsaved changes" : ""}</button>}
-    <div className="mt-6"><Tabs tabs={DECK_TABS} active={tab} onChange={setTab} label="Deck details" baseId="owned-deck" wrap /></div>
+    <div className="mt-6"><Tabs tabs={DECK_TABS} active={active} onChange={setTab} label="Deck details" baseId="owned-deck" wrap /></div>
     {error && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
 
-    {tab === "manage" && <section id="owned-deck-panel-manage" role="tabpanel" aria-labelledby="owned-deck-tab-manage" tabIndex={0} className="mt-6 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-4">
-      <h2 className="font-semibold text-ctp-text">Details and sharing</h2>
-      <p className="mt-1 text-xs text-ctp-subtext0">Updated {new Date(deck.updatedAt).toLocaleDateString()}</p>
-      <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); void run(async () => { const tags = tagsText.split(",").map((tag) => tag.trim()).filter(Boolean); if (tags.length > 8) throw new Error("Use no more than 8 tags."); if (tags.some((tag) => tag.length < 2 || tag.length > 24)) throw new Error("Each tag must be 2–24 characters."); await accountApi.updateDeckMetadata(deck.id, { title, description, tags }); if (title.trim() !== deck.title) trackEvent("deck_renamed"); await refresh(); }); }}>
-        <input required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} aria-label="Deck title" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
-        <textarea rows={3} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe this deck (optional)" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
-        <input value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="Tags separated by commas (up to 8)" aria-label="Deck tags" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
-        <p className="text-xs text-ctp-subtext0">Each tag must be 2–24 characters. Examples: Control, Tournament, Budget.</p>
-        <button disabled={busy} type="submit" className="rounded border border-ctp-surface1 px-3 py-1.5 text-sm disabled:opacity-50">Save details</button>
-      </form>
-      <div className="mt-4 border-t border-ctp-surface1 pt-4">
-        <label className="text-sm text-ctp-subtext1" htmlFor="deck-visibility">Who can view this deck?</label>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <select id="deck-visibility" value={deck.visibility} disabled={busy} onChange={(event) => void run(async () => { const visibility = event.target.value as SavedDeckDetail["visibility"]; await accountApi.publishDeck(deck.id, visibility); trackEvent("deck_published", { visibility }); await refresh(); })} className="rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm">
-            <option value="private">Private</option><option value="unlisted">Unlisted – link only</option><option value="public">Public</option>
-          </select>
-          {deck.publicSlug && deck.visibility !== "private" && <><Link to={`/decks/${deck.publicSlug}`} className="rounded border border-ctp-blue px-3 py-1.5 text-sm text-ctp-blue">View published deck</Link><CopyDeckLink publicSlug={deck.publicSlug} /></>}
-        </div>
-        <p className="mt-2 text-xs text-ctp-subtext0">New decks are public by default. Once a deck is Public or Unlisted, its link always reflects your latest saved edits – set it to Private to take it down.</p>
+    <TabPanel baseId="owned-deck" tab="manage" active={active} keepMounted className="mt-6">
+      <div className="space-y-3">
+        <details className={manageDisclosure} open={tab !== "primer" && tab !== "history"}>
+          <summary className={manageSummary}>Details and sharing<DisclosureChevron className="group-open:rotate-180" /></summary>
+          <div className="pb-4">
+            <p className="mt-1 text-xs text-ctp-subtext0">Updated {new Date(deck.updatedAt).toLocaleDateString()}</p>
+            <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); void run(async () => { const tags = tagsText.split(",").map((tag) => tag.trim()).filter(Boolean); if (tags.length > 8) throw new Error("Use no more than 8 tags."); if (tags.some((tag) => tag.length < 2 || tag.length > 24)) throw new Error("Each tag must be 2–24 characters."); await accountApi.updateDeckMetadata(deck.id, { title, description, tags }); if (title.trim() !== deck.title) trackEvent("deck_renamed"); await refresh(); }); }}>
+              <input required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} aria-label="Deck title" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
+              <textarea rows={3} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe this deck (optional)" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
+              <input value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="Tags separated by commas (up to 8)" aria-label="Deck tags" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
+              <p className="text-xs text-ctp-subtext0">Each tag must be 2–24 characters. Examples: Control, Tournament, Budget.</p>
+              <button disabled={busy} type="submit" className="rounded border border-ctp-surface1 px-3 py-1.5 text-sm disabled:opacity-50">Save details</button>
+            </form>
+            <div className="mt-4 border-t border-ctp-surface1 pt-4">
+              <label className="text-sm text-ctp-subtext1" htmlFor="deck-visibility">Who can view this deck?</label>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <select id="deck-visibility" value={deck.visibility} disabled={busy} onChange={(event) => void run(async () => { const visibility = event.target.value as SavedDeckDetail["visibility"]; await accountApi.publishDeck(deck.id, visibility); trackEvent("deck_published", { visibility }); await refresh(); })} className="rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm">
+                  <option value="private">Private</option><option value="unlisted">Unlisted – link only</option><option value="public">Public</option>
+                </select>
+                {deck.publicSlug && deck.visibility !== "private" && <><Link to={`/decks/${deck.publicSlug}`} className="rounded border border-ctp-blue px-3 py-1.5 text-sm text-ctp-blue">View published deck</Link><CopyDeckLink publicSlug={deck.publicSlug} /></>}
+              </div>
+              <p className="mt-2 text-xs text-ctp-subtext0">New decks are public by default. Once a deck is Public or Unlisted, its link always reflects your latest saved edits – set it to Private to take it down.</p>
+            </div>
+          </div>
+        </details>
+        <details className={manageDisclosure} open={tab === "primer"}>
+          <summary className={manageSummary}>Primer<DisclosureChevron className="group-open:rotate-180" /></summary>
+          <div className="pb-4"><DeckPrimerEditor decklist={deck.decklist} primerMarkdown={primerMarkdown} setPrimerMarkdown={setPrimerMarkdown} savedMarkdown={deck.primerMarkdown} busy={busy} onSave={() => run(async () => { await accountApi.updateDeckMetadata(deck.id, { primerMarkdown }); await refresh(); })} /></div>
+        </details>
+        <details className={manageDisclosure} open={tab === "history"} onToggle={event => { if (event.currentTarget.open) setShowHistory(true); }}>
+          <summary className={manageSummary}>Version history<DisclosureChevron className="group-open:rotate-180" /></summary>
+          {(showHistory || tab === "history") && <div className="pb-4"><DeckVersionHistory key={`${deck.id}:${deck.revision}`} deck={deck} busy={busy} onRestore={restoreVersion} /></div>}
+        </details>
       </div>
-    </section>}
-    {tab === "performance" && <section id="owned-deck-panel-performance" role="tabpanel" aria-labelledby="owned-deck-tab-performance" tabIndex={0}><UserDeckStats decklist={deck.decklist} championName={savedChampionName} format={deck.format} title={deck.title} ownerDeckId={deck.id} previousDecklist={previousDecklist} /><DeckMatchLogSummary deckId={deck.id} /></section>}
+    </TabPanel>
+    <TabPanel baseId="owned-deck" tab="performance" active={active} className="space-y-6">
+      <DeckStats decklist={editing ? editedDecklist : deck.decklist} cardsByName={catalogByName} format={deck.format} championName={editing ? editedChampionName : savedChampionName} />
+      <UserDeckStats decklist={deck.decklist} championName={savedChampionName} format={deck.format} title={deck.title} ownerDeckId={deck.id} previousDecklist={previousDecklist} />
+      <DeckMatchLogSummary deckId={deck.id} />
+    </TabPanel>
     {tab === "decklist" && <section id="owned-deck-panel-decklist" role="tabpanel" aria-labelledby="owned-deck-tab-decklist" tabIndex={0}><UserDecklistPanel cardResults championName={savedChampionName} showCollectionSummary showActions={false} showStats={false} deckTitle={deck.title} deckOwner={exportOwner} decklist={deck.decklist} format={deck.format} ownerDeckId={editing ? undefined : deck.id} collectionSource={editing ? undefined : `Deck: ${deck.title}`} showBuilderAction={false} showAnalysis={false}>
       {editing ? <div className="mt-3">
         <div className="mb-3"><h2 className="text-lg font-semibold text-ctp-text">Edit cards</h2><p className="mt-1 text-xs text-ctp-subtext1">Use −/+ for one card, or tap several card images and update them together.</p></div>
@@ -408,8 +434,5 @@ export default function MyDeckDetail() {
       <MaybeboardPanel onAdd={() => { setAddDestination("maybeboard"); setCardInput(""); setBrowserOpen(true); }} onPrintings={(name, printings) => applySharedEdit({ type: "printings", section: "maybeboard", name, printings })} open={maybeboardOpen} onOpenChange={setMaybeboardOpen} format={deck.format} editing={editing} busy={busy} maybeboardText={maybeboardText} maybeboardLines={maybeboardLines} cardsByName={catalogByName} onMoveAll={addMaybeboardToEditor} onSave={() => void saveMaybeboard()} onChangeQuantity={changeMaybeboardQuantity} onMove={moveMaybeboardCard} onRemove={removeMaybeboardCard} onTextChange={text => editing ? commitEdit(deckText, text) : setMaybeboardText(text)} />
       {editing && <DeckSaveBar onUndo={undoEdit} onRedo={redoEdit} canUndo={editHistory.past.length > 0} canRedo={editHistory.future.length > 0} busy={busy} orderChanged={orderChanged} changedEntries={editedCardChangeCount + (maybeboardText !== savedMaybeboardText ? 1 : 0)} currentChampion={deck.championName} detectedChampion={editedChampionName} detailsOpen={saveDetailsOpen} saveAsNewVersion={saveAsNewVersion} changeNote={changeNote} onDetailsOpenChange={setSaveDetailsOpen} onSaveModeChange={setSaveAsNewVersion} onChangeNote={setChangeNote} onCancel={cancelEditing} onSave={saveEditedDeck} />}
     </section>}
-    <TabPanel baseId="owned-deck" tab="stats" active={tab}><DeckStats decklist={editing ? editedDecklist : deck.decklist} cardsByName={catalogByName} format={deck.format} championName={editing ? editedChampionName : savedChampionName} /></TabPanel>
-    <div hidden={tab !== "primer"}><DeckPrimerEditor decklist={deck.decklist} primerMarkdown={primerMarkdown} setPrimerMarkdown={setPrimerMarkdown} savedMarkdown={deck.primerMarkdown} busy={busy} onSave={() => run(async () => { await accountApi.updateDeckMetadata(deck.id, { primerMarkdown }); await refresh(); })} /></div>
-    {tab === "history" && <section id="owned-deck-panel-history" role="tabpanel" aria-labelledby="owned-deck-tab-history" tabIndex={0}><DeckVersionHistory key={`${deck.id}:${deck.revision}`} deck={deck} busy={busy} onRestore={restoreVersion} /></section>}
   </PageLayout>;
 }

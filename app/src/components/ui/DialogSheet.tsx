@@ -7,9 +7,9 @@ const activeSheets = new Set<HTMLDialogElement>();
 let unlockedOverflow = "";
 
 /** Native modal isolation, focus restoration and explicit draft dismissal for all sheets. */
-export default function DialogSheet({ title, children, onDismiss, dismissLabel = "Close", dismissible = true, dirty = false, footer, fullScreen = false, returnFocusTo }: {
+export default function DialogSheet({ title, children, onDismiss, dismissLabel = "Close", dismissible = true, dirty = false, footer, fullScreen = false, bottomOnMobile = false, returnFocusTo }: {
   title: string; children: ReactNode; onDismiss: () => void; dismissLabel?: string;
-  dismissible?: boolean; dirty?: boolean; footer?: ReactNode; fullScreen?: boolean;
+  dismissible?: boolean; dirty?: boolean; footer?: ReactNode; fullScreen?: boolean; bottomOnMobile?: boolean;
   returnFocusTo?: RefObject<HTMLElement | null>;
 }) {
   const titleId = useId();
@@ -72,8 +72,8 @@ export default function DialogSheet({ title, children, onDismiss, dismissLabel =
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }} onCancel={event => { event.preventDefault(); event.stopPropagation(); dismiss(); }}
     onClick={event => { if (event.target === event.currentTarget) dismiss(); }}
-    className={`motion-sheet fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-clip border-0 bg-ctp-base p-0 text-ctp-text backdrop:bg-black/60 ${fullScreen ? "" : "sm:max-w-xl sm:border-l sm:border-ctp-surface1"}`}>
-    <div inert={closing} className="flex h-full flex-col">
+    className={`motion-sheet fixed bottom-0 left-auto right-0 m-0 w-full max-w-none overflow-clip border-0 bg-ctp-base p-0 text-ctp-text backdrop:bg-black/60 ${bottomOnMobile ? "top-auto max-h-[88dvh] rounded-t-2xl sm:top-0 sm:h-dvh sm:max-h-dvh sm:rounded-none" : "top-0 h-dvh max-h-dvh"} ${fullScreen ? "" : "sm:max-w-xl sm:border-l sm:border-ctp-surface1"}`}>
+    <div inert={closing} className={`flex flex-col ${bottomOnMobile ? "max-h-[88dvh] sm:h-full sm:max-h-none" : "h-full"}`}>
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-ctp-surface1 bg-ctp-mantle p-3">
         <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
         <Button disabled={!dismissible} onClick={dismiss}>{dismissLabel}</Button>

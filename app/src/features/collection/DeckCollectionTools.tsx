@@ -1,3 +1,6 @@
+import DialogSheet from "../../components/ui/DialogSheet";
+import CardArtTile from "../../components/CardArtTile";
+import type { ReactNode } from "react";
 import ChampionMessage from "../../components/ChampionMessage";
 import DeckCollectionCards from "./DeckCollectionCards";
 import DeckReadinessSummary, { DeckCoverageMetrics } from "./DeckReadinessSummary";
@@ -24,13 +27,14 @@ import { deckCollectionLines } from "./collectionBatch";
 
 const linkClass = "inline-flex min-h-12 items-center rounded-lg px-3 text-sm text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue";
 
-export default function DeckCollectionTools({ decklist, cardsByName, source, ownerDeckId, showSummary = false, onActionsChange, onCollectionChange, onIncludeSideboardChange, onLocationIssuesChange, onReview }: {
-  ownerDeckId?: string; showSummary?: boolean; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; source: string;
+export default function DeckCollectionTools({ decklist, cardsByName, source, ownerDeckId, showSummary = false, inSheet = false, onActionsChange, onCollectionChange, onIncludeSideboardChange, onLocationIssuesChange, onReview }: {
+  ownerDeckId?: string; showSummary?: boolean; inSheet?: boolean; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; source: string;
   onReview?: (filter: "missing" | "location") => void;
   onLocationIssuesChange?: (issues: ReadonlyMap<string, string> | undefined) => void;
   onActionsChange?: (open: boolean) => void;
   onCollectionChange?: (entries: CollectionEntry[] | null) => void; onIncludeSideboardChange?: (include: boolean) => void;
 }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [collection, setCollection] = useState<CollectionEntry[] | null>(null);
   const [includeSideboard, setIncludeSideboard] = useState(!showSummary);
   const [showActions, setShowActions] = useState(false);
@@ -191,8 +195,48 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     }
   }
 
-  if (signedOut) return <Panel as="aside" data-component="DeckCollectionTools"><h3 className="font-semibold">Your collection</h3><p className="mt-1 text-sm text-ctp-subtext1">Sign in to check and update the cards you own for this deck.</p><Link to="/decks/edit" className={linkClass}>Sign in</Link></Panel>;
-  if (!collection || !status) return <Panel as="aside" data-component="DeckCollectionTools"><p role={loadError ? "alert" : "status"} className="text-sm text-ctp-subtext1">{loadError ?? "Loading collection…"}</p>{loadError && <Button className="mt-2" disabled={busy} onClick={() => void retry()}>Retry</Button>}</Panel>;
+  function present(content: ReactNode) {
+    if (!inSheet) return content;
+    const close = () => setSheetOpen(false);
+    return <>
+      <Button aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
+        Collection{status && status.missingCopies > 0 && <span className="text-ctp-yellow"> · {status.missingCopies.toLocaleString()} missing</span>}
+      </Button>
+      {sheetOpen && <DialogSheet title="Collection" bottomOnMobile dismissible={!busy} onDismiss={close} footer={<div className="flex flex-wrap items-center justify-between gap-2">
+        <Link to={ownerDeckId ? `/card-locations?deck=${encodeURIComponent(ownerDeckId)}` : "/card-locations"} className={linkClass}>Locations &amp; loans</Link>
+        <Button variant="primary" disabled={busy} onClick={close}>Done</Button>
+      </div>}>
+        {missingLines.length > 0 && <section aria-label="Missing cards" className="mb-4">
+          <p className="mb-2 text-sm tabular-nums">{status?.missingCopies.toLocaleString()} {status?.missingCopies === 1 ? "copy" : "copies"} missing · {missingLines.length} {missingLines.length === 1 ? "card" : "cards"}</p>
+          <ul className="divide-y divide-ctp-surface1">
+            {missingLines.map(line => {
+              const card = cardsByName.get(line.card);
+              return <li key={line.card} className="flex items-center gap-3 py-2">
+                <div aria-hidden="true" className="w-11 shrink-0"><CardArtTile card={card} name={line.card} /></div>
+                <div className="min-w-0 flex-1">
+                  {card ? <Link className="inline-flex min-h-control items-center wrap-anywhere text-sm text-ctp-blue hover:underline" to={`/cards/${card.slug}`}>{line.card}</Link>
+                    : <p className="wrap-anywhere text-sm font-medium">{line.card}</p>}
+                  <p className="text-xs text-ctp-subtext1">{line.required - line.missing} covered · {line.required} needed</p>
+                </div>
+                <span className="shrink-0 text-xs font-semibold text-ctp-yellow">{line.missing} missing</span>
+              </li>;
+            })}
+          </ul>
+        </section>}
+        {content}
+      </DialogSheet>}
+    </>;
+  }
+
+  function reviewDeck(filter: "missing" | "location") {
+    if (inSheet) {
+      setSheetOpen(false);
+      requestAnimationFrame(() => onReview?.(filter));
+    } else onReview?.(filter);
+  }
+
+  if (signedOut) return present(<Panel as="aside" data-component="DeckCollectionTools"><h3 className="font-semibold">Your collection</h3><p className="mt-1 text-sm text-ctp-subtext1">Sign in to check and update the cards you own for this deck.</p><Link to="/decks/edit" className={linkClass}>Sign in</Link></Panel>);
+  if (!collection || !status) return present(<Panel as="aside" data-component="DeckCollectionTools"><p role={loadError ? "alert" : "status"} className="text-sm text-ctp-subtext1">{loadError ?? "Loading collection…"}</p>{loadError && <Button className="mt-2" disabled={busy} onClick={() => void retry()}>Retry</Button>}</Panel>);
 
   const availabilityKnown = locations.ready && !locations.error && !loadError && !error;
   const canAssign = ownerDeckId && availabilityKnown && !fullDeckReadiness.unresolved && !fullDeckReadiness.reconcile
@@ -213,10 +257,10 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     </label>
   );
 
-  return <Panel data-component="DeckCollectionTools" as="aside" tone={status.requiredCopies > 0 && status.complete && locations.ready && !locations.error && !loadError && !error && !readiness.unresolved && !readiness.reconcile && readiness.available === readiness.required ? "success" : "default"}>
+  return present(<Panel data-component="DeckCollectionTools" as="aside" tone={status.requiredCopies > 0 && status.complete && locations.ready && !locations.error && !loadError && !error && !readiness.unresolved && !readiness.reconcile && readiness.available === readiness.required ? "success" : "default"}>
     {showSummary && <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h3 className="font-semibold">Collection</h3>
+        <h3 className="font-semibold">{inSheet ? "Deck coverage" : "Collection"}</h3>
         {sideboardControl}
       </div>
       {readiness.required ? <div aria-live="polite">
@@ -230,11 +274,12 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
         <p role="alert" className="text-sm text-ctp-red">{loadError || error}</p>
         <Button disabled={busy} onClick={() => void retry()}>Refresh ownership</Button>
       </div>}
-      {nextReview === "missing" && onReview && <ChampionMessage speaker="Silvie" action={{ label: "Review missing cards", onClick: () => onReview("missing") }}>
+      {nextReview === "missing" && onReview && !inSheet && <ChampionMessage speaker="Silvie" action={{ label: "Review missing cards", onClick: () => reviewDeck("missing") }}>
         You’re missing {status.missingCopies} {status.missingCopies === 1 ? "copy" : "copies"} for this deck.
       </ChampionMessage>}
       <div className="flex flex-wrap gap-2">
-        {nextReview === "location" && onReview && <Button variant="primary" onClick={() => onReview("location")}>Review locations</Button>}
+        {nextReview === "missing" && onReview && inSheet && <Button onClick={() => reviewDeck("missing")}>Filter deck to missing cards</Button>}
+        {nextReview === "location" && onReview && <Button variant="primary" onClick={() => reviewDeck("location")}>Review locations</Button>}
         {assignmentIsPrimary && <Button variant="primary" aria-disabled={assignmentLoading} onClick={event => void openAssignment(event.currentTarget)}>
           {assignmentLoading ? "Loading locations…" : "Assign copies"}
         </Button>}
@@ -251,11 +296,11 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       {!showSummary && decklist.sideboard.length > 0 && <div className="mt-2">{sideboardControl}</div>}
       <div className="mt-3 flex flex-wrap gap-2">
         {!status.complete && <Button variant={showSummary ? "secondary" : "primary"} disabled={busy || !!unresolved || !required.length} onClick={() => void ownAll()}>{busy ? "Saving…" : "I own all these cards"}</Button>}
-        {missingLines.length > 0 && !showSummary && <ChampionMessage speaker="Silvie" action={{ label: "Review missing cards", onClick: () => setShopping(true) }}>You’re missing {status.missingCopies} {status.missingCopies === 1 ? "copy" : "copies"} for this deck.</ChampionMessage>}
-        {missingLines.length > 0 && showSummary && <Button onClick={() => setShopping(true)}>Shop missing cards</Button>}
+        {missingLines.length > 0 && !showSummary && !inSheet && <ChampionMessage speaker="Silvie" action={{ label: "Review missing cards", onClick: () => setShopping(true) }}>You’re missing {status.missingCopies} {status.missingCopies === 1 ? "copy" : "copies"} for this deck.</ChampionMessage>}
+        {missingLines.length > 0 && (showSummary || inSheet) && <Button onClick={() => setShopping(true)}>Shop missing cards</Button>}
         <Button disabled={busy || !required.length} onClick={() => setEditing(true)}>Edit owned quantities</Button>
       </div>
-      <p className="mt-2 text-xs text-ctp-subtext1">{OWNERSHIP_COVERAGE_NOTE} <Link to={ownerDeckId ? `/card-locations?deck=${encodeURIComponent(ownerDeckId)}` : "/card-locations"} className={linkClass}>Check locations and loans</Link></p>
+      <p className="mt-2 text-xs text-ctp-subtext1">{OWNERSHIP_COVERAGE_NOTE} {!inSheet && <Link to={ownerDeckId ? `/card-locations?deck=${encodeURIComponent(ownerDeckId)}` : "/card-locations"} className={linkClass}>Check locations and loans</Link>}</p>
       {!status.complete && <p className="mt-2 text-xs text-ctp-subtext1">“I own all these cards” adds only the missing physical copies as unspecified printings. It keeps any higher quantities and recorded printings.</p>}
       {unresolved > 0 && <p role="status" className="mt-2 text-sm text-ctp-yellow">{unresolved} card{unresolved === 1 ? " is" : "s are"} still unavailable in the catalog. You can edit resolved cards; marking the whole deck owned is unavailable until all cards resolve.</p>}
 
@@ -282,5 +327,5 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       blocked={unresolved ? "Some cards are unavailable in the catalog. You can shop now; adding is available when every card resolves." : undefined}
       onAdd={() => { void ownAll(); }} />}
 
-  </Panel>;
+  </Panel>);
 }

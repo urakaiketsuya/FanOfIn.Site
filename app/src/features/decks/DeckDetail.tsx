@@ -47,12 +47,10 @@ type DeckTab = "decklist" | "stats" | "performance" | "related" | "discussion";
 
 const TABS: { key: DeckTab; label: string }[] = [
   { key: "decklist", label: "Deck" },
-  { key: "stats", label: "Stats" },
   { key: "performance", label: "Analysis" },
-  { key: "related", label: "Related" },
   { key: "discussion", label: "Discussion" },
 ];
-const TAB_KEYS = TABS.map((t) => t.key);
+const TAB_KEYS: DeckTab[] = [...TABS.map(({ key }) => key), "stats", "related"];
 
 /**
  * Same shared `UserDeckHeader`/`UserDecklistPanel`/`UserDeckStats` family `MyDeckDetail.tsx`/
@@ -73,6 +71,9 @@ export default function DeckDetail() {
   const [historyOpened, setHistoryOpened] = useState(false);
   const [copyBusy, setCopyBusy] = useState(false);
   const [tab, setTab] = useTabParam<DeckTab>("tab", TAB_KEYS, "decklist");
+  const [relatedOpen, setRelatedOpen] = useState(false);
+  const active = tab === "stats" || tab === "related" ? "performance" : tab;
+  const needsRelated = active === "performance" && (tab === "related" || relatedOpen);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [favorited, setFavorited] = useState<boolean | null>(null);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
@@ -84,7 +85,7 @@ export default function DeckDetail() {
   const detail = usePublishedData<DeckDetailData>(`deck-detail-${partition}`,partitionUrl);
   const detailStatus = usePublishedDataStatus(`deck-detail-${partition}`,partitionUrl);
   const fallback = detailStatus.phase === "error" && !detail;
-  const fullPopularity = useDeckPopularityIndexData(fallback || tab === "related");
+  const fullPopularity = useDeckPopularityIndexData(fallback || needsRelated);
   const popularityIndexData = detail?.popularity ?? fullPopularity;
   const historyStatuses = [
     usePublishedDataStatus("analysis-card-impact","/data/analysis/card-impact.json",historyOpened),
@@ -92,7 +93,7 @@ export default function DeckDetail() {
     usePublishedDataStatus("analysis-matchup-card-impact","/data/analysis/matchup-card-impact.json",historyOpened),
   ];
   const historyError = historyStatuses.find(status=>status.phase === "error");
-  const similarityStatus = usePublishedDataStatus("analysis-similarity","/data/analysis/similarity.json",tab === "related");
+  const similarityStatus = usePublishedDataStatus("analysis-similarity","/data/analysis/similarity.json",needsRelated);
   const popularityStatus = usePublishedDataStatus("analysis-deck-popularity-index", "/data/analysis/deck-popularity-index.json");
   const cardIndexStatus = usePublishedDataStatus("analysis-deck-card-index", "/data/analysis/deck-card-index.json");
   const eventNameById = useEventNameById();
@@ -104,7 +105,7 @@ export default function DeckDetail() {
     () => (popularityIndexData ? popularityIndexData.entries.filter((e) => e.deckHash === hash) : null),
     [popularityIndexData, hash],
   );
-  const fullCardIndex = useDeckCardIndexData(fallback || tab === "related");
+  const fullCardIndex = useDeckCardIndexData(fallback || needsRelated);
   const rawCardIndexData = detail?.cards ?? fullCardIndex;
   const cardIndexData = rawCardIndexData?.cardNames ? rawCardIndexData : undefined;
   const catalog = useCardCatalog();
@@ -126,7 +127,7 @@ export default function DeckDetail() {
   }, [matchingSightings, cardIndexData, catalogByName]);
 
   // Only group the full universe for related builds or a legacy-data fallback.
-  const needsFullUniverse = tab === "related" || (fallback && matchingSightings !== null && matchingSightings.length === 0);
+  const needsFullUniverse = needsRelated || (fallback && matchingSightings !== null && matchingSightings.length === 0);
   const { decks, loading: fullUniverseLoading, error: fullUniverseError, retry: retryFullUniverse } = useDeckPopularity(null, 1, needsFullUniverse);
   const deck = fastDeck ?? decks.find((d) => shortHash(d.signature) === hash);
   const loading =
@@ -281,7 +282,7 @@ export default function DeckDetail() {
     return bars;
   }, [instances]);
 
-  const similarityData = useSimilarityData(tab === "related");
+  const similarityData = useSimilarityData(needsRelated);
   const deckIdToSignature = useMemo(() => {
     const map = new Map<string, string>();
     for (const d of decks) {
@@ -507,24 +508,29 @@ export default function DeckDetail() {
 
       {favoriteNotice && <p className="mt-2 text-xs text-ctp-subtext1" role="status">{favoriteNotice}</p>}
 
-      <div className="mt-6"><Tabs tabs={TABS} active={tab} onChange={setTab} label="Deck data" baseId="deck-detail" wrap /></div>
-      <TabPanel baseId="deck-detail" tab="decklist" active={tab} keepMounted>
-        <UserDecklistPanel cardResults championName={deck.championName} showCollectionSummary showActions={false} showBuilderAction={false} showStats={false} deckTitle={deck.championName ?? "Decklist"} decklist={decklist} format="STANDARD" collectionSource={`Tournament build: ${deck.championName ?? "Unknown Champion"}`} />
+      <div className="mt-6"><Tabs tabs={TABS} active={active} onChange={setTab} label="Deck data" baseId="deck-detail" wrap /></div>
+      <TabPanel baseId="deck-detail" tab="decklist" active={active} keepMounted>
+        <UserDecklistPanel cardResults={active === "decklist"} championName={deck.championName} showCollectionSummary showActions={false} showBuilderAction={false} showStats={false} deckTitle={deck.championName ?? "Decklist"} decklist={decklist} format="STANDARD" collectionSource={`Tournament build: ${deck.championName ?? "Unknown Champion"}`} />
         {sideboardSelection && <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm text-ctp-subtext1">
           <span>Recorded sideboard</span>
           <PlayerLink id={sideboardSelection.sighting.player} username={playerName(sideboardSelection.sighting.player)} className="inline-flex min-h-control items-center text-ctp-blue hover:underline" />
           <Link to={`/events/${sideboardSelection.sighting.eventId}?tab=decklists&player=${sideboardSelection.sighting.player}`} className="inline-flex min-h-control items-center text-ctp-blue hover:underline">{eventNameById.get(sideboardSelection.sighting.eventId) ?? `Event #${sideboardSelection.sighting.eventId}`}</Link>
         </p>}
       </TabPanel>
-      <TabPanel baseId="deck-detail" tab="stats" active={tab}><DeckStats decklist={decklist} cardsByName={cardsByName} format="STANDARD" championName={deck.championName} /></TabPanel>
-      <TabPanel baseId="deck-detail" tab="performance" active={tab} keepMounted>
+      <TabPanel baseId="deck-detail" tab="performance" active={active} keepMounted className="space-y-6">
+        {active === "performance" && tab !== "related" && <DeckStats decklist={decklist} cardsByName={cardsByName} format="STANDARD" championName={deck.championName} />}
+        {active === "performance" && <details className="group rounded-xl border border-ctp-surface1 px-4" open={needsRelated} onToggle={event => {
+          const open = event.currentTarget.open;
+          setRelatedOpen(open);
+          if (!open && tab === "related") setTab("performance");
+        }}>
+          <summary className="flex min-h-control cursor-pointer list-none items-center justify-between font-semibold text-ctp-text [&::-webkit-details-marker]:hidden">Tournament sightings and similar decks<DisclosureChevron className="group-open:rotate-180" /></summary>
+          {needsRelated && <div className="space-y-8 pb-4"><DeckSightingHistory sightingsByMonth={sightingsByMonth} instances={instancesForList} playerName={playerName} />{fullUniverseError ? <div role="alert"><p>{fullUniverseError}</p><Button onClick={retryFullUniverse}>Retry similar decks</Button></div> : similarityStatus.phase === "error" ? <div role="alert"><p>Similar decks could not load.</p><button type="button" className="min-h-12 px-3 text-ctp-blue" onClick={similarityStatus.retry}>Retry similar decks</button></div> : fullUniverseLoading || !similarityData ? <InlineState>Loading similar decks…</InlineState> : <SimilarDecksSection decks={similarDecks} />}</div>}
+        </details>}
+        {tab === "related" && <DeckStats decklist={decklist} cardsByName={cardsByName} format="STANDARD" championName={deck.championName} />}
         <UserDeckStats decklist={decklist} championName={deck.championName} format="STANDARD" title={deck.championName ?? "Deck"} extraTabs={deckStatsExtraTabs} />
       </TabPanel>
-
-      <TabPanel baseId="deck-detail" tab="related" active={tab}>
-        <div className="space-y-8"><DeckSightingHistory sightingsByMonth={sightingsByMonth} instances={instancesForList} playerName={playerName} />{fullUniverseError ? <div role="alert"><p>{fullUniverseError}</p><Button onClick={retryFullUniverse}>Retry similar decks</Button></div> : similarityStatus.phase === "error" ? <div role="alert"><p>Similar decks could not load.</p><button type="button" className="min-h-12 px-3 text-ctp-blue" onClick={similarityStatus.retry}>Retry similar decks</button></div> : fullUniverseLoading || !similarityData ? <InlineState>Loading similar decks…</InlineState> : <SimilarDecksSection decks={similarDecks} />}</div>
-      </TabPanel>
-      <TabPanel baseId="deck-detail" tab="discussion" active={tab} keepMounted><DeckComments target={{ kind: "tournament", id: hash }} /></TabPanel>
+      <TabPanel baseId="deck-detail" tab="discussion" active={active} keepMounted><DeckComments target={{ kind: "tournament", id: hash }} /></TabPanel>
     </PageLayout>
   );
 }
