@@ -1,6 +1,6 @@
 import { useCardStatsData } from "../archetypes/data";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
-import CardLayoutControls, { type CardLayout } from "../../components/CardLayoutControls";
+import type { CardLayout } from "../../components/CardLayoutControls";
 import DeckOverview from "./DeckOverview";
 import DeckDisplaySettings from "./DeckDisplaySettings";
 import DecklistActions from "./DecklistActions";
@@ -182,17 +182,14 @@ export default function DecklistView({
   return (
     <DeckSectionExpansion startExpanded={filteredInPlace}><div data-component="DecklistView">
       <DeckLegalityWarning deck={decklist} catalog={cardsByName} format={format ?? "STANDARD"} historical />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <CardLayoutControls value={layout} onChange={setLayout} />
-        <div className="flex flex-wrap items-center gap-2">
-          {!compactToolbar && <>
-            <span className="text-xs text-ctp-subtext1">{DECK_GROUPS[grouping]} · {DECK_SORTS[displayPrefs.sorting]}</span>
-            <Button onClick={() => setOverview(true)}>Deck overview</Button>
-          </>}
-          <Button aria-haspopup="dialog" onClick={() => setCustomizing(true)}>Customize</Button>
-          {collectionControl}
-          {showActions && <MenuDetails className="relative"><summary className="flex min-h-control cursor-pointer list-none items-center px-3 text-sm">More <DisclosureChevron /></summary><div className="absolute right-0 top-full z-30 grid w-64 max-w-[calc(100vw-2rem)] gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><DecklistActions decklist={decklist} cardsByName={displayCardsByName} deckTitle={deckTitle} deckOwner={deckOwner} extraSections={extraSections} trailingSections={trailingSections} toolbarActions={toolbarActions} /></div></MenuDetails>}
-        </div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {!compactToolbar && <>
+          <span className="text-xs text-ctp-subtext1">{DECK_GROUPS[grouping]} · {DECK_SORTS[displayPrefs.sorting]}</span>
+          <Button onClick={() => setOverview(true)}>Deck overview</Button>
+        </>}
+        <Button aria-haspopup="dialog" onClick={() => setCustomizing(true)}>Customize</Button>
+        {collectionControl}
+        {showActions && <MenuDetails className="relative"><summary className="flex min-h-control cursor-pointer list-none items-center px-3 text-sm">More <DisclosureChevron /></summary><div className="absolute right-0 top-full z-30 grid w-64 max-w-[calc(100vw-2rem)] gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><DecklistActions decklist={decklist} cardsByName={displayCardsByName} deckTitle={deckTitle} deckOwner={deckOwner} extraSections={extraSections} trailingSections={trailingSections} toolbarActions={toolbarActions} /></div></MenuDetails>}
       </div>
       {overview && <DeckOverview decklist={decklist} extraSections={extraSections} cardsByName={displayCardsByName} onDismiss={() => setOverview(false)} />}
       {customizing && <DeckDisplaySettings prefs={displayPrefs} layout={layout} onLayoutChange={setLayout}
