@@ -1,12 +1,12 @@
 import { previewCardSet, PREVIEW_SET } from "./previewCards";
 import { setFamily, sortDeckCardsByElement, type Card, type OmnidexDecklistCardLine } from '@gatcg/shared';
 
-export const DECK_GROUPS = { locationElement: 'Deck location → element', location: 'Deck location', set: 'Set', element: 'Element', type: 'Card type', none: 'No groups' } as const;
+export const DECK_GROUPS = { locationElement: 'Default', location: 'Deck location', set: 'Set', element: 'Element', type: 'Card type', none: 'No groups' } as const;
 export const DECK_SORTS = { original: 'Deck order', name: 'Name A–Z', cost: 'Cost: low to high', quantity: 'Quantity: high to low', priceAsc: 'Unit price: low to high', priceDesc: 'Unit price: high to low' } as const;
 export type DeckGrouping = keyof typeof DECK_GROUPS;
 export type DeckSorting = keyof typeof DECK_SORTS;
 export type DisplayDeckLine = OmnidexDecklistCardLine & { location?: string; displayKey?: string };
-export type DisplayDeckSection = { title: string; lines: DisplayDeckLine[] };
+export type DisplayDeckSection = { title: string; lines: DisplayDeckLine[]; elementGroups?: { title: string; lines: DisplayDeckLine[] }[] };
 
 export const DECK_SECTION_ORDER = ["Main", "Material", "Sideboard", "Song", "Tokens"] as const;
 export type DeckSectionName = typeof DECK_SECTION_ORDER[number];
@@ -47,15 +47,16 @@ export function arrangeDeckSections(sections: DisplayDeckSection[], cards: Map<s
     if (av === undefined || bv === undefined) return av === bv ? a.card.localeCompare(b.card) : av === undefined ? 1 : -1;
     return (av - bv) * (sorting === 'quantity' || sorting === 'priceDesc' ? -1 : 1) || a.card.localeCompare(b.card);
   });
-  if (grouping === 'locationElement') return orderDeckSections(sections, sectionOrder).flatMap(section => {
-    if (section.title === 'Tokens') return [{ ...section, lines: sort(section.lines) }];
+  if (grouping === 'locationElement') return orderDeckSections(sections, sectionOrder).map(section => {
+    if (section.title === 'Tokens') return { ...section, lines: sort(section.lines) };
     const originalPositions = new Map(section.lines.map((line, index) => [line, index]));
-    return groupDeckLocationByElement(section.lines, cards).map(group => ({
-      title: `${section.title} · ${group.title}`,
+    const elementGroups = groupDeckLocationByElement(section.lines, cards).map(group => ({
+      title: group.title,
       lines: sorting === 'original'
         ? [...group.lines].sort((a, b) => originalPositions.get(a)! - originalPositions.get(b)!)
         : sort(group.lines),
     }));
+    return { ...section, elementGroups, lines: elementGroups.flatMap(group => group.lines) };
   });
   if (grouping === 'location') return orderDeckSections(sections, sectionOrder).map(section => ({ ...section, lines: sort(section.lines) }));
   const groups = new Map<string, DisplayDeckLine[]>();

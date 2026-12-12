@@ -31,9 +31,11 @@ test('location then element then name keeps separate sections and preserves orig
   const sections = [{ title: 'Main', lines }, { title: 'Sideboard', lines: [{ card: 'A', quantity: 2 }] }];
   const labels = (groups: ReturnType<typeof arrangeDeckSections>) => groups.map(group => [group.title, group.lines.map(line => line.card)]);
   assert.deepEqual(labels(arrangeDeckSections(sections, catalog, new Map(), 'locationElement', 'name')), [
-    ['Main · NORM', ['Z']], ['Main · FIRE', ['A', 'B']], ['Main · Unknown element', ['Unknown']], ['Sideboard · FIRE', ['A']],
+    ['Main', ['Z', 'A', 'B', 'Unknown']], ['Sideboard', ['A']],
   ]);
-  assert.deepEqual(labels(arrangeDeckSections(sections, catalog, new Map(), 'locationElement', 'original'))[1], ['Main · FIRE', ['B', 'A']]);
+  const [main] = arrangeDeckSections(sections, catalog, new Map(), 'locationElement', 'original');
+  assert.deepEqual(main.elementGroups?.map(group => group.title), ['NORM', 'FIRE', 'Unknown element']);
+  assert.deepEqual(main.elementGroups?.[1].lines.map(line => line.card), ['B', 'A']);
   assert.deepEqual(lines.map(line => line.card), ['B', 'Unknown', 'A', 'Z']);
 });
 
@@ -50,7 +52,7 @@ test('saved section order moves whole locations and keeps unrelated groups stabl
   assert.deepEqual(arrangeDeckSections(sections, cards, new Map(), 'location', 'name', order).map(section => section.title),
     ['Material', 'Extra cards', 'Main', 'Tokens']);
   assert.deepEqual(arrangeDeckSections(sections, cards, new Map(), 'locationElement', 'name', order).map(section => section.title),
-    ['Material · FIRE', 'Extra cards · FIRE', 'Main · FIRE', 'Tokens']);
+    ['Material', 'Extra cards', 'Main', 'Tokens']);
   assert.deepEqual(arrangeDeckSections(sections, cards, new Map(), 'element', 'name', order),
     arrangeDeckSections(sections, cards, new Map(), 'element', 'name'));
   assert.equal(sections[0].title, 'Main');

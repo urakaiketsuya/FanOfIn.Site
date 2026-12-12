@@ -2,7 +2,7 @@ import DialogSheet from "../../components/ui/DialogSheet";
 import type { ReactNode } from "react";
 import ChampionMessage from "../../components/ChampionMessage";
 import DeckCollectionCards from "./DeckCollectionCards";
-import DeckReadinessSummary, { DeckCoverageMetrics } from "./DeckReadinessSummary";
+import DeckReadinessSummary from "./DeckReadinessSummary";
 import { useCardLocations } from "./useCardLocations";
 import { collectionEntryKey, deckLocationSummary, locationCardKey } from "@gatcg/shared";
 import { OWNERSHIP_COVERAGE_NOTE } from "./CollectionStatus";
@@ -11,7 +11,7 @@ import { useToast } from "../../components/ui/toast/ToastContext";
 import SavedDeckLocations from "./SavedDeckLocations";
 import DeckAssignmentReview from "./DeckAssignmentReview";
 import { useCardCatalog } from "../cards/useCardCatalog";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Card, CollectionEntry, DeckCollectionLine, CollectionUpdateLine, CollectionUpdateMode, OmnidexDecklist, SavedDeck } from "@gatcg/shared";
 import { collectionCompletionLines, computeDeckCollectionStatus } from "@gatcg/shared";
 import { Link } from "react-router-dom";
@@ -24,6 +24,7 @@ import DisclosureChevron from "../../components/DisclosureChevron";
 import DeckOwnershipEditor from "./DeckOwnershipEditor";
 import { deckCollectionLines } from "./collectionBatch";
 import { stageCollectionQuantities } from "./collectionQuantityDrafts";
+import DeckCardCollection from "./DeckCardCollection";
 import { DeckEditActions } from "../account/DeckSaveBar";
 
 const linkClass = "inline-flex min-h-12 items-center rounded-lg px-3 text-sm text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue";
@@ -37,10 +38,13 @@ type InlineCollection = {
   includeSideboard: boolean;
   savedMissingNames?: ReadonlySet<string>;
   renderOwnedQuantity?: (name: string) => ReactNode;
+  openCard?: (name: string) => void;
+  filterRequest?: { filter: "missing" | "location" };
 };
 
-export default function DeckCollectionTools({ decklist, cardsByName, source, ownerDeckId, showSummary = false, renderDeck, onDraftChange }: {
+export default function DeckCollectionTools({ decklist, cardsByName, source, ownerDeckId, showSummary = false, renderDeck, onDraftChange, onCardResults }: {
   ownerDeckId?: string; showSummary?: boolean; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; source: string;
+  onCardResults?: (name: string) => void;
   renderDeck?: (collection: InlineCollection) => ReactNode;
   onDraftChange?: (state: { dirty: boolean; saving: boolean }) => void;
 }) {
@@ -54,9 +58,8 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
   const [sheetOpen, setSheetOpen] = useState(false);
   const [collection, setCollection] = useState<CollectionEntry[] | null>(null);
   const [includeSideboard, setIncludeSideboard] = useState(!showSummary);
-  const [showActions, setShowActions] = useState(false);
-  const actionsId = useId();
-  const collectionToolsButton = useRef<HTMLButtonElement>(null);
+  const [trackingCard, setTrackingCard] = useState<string>();
+  const [filterRequest, setFilterRequest] = useState<InlineCollection["filterRequest"]>();
   const assignmentTrigger = useRef<HTMLButtonElement | null>(null);
   const [assignment, setAssignment] = useState<{ deck: SavedDeck; decks: SavedDeck[]; entries: CollectionEntry[] }>();
   const [assignmentLoading, setAssignmentLoading] = useState(false);
@@ -88,7 +91,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       const labels = [
         line.lent > 0 && `${line.lent} lent out`,
         line.reserved > 0 && `${line.reserved} reserved for trade`,
-        line.assignedElsewhere > 0 && `${line.assignedElsewhere} assigned to other decks`,
+        line.move > 0 && `${line.assignedElsewhere} assigned to other decks`,
       ].filter(Boolean);
       if (labels.length) issues.set(locationCardKey(line.name), labels.join(" · "));
     }
@@ -301,6 +304,23 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     </div>;
   }
 
+  const cardSheetEntries = draftEntries ?? collection;
+  const cardReadiness = useMemo(() => {
+    if (!trackingCard || !cardSheetEntries) return undefined;
+    const matches = (line: { name: string }) => locationCardKey(line.name) === locationCardKey(trackingCard);
+    const includeCardSideboard = includeSideboard || !readiness.lines.some(matches);
+    return deckLocationSummary(decklist, deckCards, cardSheetEntries, locations.records, includeCardSideboard, ownerDeckId).lines.find(matches);
+  }, [trackingCard, cardSheetEntries, decklist, deckCards, locations.records, includeSideboard, readiness, ownerDeckId]);
+  const cardEditName = printingCard;
+  const cardEditRequired = useMemo(() => cardEditName ? deckCollectionLines(decklist, deckCards, includeSideboard || !readiness.lines.some(line => locationCardKey(line.name) === locationCardKey(cardEditName)))
+    .filter(line => locationCardKey(line.cardName) === locationCardKey(cardEditName)) : [], [cardEditName, decklist, deckCards, includeSideboard, readiness]);
+  const cardCopyEntries = cardSheetEntries?.filter(entry => cardReadiness && entry.cardUuid === cardReadiness.cardUuid) ?? [];
+
+  function applyFilter(filter: "missing" | "location") {
+    setSheetOpen(false);
+    setFilterRequest({ filter });
+  }
+
   function present(content: ReactNode) {
     if (!renderDeck) return content;
     const close = () => setSheetOpen(false);
@@ -332,10 +352,19 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       {signedOut && <p role="alert" className="text-ctp-red">Sign in to save your collection changes.</p>}
     </DeckEditActions>;
     return <>
-      {renderDeck({ control, bar, ownership, locationIssues, includeSideboard, savedMissingNames, renderOwnedQuantity: isEditing ? renderOwnedQuantity : undefined })}
+      {renderDeck({ control, bar, ownership, locationIssues, includeSideboard, savedMissingNames, filterRequest,
+        openCard: showCoverage && collection ? name => setTrackingCard(name) : undefined, renderOwnedQuantity: isEditing ? renderOwnedQuantity : undefined })}
       {sheetOpen && <DialogSheet title="Collection details" bottomOnMobile dismissible={!busy} onDismiss={close} footer={<Button variant="primary" disabled={busy} onClick={close}>Done</Button>}>{content}</DialogSheet>}
-      {printingCard && draftEntries && <DeckOwnershipEditor required={required.filter(line => line.cardName === printingCard)} entries={draftEntries} cardsByName={cardsByName}
-        onSave={async lines => { stage(lines); return true; }} onDismiss={() => setPrintingCard(undefined)} saveLabel="Apply quantities" />}
+      {trackingCard && onCardResults && <DeckCardCollection name={trackingCard} card={cardsByName.get(trackingCard)} line={cardReadiness} entries={cardCopyEntries}
+        availabilityKnown={locationsKnown} editing={isEditing} onDismiss={() => setTrackingCard(undefined)}
+        onEdit={cardReadiness?.resolved && !busy ? () => setPrintingCard(trackingCard) : undefined}
+        onResults={() => { const name = trackingCard; setTrackingCard(undefined); requestAnimationFrame(() => onCardResults(name)); }} />}
+      {printingCard && cardSheetEntries && <DeckOwnershipEditor required={cardEditRequired} entries={cardSheetEntries} cardsByName={cardsByName}
+        onSave={async lines => {
+          if (!draft) return update("set", lines);
+          stage(lines);
+          return true;
+        }} onDismiss={() => setPrintingCard(undefined)} saveLabel={draft ? "Apply quantities" : "Save changes"} singleCard />}
       {confirmDiscard && <DialogSheet title="Discard collection changes?" bottomOnMobile onDismiss={() => setConfirmDiscard(undefined)} footer={<div className="flex flex-wrap gap-2">
         <Button variant="primary" onClick={() => setConfirmDiscard(undefined)}>Keep editing</Button>
         <Button variant="danger" onClick={() => endEdit(confirmDiscard === "collection")}>Discard changes</Button>
@@ -350,7 +379,6 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
   const canAssign = ownerDeckId && availabilityKnown && !fullDeckReadiness.unresolved && !fullDeckReadiness.reconcile
     && fullDeckReadiness.available === fullDeckReadiness.required && fullDeckReadiness.move === 0
     && fullDeckReadiness.lines.some(line => line.assignedHere < line.quantity);
-  const assignmentIsPrimary = showSummary && status.missingCopies === 0 && canAssign;
   const sideboardControl = decklist.sideboard.length > 0 && (
     <label className="flex min-h-control items-center gap-2 text-sm">
       <input type="checkbox" checked={includeSideboard} disabled={busy} onChange={event => {
@@ -360,54 +388,60 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     </label>
   );
 
-  return present(<Panel data-component="DeckCollectionTools" as="aside" tone={status.requiredCopies > 0 && status.complete && locations.ready && !locations.error && !loadError && !error && !readiness.unresolved && !readiness.reconcile && readiness.available === readiness.required ? "success" : "default"}>
-    {showSummary && <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h3 className="font-semibold">{inSheet ? "Deck coverage" : "Collection"}</h3>
+  return present(<>
+    {inSheet ? <div className="space-y-4" data-component="DeckCollectionTools">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <p role="status" className="text-sm tabular-nums">
+          <strong>{status.ownedCopies}/{status.requiredCopies}</strong> owned
+          <span className="mx-1.5 text-ctp-subtext0">·</span>
+          {availabilityKnown && !readiness.unresolved && !readiness.reconcile
+            ? <><strong>{readiness.available}/{readiness.required}</strong> available to use</>
+            : <span className="text-ctp-subtext1">Availability unverified</span>}
+        </p>
         {sideboardControl}
       </div>
-      {readiness.required ? <div aria-live="polite">
-        <DeckCoverageMetrics summary={readiness} availabilityKnown={availabilityKnown && !readiness.unresolved && !readiness.reconcile} />
-      </div> : <p className="text-sm text-ctp-subtext1">No cards in this list.</p>}
-      {locations.error ? <div>
-        <p role="alert" className="text-sm text-ctp-yellow">Availability could not be loaded.</p>
-        <Button onClick={() => void locations.refresh()}>Retry availability</Button>
-      </div> : !locations.ready ? <p role="status" className="text-sm text-ctp-subtext1">Checking availability…</p> : (readiness.unresolved > 0 || readiness.reconcile) && <p className="text-sm text-ctp-yellow">Availability needs review.</p>}
-      {(loadError || error) && !showActions && <div>
-        <p role="alert" className="text-sm text-ctp-red">{loadError || error}</p>
-        <Button disabled={busy} onClick={() => void retry()}>Refresh ownership</Button>
-      </div>}
       <div className="flex flex-wrap gap-2">
-        {inSheet && missingLines.length > 0 && <Button onClick={() => setShopping(true)}>Shop missing cards</Button>}
-        {assignmentIsPrimary && <Button variant="primary" aria-disabled={assignmentLoading} onClick={event => void openAssignment(event.currentTarget)}>
-          {assignmentLoading ? "Loading locations…" : "Assign copies"}
-        </Button>}
-        <Button ref={collectionToolsButton} aria-expanded={showActions} aria-controls={actionsId} onClick={() => setShowActions(!showActions)}>
-          Collection tools <DisclosureChevron className={showActions ? "rotate-180" : ""} />
-        </Button>
+        {status.missingCopies > 0 && <Button onClick={() => applyFilter("missing")}>Show {status.missingCopies} missing {status.missingCopies === 1 ? "copy" : "copies"}</Button>}
+        {availabilityKnown && readiness.blocked > 0 && <Button onClick={() => applyFilter("location")}>Review {readiness.blocked} unavailable {readiness.blocked === 1 ? "copy" : "copies"}</Button>}
+        {availabilityKnown && readiness.blocked === 0 && readiness.move > 0 && <Button onClick={() => applyFilter("location")}>Review {readiness.move} to move</Button>}
       </div>
-    </div>}
-    <div id={actionsId} hidden={showSummary && !showActions}>
-      {showSummary && <Link to="/collection" className={linkClass}>Open collection</Link>}
-      {!showSummary && <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">Your collection</h3><p className="mt-1 text-sm text-ctp-subtext1" aria-live="polite">{status.requiredCopies === 0 ? "No cards in this list." : status.complete ? "You own every required card." : `${status.ownedCopies} / ${status.requiredCopies} copies owned · ${status.missingCopies} missing`}{status.proxyCopies ? ` · ${status.proxyCopies} proxied` : ""}</p></div><Link to="/collection" className={linkClass}>Open collection</Link></div>}
-      <DeckReadinessSummary summary={readiness} availabilityKnown={availabilityKnown} hideMetrics={showSummary} />
-      {!showSummary && (locations.error ? <div className="mt-2"><p role="alert" className="text-sm text-ctp-yellow">Availability could not be refreshed. Your ownership quantities are separate.</p><Button onClick={() => void locations.refresh()}>Retry availability</Button></div> : !locations.ready && <p role="status" className="mt-2 text-xs text-ctp-subtext1">Checking locations and loans…</p>)}
-      {!showSummary && decklist.sideboard.length > 0 && <div className="mt-2">{sideboardControl}</div>}
+      {locations.error && <p role="alert" className="text-sm text-ctp-yellow">Availability could not load. <Button onClick={() => void locations.refresh()}>Retry availability</Button></p>}
+      {availabilityKnown && readiness.reconcile && <p className="text-sm text-ctp-yellow">Some locations exceed recorded quantities.</p>}
+      {unresolved > 0 && <p className="text-sm text-ctp-yellow">{unresolved} {unresolved === 1 ? "card needs" : "cards need"} catalog data.</p>}
+      {(error || loadError) && <p role="alert" className="text-sm text-ctp-red">{error || loadError}</p>}
+      <details className="group rounded-lg border border-ctp-surface1 px-3">
+        <summary className="flex min-h-control cursor-pointer list-none items-center justify-between gap-2 text-sm [&::-webkit-details-marker]:hidden">More actions<DisclosureChevron className="group-open:rotate-180" /></summary>
+        <div className="flex flex-wrap gap-2 pb-3">
+          {missingLines.length > 0 && <Button onClick={() => setShopping(true)}>Shop missing cards</Button>}
+          {!status.complete && <Button disabled={busy || !!unresolved || !required.length} onClick={() => void ownAll()}>I own all these cards</Button>}
+          <Button disabled={busy || !!unresolved || !required.length} onClick={() => void update("add", required)}>Add another copy of this deck</Button>
+          {canAssign && <Button aria-disabled={assignmentLoading} onClick={event => void openAssignment(event.currentTarget)}>{assignmentLoading ? "Loading locations…" : "Assign copies"}</Button>}
+          <Link to="/collection" className={linkClass}>Open collection</Link>
+        </div>
+        {ownerDeckId && <SavedDeckLocations decklist={decklist} deckId={ownerDeckId} locations={locations} loading={assignmentLoading} onAssign={canAssign ? undefined : openAssignment} />}
+      </details>
+    </div> : <Panel data-component="DeckCollectionTools" as="aside">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div><h3 className="font-semibold">Your collection</h3>
+          <p className="mt-1 text-sm text-ctp-subtext1" aria-live="polite">{status.requiredCopies === 0 ? "No cards in this list." : status.complete ? "You own every required card." : `${status.ownedCopies} / ${status.requiredCopies} copies owned · ${status.missingCopies} missing`}{status.proxyCopies ? ` · ${status.proxyCopies} proxied` : ""}</p>
+        </div><Link to="/collection" className={linkClass}>Open collection</Link>
+      </div>
+      <DeckReadinessSummary summary={readiness} availabilityKnown={availabilityKnown} />
+      {locations.error ? <div><p role="alert" className="text-sm text-ctp-yellow">Availability could not be refreshed. Your ownership quantities are separate.</p><Button onClick={() => void locations.refresh()}>Retry availability</Button></div>
+        : !locations.ready && <p role="status" className="mt-2 text-xs text-ctp-subtext1">Checking locations and loans…</p>}
+      {sideboardControl}
       <div className="mt-3 flex flex-wrap gap-2">
-        {!status.complete && <Button variant={showSummary ? "secondary" : "primary"} disabled={busy || !!unresolved || !required.length} onClick={() => void ownAll()}>{busy ? "Saving…" : "I own all these cards"}</Button>}
-        {missingLines.length > 0 && !showSummary && !inSheet && <ChampionMessage speaker="Silvie" action={{ label: "Review missing cards", onClick: () => setShopping(true) }}>You’re missing {status.missingCopies} {status.missingCopies === 1 ? "copy" : "copies"} for this deck.</ChampionMessage>}
-        {missingLines.length > 0 && inSheet && !showSummary && <Button onClick={() => setShopping(true)}>Shop missing cards</Button>}
-        {!inSheet && <Button disabled={busy || !required.length} onClick={() => setEditing(true)}>Edit owned quantities</Button>}
+        {!status.complete && <Button variant="primary" disabled={busy || !!unresolved || !required.length} onClick={() => void ownAll()}>{busy ? "Saving…" : "I own all these cards"}</Button>}
+        {missingLines.length > 0 && <ChampionMessage speaker="Silvie" action={{ label: "Review missing cards", onClick: () => setShopping(true) }}>You’re missing {status.missingCopies} {status.missingCopies === 1 ? "copy" : "copies"} for this deck.</ChampionMessage>}
+        <Button disabled={busy || !required.length} onClick={() => setEditing(true)}>Edit owned quantities</Button>
       </div>
-      <p className="mt-2 text-xs text-ctp-subtext1">{OWNERSHIP_COVERAGE_NOTE} {!inSheet && <Link to={ownerDeckId ? `/card-locations?deck=${encodeURIComponent(ownerDeckId)}` : "/card-locations"} className={linkClass}>Check locations and loans</Link>}</p>
+      <p className="mt-2 text-xs text-ctp-subtext1">{OWNERSHIP_COVERAGE_NOTE} <Link to="/card-locations" className={linkClass}>Check locations and loans</Link></p>
       {!status.complete && <p className="mt-2 text-xs text-ctp-subtext1">“I own all these cards” adds only the missing physical copies as unspecified printings. It keeps any higher quantities and recorded printings.</p>}
       {unresolved > 0 && <p role="status" className="mt-2 text-sm text-ctp-yellow">{unresolved} card{unresolved === 1 ? " is" : "s are"} still unavailable in the catalog. You can edit resolved cards; marking the whole deck owned is unavailable until all cards resolve.</p>}
-
       {(error || loadError) && <div className="mt-3"><p role="alert" className="text-sm text-ctp-red">{error || loadError}</p><Button className="mt-2" disabled={busy} onClick={() => void retry()}>Refresh ownership</Button></div>}
-      {(!showSummary || showActions) && <DeckCollectionCards lines={status.lines} entries={collection} cardsByName={cardsByName} busy={busy} onAcquire={name => void acquired(name)} />}
-      <details className="group mt-2"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded text-sm focus-visible:outline-2 focus-visible:outline-ctp-blue">More collection actions<DisclosureChevron className="group-open:rotate-180" /></summary><p className="my-2 text-xs text-ctp-subtext1">Add another full copy of this deck to your existing inventory{includeSideboard ? ", including sideboard" : ""}.</p><Button disabled={busy || !!unresolved || !required.length} onClick={() => void update("add", required)}>Add another copy of this deck</Button></details>
-      {ownerDeckId && (!showSummary || showActions) && <SavedDeckLocations decklist={decklist} deckId={ownerDeckId} locations={locations} loading={assignmentLoading} onAssign={assignmentIsPrimary ? undefined : openAssignment} />}
-    </div>
+      <DeckCollectionCards lines={status.lines} entries={collection} cardsByName={cardsByName} busy={busy} onAcquire={name => void acquired(name)} />
+      <details className="group mt-2"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded text-sm">More collection actions<DisclosureChevron className="group-open:rotate-180" /></summary><p className="my-2 text-xs text-ctp-subtext1">Add another full copy of this deck to your existing inventory{includeSideboard ? ", including sideboard" : ""}.</p><Button disabled={busy || !!unresolved || !required.length} onClick={() => void update("add", required)}>Add another copy of this deck</Button></details>
+    </Panel>}
     {assignmentError && <p role="alert" className="mt-2 text-sm text-ctp-red">{assignmentError}</p>}
     {assignment && <DeckAssignmentReview {...assignment} cards={catalog.length ? catalog : deckCards}
       records={locations.records}
@@ -418,7 +452,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       onDismiss={() => {
         setAssignment(undefined);
         requestAnimationFrame(() => {
-          if (!assignmentTrigger.current?.isConnected) collectionToolsButton.current?.focus();
+          if (!assignmentTrigger.current?.isConnected) coverageTrigger.current?.focus();
         });
       }} />}
     {editing && <DeckOwnershipEditor required={required} entries={collection} cardsByName={cardsByName} onSave={lines => update("set", lines)} onDismiss={() => setEditing(false)} />}
@@ -426,5 +460,5 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       blocked={unresolved ? "Some cards are unavailable in the catalog. You can shop now; adding is available when every card resolves." : undefined}
       onAdd={() => { void ownAll(); }} />}
 
-  </Panel>);
+  </>);
 }

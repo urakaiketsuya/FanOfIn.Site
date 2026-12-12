@@ -9,7 +9,7 @@ import MenuDetails from "../../components/ui/MenuDetails";
 import DeckLegalityWarning from "../../components/deck-editor/DeckLegalityWarning";
 import { locationCardKey } from "@gatcg/shared";
 import DisclosureChevron from "../../components/DisclosureChevron";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Card, DeckCollectionLine, DeckFormat, OmnidexDecklist, OmnidexDecklistCardLine } from "@gatcg/shared";
 import { VisualCommunityGate, type VisualFieldVisibility } from "../../components/VisualCardTile";
@@ -47,6 +47,7 @@ export default function DecklistView({
   showMetaGaps = false,
   ownershipByName,
   collectionFilterScope,
+  collectionFilterRequest,
   showOwnership = true,
   toolbarActions,
   showActions = true,
@@ -78,6 +79,7 @@ export default function DecklistView({
   showMetaGaps?: boolean;
   /** Ownership status for the signed-in viewer. When supplied, shortages are visible in every display mode. */
   ownershipByName?: Map<string, DeckCollectionLine>;
+  collectionFilterRequest?: { filter: "missing" | "location" };
   collectionFilterScope?: { includeSideboard: boolean; locationIssues?: ReadonlyMap<string, string> };
   showOwnership?: boolean;
   toolbarActions?: ReactNode;
@@ -113,6 +115,13 @@ export default function DecklistView({
     else if (next === "Grid" && displayPrefs.visualCardSize === "rows") displayPrefs.setVisualCardSize("medium");
   }
   const [collectionFilter, setCollectionFilter] = useState<"all" | "missing" | "location">("all");
+  const filterControls = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!collectionFilterRequest) return;
+    setCollectionFilter(collectionFilterRequest.filter);
+    const focus = requestAnimationFrame(() => filterControls.current?.querySelector<HTMLButtonElement>(`[data-collection-filter="${collectionFilterRequest.filter}"]`)?.focus());
+    return () => cancelAnimationFrame(focus);
+  }, [collectionFilterRequest]);
   const showMissingOnly = collectionFilter === "missing";
   useEffect(() => {
     if (!showOwnership) setCollectionFilter("all");
@@ -199,7 +208,7 @@ export default function DecklistView({
         canShowMetaGaps={showMetaGaps} />}
       {showPrices && <div className="mb-3 text-sm text-ctp-subtext1"><span className="font-medium text-ctp-text">Estimated price: {formatUsd(deckPrice.total + sideboardPrice.total)}</span><span className="ml-2 text-xs">Main + Material {formatUsd(deckPrice.total)} · Sideboard {formatUsd(sideboardPrice.total)}</span>{missingCount > 0 && <span className="ml-2 text-xs">{missingCount} card{missingCount === 1 ? "" : "s"} without prices</span>}</div>}
       {collectionFilterScope && ownershipByName && showOwnership && <div className="mb-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter deck cards">
+        <div ref={filterControls} className="flex flex-wrap gap-2" role="group" aria-label="Filter deck cards">
           {([["all", "All cards"], ["missing", "Missing only"], ["location", "Location issues"]] as const).map(([value, label]) => (
             <Button key={value} data-collection-filter={value} aria-pressed={collectionFilter === value} variant={collectionFilter === value ? "primary" : "secondary"}
               disabled={value === "location" && !collectionFilterScope.locationIssues && !inPlaceLocation}

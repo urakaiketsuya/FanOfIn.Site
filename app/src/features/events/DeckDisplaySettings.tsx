@@ -55,7 +55,7 @@ export default function DeckDisplaySettings({ prefs, layout, onLayoutChange, onD
           <Button size="sm" disabled={prefs.sectionOrder.every((section, index) => section === DECK_SECTION_ORDER[index])}
             onClick={() => prefs.setSectionOrder(DECK_SECTION_ORDER)}>Reset order</Button>
         </div>
-        {!locationGrouping && <p className="mt-1 text-xs text-ctp-subtext1">Moving a section switches grouping to deck location and element.</p>}
+        {!locationGrouping && <p className="mt-1 text-xs text-ctp-subtext1">Moving a section switches grouping to Default.</p>}
         <ol aria-label="Deck section order" className="mt-2 divide-y divide-ctp-surface1 rounded-lg border border-ctp-surface1">
           {prefs.sectionOrder.map((section, index) => <li key={section} className="flex min-w-0 items-center gap-2 px-2 py-1">
             <span className="min-w-0 flex-1 text-sm">{sectionLabels[section]}</span>

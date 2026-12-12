@@ -10,9 +10,9 @@ import Button from "../../components/ui/Button";
 import DisclosureChevron from "../../components/DisclosureChevron";
 
 /** A local draft; only Save changes writes inventory. Printing and proxy quantities stay distinct. */
-export default function DeckOwnershipEditor({ required, entries, cardsByName, onSave, onDismiss, saveLabel = "Save changes" }: {
+export default function DeckOwnershipEditor({ required, entries, cardsByName, onSave, onDismiss, saveLabel = "Save changes", singleCard = false }: {
   required: CollectionUpdateLine[]; entries: CollectionEntry[]; cardsByName: Map<string, Card>;
-  onSave: (lines: CollectionUpdateLine[]) => Promise<boolean>; onDismiss: () => void; saveLabel?: string;
+  onSave: (lines: CollectionUpdateLine[]) => Promise<boolean>; onDismiss: () => void; saveLabel?: string; singleCard?: boolean;
 }) {
   const [baseline] = useState(entries);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
@@ -46,25 +46,27 @@ export default function DeckOwnershipEditor({ required, entries, cardsByName, on
     if (!changed.length || invalid || busy) return;
     setBusy(true); setError(null);
     try {
-      const saved = await onSave(changed.map(entry => ({ cardUuid: entry.cardUuid, cardName: entry.cardName, editionUuid: entry.editionUuid, finish: entry.finish, setPrefix: entry.setPrefix, collectorNumber: entry.collectorNumber, quantity: Number(value(entry)), proxyQuantity: entry.proxyQuantity })));
+      const saved = await onSave(changed.map(entry => ({ cardUuid: entry.cardUuid, cardName: entry.cardName, editionUuid: entry.editionUuid, finish: entry.finish, setPrefix: entry.setPrefix, collectorNumber: entry.collectorNumber, quantity: Number(value(entry)), proxyQuantity: entry.proxyQuantity, expectedOwnedQuantity: entry.ownedQuantity, expectedProxyQuantity: entry.proxyQuantity })));
       if (saved) onDismiss();
       else setError("Your changes have not been confirmed. Try saving again; your draft is still here.");
     } catch { setError("Could not save ownership. Your draft is still here; try again."); }
     finally { setBusy(false); }
   }
-  return <DialogSheet title="Edit owned quantities" onDismiss={onDismiss} dirty={changed.length > 0} dismissible={!busy} footer={<div className="space-y-2">
+  return <DialogSheet title="Edit owned quantities" bottomOnMobile={singleCard} onDismiss={onDismiss} dirty={changed.length > 0} dismissible={!busy} footer={<div className="space-y-2">
     {invalid && <p role="alert" className="text-sm text-ctp-red">Enter whole quantities from 0 to 9,999.</p>}
     {error && <p role="alert" className="text-sm text-ctp-red">{error}</p>}
     <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-ctp-subtext1">{changed.length} unsaved change{changed.length === 1 ? "" : "s"}</span><Button variant="primary" disabled={busy || invalid || !changed.length} onClick={() => void save()}>{busy ? "Saving…" : saveLabel}</Button></div>
   </div>}>
     <p className="mb-3 text-sm text-ctp-subtext1">Edit the physical copies you own across your collection. Unspecified copies and recorded printings are added together. Proxies are kept separately.</p>
+    {!singleCard && <>
     <CardQueryInput type="search" aria-label="Find a deck card to update" placeholder="Find a card…" value={query} onChange={event => setQuery(event.target.value)} className="mb-4 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 text-sm focus-visible:outline-2 focus-visible:outline-ctp-blue" /><CardRarityControls value={rarityControls} onChange={setRarityControls} />
     <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
       <label className="text-sm">Ownership<select value={ownership} onChange={event => setOwnership(event.target.value)} className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue"><option value="all">All cards</option><option value="missing">Missing copies</option><option value="complete">Own required copies</option><option value="changed">Unsaved changes</option></select></label>
       <label className="text-sm">Element<select value={element} onChange={event => setElement(event.target.value)} className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue"><option value="">All elements</option>{elements.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
     </div>
     <div className="mb-3 flex items-center justify-between gap-2"><p role="status" className="text-xs text-ctp-subtext1">Showing {visibleRows.length} of {rows.length} cards · filters include your draft</p>{(query || ownership !== "all" || element || rarityControls.rarity) && <Button onClick={() => { setQuery(""); setRarityControls(DEFAULT_RARITY_CONTROLS); setOwnership("all"); setElement(""); }}>Clear filters</Button>}</div>
-    <div className="grid grid-cols-2 items-start gap-3">{visibleRows.map(row => {
+    </>}
+    <div className={singleCard ? "grid max-w-sm items-start" : "grid grid-cols-2 items-start gap-3"}>{visibleRows.map(row => {
       const total = row.entries.reduce((sum, entry) => sum + (Number(value(entry)) || 0), 0);
       return <CardResult key={row.required.cardUuid} card={cardsByName.get(row.required.cardName)} name={row.required.cardName} newTab>
         <p className="text-xs text-ctp-subtext1">{total} owned · {row.required.quantity} needed</p>

@@ -34,15 +34,15 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
   const builderParams = useMemo(() => showStats || (showActions && showBuilderAction) ? deckBuilderParamsFromDecklist(decklist, cardsByName) : null, [decklist, cardsByName, showStats, showActions, showBuilderAction]);
   const canImprove = Boolean(builderParams?.spiritFilter);
   const renderList: NonNullable<React.ComponentProps<typeof DeckCollectionTools>["renderDeck"]> = collection => <><DecklistView
-      onCardResults={enableResults ? cardNavigation.open : undefined}
+      onCardResults={enableResults ? collection.openCard ?? cardNavigation.open : undefined}
       showActions={showActions} decklist={decklist} deckTitle={deckTitle} deckOwner={deckOwner} cardsByName={cardsByName} showAnalysis={showAnalysis} showMetaGaps={showAnalysis && format !== "PANTHEON"} showThumbnails format={format} ownershipByName={collection.ownership} showOwnership={Boolean(collection.ownership)}
       collectionFilterScope={collectionSource ? { includeSideboard: collection.includeSideboard, locationIssues: collection.locationIssues } : undefined}
-      collectionControl={collection.control} renderOwnedQuantity={collection.renderOwnedQuantity} savedMissingNames={collection.savedMissingNames}
+      collectionFilterRequest={collection.filterRequest} collectionControl={collection.control} renderOwnedQuantity={collection.renderOwnedQuantity} savedMissingNames={collection.savedMissingNames}
       compactToolbar={enableResults}
       toolbarActions={<>{showBuilderAction && builderParams && <Link to={buildDeckBuilderPath(builderParams.championName, builderParams.spiritFilter, builderParams.lockedCards, builderParams.lockedSections, { printings: builderParams.printings, ...(canImprove && ownerDeckId ? { mode: "improve" as const, sourceDeckId: ownerDeckId } : {}) })} className="rounded px-3 py-2 text-sm text-ctp-blue hover:bg-ctp-surface0">{canImprove && ownerDeckId ? "Improve this deck" : "Create editable copy"}</Link>}{actions}</>}
     />{collection.bar}</>;
   const list = children ?? (collectionSource
-    ? <DeckCollectionTools key={ownerDeckId ?? collectionSource} showSummary={showCollectionSummary} ownerDeckId={ownerDeckId} decklist={decklist} cardsByName={cardsByName} source={collectionSource} renderDeck={renderList} onDraftChange={onCollectionDraftChange} />
+    ? <DeckCollectionTools key={ownerDeckId ?? collectionSource} showSummary={showCollectionSummary} ownerDeckId={ownerDeckId} decklist={decklist} cardsByName={cardsByName} source={collectionSource} renderDeck={renderList} onCardResults={enableResults ? cardNavigation.open : undefined} onDraftChange={onCollectionDraftChange} />
     : renderList({ control: undefined, includeSideboard: true }));
   return <section data-component="UserDecklistPanel" className={showBackdrop ? "relative isolate mt-6" : "mt-6"}>
     {showBackdrop && <DeckChampionBackdrop mode={backdrop} decklist={decklist} cardsByName={cardsByName} championName={championName} />}
