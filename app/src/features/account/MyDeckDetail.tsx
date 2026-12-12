@@ -79,7 +79,6 @@ export default function MyDeckDetail() {
   const [saveAsNewVersion, setSaveAsNewVersion] = useState(false);
   const [saveDetailsOpen, setSaveDetailsOpen] = useState(false);
   const [trimMax, setTrimMax] = useState(3);
-  const [renamingTitle, setRenamingTitle] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [primerMarkdown, setPrimerMarkdown] = useState("");
@@ -301,19 +300,6 @@ export default function MyDeckDetail() {
     trackEvent("deck_trimmed", { max });
   }
 
-  async function saveTitle() {
-    if (!deck) return;
-    const trimmed = title.trim();
-    if (!trimmed || trimmed === deck.title) { setTitle(deck.title); setRenamingTitle(false); return; }
-    await run(async () => {
-      await accountApi.updateDeckMetadata(deck.id, { title: trimmed });
-      trackEvent("deck_renamed");
-      await refresh();
-      setNotice("Deck renamed.");
-      setRenamingTitle(false);
-    });
-  }
-
   function addMaybeboardToEditor() {
     if (maybeboardLines.length === 0) return;
     const initial: EditableDeck = { ...(editing ? editedDecklist : deck!.decklist), maybeboard: maybeboardLines };
@@ -354,26 +340,12 @@ export default function MyDeckDetail() {
   const needsMainCards = editingValidation.status !== "Illegal" && deck.format !== "UNKNOWN" && editedMainCount < MAIN_DECK_MINIMUM;
   const comparePath = `/compare?custom=${encodeURIComponent(encodeCustomDecks([{ label: deck.title, decklist: deck.decklist, format: deck.format }]))}`;
   const goldfishPath = `/goldfish?deck=${encodeURIComponent(deck.id)}&custom=${encodeURIComponent(encodeCustomDecks([{ label: deck.title, decklist: deck.decklist, format: deck.format }]))}`;
-  const sectionCounts = {
-    main: deck.decklist.main.reduce((sum, line) => sum + line.quantity, 0),
-    material: deck.decklist.material.reduce((sum, line) => sum + line.quantity, 0),
-    sideboard: deck.decklist.sideboard.reduce((sum, line) => sum + line.quantity, 0),
-    maybeboard: deck.maybeboard.reduce((sum, line) => sum + line.quantity, 0),
-  };
   const editedSideboardPoints = cardCatalog.length === 0 ? undefined : editedDecklist.sideboard.reduce((sum, line) => sum + line.quantity * sideboardPointCost(catalogByName.get(line.card)), 0);
 
   return <PageLayout width="fluid" data-component="MyDeckDetail">
     <Link to="/decks/edit" onClick={(event) => { if (!allowNavigation()) event.preventDefault(); }} className="inline-flex min-h-control items-center text-sm text-ctp-blue hover:underline">← My Decks</Link>
     <div className="mt-4">
-      <UserDeckHeader actions={<> {!editing && <button type="button" onClick={() => startEditing()} className="min-h-12 shrink-0 rounded-lg bg-ctp-blue px-4 py-2 text-sm font-medium text-ctp-base">Edit deck</button>}<Link to={goldfishPath} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "test" }); }} className="min-h-12 inline-flex items-center border border-ctp-surface1 rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Playtest</Link><MenuDetails className="relative"><summary className="flex min-h-12 cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-4 py-2 text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary><div className="absolute right-0 top-full z-30 mt-2 grid max-h-[60dvh] max-w-[calc(100vw-2rem)] overflow-y-auto [&>a]:min-h-control [&>button]:min-h-control min-w-52 gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><Link to={`/deck-review?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "tune" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Improve deck</Link><Link to={`/match-log?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "record" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-blue hover:bg-ctp-mantle">Record a match</Link><Link to={comparePath} state={{ compareOwnedDeckId: deck.id }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Compare decks</Link><div className="my-1 border-t border-ctp-surface1" /><button type="button" onClick={() => setRenamingTitle(true)} className="rounded-lg px-3 py-2.5 text-left text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Rename</button><button type="button" onClick={() => setTab("manage")} className="rounded-lg px-3 py-2.5 text-left text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Details &amp; sharing</button><DecklistActions decklist={deck.decklist} cardsByName={catalogByName} deckTitle={deck.title} deckOwner={exportOwner} /></div></MenuDetails> </>} decklist={editing ? editedDecklist : deck.decklist} title={deck.title} championName={savedChampionName} format={deck.format} visibility={deck.visibility} />
-      {renamingTitle ? (
-        <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); void saveTitle(); }}>
-          <input autoFocus required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} aria-label="Deck title" className="min-h-control min-w-0 flex-1 basis-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-base sm:max-w-sm sm:basis-auto" />
-          <Button variant="primary" disabled={busy} type="submit">Save</Button>
-          <Button onClick={() => { setTitle(deck.title); setRenamingTitle(false); }}>Cancel</Button>
-        </form>
-      ) : null}
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ctp-subtext0"><span>{sectionCounts.main} main</span><span>{sectionCounts.material} material</span>{sectionCounts.sideboard > 0 && <span>{sectionCounts.sideboard} sideboard</span>}<span>Updated {new Date(deck.updatedAt).toLocaleDateString()}</span></div>
+      <UserDeckHeader actions={<> {!editing && <button type="button" onClick={() => startEditing()} className="min-h-12 shrink-0 rounded-lg bg-ctp-blue px-4 py-2 text-sm font-medium text-ctp-base">Edit deck</button>}<Link to={goldfishPath} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "test" }); }} className="min-h-12 inline-flex items-center border border-ctp-surface1 rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Playtest</Link><MenuDetails className="relative"><summary className="flex min-h-12 cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-4 py-2 text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary><div className="absolute right-0 top-full z-30 mt-2 grid max-h-[60dvh] max-w-[calc(100vw-2rem)] overflow-y-auto [&>a]:min-h-control [&>button]:min-h-control min-w-52 gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><Link to={`/deck-review?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "tune" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Improve deck</Link><Link to={`/match-log?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "record" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-blue hover:bg-ctp-mantle">Record a match</Link><Link to={comparePath} state={{ compareOwnedDeckId: deck.id }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Compare decks</Link><div className="my-1 border-t border-ctp-surface1" /><DecklistActions decklist={deck.decklist} cardsByName={catalogByName} deckTitle={deck.title} deckOwner={exportOwner} /></div></MenuDetails> </>} decklist={editing ? editedDecklist : deck.decklist} title={deck.title} championName={savedChampionName} format={deck.format} visibility={deck.visibility} />
     </div>
     {editing && tab !== "decklist" && <button type="button" onClick={() => setTab("decklist")} className="mt-4 min-h-12 rounded-lg border border-ctp-blue px-3 text-sm text-ctp-blue">Return to card draft{hasUnsavedChanges ? " · Unsaved changes" : ""}</button>}
     <div className="mt-6"><Tabs tabs={DECK_TABS} active={tab} onChange={setTab} label="Deck details" baseId="owned-deck" wrap /></div>
@@ -381,7 +353,8 @@ export default function MyDeckDetail() {
 
     {tab === "manage" && <section id="owned-deck-panel-manage" role="tabpanel" aria-labelledby="owned-deck-tab-manage" tabIndex={0} className="mt-6 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-4">
       <h2 className="font-semibold text-ctp-text">Details and sharing</h2>
-      <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); void run(async () => { const tags = tagsText.split(",").map((tag) => tag.trim()).filter(Boolean); if (tags.length > 8) throw new Error("Use no more than 8 tags."); if (tags.some((tag) => tag.length < 2 || tag.length > 24)) throw new Error("Each tag must be 2–24 characters."); await accountApi.updateDeckMetadata(deck.id, { title, description, tags }); await refresh(); }); }}>
+      <p className="mt-1 text-xs text-ctp-subtext0">Updated {new Date(deck.updatedAt).toLocaleDateString()}</p>
+      <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); void run(async () => { const tags = tagsText.split(",").map((tag) => tag.trim()).filter(Boolean); if (tags.length > 8) throw new Error("Use no more than 8 tags."); if (tags.some((tag) => tag.length < 2 || tag.length > 24)) throw new Error("Each tag must be 2–24 characters."); await accountApi.updateDeckMetadata(deck.id, { title, description, tags }); if (title.trim() !== deck.title) trackEvent("deck_renamed"); await refresh(); }); }}>
         <input required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} aria-label="Deck title" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
         <textarea rows={3} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe this deck (optional)" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
         <input value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="Tags separated by commas (up to 8)" aria-label="Deck tags" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
