@@ -10,9 +10,9 @@ import Button from "../../components/ui/Button";
 import DisclosureChevron from "../../components/DisclosureChevron";
 
 /** A local draft; only Save changes writes inventory. Printing and proxy quantities stay distinct. */
-export default function DeckOwnershipEditor({ required, entries, cardsByName, onSave, onDismiss }: {
+export default function DeckOwnershipEditor({ required, entries, cardsByName, onSave, onDismiss, saveLabel = "Save changes" }: {
   required: CollectionUpdateLine[]; entries: CollectionEntry[]; cardsByName: Map<string, Card>;
-  onSave: (lines: CollectionUpdateLine[]) => Promise<boolean>; onDismiss: () => void;
+  onSave: (lines: CollectionUpdateLine[]) => Promise<boolean>; onDismiss: () => void; saveLabel?: string;
 }) {
   const [baseline] = useState(entries);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
@@ -55,7 +55,7 @@ export default function DeckOwnershipEditor({ required, entries, cardsByName, on
   return <DialogSheet title="Edit owned quantities" onDismiss={onDismiss} dirty={changed.length > 0} dismissible={!busy} footer={<div className="space-y-2">
     {invalid && <p role="alert" className="text-sm text-ctp-red">Enter whole quantities from 0 to 9,999.</p>}
     {error && <p role="alert" className="text-sm text-ctp-red">{error}</p>}
-    <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-ctp-subtext1">{changed.length} unsaved change{changed.length === 1 ? "" : "s"}</span><Button variant="primary" disabled={busy || invalid || !changed.length} onClick={() => void save()}>{busy ? "Saving…" : "Save changes"}</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-ctp-subtext1">{changed.length} unsaved change{changed.length === 1 ? "" : "s"}</span><Button variant="primary" disabled={busy || invalid || !changed.length} onClick={() => void save()}>{busy ? "Saving…" : saveLabel}</Button></div>
   </div>}>
     <p className="mb-3 text-sm text-ctp-subtext1">Edit the physical copies you own across your collection. Unspecified copies and recorded printings are added together. Proxies are kept separately.</p>
     <CardQueryInput type="search" aria-label="Find a deck card to update" placeholder="Find a card…" value={query} onChange={event => setQuery(event.target.value)} className="mb-4 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 text-sm focus-visible:outline-2 focus-visible:outline-ctp-blue" /><CardRarityControls value={rarityControls} onChange={setRarityControls} />

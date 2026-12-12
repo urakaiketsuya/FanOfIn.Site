@@ -1,9 +1,9 @@
 import ChampionMessage from "../../components/ChampionMessage";
 import { gatcgApi } from "../../lib/api/client";
 import DeckStats from "../../components/DeckStats";
-import { championPath, computeDeckCollectionStatus, SECRET_CHAMPION_SOCIAL, secretDeckChampion, type CollectionEntry, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
+import { championPath, SECRET_CHAMPION_SOCIAL, secretDeckChampion, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import DecklistView from "../events/DecklistView";
 import DeckDecaySignals from "../events/DeckDecaySignals";
 import { useCardsByNames } from "../events/useCardsByNames";
@@ -16,7 +16,7 @@ import { CardResultsModal, DeckResultsPicker } from "../decks/CardResults";
 import DeckChampionBackdrop from "../decks/DeckChampionBackdrop";
 import { useCardResultsNavigation } from "../decks/useCardResultsNavigation";
 
-export default function UserDecklistPanel({ decklist, championName, deckTitle, deckOwner, format, actions, children, ownerDeckId, collectionSource, showCollectionSummary = false, showBuilderAction = true, showAnalysis = true, showStats = true, showActions = true, cardResults = false }: { decklist: OmnidexDecklist; championName?: string | null; deckTitle?: string; deckOwner?: string; format?: DeckFormat; actions?: ReactNode; children?: ReactNode; ownerDeckId?: string; collectionSource?: string; showCollectionSummary?: boolean; showBuilderAction?: boolean; showAnalysis?: boolean; showStats?: boolean; showActions?: boolean; cardResults?: boolean }) {
+export default function UserDecklistPanel({ decklist, championName, deckTitle, deckOwner, format, actions, children, ownerDeckId, collectionSource, showCollectionSummary = false, showBuilderAction = true, showAnalysis = true, showStats = true, showActions = true, cardResults = false, onCollectionDraftChange }: { decklist: OmnidexDecklist; championName?: string | null; deckTitle?: string; deckOwner?: string; format?: DeckFormat; actions?: ReactNode; children?: ReactNode; ownerDeckId?: string; collectionSource?: string; showCollectionSummary?: boolean; showBuilderAction?: boolean; showAnalysis?: boolean; showStats?: boolean; showActions?: boolean; cardResults?: boolean; onCollectionDraftChange?: React.ComponentProps<typeof DeckCollectionTools>["onDraftChange"] }) {
   const backdrop = new URLSearchParams(useLocation().search).get("championBackdrop");
   const displayPrefs = useDecklistDisplayPrefs();
   const cardNames = useMemo(
@@ -33,22 +33,17 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
     : undefined;
   const builderParams = useMemo(() => showStats || (showActions && showBuilderAction) ? deckBuilderParamsFromDecklist(decklist, cardsByName) : null, [decklist, cardsByName, showStats, showActions, showBuilderAction]);
   const canImprove = Boolean(builderParams?.spiritFilter);
-  const [showCollection, setShowCollection] = useState(false);
-  const [collection, setCollection] = useState<CollectionEntry[] | null>(null);
-  const [includeSideboard, setIncludeSideboard] = useState(!showCollectionSummary);
-  const [locationIssues, setLocationIssues] = useState<ReadonlyMap<string, string>>();
-  const ownershipByName = useMemo(() => {
-    if (!collectionSource || !collection) return undefined;
-    return new Map(computeDeckCollectionStatus(decklist, collection, includeSideboard).lines.map((line) => [line.card, line]));
-  }, [collection, collectionSource, decklist, includeSideboard]);
-
-  const list = children ?? <DecklistView
+  const renderList: NonNullable<React.ComponentProps<typeof DeckCollectionTools>["renderDeck"]> = collection => <><DecklistView
       onCardResults={enableResults ? cardNavigation.open : undefined}
-      showActions={showActions} decklist={decklist} deckTitle={deckTitle} deckOwner={deckOwner} cardsByName={cardsByName} showAnalysis={showAnalysis} showThumbnails format={format} ownershipByName={ownershipByName} showOwnership={showCollection} collectionFilterScope={showCollectionSummary ? { includeSideboard, locationIssues } : undefined}
+      showActions={showActions} decklist={decklist} deckTitle={deckTitle} deckOwner={deckOwner} cardsByName={cardsByName} showAnalysis={showAnalysis} showThumbnails format={format} ownershipByName={collection.ownership} showOwnership={Boolean(collection.ownership)}
+      collectionFilterScope={collectionSource ? { includeSideboard: collection.includeSideboard, locationIssues: collection.locationIssues } : undefined}
+      collectionControl={collection.control} renderOwnedQuantity={collection.renderOwnedQuantity} savedMissingNames={collection.savedMissingNames}
       compactToolbar={enableResults}
-      renderCollectionControl={collectionSource ? review => <DeckCollectionTools inSheet showSummary={showCollectionSummary} onReview={showCollectionSummary ? review : undefined} onActionsChange={setShowCollection} onLocationIssuesChange={showCollectionSummary ? setLocationIssues : undefined} ownerDeckId={ownerDeckId} decklist={decklist} cardsByName={cardsByName} source={collectionSource} onCollectionChange={setCollection} onIncludeSideboardChange={setIncludeSideboard} /> : undefined}
       toolbarActions={<>{showBuilderAction && builderParams && <Link to={buildDeckBuilderPath(builderParams.championName, builderParams.spiritFilter, builderParams.lockedCards, builderParams.lockedSections, { printings: builderParams.printings, ...(canImprove && ownerDeckId ? { mode: "improve" as const, sourceDeckId: ownerDeckId } : {}) })} className="rounded px-3 py-2 text-sm text-ctp-blue hover:bg-ctp-surface0">{canImprove && ownerDeckId ? "Improve this deck" : "Create editable copy"}</Link>}{actions}</>}
-    />;
+    />{collection.bar}</>;
+  const list = children ?? (collectionSource
+    ? <DeckCollectionTools key={ownerDeckId ?? collectionSource} showSummary={showCollectionSummary} ownerDeckId={ownerDeckId} decklist={decklist} cardsByName={cardsByName} source={collectionSource} renderDeck={renderList} onDraftChange={onCollectionDraftChange} />
+    : renderList({ control: undefined, includeSideboard: true }));
   return <section data-component="UserDecklistPanel" className={showBackdrop ? "relative isolate mt-6" : "mt-6"}>
     {showBackdrop && <DeckChampionBackdrop mode={backdrop} decklist={decklist} cardsByName={cardsByName} championName={championName} />}
     <h2 className="sr-only">Decklist</h2>
