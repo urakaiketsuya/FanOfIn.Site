@@ -221,7 +221,6 @@ export default function DecklistView({
               {[
                 { label: "Cost", checked: displayPrefs.visualCost, change: displayPrefs.setVisualCost },
                 { label: "Price trend", checked: displayPrefs.visualPriceTrend, change: displayPrefs.setVisualPriceTrend },
-                { label: "Tags", checked: displayPrefs.visualTags, change: displayPrefs.setVisualTags },
                 { label: "Simulator games", checked: displayPrefs.visualSimulator, change: displayPrefs.setVisualSimulator },
                 { label: "Community usage", checked: displayPrefs.visualCommunity, change: displayPrefs.setVisualCommunity },
               ].map((field) => <label key={field.label} className="flex min-h-control items-center gap-2 text-xs text-ctp-subtext1"><input type="checkbox" checked={field.checked} onChange={(event) => field.change(event.target.checked)} />{field.label}</label>)}
@@ -267,7 +266,7 @@ export default function DecklistView({
           cost: displayPrefs.visualCost,
           price: showPrices,
           priceTrend: displayPrefs.showPrices && displayPrefs.visualPriceTrend,
-          tags: displayPrefs.visualTags,
+          tags: false,
           simulator: displayPrefs.visualSimulator,
           community: displayPrefs.visualCommunity,
         };
