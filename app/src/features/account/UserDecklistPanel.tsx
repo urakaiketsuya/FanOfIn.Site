@@ -3,7 +3,7 @@ import { gatcgApi } from "../../lib/api/client";
 import DeckStats from "../../components/DeckStats";
 import { championPath, computeDeckCollectionStatus, SECRET_CHAMPION_SOCIAL, secretDeckChampion, type CollectionEntry, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
 import type { ReactNode } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import DecklistView from "../events/DecklistView";
 import DeckDecaySignals from "../events/DeckDecaySignals";
 import { useCardsByNames } from "../events/useCardsByNames";
@@ -11,7 +11,6 @@ import { Link, useLocation } from "react-router-dom";
 import { buildDeckBuilderPath, deckBuilderParamsFromDecklist } from "../../lib/deckBuilderLink";
 import DeckCollectionTools from "../collection/DeckCollectionTools";
 import { useDecklistDisplayPrefs } from "../../lib/decklistDisplayPrefs";
-import Button from "../../components/ui/Button";
 import DialogSheet from "../../components/ui/DialogSheet";
 import { CardResultsModal, DeckResultsPicker } from "../decks/CardResults";
 import DeckChampionBackdrop from "../decks/DeckChampionBackdrop";
@@ -25,7 +24,6 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
     [decklist],
   );
   const cardsByName = useCardsByNames(cardNames);
-  const resultsTrigger = useRef<HTMLButtonElement>(null);
   const cardNavigation = useCardResultsNavigation(cardsByName);
   const enableResults = cardResults && !children;
   const secret = !children ? secretDeckChampion(decklist) : undefined;
@@ -48,7 +46,6 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
       onCardResults={enableResults ? cardNavigation.open : undefined}
       showActions={showActions} decklist={decklist} deckTitle={deckTitle} deckOwner={deckOwner} cardsByName={cardsByName} showAnalysis={showAnalysis} showThumbnails format={format} ownershipByName={ownershipByName} showOwnership={showCollection} collectionFilterScope={showCollectionSummary ? { includeSideboard, locationIssues } : undefined}
       compactToolbar={enableResults}
-      toolbarControl={enableResults && <Button ref={resultsTrigger} aria-haspopup="dialog" onClick={() => cardNavigation.showResults(true)}>Card results</Button>}
       renderCollectionControl={collectionSource ? review => <DeckCollectionTools inSheet showSummary={showCollectionSummary} onReview={showCollectionSummary ? review : undefined} onActionsChange={setShowCollection} onLocationIssuesChange={showCollectionSummary ? setLocationIssues : undefined} ownerDeckId={ownerDeckId} decklist={decklist} cardsByName={cardsByName} source={collectionSource} onCollectionChange={setCollection} onIncludeSideboardChange={setIncludeSideboard} /> : undefined}
       toolbarActions={<>{showBuilderAction && builderParams && <Link to={buildDeckBuilderPath(builderParams.championName, builderParams.spiritFilter, builderParams.lockedCards, builderParams.lockedSections, { printings: builderParams.printings, ...(canImprove && ownerDeckId ? { mode: "improve" as const, sourceDeckId: ownerDeckId } : {}) })} className="rounded px-3 py-2 text-sm text-ctp-blue hover:bg-ctp-surface0">{canImprove && ownerDeckId ? "Improve this deck" : "Create editable copy"}</Link>}{actions}</>}
     />;
@@ -59,7 +56,7 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
       {secret === "Triskit" ? "This list qualifies as a Triskit build because Triskit, Guidance Angel is in the Main deck." : "This list qualifies as a Lu Bu build because it pairs Lu Bu, Indomitable Titan with a Diao Chan champion."}
     </ChampionMessage>}
     {list}
-    {enableResults && cardNavigation.results && !selected && <DialogSheet title="Choose a card" returnFocusTo={resultsTrigger} bottomOnMobile onDismiss={() => cardNavigation.showResults(false)}>
+    {enableResults && cardNavigation.results && !selected && <DialogSheet title="Choose a card" bottomOnMobile onDismiss={() => cardNavigation.showResults(false)}>
       <DeckResultsPicker decklist={decklist} cardsByName={cardsByName} open={cardNavigation.open} />
     </DialogSheet>}
     {selected && <CardResultsModal key={selected} name={selected} decklist={decklist} cardsByName={cardsByName} turn={cardNavigation.turn} selectTurn={cardNavigation.selectTurn} close={cardNavigation.close} />}

@@ -49,7 +49,6 @@ export default function DecklistView({
   showOwnership = true,
   toolbarActions,
   showActions = true,
-  toolbarControl,
   compactToolbar = false,
   renderCollectionControl,
   onCardResults,
@@ -79,7 +78,6 @@ export default function DecklistView({
   showOwnership?: boolean;
   toolbarActions?: ReactNode;
   showActions?: boolean;
-  toolbarControl?: ReactNode;
   compactToolbar?: boolean;
   renderCollectionControl?: (review: (filter: "missing" | "location") => void) => ReactNode;
 }) {
@@ -196,7 +194,6 @@ export default function DecklistView({
             <Button onClick={() => setOverview(true)}>Deck overview</Button>
           </>}
           <Button onClick={() => setCustomizing(true)}>Customize</Button>
-          {toolbarControl}
           {collectionControl}
           {showActions && <MenuDetails className="relative"><summary className="flex min-h-control cursor-pointer list-none items-center px-3 text-sm">More <DisclosureChevron /></summary><div className="absolute right-0 top-full z-30 grid w-64 max-w-[calc(100vw-2rem)] gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><DecklistActions decklist={decklist} cardsByName={displayCardsByName} deckTitle={deckTitle} deckOwner={deckOwner} extraSections={extraSections} trailingSections={trailingSections} toolbarActions={toolbarActions} /></div></MenuDetails>}
         </div>
