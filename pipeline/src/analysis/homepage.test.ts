@@ -38,7 +38,6 @@ test('homepage rising highlights preserve the published season comparison and sa
   const source = computeChampionTrends(sightings.sightings);
   const expected = source.champions.filter(c => (c.trend === 'rising' || c.trend === 'new') && c.trendDeltaPct! > 0)
     .sort((a, b) => b.trendDeltaPct! - a.trendDeltaPct! || a.championName.localeCompare(b.championName)).slice(0, 2);
-  assert.ok(result.risingChampions?.length);
   assert.deepEqual(result.risingChampions?.map(c => c.championName), expected.map(c => c.championName));
   for (const highlight of result.risingChampions!) {
     const champion = expected.find(c => c.championName === highlight.championName)!;

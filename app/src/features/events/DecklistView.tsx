@@ -9,7 +9,7 @@ import MenuDetails from "../../components/ui/MenuDetails";
 import DeckLegalityWarning from "../../components/deck-editor/DeckLegalityWarning";
 import { locationCardKey } from "@gatcg/shared";
 import DisclosureChevron from "../../components/DisclosureChevron";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Card, DeckCollectionLine, DeckFormat, OmnidexDecklist, OmnidexDecklistCardLine } from "@gatcg/shared";
 import { VisualCommunityGate, type VisualFieldVisibility } from "../../components/VisualCardTile";
@@ -49,8 +49,9 @@ export default function DecklistView({
   showOwnership = true,
   toolbarActions,
   showActions = true,
-  collectionControl,
-  renderCollectionPanel,
+  toolbarControl,
+  compactToolbar = false,
+  renderCollectionControl,
   onCardResults,
 }: {
   decklist: OmnidexDecklist;
@@ -78,8 +79,9 @@ export default function DecklistView({
   showOwnership?: boolean;
   toolbarActions?: ReactNode;
   showActions?: boolean;
-  collectionControl?: ReactNode;
-  renderCollectionPanel?: (review: (filter: "missing" | "location") => void) => ReactNode;
+  toolbarControl?: ReactNode;
+  compactToolbar?: boolean;
+  renderCollectionControl?: (review: (filter: "missing" | "location") => void) => ReactNode;
 }) {
   const displayPrefs = useDecklistDisplayPrefs();
   const showCardWinRates = displayPrefs.winRate && format !== "PANTHEON";
@@ -102,12 +104,20 @@ export default function DecklistView({
   const displayMode = displayPrefs.displayMode ?? (defaultDisplayMode === "detailed" && typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches ? "visual" : defaultDisplayMode);
   const setDisplayMode = displayPrefs.setDisplayMode;
   const [collectionFilter, setCollectionFilter] = useState<"all" | "missing" | "location">("all");
+  const [collectionReview, setCollectionReview] = useState<{ filter: "missing" | "location" }>();
   const showMissingOnly = collectionFilter === "missing";
   const collectionFilters = useRef<HTMLDivElement>(null);
-  const collectionPanel = renderCollectionPanel?.(filter => {
+  const collectionControl = renderCollectionControl?.(filter => {
+    setCollectionReview({ filter });
     setCollectionFilter(filter);
-    collectionFilters.current?.querySelector<HTMLButtonElement>(`[data-collection-filter="${filter}"]`)?.focus();
   });
+  useEffect(() => {
+    if (!collectionReview) return;
+    const frame = requestAnimationFrame(() => {
+      collectionFilters.current?.querySelector<HTMLButtonElement>(`[data-collection-filter="${collectionReview.filter}"]`)?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [collectionReview]);
 
 
   const deckPrice = computeSectionPrice([...decklist.main, ...decklist.material], priceByName);
@@ -181,9 +191,12 @@ export default function DecklistView({
           else if (layout === "Grid" && displayPrefs.visualCardSize === "rows") displayPrefs.setVisualCardSize("medium");
         }} />
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-ctp-subtext1">{DECK_GROUPS[grouping]} · {DECK_SORTS[displayPrefs.sorting]}</span>
-          <Button onClick={() => setOverview(true)}>Deck overview</Button>
+          {!compactToolbar && <>
+            <span className="text-xs text-ctp-subtext1">{DECK_GROUPS[grouping]} · {DECK_SORTS[displayPrefs.sorting]}</span>
+            <Button onClick={() => setOverview(true)}>Deck overview</Button>
+          </>}
           <Button onClick={() => setCustomizing(true)}>Customize</Button>
+          {toolbarControl}
           {collectionControl}
           {showActions && <MenuDetails className="relative"><summary className="flex min-h-control cursor-pointer list-none items-center px-3 text-sm">More <DisclosureChevron /></summary><div className="absolute right-0 top-full z-30 grid w-64 max-w-[calc(100vw-2rem)] gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><DecklistActions decklist={decklist} cardsByName={displayCardsByName} deckTitle={deckTitle} deckOwner={deckOwner} extraSections={extraSections} trailingSections={trailingSections} toolbarActions={toolbarActions} /></div></MenuDetails>}
         </div>
@@ -191,6 +204,7 @@ export default function DecklistView({
       {overview && <DeckOverview decklist={decklist} extraSections={extraSections} cardsByName={displayCardsByName} onDismiss={() => setOverview(false)} />}
       {customizing && <DialogSheet title="Customize cards" onDismiss={() => setCustomizing(false)} footer={<Button variant="primary" onClick={() => setCustomizing(false)}>Done</Button>}>
         <div className="space-y-4">
+          {compactToolbar && <Button onClick={() => { setCustomizing(false); setOverview(true); }}>Deck overview</Button>}
           <h3 className="text-sm font-medium">Arrange</h3>
             <label className="block text-xs text-ctp-subtext1">Group by<select className="mt-1 min-h-control w-full rounded border border-ctp-surface1 bg-ctp-base px-2" value={displayPrefs.grouping} onChange={event => displayPrefs.setGrouping(event.target.value as DeckGrouping)}>{Object.entries(DECK_GROUPS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label className="block text-xs text-ctp-subtext1">Sort cards<select className="mt-1 min-h-control w-full rounded border border-ctp-surface1 bg-ctp-base px-2" value={displayPrefs.sorting} onChange={event => displayPrefs.setSorting(event.target.value as DeckSorting)}>{Object.entries(DECK_SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -207,7 +221,6 @@ export default function DecklistView({
               {[
                 { label: "Cost", checked: displayPrefs.visualCost, change: displayPrefs.setVisualCost },
                 { label: "Price trend", checked: displayPrefs.visualPriceTrend, change: displayPrefs.setVisualPriceTrend },
-                { label: "Tags", checked: displayPrefs.visualTags, change: displayPrefs.setVisualTags },
                 { label: "Simulator games", checked: displayPrefs.visualSimulator, change: displayPrefs.setVisualSimulator },
                 { label: "Community usage", checked: displayPrefs.visualCommunity, change: displayPrefs.setVisualCommunity },
               ].map((field) => <label key={field.label} className="flex min-h-control items-center gap-2 text-xs text-ctp-subtext1"><input type="checkbox" checked={field.checked} onChange={(event) => field.change(event.target.checked)} />{field.label}</label>)}
@@ -216,8 +229,7 @@ export default function DecklistView({
         </div>
       </DialogSheet>}
       {showPrices && <div className="mb-3 text-sm text-ctp-subtext1"><span className="font-medium text-ctp-text">Estimated price: {formatUsd(deckPrice.total + sideboardPrice.total)}</span><span className="ml-2 text-xs">Main + Material {formatUsd(deckPrice.total)} · Sideboard {formatUsd(sideboardPrice.total)}</span>{missingCount > 0 && <span className="ml-2 text-xs">{missingCount} card{missingCount === 1 ? "" : "s"} without prices</span>}</div>}
-      {collectionPanel && <div className="mb-3">{collectionPanel}</div>}
-      {collectionFilterScope && ownershipByName && <div className="mb-3">
+      {collectionFilterScope && ownershipByName && collectionReview && <div className="mb-3">
         <div ref={collectionFilters} className="flex flex-wrap gap-2" role="group" aria-label="Filter deck cards">
           {([["all", "All cards"], ["missing", "Missing"], ["location", "Location issues"]] as const).map(([value, label]) => (
             <Button key={value} data-collection-filter={value} aria-pressed={collectionFilter === value} variant={collectionFilter === value ? "primary" : "secondary"}
@@ -225,14 +237,14 @@ export default function DecklistView({
               onClick={() => setCollectionFilter(value)}>{label}</Button>
           ))}
         </div>
-        <p role="status" className="mt-2 text-sm text-ctp-subtext1">
+        {collectionFilter !== "all" && <p role="status" className="mt-2 text-sm text-ctp-subtext1">
           {inPlaceMissing && (missingCopies ? `${missingCopies} missing ${missingCopies === 1 ? "copy" : "copies"}` : "No missing cards in this scope.")}
           {inPlaceLocation && (!visibleLocationIssues ? "Card locations are unavailable." : visibleLocationIssues.size === 0
             ? "No location issues in this scope."
             : `${visibleLocationIssues.size} ${visibleLocationIssues.size === 1 ? "card has" : "cards have"} location issues`)}
-        </p>
+        </p>}
       </div>}
-      {ownershipByName && !collectionPanel && (missingCopies > 0 ? <div className="mb-4 space-y-2 text-sm">
+      {ownershipByName && !collectionControl && (missingCopies > 0 ? <div className="mb-4 space-y-2 text-sm">
         <p className="text-ctp-text"><strong className="text-ctp-yellow">{missingCopies} missing cop{missingCopies === 1 ? "y" : "ies"}</strong> across {missingOwnershipLines.length} card{missingOwnershipLines.length === 1 ? "" : "s"}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" aria-pressed={showMissingOnly} onClick={() => setCollectionFilter(showMissingOnly ? "all" : "missing")} className={`min-h-12 rounded-lg border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ctp-blue ${showMissingOnly ? "border-ctp-yellow bg-ctp-yellow/15 text-ctp-yellow" : "border-ctp-surface1 text-ctp-subtext1"}`}>{showMissingOnly ? "Show full deck" : "Show missing only"}</button>
@@ -254,7 +266,7 @@ export default function DecklistView({
           cost: displayPrefs.visualCost,
           price: showPrices,
           priceTrend: displayPrefs.showPrices && displayPrefs.visualPriceTrend,
-          tags: displayPrefs.visualTags,
+          tags: false,
           simulator: displayPrefs.visualSimulator,
           community: displayPrefs.visualCommunity,
         };

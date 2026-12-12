@@ -25,7 +25,7 @@ import { encodeCustomDecks } from "../../lib/compareShareLink";
 import DeckComments from "../social/DeckComments";
 
 type PublicDeckTab = "decklist" | "stats" | "performance" | "primer" | "discussion";
-const PUBLIC_TABS = [{ key: "decklist", label: "Deck" }, { key: "stats", label: "Stats" }, { key: "performance", label: "Analysis" }, { key: "primer", label: "Primer" }, { key: "discussion", label: "Discussion" }] satisfies { key: PublicDeckTab; label: string }[];
+const PUBLIC_TABS = [{ key: "decklist", label: "Deck" }, { key: "performance", label: "Analysis" }, { key: "primer", label: "Primer" }, { key: "discussion", label: "Discussion" }] satisfies { key: PublicDeckTab; label: string }[];
 
 export default function PublicDeckDetail() {
   const { id: publicSlug = "" } = useParams<{ id: string }>();
@@ -40,7 +40,8 @@ export default function PublicDeckDetail() {
   const actionErrorToast = useRef("");
   const [notice, setNotice] = useState<string | null>(null);
   const navigate = useNavigate();
-  const [tab, setTab] = useTabParam<PublicDeckTab>("tab", PUBLIC_TABS.map(({ key }) => key), "decklist");
+  const [tab, setTab] = useTabParam<PublicDeckTab>("tab", [...PUBLIC_TABS.map(({ key }) => key), "stats"], "decklist");
+  const active = tab === "stats" ? "performance" : tab;
   const secret = deck && secretDeckChampion(deck.decklist);
   const portrait = secret ? SECRET_CHAMPION_SOCIAL[secret] : undefined;
   useDocumentTitle(secret ? `${deck!.title} · ${secret}` : deck?.title ?? "Decklist",
@@ -86,7 +87,6 @@ export default function PublicDeckDetail() {
     <UserDeckHeader socialActions={<>
       <DeckLikeButton key={publicSlug} slug={publicSlug} count={deck.likeCount} liked={social?.liked} variant="quiet" />
       <button type="button" disabled={busy || !social} aria-pressed={social?.bookmarked ?? false} onClick={() => void run(async () => { const result = await accountApi.bookmarkDeck(publicSlug, !social?.bookmarked); notify({ message: result.bookmarked ? "Deck added to favorites." : "Deck removed from favorites.", key: "favorite" }); setSocial((current) => current ? { ...current, bookmarked: result.bookmarked, bookmarkedVersionNumber: result.versionNumber } : current); })} className={`min-h-control rounded-lg px-2.5 text-sm font-medium hover:bg-ctp-mantle disabled:opacity-50 ${social?.bookmarked ? "text-ctp-yellow" : "text-ctp-subtext1 hover:text-ctp-yellow"}`}>{social?.bookmarked ? "★ Favorited" : "☆ Favorite"}</button>
-      <button type="button" onClick={() => setTab("discussion")} className="min-h-control rounded-lg px-2.5 text-sm font-medium text-ctp-text hover:bg-ctp-mantle hover:text-ctp-blue">Discuss</button>
     </>} actions={<>
       <button type="button" disabled={busy || !social} onClick={() => void run(async () => { const result = await accountApi.copyDeck(publicSlug); navigate(`/decks/${encodeURIComponent(result.id)}`, { state: { notice: result.created ? "Copied to your decks." : "You already had this build; opened the existing deck." } }); })} className="min-h-control rounded-lg bg-ctp-blue px-4 text-sm font-semibold text-ctp-base disabled:opacity-50">Save copy</button>
 <Link to={`/goldfish?publicDeck=${encodeURIComponent(publicSlug)}`} className="flex min-h-control items-center rounded-lg px-3 py-2.5 text-sm hover:bg-ctp-mantle">Playtest</Link><MenuDetails className="relative"><summary className="flex min-h-control cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-4 text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary><div className="absolute right-0 top-full z-30 mt-2 grid max-h-[60dvh] max-w-[calc(100vw-2rem)] overflow-y-auto [&>a]:min-h-control [&>button]:min-h-control min-w-56 gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl">
@@ -95,14 +95,16 @@ export default function PublicDeckDetail() {
      </>} decklist={deck.decklist} title={deck.title} championName={championName} format={deck.format} versionNumber={deck.versionNumber} visibility={deck.visibility} description={deck.description} eyebrow={deck.isSeed ? <>Starter Library · Curated by Fan of Insight</> : <>Shared by <Link to={`/users/${deck.owner.profileSlug}`} className="text-ctp-blue hover:underline">{deck.owner.displayName}</Link></>} />
     <DeckTags tags={deck.tags} />
     {notice && <p className="mt-3 text-sm text-ctp-yellow">{notice}</p>}
-    <div className="mt-6"><Tabs tabs={PUBLIC_TABS} active={tab} onChange={setTab} label="Published deck details" baseId="public-deck" wrap /></div>
-    <TabPanel baseId="public-deck" tab="decklist" active={tab} keepMounted>
-      <UserDecklistPanel cardResults showActions={false} showStats={false} championName={championName} deckTitle={deck.title} deckOwner={deck.owner.displayName} decklist={deck.decklist} format={deck.format} collectionSource={`Shared deck: ${deck.title}`} />
+    <div className="mt-6"><Tabs tabs={PUBLIC_TABS.filter(({ key }) => key !== "primer" || Boolean(deck.primerMarkdown.trim()) || active === "primer")} active={active} onChange={setTab} label="Published deck details" baseId="public-deck" wrap /></div>
+    <TabPanel baseId="public-deck" tab="decklist" active={active} keepMounted>
+      <UserDecklistPanel cardResults={active === "decklist"} showActions={false} showBuilderAction={false} showStats={false} championName={championName} deckTitle={deck.title} deckOwner={deck.owner.displayName} decklist={deck.decklist} format={deck.format} collectionSource={`Shared deck: ${deck.title}`} />
     </TabPanel>
-    <TabPanel baseId="public-deck" tab="stats" active={tab}><DeckStats decklist={deck.decklist} cardsByName={cardsByName} format={deck.format} championName={championName} /></TabPanel>
-    <TabPanel baseId="public-deck" tab="performance" active={tab} keepMounted><UserDeckStats decklist={deck.decklist} championName={championName} format={deck.format} title={deck.title} /></TabPanel>
-    <TabPanel baseId="public-deck" tab="primer" active={tab} className="mt-6 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-5">{deck.primerMarkdown.trim() ? <PrimerMarkdown markdown={deck.primerMarkdown} decklist={deck.decklist} /> : <p className="text-sm text-ctp-subtext1">The author has not added a primer yet.</p>}</TabPanel>
-    <TabPanel baseId="public-deck" tab="discussion" active={tab} keepMounted><DeckComments target={{ kind: "community", id: publicSlug }} /></TabPanel>
+    <TabPanel baseId="public-deck" tab="performance" active={active} keepMounted className="space-y-6">
+      {active === "performance" && <DeckStats decklist={deck.decklist} cardsByName={cardsByName} format={deck.format} championName={championName} />}
+      <UserDeckStats decklist={deck.decklist} championName={championName} format={deck.format} title={deck.title} />
+    </TabPanel>
+    <TabPanel baseId="public-deck" tab="primer" active={active} className="mt-6 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-5">{deck.primerMarkdown.trim() ? <PrimerMarkdown markdown={deck.primerMarkdown} decklist={deck.decklist} /> : <p className="text-sm text-ctp-subtext1">The author has not added a primer yet.</p>}</TabPanel>
+    <TabPanel baseId="public-deck" tab="discussion" active={active} keepMounted><DeckComments target={{ kind: "community", id: publicSlug }} /></TabPanel>
     <p className="mt-4 text-xs text-ctp-subtext0">Published {new Date(deck.publishedAt).toLocaleDateString()} · Updated {new Date(deck.updatedAt).toLocaleDateString()}</p>
   </PageLayout>;
 }
