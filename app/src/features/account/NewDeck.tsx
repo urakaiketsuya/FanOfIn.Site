@@ -18,6 +18,7 @@ import { editDeck, type DeckEdit, type EditableDeck } from "../../lib/deckEditin
 import { accountApi, AccountApiError } from "../../lib/accountApi";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { findDeckChampionName } from "../../lib/ttsExport";
+import { encodeCustomDecks } from "../../lib/compareShareLink";
 import { trackEvent } from "../../lib/analytics";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import { parseDecklist } from "../compare/parseDecklist";
@@ -119,7 +120,14 @@ export default function NewDeck() {
     </div>
     {!canSave && <p className="mb-4 text-sm text-ctp-subtext1">Add a Main or Material card to save to My Decks.</p>}
     {error && <div role="alert" className="mb-4 rounded-lg border border-ctp-red/40 p-3 text-sm text-ctp-red">{error}{signIn && <Link to="/account" className="flex min-h-control items-center text-ctp-blue underline">Sign in to save</Link>}{existingId && <Link to={`/decks/${existingId}`} className="flex min-h-control items-center text-ctp-blue underline">Open existing deck</Link>}</div>}
-    <div className="flex justify-end"><Button disabled={!canSave || busy} onClick={() => { saveActiveDeckWorkspace(sessionStorage, newDeckWorkspace(snapshot, deck, catalog)); navigate("/deck-review"); }}>Improve deck</Button></div>
+    <div className="flex flex-wrap justify-end gap-2">
+      {canSave && !busy && !storageError && <Link
+        to={`/goldfish?custom=${encodeURIComponent(encodeCustomDecks([{ label: title, decklist, format }]))}`}
+        className="inline-flex min-h-control items-center rounded-lg border border-ctp-surface1 px-3 text-sm font-medium text-ctp-subtext1 hover:bg-ctp-mantle focus-visible:outline-2 focus-visible:outline-ctp-blue"
+        onClick={() => trackEvent("deck_workflow_opened", { action: "test" })}
+      >Playtest</Link>}
+      <Button disabled={!canSave || busy} onClick={() => { saveActiveDeckWorkspace(sessionStorage, newDeckWorkspace(snapshot, deck, catalog)); navigate("/deck-review"); }}>Improve deck</Button>
+    </div>
     <Tabs tabs={TABS} active={tab} onChange={setTab} baseId="new-deck" label="Deck views" />
     <TabPanel baseId="new-deck" tab="deck" active={tab} keepMounted>
       <fieldset disabled={busy} className="min-w-0 border-0 p-0">

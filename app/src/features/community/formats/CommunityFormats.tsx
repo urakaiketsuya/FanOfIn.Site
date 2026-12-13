@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Card } from "@gatcg/shared";
+import DiscordIcon from "../../../components/DiscordIcon";
+import { DISCORD_INVITE_URL } from "../../../lib/communityLinks";
 import CardArtTile from "../../../components/CardArtTile";
 import PageLayout from "../../../components/layout/PageLayout";
 import PageHeader from "../../../components/ui/PageHeader";
@@ -43,6 +45,9 @@ export function CommunityIndex() {
           </div>
         </article>
       </section>
+      <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" aria-label="Join Discord (opens in a new tab)" className={`mt-4 gap-2 ${textLink}`}>
+        <DiscordIcon />Join Discord
+      </a>
     </PageLayout>
   );
 }

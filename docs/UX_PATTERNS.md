@@ -948,12 +948,14 @@ editor route/state handoff. Live account access and native touch devices were no
 
 ## Navigation and merchandise photo bounties
 
-Group deck browsing, creation, saved decks, comparison, reports and improvement under Decks.
-Collection contains inventory, card locations, trading, products and merchandise. Account holds
-profile and settings; Champions names the full directory. Each route belongs to one primary
-section. Query-specific links such as Judges take precedence without removing active feedback
-for unrelated browse filters. Join Discord uses the shared invite and decorative brand icon,
-opens a new tab, and retains a readable label on mobile and desktop.
+Group Champions under Cards and archetypes, deck browsing, creation, saved decks, comparison,
+reports and improvement under Decks. Use visible group labels inside those two menus.
+Collection contains inventory, card locations, trading, products and merchandise. Play contains
+Life Tracker, Goldfish Test and Match Log. Story and Community are direct links. Account holds
+profile and settings in a desktop utility menu and a labeled mobile menu row. Each route belongs
+to one primary section. Query-specific links such as Judges take precedence without removing
+active feedback for unrelated browse filters. The Community hub leads with Fan Formats and links
+to Discord with the shared invite and decorative brand icon.
 
 Merchandise has Catalog and Bounties peer tabs. Bounties lists entries with neither a resolved
 catalog image nor an embedded gallery, using the same source resolution as MerchandisePhoto.
