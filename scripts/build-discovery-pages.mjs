@@ -16,14 +16,19 @@ export function renderDiscoveryPage(shell, meta, body) {
   const fields = [
     ['name', 'description', meta.description], ['property', 'og:title', meta.title], ['property', 'og:description', meta.description],
     ['property', 'og:url', meta.url], ['property', 'og:type', 'website'], ['name', 'twitter:title', meta.title], ['name', 'twitter:description', meta.description],
-    ['name', 'twitter:card', 'summary_large_image'], ['property', 'og:image', meta.image], ['name', 'twitter:image', meta.image],
+    ['name', 'twitter:card', meta.portrait ? 'summary' : 'summary_large_image'], ['property', 'og:image', meta.image], ['name', 'twitter:image', meta.image],
     ['property', 'og:image:alt', meta.imageAlt ?? meta.title], ['name', 'twitter:image:alt', meta.imageAlt ?? meta.title],
-    ['property', 'og:image:width', String(meta.imageWidth ?? 1200)], ['property', 'og:image:height', String(meta.imageHeight ?? 630)], ['property', 'og:image:type', meta.imageType ?? 'image/jpeg'],
+    ...(meta.portrait ? [] : [
+      ['property', 'og:image:width', String(meta.imageWidth ?? 1200)],
+      ['property', 'og:image:height', String(meta.imageHeight ?? 630)],
+      ['property', 'og:image:type', meta.imageType ?? 'image/jpeg'],
+    ]),
   ];
   for (const [attr, key, value] of fields) {
     html = html.replace(new RegExp(`<meta\\b[^>]*\\b${attr}=["']${key}["'][^>]*>`, 'gi'), '');
     html = html.replace('</head>', () => `<meta ${attr}="${key}" content="${escape(value)}">\n</head>`);
   }
+  if (meta.portrait) html = html.replace(/<meta\b[^>]*\bproperty=["']og:image:(width|height|type)["'][^>]*>/gi, '');
   html = html.replace(/<link\b[^>]*\brel=["']canonical["'][^>]*>/gi, '').replace(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, '');
   const structured = { '@context': 'https://schema.org', '@type': 'WebPage', name: meta.title, description: meta.description, url: meta.url, image: meta.image };
   html = html.replace('</head>', () => `<link rel="canonical" href="${escape(meta.url)}"><script type="application/ld+json" data-canonical="${escape(meta.url)}">${JSON.stringify(structured).replace(/</g, '\\u003c')}</script></head>`);
@@ -63,7 +68,7 @@ function secretChampionEntry(name, card, data, stats) {
   const record = rows.reduce((total, row) => ({
     wins: total.wins + row.wins, losses: total.losses + row.losses, ties: total.ties + row.ties,
   }), { wins: 0, losses: 0, ties: 0 });
-  const body = `${cardTiles([card])}<p class="result">${escape(summary)}</p>
+  const body = `${cardTiles([{ ...card, name: meta.imageAlt, editions: [{ image: new URL(meta.image).pathname }] }])}<p class="result">${escape(summary)}</p>
     <p>${record.wins} wins · ${record.losses} losses · ${record.ties} draws</p>
     <p>Results are for qualifying decklists. In-game conversions are untracked.</p>
     ${link(championPath(name, !stats), stats ? 'Decks and cards' : 'Tournament stats')}
@@ -144,11 +149,16 @@ export async function buildDiscoveryPages({ dataDir = path.join(root, 'data'), o
   for (let offset = 0; offset < entries.length; offset += 4) {
     await Promise.all(entries.slice(offset, offset + 4).map(async entry => {
     const dir = path.join(outDir, decodeURIComponent(entry.meta.path));
-    const imagePath = path.join(outDir, decodeURIComponent(new URL(entry.meta.image).pathname));
-    await mkdir(dir, { recursive: true }); await mkdir(path.dirname(imagePath), { recursive: true });
-    const image = await renderDiscoveryImage(entry.image, artDirs);
-    await writeFile(path.join(dir, 'index.html'), entry.html); await writeFile(imagePath, image);
-    imageBytes += image.length; htmlBytes += Buffer.byteLength(entry.html);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'index.html'), entry.html);
+    if (!entry.meta.portrait) {
+      const imagePath = path.join(outDir, decodeURIComponent(new URL(entry.meta.image).pathname));
+      await mkdir(path.dirname(imagePath), { recursive: true });
+      const image = await renderDiscoveryImage(entry.image, artDirs);
+      await writeFile(imagePath, image);
+      imageBytes += image.length;
+    }
+    htmlBytes += Buffer.byteLength(entry.html);
     }));
   }
   await writeFile(path.join(outDir, 'sitemap.xml'), xml);

@@ -1,3 +1,5 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
+import ChampionMessage from "../../components/ChampionMessage";
 import ExampleCard from "./ExampleCard";
 import FirstGameWalkthrough from "./FirstGameWalkthrough";
 import SecondTurnWalkthrough from "./SecondTurnWalkthrough";
@@ -39,8 +41,8 @@ function KeywordDirectory() {
     <Panel className="space-y-4">
       <div>
         <label htmlFor="keyword-search" className="block text-sm font-semibold">Search keywords</label>
-        <input id="keyword-search" type="search" value={query} onChange={event => setQuery(event.target.value)}
-          className="mt-1 min-h-control w-full max-w-md rounded-lg border border-ctp-surface2 bg-ctp-base px-3 text-base focus-visible:outline-2 focus-visible:outline-ctp-blue" />
+        <AliceSearchArtwork reserveSpace className="max-w-md"><input id="keyword-search" type="search" value={query} onChange={event => setQuery(event.target.value)}
+          className="min-h-control rounded-lg border border-ctp-surface2 bg-ctp-base px-3 text-base focus-visible:outline-2 focus-visible:outline-ctp-blue" /></AliceSearchArtwork>
       </div>
       <p role="status" className="text-sm text-ctp-subtext1">{visible.length ? `${visible.length} of ${keywordLessons.length} keywords` : "No keywords match your search."}</p>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -160,7 +162,7 @@ function LessonPractice({ lesson }: { lesson: Lesson }) {
         </fieldset>
         {attempt.checked ? <Panel tone={correct ? "success" : "warning"} className="space-y-2">
           <h3 ref={feedback} tabIndex={-1} className="font-bold">{correct ? "Correct" : "Try this one again"}</h3>
-          <p className="text-sm leading-6">{question.explanation}</p>
+          <ChampionMessage speaker="Rai">{question.explanation}</ChampionMessage>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={continueLesson}>Continue</Button>
             <a className={secondaryLink} href={lesson.source} target="_blank" rel="noreferrer">{lesson.source.startsWith("https://index.gatcg.com/") ? "Official card text (new tab)" : "Official rules (new tab)"}</a>

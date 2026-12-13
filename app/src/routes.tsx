@@ -58,7 +58,8 @@ function ChampionSynergyRedirect() {
 // already shared via "Copy link" keep working through these redirects.
 function PublicDeckDetailRedirect() {
   const { publicSlug = "" } = useParams<{ publicSlug: string }>();
-  return <Navigate to={`/decks/${encodeURIComponent(publicSlug)}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/decks/${encodeURIComponent(publicSlug)}`, search, hash }} replace />;
 }
 function SharedDecksRedirect() {
   return <Navigate to="/decks/shared" replace />;
@@ -69,7 +70,8 @@ function SharedDecksRedirect() {
 // was live keep working.
 function SharedDeckDetailRedirect() {
   const { publicSlug = "" } = useParams<{ publicSlug: string }>();
-  return <Navigate to={`/decks/${encodeURIComponent(publicSlug)}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/decks/${encodeURIComponent(publicSlug)}`, search, hash }} replace />;
 }
 
 // /my-decks moved under the same /decks namespace as every other deck page – the list at
@@ -81,7 +83,8 @@ function MyDecksIndexRedirect() {
 }
 function MyDeckDetailRedirect() {
   const { deckId = "" } = useParams<{ deckId: string }>();
-  return <Navigate to={`/decks/${encodeURIComponent(deckId)}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/decks/${encodeURIComponent(deckId)}`, search, hash }} replace />;
 }
 
 // Lazy-loaded so each route's JS is a separate chunk, fetched on demand – previously the whole
@@ -132,6 +135,7 @@ const DeckAnalysisIndex = lazy(() => import("./features/deck-analysis/DeckAnalys
 const DeckReviewIndex = lazy(() => import("./features/deck-review/DeckReviewIndex"));
 const ComboLabIndex = lazy(() => import("./features/combo-lab/ComboLabIndex"));
 const PublicComboDetail = lazy(() => import("./features/combo-lab/PublicComboDetail"));
+const BlogPage = lazy(() => import("./features/blog/BlogPage"));
 const LearnPage = lazy(() => import("./features/learn/LearnPage"));
 const GoldfishIndex = lazy(() => import("./features/goldfish/GoldfishIndex"));
 const MatchLogIndex = lazy(() => import("./features/match-log/MatchLogIndex"));
@@ -272,6 +276,8 @@ export default function AppRoutes() {
         <Route path="/deck-review" element={<DeckReviewIndex />} />
         <Route path="/combo-lab" element={CALCULATORS_ENABLED ? <ComboLabIndex /> : <ArchivedCalculatorRedirect />} />
         <Route path="/combos/:publicSlug" element={<PublicComboDetail />} />
+        <Route path="/blog" element={<BlogPage />} />
+        <Route path="/blog/:slug" element={<BlogPage />} />
         <Route path="/learn" element={<LearnPage />} />
         <Route path="/goldfish" element={<GoldfishIndex />} />
         <Route path="/match-log" element={<MatchLogIndex />} />

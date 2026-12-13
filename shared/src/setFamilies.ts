@@ -47,3 +47,21 @@ export function searchSetFamily(set: { prefix: string; name: string }) {
 export function searchSetPrefix(prefix: string): string {
   return searchSetFamily({ prefix, name: prefix }).prefix;
 }
+
+// These Re:Collection boxes are selectable individually as well as under the CBL family.
+function recollectionBoxPrefix(prefix: string): string | undefined {
+  switch (prefix.toLowerCase().replace(/^re:c-/, 'rec-')) {
+    case 'rec-sky': return 'ReC-SKY';
+    case 'rec-mst': return 'ReC-MST';
+  }
+}
+
+export function searchSetFilterPrefix(prefix: string): string {
+  return recollectionBoxPrefix(prefix) ?? searchSetPrefix(prefix);
+}
+
+export function searchSetFilterKeys(prefix: string): string[] {
+  const family = searchSetPrefix(prefix);
+  const box = recollectionBoxPrefix(prefix);
+  return box ? [family, box] : [family];
+}

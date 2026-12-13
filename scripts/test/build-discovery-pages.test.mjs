@@ -79,20 +79,29 @@ test('build emits only eligible events, removes stale output, and matches sitema
     await put(path.join(dataDir, 'analysis/archetype-taxonomy.json'), { generatedAt: '2026-11-18', clusters: [cluster] });
     await put(path.join(dataDir, 'omnidex/index.json'), { events: [event, { ...event, id: 2, category: 'regular' }] });
     await put(path.join(dataDir, 'omnidex/events/1.json'), bundle);
-    await put(path.join(dataDir, 'card-catalog.json'), { cards: [card, { ...card, name: 'Lu Bu, Indomitable Titan', slug: 'lu-bu-indomitable-titan', types: ['ALLY'] }] });
+    await put(path.join(dataDir, 'card-catalog.json'), { cards: [card, { ...card, name: 'Lu Bu, Indomitable Titan', slug: 'lu-bu-indomitable-titan', types: ['ALLY'] }, { ...card, name: 'Triskit, Guidance Angel', slug: 'triskit-guidance-angel', types: ['ALLY'] }] });
     await put(path.join(dataDir, `analysis/champion-decks/${shortHash('Lu Bu')}.json`), { popularity: { entries: [
       { deckId: '1:12', eventId: 1, eventDate: '2026-11-18', player: 12, wins: 3, losses: 2, ties: 0 },
     ] } });
+    await put(path.join(dataDir, `analysis/champion-decks/${shortHash('Triskit')}.json`), { popularity: { entries: [] } });
     await put(path.join(outDir, 'index.html'), shell); await put(path.join(outDir, 'sitemap.xml'), xml);
     await put(path.join(outDir, 'events/999/index.html'), 'stale');
-    assert.equal(await buildDiscoveryPages({ dataDir, outDir, artDirs: [] }), 9);
+    assert.equal(await buildDiscoveryPages({ dataDir, outDir, artDirs: [] }), 11);
     await assert.rejects(access(path.join(outDir, 'events/999/index.html')));
     await assert.rejects(access(path.join(outDir, 'events/2/index.html')));
-    for (const meta of [championMetadata('Diao Chan'), championMetadata('Diao Chan', true), championMetadata('Lu Bu'), championMetadata('Lu Bu', true), archetypeMetadata(cluster), eventMetadata(event)]) {
+    for (const meta of [championMetadata('Diao Chan'), championMetadata('Diao Chan', true), championMetadata('Lu Bu'), championMetadata('Lu Bu', true), championMetadata('Triskit'), championMetadata('Triskit', true), archetypeMetadata(cluster), eventMetadata(event)]) {
       const html = await readFile(path.join(outDir, meta.path, 'index.html'), 'utf8');
-      assert.ok(html.includes(meta.url)); await access(path.join(outDir, new URL(meta.image).pathname));
+      assert.ok(html.includes(meta.url));
+      if (meta.portrait) {
+        assert.ok(html.includes(`property="og:image" content="${meta.image}"`));
+        assert.match(html, /name="twitter:card" content="summary"/);
+        assert.doesNotMatch(html, /og:image:width|og:image:height/);
+      } else {
+        await access(path.join(outDir, new URL(meta.image).pathname));
+      }
     }
     const luBuStats = await readFile(path.join(outDir, championMetadata('Lu Bu', true).path, 'index.html'), 'utf8');
+    assert.match(luBuStats, /og:image:alt" content="Lu Bu, Wrath Incarnate/);
     assert.match(luBuStats, /3 wins · 2 losses · 0 draws/);
     assert.match(luBuStats, /tab=decklists&amp;player=12/);
     const first = await readFile(path.join(outDir, 'sitemap.xml'), 'utf8');

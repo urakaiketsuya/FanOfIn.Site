@@ -100,6 +100,7 @@ export function VisualCardTile({
   communityEntry,
   fields,
   linkToCard = true,
+  onCardResults,
   layout = "tile",
   footer,
 }: {
@@ -113,6 +114,7 @@ export function VisualCardTile({
   fields: VisualFieldVisibility;
   /** Set false when the tile is embedded in something already interactive (e.g. a level-select button) – nesting a `<Link>` inside a `<button>` is invalid HTML and would fight the parent's own click handler. */
   linkToCard?: boolean;
+  onCardResults?: () => void;
   /** Page-specific rows rendered after the standard visual-decklist stats. */
   footer?: ReactNode;
 }) {
@@ -130,9 +132,9 @@ export function VisualCardTile({
   return (
     <CardHoverPreview image={cardImagePath(card)} backImage={alternateFace?.edition.image} backAlt={alternateFace?.name} alt={line.card}>
       <div title={line.card} className={layout === "row" ? "grid grid-cols-[88px_minmax(0,1fr)] items-start gap-3 rounded-lg border border-ctp-surface1 p-2 sm:grid-cols-[112px_minmax(0,1fr)]" : undefined}>
-        {linkToCard && card ? <Link to={`/cards/${card.slug}`} className="card-art-action block rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">{image}</Link> : image}
+        {onCardResults ? <button type="button" aria-haspopup="dialog" aria-label={line.card} onClick={onCardResults} className="card-art-action block w-full rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">{image}{layout === "tile" && <span className="mt-1 block break-words text-xs text-ctp-text">{line.quantity}× {line.card}</span>}</button> : linkToCard && card ? <Link to={`/cards/${card.slug}`} className="card-art-action block rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">{image}</Link> : image}
         <div className="min-w-0">
-        {layout === "row" && (card && linkToCard ? <Link to={`/cards/${card.slug}`} className="inline-flex min-h-control items-center break-words text-sm font-medium text-ctp-text hover:text-ctp-blue">{line.quantity}× {line.card}</Link> : <p className="break-words text-sm font-medium text-ctp-text">{line.quantity}× {line.card}</p>)}
+        {layout === "row" && (onCardResults ? <button type="button" aria-haspopup="dialog" onClick={onCardResults} className="min-h-control break-words text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ctp-blue">{line.quantity}× {line.card}</button> : card && linkToCard ? <Link to={`/cards/${card.slug}`} className="inline-flex min-h-control items-center break-words text-sm font-medium text-ctp-text hover:text-ctp-blue">{line.quantity}× {line.card}</Link> : <p className="break-words text-sm font-medium text-ctp-text">{line.quantity}× {line.card}</p>)}
         <CardStatRows
           card={card}
           quantity={line.quantity}

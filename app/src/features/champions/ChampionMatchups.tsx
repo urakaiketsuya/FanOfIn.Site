@@ -1,3 +1,4 @@
+import ChampionMessage from "../../components/ChampionMessage";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { BattleChartEntry } from "@gatcg/shared";
@@ -12,8 +13,12 @@ const VIEWS = ["All", "Favorable", "Unfavorable", "Even"] as const;
 export default function ChampionMatchups({ championName, rows }: { championName: string; rows: BattleChartEntry[] }) {
   const [view, setView] = useState<typeof VIEWS[number]>("All");
   const matchups = useMemo(() => championMatchups(championName, rows), [championName, rows]);
+  const mostPlayed = matchups[0];
   const images = useChampionCardImages(matchups.map(row => row.opponent));
   return <Section className="mt-5" heading="compact" title="Observed matchups" description="All recorded events · most-played opponents first">
+    {mostPlayed && <ChampionMessage speaker="Zander" className="my-3" action={{ label: `Browse ${mostPlayed.opponent} decks`, to: `/decks?view=sightings&champion=${encodeURIComponent(mostPlayed.opponent)}` }}>
+      {mostPlayed.opponent} is {championName}’s most-played opponent in the published sample, with {mostPlayed.games.toLocaleString()} recorded matches. Browse their tournament builds to see what players brought.
+    </ChampionMessage>}
     <Tabs baseId="champion-matchups" label="Matchup results" variant="pill" wrap active={view} onChange={setView} tabs={VIEWS.map(key => ({ key, label: `${key} (${key === "All" ? matchups.length : matchups.filter(row => row.outlook === key).length})` }))} />
     {VIEWS.map(key => <TabPanel key={key} baseId="champion-matchups" tab={key} active={view}>
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">

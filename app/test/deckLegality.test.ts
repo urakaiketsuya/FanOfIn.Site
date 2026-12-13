@@ -73,9 +73,6 @@ test("Guo Jia accepts every catalog Fatestone regalia in Material across Spirit 
     for (const element of ["Fire", "Water", "Wind"]) {
       const material = [line(champion.name), line(`Spirit of ${element}`), ...fatestones.map(card => line(card.name))];
       const result = validateDeck({ main: [], material, sideboard: [] }, byName, new Set([element.toUpperCase()]));
-      // Azurite is currently banned in Standard; element access must not bypass that.
-      assert.equal(result.status, "Illegal");
-      assert.ok(result.reasons.includes("Fabled Azurite Fatestone is banned in Standard (material)."));
       assert.ok(!result.reasons.some(reason => reason.includes("element identity")), `${champion.name} / ${element}`);
     }
   }

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { SECRET_CHAMPIONS, championPath } from "@gatcg/shared";
 import DeckPreviewCard from "../../components/DeckPreviewCard";
@@ -21,7 +21,7 @@ const DESCRIPTIONS: Record<View, string> = {
   top: "Tournament decks ranked by the published weighted placement score, which accounts for event size and tier.",
 };
 
-export default function ChampionDecks({ championName, popularBuilds = false, browseAll = false }: { championName: string; popularBuilds?: boolean; browseAll?: boolean }) {
+export default function ChampionDecks({ championName, popularBuilds = false, browseAll = false, guidance }: { championName: string; popularBuilds?: boolean; browseAll?: boolean; guidance?: ReactNode }) {
   const [view, setView] = useState<View>("recent");
   const [limit, setLimit] = useState(3);
   const baseId = useId();
@@ -80,6 +80,7 @@ export default function ChampionDecks({ championName, popularBuilds = false, bro
       <Tabs tabs={[...VIEWS]} active={view} onChange={next => { setView(next); setLimit(3); }} baseId={baseId} label="Champion decks" variant="pill" />
       <TabPanel baseId={baseId} tab={view} active={view} className="mt-3">
         <p className="mb-4 text-sm text-ctp-subtext1">{secret && view === "unique" ? "One entry per distinct main and material build, newest first." : DESCRIPTIONS[view]}</p>
+        {view === "recent" && guidance}
         {results}
       </TabPanel>
     </>}
