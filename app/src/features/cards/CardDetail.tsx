@@ -29,6 +29,7 @@ import PageLayout from "../../components/layout/PageLayout";
 import { EmptyState } from "../../components/ui/ContentState";
 import { CardComparePanel, CardPlayedWithPanel, CardSynergyPanel } from "./CardRelationshipPanels";
 import CardInfoPanel from "./CardInfoPanel";
+import CardRulings from "./CardRulings";
 import ObservedCardChoices from "./ObservedCardChoices";
 import CardBuildCopies from "./CardBuildCopies";
 import CardDecksPanel from "./CardDecksPanel";
@@ -350,7 +351,7 @@ export default function CardDetail() {
       {tabFailure && <div role="alert" className="mt-4 rounded-xl border border-ctp-red/40 bg-ctp-red/10 p-4 text-sm text-ctp-text"><p className="font-semibold">This card analysis could not be loaded.</p><p className="mt-1 text-ctp-subtext0">{tabFailure.error}</p><button type="button" onClick={tabFailure.retry} className="mt-3 min-h-control rounded-lg bg-ctp-red px-4 font-semibold text-ctp-base">Try again</button></div>}
 
       <TabPanel baseId="card-data" tab="overview" active={surface} keepMounted>
-
+        <CardRulings card={card} />
         {showOverview && !tabFailure && (
           <CardInfoPanel loading={!cardStatsData || !cardQuantityStatsData} card={card} cardStat={cardStat} adoptionPeriods={cardStatsData?.adoptionPeriods} metaShare={metaShare} communityShare={communityInclusion?.percentOfDecks} quantityBuckets={quantityBuckets} resolveReference={resolveReference} />
         )}
