@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T15:01:01.880Z",
+  "generatedAt": "2026-12-13T15:15:20.296Z",
   "matches": [
     {
       "id": "ascent-akihabara-2026-day1-round9-zeus-schwarzer",
@@ -37651,7 +37651,11 @@
               "text": "thonky plays Hydroguard Retainer on the first turn.",
               "cards": [
                 "Hydroguard Retainer"
-              ]
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
             },
             {
               "order": 3,
@@ -37664,7 +37668,11 @@
               "cards": [
                 "Arthur, Young Heir",
                 "Red Hare, Unrivaled Stallion"
-              ]
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
             },
             {
               "order": 4,
@@ -37678,7 +37686,11 @@
                 "Arthur, Young Heir",
                 "Red Hare, Unrivaled Stallion",
                 "Hydroguard Retainer"
-              ]
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
             },
             {
               "order": 5,
@@ -37690,7 +37702,11 @@
               "text": "thonky materializes Art of War, stopping newly played allies from attacking that turn.",
               "cards": [
                 "Art of War"
-              ]
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p2"
+              }
             },
             {
               "order": 6,
@@ -37703,7 +37719,11 @@
               "cards": [
                 "Lorraine, Wandering Warrior",
                 "Impact Hammer"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             },
             {
               "order": 7,
@@ -37717,7 +37737,11 @@
                 "Peppered Chef",
                 "Red Hare, Unrivaled Stallion",
                 "Impact Hammer"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             },
             {
               "order": 8,
@@ -37730,7 +37754,11 @@
               "cards": [
                 "Impact Hammer",
                 "Blazing Throw"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             },
             {
               "order": 9,
@@ -37743,7 +37771,11 @@
               "cards": [
                 "Engulf",
                 "Blazing Throw"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             },
             {
               "order": 10,
@@ -37781,7 +37813,11 @@
                 "Arthur, Young Heir",
                 "Red Hare, Unrivaled Stallion",
                 "Hydroguard Retainer"
-              ]
+              ],
+              "turn": {
+                "id": 5,
+                "player": "p1"
+              }
             },
             {
               "order": 13,
@@ -37794,7 +37830,11 @@
               "cards": [
                 "Sword of Seeking",
                 "Rending Flames"
-              ]
+              ],
+              "turn": {
+                "id": 5,
+                "player": "p1"
+              }
             }
           ]
         },
@@ -37813,7 +37853,11 @@
               "text": "thonky opens with Extricating Touch.",
               "cards": [
                 "Extricating Touch"
-              ]
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
             },
             {
               "order": 2,
@@ -37826,7 +37870,11 @@
               "cards": [
                 "Inflamed Bladehand",
                 "Unyielding Wraithguard"
-              ]
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
             },
             {
               "order": 3,
@@ -37872,7 +37920,11 @@
               "text": "Countern attacks with Inflamed Bladehand for one through the opposing board.",
               "cards": [
                 "Inflamed Bladehand"
-              ]
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
             },
             {
               "order": 7,
@@ -37909,7 +37961,11 @@
               "text": "Inflamed Bladehand’s damage leaves thonky at two remaining life.",
               "cards": [
                 "Inflamed Bladehand"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             },
             {
               "order": 10,
@@ -37921,7 +37977,11 @@
               "text": "Plutus deals four unpreventable damage after thonky recovers.",
               "cards": [
                 "Plutus, Fortune's Favor"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             },
             {
               "order": 11,
@@ -37934,7 +37994,11 @@
               "cards": [
                 "Bolt of Diamonds",
                 "Rococo, Explosive Maven"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             },
             {
               "order": 12,
@@ -37946,7 +38010,11 @@
               "text": "Countern sends in Red Hare, and thonky concedes.",
               "cards": [
                 "Red Hare, Unrivaled Stallion"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             }
           ]
         }
@@ -37992,7 +38060,11 @@
               "text": "Parquer chooses to play first, glimpses with Spirit of Fortuitous Wind and puts two cards on the bottom.",
               "cards": [
                 "Spirit of Fortuitous Wind"
-              ]
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
             },
             {
               "order": 2,
@@ -38005,7 +38077,11 @@
               "cards": [
                 "Fractal of Rain",
                 "Tidestone Bovine"
-              ]
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
             },
             {
               "order": 3,
@@ -38017,7 +38093,11 @@
               "text": "Parquer levels to Alice and puts Phantasmagoria into play.",
               "cards": [
                 "Alice, Distorted Queen"
-              ]
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
             },
             {
               "order": 4,
@@ -38030,7 +38110,11 @@
               "cards": [
                 "Dungeon Guide",
                 "Alice, Phantom Monarch"
-              ]
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
             },
             {
               "order": 5,
@@ -38043,7 +38127,11 @@
               "cards": [
                 "Spalling Cleanse",
                 "Guo Jia, Chosen Disciple"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p2"
+              }
             },
             {
               "order": 6,
@@ -38056,7 +38144,11 @@
               "cards": [
                 "Fractal of Polar Depths",
                 "Tidestone Bovine"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p2"
+              }
             },
             {
               "order": 7,
@@ -38068,7 +38160,11 @@
               "text": "Parquer uses Purifying Thurible. Superior preserves his floating memory.",
               "cards": [
                 "Purifying Thurible"
-              ]
+              ],
+              "turn": {
+                "id": 5,
+                "player": "p1"
+              }
             },
             {
               "order": 8,
@@ -38082,7 +38178,11 @@
                 "Reflected Blight",
                 "Slip Away",
                 "Lost Providence"
-              ]
+              ],
+              "turn": {
+                "id": 5,
+                "player": "p1"
+              }
             },
             {
               "order": 9,
@@ -38096,7 +38196,11 @@
                 "Quicksilver Grail",
                 "Enfeebling Orb",
                 "Tidestone Bovine"
-              ]
+              ],
+              "turn": {
+                "id": 6,
+                "player": "p2"
+              }
             },
             {
               "order": 10,
@@ -38108,7 +38212,11 @@
               "text": "Parquer uses floating memory to materialize Tithe Proclamation and limit card draw.",
               "cards": [
                 "Tithe Proclamation"
-              ]
+              ],
+              "turn": {
+                "id": 7,
+                "player": "p1"
+              }
             },
             {
               "order": 11,
@@ -38120,7 +38228,11 @@
               "text": "Parquer resolves Tricastles of Lucenia and clears opposing allies that could help seize it.",
               "cards": [
                 "Tricastles of Lucenia"
-              ]
+              ],
+              "turn": {
+                "id": 8,
+                "player": "p1"
+              }
             },
             {
               "order": 12,
@@ -38134,7 +38246,11 @@
                 "Aella, Zephyr's Hand",
                 "Imperial Countermeasure",
                 "Tricastles of Lucenia"
-              ]
+              ],
+              "turn": {
+                "id": 9,
+                "player": "p2"
+              }
             },
             {
               "order": 13,
@@ -38159,7 +38275,11 @@
               "text": "Parquer materializes Safeguard Amulet.",
               "cards": [
                 "Safeguard Amulet"
-              ]
+              ],
+              "turn": {
+                "id": 10,
+                "player": "p1"
+              }
             },
             {
               "order": 15,
@@ -38172,7 +38292,11 @@
               "cards": [
                 "Tricastles of Lucenia",
                 "Devouring Malice"
-              ]
+              ],
+              "turn": {
+                "id": 11,
+                "player": "p1"
+              }
             }
           ]
         },
@@ -38269,7 +38393,11 @@
               "text": "Parquer puts Argus into play before handing the turn back.",
               "cards": [
                 "Argus, All-Seeing Giant"
-              ]
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
             },
             {
               "order": 8,
@@ -38278,7 +38406,11 @@
                 "seconds": 40889
               },
               "actor": "p2",
-              "text": "Superior passes with interaction available and asks for a deck count."
+              "text": "Superior passes with interaction available and asks for a deck count.",
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
             },
             {
               "order": 9,
@@ -38291,7 +38423,11 @@
               "cards": [
                 "Reflected Blight",
                 "Tricastles of Lucenia"
-              ]
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
             },
             {
               "order": 10,
@@ -38305,7 +38441,11 @@
                 "Tricastles of Lucenia",
                 "Engulf",
                 "Viridian Protective Trinket"
-              ]
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
             },
             {
               "order": 11,
@@ -38317,7 +38457,11 @@
               "text": "Parquer materializes Mandate of Honor.",
               "cards": [
                 "Mandate of Honor"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             },
             {
               "order": 12,
@@ -38326,7 +38470,11 @@
                 "seconds": 41451
               },
               "actor": "p2",
-              "text": "Superior mills with Genbu before drawing, empties Parquer’s deck and wins game 2."
+              "text": "Superior mills with Genbu before drawing, empties Parquer’s deck and wins game 2.",
+              "turn": {
+                "id": 5,
+                "player": "p2"
+              }
             }
           ]
         },
@@ -38345,7 +38493,11 @@
               "text": "Parquer takes the first turn in the decider.",
               "cards": [
                 "Spirit of Fortuitous Wind"
-              ]
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
             },
             {
               "order": 2,
@@ -38358,7 +38510,11 @@
               "cards": [
                 "Tidestone Bovine",
                 "Fractal of Rain"
-              ]
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
             },
             {
               "order": 3,
@@ -38384,7 +38540,11 @@
               "text": "Parquer deploys Argus to the board.",
               "cards": [
                 "Argus, All-Seeing Giant"
-              ]
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
             },
             {
               "order": 5,
@@ -38409,7 +38569,11 @@
               "text": "Parquer activates Tricastles of Lucenia and establishes the domain.",
               "cards": [
                 "Tricastles of Lucenia"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             },
             {
               "order": 7,
@@ -38421,7 +38585,11 @@
               "text": "Parquer attacks into Tidestone Bovine.",
               "cards": [
                 "Tidestone Bovine"
-              ]
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p1"
+              }
             },
             {
               "order": 8,
@@ -38447,7 +38615,11 @@
               "cards": [
                 "Seaside Ringleader",
                 "Tricastles of Lucenia"
-              ]
+              ],
+              "turn": {
+                "id": 5,
+                "player": "p2"
+              }
             },
             {
               "order": 10,
@@ -38459,7 +38631,11 @@
               "text": "Parquer materializes Devouring Malice and gets a counter from floating memory.",
               "cards": [
                 "Devouring Malice"
-              ]
+              ],
+              "turn": {
+                "id": 6,
+                "player": "p1"
+              }
             },
             {
               "order": 11,
@@ -38473,7 +38649,11 @@
                 "Argus, All-Seeing Giant",
                 "Eye of Argus",
                 "Crystal of Argus"
-              ]
+              ],
+              "turn": {
+                "id": 6,
+                "player": "p1"
+              }
             },
             {
               "order": 12,
@@ -38486,7 +38666,11 @@
               "cards": [
                 "Guo Jia, Heaven's Favored",
                 "Dynastic Whirlpool"
-              ]
+              ],
+              "turn": {
+                "id": 7,
+                "player": "p2"
+              }
             },
             {
               "order": 13,
@@ -38495,12 +38679,3761 @@
                 "seconds": 42888
               },
               "actor": "p2",
-              "text": "Superior activates Genbu as the transcript cuts off."
+              "text": "Superior activates Genbu as the transcript cuts off.",
+              "turn": {
+                "id": 8,
+                "player": "p1"
+              }
             }
           ]
         }
       ],
       "sourceNote": "Day 2 broadcast commentary supplies the observed plays and replay cues. The transcript ends during game 3. The final result comes from Omnidex."
+    },
+    {
+      "id": "ascent-dallas-2026-round2-jimmyle-wakaba",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 2",
+      "video": {
+        "id": "qg0EEHr1Lto",
+        "kind": "broadcast",
+        "startSeconds": 8171
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Jimmyle",
+          "deck": "Water Tonoris"
+        },
+        {
+          "id": "p2",
+          "name": "Wakaba",
+          "deck": "Water Fractals"
+        }
+      ],
+      "result": "Jimmyle wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Jimmyle wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 8171
+              },
+              "actor": "both",
+              "text": "Both players roll for the first turn in the water mirror."
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 8318
+              },
+              "actor": "p1",
+              "text": "Jimmyle uses Diffusive Block to protect Academy Guide.",
+              "cards": [
+                "Diffusive Block",
+                "Academy Guide"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 8351
+              },
+              "actor": "p1",
+              "text": "Jimmyle brings out Dormant Sacrificial Altar.",
+              "cards": [
+                "Dormant Sacrificial Altar"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 8384
+              },
+              "actor": "p2",
+              "text": "Wakaba materializes Crystalline Mirror.",
+              "cards": [
+                "Crystalline Mirror"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 8497
+              },
+              "actor": "p1",
+              "text": "Jimmyle reaches level two using the floating memory from Diffusive Block.",
+              "cards": [
+                "Diffusive Block"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 8520
+              },
+              "actor": "p1",
+              "text": "Jimmyle brings out Reciprocity, Dorumegia's Call.",
+              "cards": [
+                "Reciprocity, Dorumegia's Call"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 8878
+              },
+              "actor": "p1",
+              "text": "Jimmyle brings out Atmos Armor Type-Ares to expand the board.",
+              "cards": [
+                "Atmos Armor Type-Ares"
+              ]
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 9178
+              },
+              "actor": "p2",
+              "text": "Wakaba deploys another Fractal while facing Jimmyle’s wide board."
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 9313
+              },
+              "actor": "p1",
+              "text": "Jimmyle swings with Archon Broadsword for the win.",
+              "cards": [
+                "Archon Broadsword"
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "Jimmyle wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 9526
+              },
+              "actor": "p2",
+              "text": "Wakaba establishes Fractals early in the second game."
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 10036
+              },
+              "actor": "p1",
+              "text": "Jimmyle chooses Obelisk of Armaments to get a sword.",
+              "cards": [
+                "Obelisk of Armaments"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 10362
+              },
+              "actor": "p1",
+              "text": "Jimmyle uses Obelisk of Fabrication to keep building the board.",
+              "cards": [
+                "Obelisk of Fabrication"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 10391
+              },
+              "actor": "p1",
+              "text": "Jimmyle brings out Iron Halo.",
+              "cards": [
+                "Iron Halo, Forcefield Node"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 10477
+              },
+              "actor": "p1",
+              "text": "Atmos Armor Type-Ares resolves and Wakaba concedes the game.",
+              "cards": [
+                "Atmos Armor Type-Ares"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round2-jofacha-froiboi",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 2",
+      "video": {
+        "id": "qg0EEHr1Lto",
+        "kind": "broadcast",
+        "startSeconds": 11132
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Jofacha",
+          "deck": "Water Nico Fractals"
+        },
+        {
+          "id": "p2",
+          "name": "FroiBoi",
+          "deck": "Fire Suzaku Guo Jia"
+        }
+      ],
+      "result": "Jofacha wins 2–1",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Jofacha wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 11132
+              },
+              "actor": "both",
+              "text": "The broadcast cuts to the backup match."
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 11302
+              },
+              "actor": "p2",
+              "text": "FroiBoi passes turn one and gets the first materialization on turn two.",
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 11457
+              },
+              "actor": "p2",
+              "text": "FroiBoi plays Creative Shock to find more damage.",
+              "cards": [
+                "Creative Shock"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 11522
+              },
+              "actor": "p2",
+              "text": "Censer of Restful Peace shuts off Jofacha’s free floating memory.",
+              "cards": [
+                "Censer of Restful Peace"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 11542
+              },
+              "actor": "p1",
+              "text": "Jofacha combines Cheshire’s damage with Palvor Sword to finish game 1.",
+              "cards": [
+                "Cheshire Cat, Impish Grin",
+                "Palvor Sword"
+              ]
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p2",
+          "summary": "FroiBoi wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 11811
+              },
+              "actor": "p2",
+              "text": "FroiBoi uses Heated Vengeance for a heavy swing.",
+              "cards": [
+                "Heated Vengeance"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 12093
+              },
+              "actor": "p2",
+              "text": "FroiBoi brings out Impact Hammer.",
+              "cards": [
+                "Impact Hammer"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 12126
+              },
+              "actor": "p2",
+              "text": "FroiBoi uses Blazing Throw for four damage.",
+              "cards": [
+                "Blazing Throw"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 12131
+              },
+              "actor": "p2",
+              "text": "FroiBoi follows with Avatar of Suzaku for lethal.",
+              "cards": [
+                "Avatar of Suzaku"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The broadcast shows games 1 and 2. The casters report Jofacha’s win after the cut, and Omnidex confirms the 2–1 result."
+    },
+    {
+      "id": "ascent-dallas-2026-round3-bunnypunchgaming-fruitcake",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 3",
+      "video": {
+        "id": "qg0EEHr1Lto",
+        "kind": "broadcast",
+        "startSeconds": 12849
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "BunnyPunchGaming",
+          "deck": "Water Genbu Guo Jia"
+        },
+        {
+          "id": "p2",
+          "name": "Fruitcake",
+          "deck": "Fire Astra Arisanna"
+        }
+      ],
+      "result": "BunnyPunchGaming wins 2–1",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "BunnyPunchGaming wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 12849
+              },
+              "actor": "p1",
+              "text": "BunnyPunchGaming starts the first turn with Fractal of Rain.",
+              "cards": [
+                "Fractal of Rain"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 12917
+              },
+              "actor": "p1",
+              "text": "BunnyPunchGaming starts adding cards to the graveyard."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 13041
+              },
+              "actor": "p1",
+              "text": "BunnyPunchGaming prepares floating memory for the next level up."
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 13127
+              },
+              "actor": "p1",
+              "text": "BunnyPunchGaming levels from floating memory."
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 13779
+              },
+              "actor": "p2",
+              "text": "Fruitcake tries to finish through spellshroud."
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 13798
+              },
+              "actor": "p2",
+              "text": "Fruitcake concedes game 1."
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p2",
+          "summary": "Fruitcake wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 13995
+              },
+              "actor": "p2",
+              "text": "Fruitcake takes the first turn.",
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 14003
+              },
+              "actor": "p2",
+              "text": "Fruitcake passes after discarding.",
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 14041
+              },
+              "actor": "p2",
+              "text": "Fruitcake uses Backup Charger to set up the next level.",
+              "cards": [
+                "Backup Charger"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 14187
+              },
+              "actor": "p2",
+              "text": "Fruitcake materializes Essence Crucible.",
+              "cards": [
+                "Essence Crucible"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 14473
+              },
+              "actor": "p2",
+              "text": "Fruitcake brews another potion and keeps adding resources for the combo."
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 14564
+              },
+              "actor": "p2",
+              "text": "Fruitcake commits the Dungeon Guides in the combo turn.",
+              "cards": [
+                "Dungeon Guide"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 14619
+              },
+              "actor": "p2",
+              "text": "Fruitcake stacks Cosmic Bolt and Astral Seal with help from Essence Crucible.",
+              "cards": [
+                "Cosmic Bolt",
+                "Astral Seal",
+                "Essence Crucible"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 14636
+              },
+              "actor": "p2",
+              "text": "Two Combustible Potions add four damage and another Dungeon Guide attacks.",
+              "cards": [
+                "Combustible Potion",
+                "Dungeon Guide"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 14674
+              },
+              "actor": "p2",
+              "text": "Fruitcake uses Dawn’s Reversal for lethal after starting the same turn at level zero.",
+              "cards": [
+                "Dawn's Reversal"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
+            }
+          ]
+        },
+        {
+          "gameNumber": 3,
+          "winner": "p1",
+          "summary": "BunnyPunchGaming wins game 3.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 14973
+              },
+              "actor": "p1",
+              "text": "BunnyPunchGaming works toward the Fractal of Polar Depths mill line.",
+              "cards": [
+                "Fractal of Polar Depths"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 15363
+              },
+              "actor": "p1",
+              "text": "BunnyPunchGaming materializes a divine relic."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 15682
+              },
+              "actor": "p2",
+              "text": "Fruitcake gets another turn to find the finishing damage."
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 15894
+              },
+              "actor": "p1",
+              "text": "BunnyPunchGaming has Beastbond Boots ready against Fruitcake’s damage.",
+              "cards": [
+                "Beastbond Boots"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 15956
+              },
+              "actor": "p1",
+              "text": "BunnyPunchGaming reveals the Boots and wins with the mill line.",
+              "cards": [
+                "Beastbond Boots"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round4-parquer-duckhats",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 4",
+      "video": {
+        "id": "qg0EEHr1Lto",
+        "kind": "broadcast",
+        "startSeconds": 17647
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Parquer",
+          "deck": "Wind Umbra Alice"
+        },
+        {
+          "id": "p2",
+          "name": "DuckHats",
+          "deck": "Fire Umbra Alice"
+        }
+      ],
+      "result": "Parquer wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Parquer wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 17647
+              },
+              "actor": "p2",
+              "text": "DuckHats starts the turn and advances into Alice.",
+              "cards": [
+                "Alice, Distorted Queen"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 17769
+              },
+              "actor": "p1",
+              "text": "Parquer uses Purifying Thurible to disrupt DuckHats’ setup.",
+              "cards": [
+                "Purifying Thurible"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 17835
+              },
+              "actor": "p2",
+              "text": "DuckHats plays Vel-ocity Punch.",
+              "cards": [
+                "Vel-ocity Punch"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 18122
+              },
+              "actor": "p2",
+              "text": "DuckHats puts Poitier into play.",
+              "cards": [
+                "Poitier, Afterlife's Conductor"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 18327
+              },
+              "actor": "p1",
+              "text": "Parquer puts Maledictum Vitae in the lineage with Ticket to the Afterlife.",
+              "cards": [
+                "Maledictum Vitae",
+                "Ticket to the Afterlife"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 18509
+              },
+              "actor": "p1",
+              "text": "Parquer brings out Devouring Malice.",
+              "cards": [
+                "Devouring Malice"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 18537
+              },
+              "actor": "p1",
+              "text": "Parquer attacks with a large Poitier.",
+              "cards": [
+                "Poitier, Afterlife's Conductor"
+              ]
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 18616
+              },
+              "actor": "p1",
+              "text": "Parquer takes game 1."
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "Parquer wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 18865
+              },
+              "actor": "p1",
+              "text": "Parquer opens game 2 with Spirit of Fortuitous Wind.",
+              "cards": [
+                "Spirit of Fortuitous Wind"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 19088
+              },
+              "actor": "p1",
+              "text": "Parquer activates Umbra Sight.",
+              "cards": [
+                "Umbra Sight"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 19248
+              },
+              "actor": "p1",
+              "text": "Parquer commits Argus to the board.",
+              "cards": [
+                "Argus, All-Seeing Giant"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 20003
+              },
+              "actor": "p1",
+              "text": "Parquer uses Aella with Mandate of Honor in play.",
+              "cards": [
+                "Aella, Zephyr's Hand",
+                "Mandate of Honor"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 20065
+              },
+              "actor": "p1",
+              "text": "Parquer activates Lost Providence.",
+              "cards": [
+                "Lost Providence"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 20124
+              },
+              "actor": "p1",
+              "text": "Parquer materializes Tariff Ring.",
+              "cards": [
+                "Tariff Ring"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 20231
+              },
+              "actor": "p2",
+              "text": "DuckHats leads with Vel-ocity Punch.",
+              "cards": [
+                "Vel-ocity Punch"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 20244
+              },
+              "actor": "p2",
+              "text": "DuckHats sends an eleven-damage attack into Poitier.",
+              "cards": [
+                "Poitier, Afterlife's Conductor"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 20303
+              },
+              "actor": "p1",
+              "text": "Parquer uses Remnant of Will in the end phase.",
+              "cards": [
+                "Remnant of Will"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 10,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 20333
+              },
+              "actor": "p2",
+              "text": "DuckHats activates Tariff Ring.",
+              "cards": [
+                "Tariff Ring"
+              ]
+            },
+            {
+              "order": 11,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 20807
+              },
+              "actor": "p2",
+              "text": "DuckHats plays Lavastorm.",
+              "cards": [
+                "Lavastorm"
+              ]
+            },
+            {
+              "order": 12,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 20883
+              },
+              "actor": "p1",
+              "text": "Parquer closes out game 2."
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round4-longn-dian",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 4",
+      "video": {
+        "id": "qg0EEHr1Lto",
+        "kind": "broadcast",
+        "startSeconds": 22408
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "LongN",
+          "deck": "Water Genbu Guo Jia"
+        },
+        {
+          "id": "p2",
+          "name": "Dian",
+          "deck": "Fire Suzaku Guo Jia"
+        }
+      ],
+      "result": "LongN wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "LongN wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 22408
+              },
+              "actor": "p1",
+              "text": "LongN opens with an imbued Fractal of Rain.",
+              "cards": [
+                "Fractal of Rain"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 22433
+              },
+              "actor": "p1",
+              "text": "LongN passes the turn after establishing Rain.",
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 22492
+              },
+              "actor": "p1",
+              "text": "LongN puts down Tidestone Bovine and mills two more cards.",
+              "cards": [
+                "Tidestone Bovine"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 22855
+              },
+              "actor": "p2",
+              "text": "Dian gets Censer of Restful Peace into play.",
+              "cards": [
+                "Censer of Restful Peace"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 23013
+              },
+              "actor": "p1",
+              "text": "LongN follows Resonating Fugue with a Genbu activation. Dian packs up.",
+              "cards": [
+                "Resonating Fugue"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "LongN wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 23326
+              },
+              "actor": "p2",
+              "text": "Dian takes the first turn of game 2.",
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 23507
+              },
+              "actor": "p1",
+              "text": "LongN starts setting up the water board while Dian takes a slower line."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 23824
+              },
+              "actor": "p2",
+              "text": "Dian uses Suzaku’s command."
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 23904
+              },
+              "actor": "p1",
+              "text": "LongN keeps cards available to respond."
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 24163
+              },
+              "actor": "p1",
+              "text": "LongN is at level two and builds out the board."
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 24264
+              },
+              "actor": "p1",
+              "text": "LongN pays full cost for Song of Frost.",
+              "cards": [
+                "Song of Frost"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 24406
+              },
+              "actor": "p1",
+              "text": "LongN closes the second game out."
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round5-arkyser-anjuhro",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 5",
+      "video": {
+        "id": "qg0EEHr1Lto",
+        "kind": "broadcast",
+        "startSeconds": 25747
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Arkyser",
+          "deck": "Wind Arcane Rai"
+        },
+        {
+          "id": "p2",
+          "name": "Anjuhro",
+          "deck": "Wind Tristan"
+        }
+      ],
+      "result": "Draw 1–1",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p2",
+          "summary": "Anjuhro wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 25747
+              },
+              "actor": "p1",
+              "text": "Arkyser starts setting up for the level up."
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 25867
+              },
+              "actor": "p2",
+              "text": "Anjuhro uses Fairy Whispers to surveil.",
+              "cards": [
+                "Fairy Whispers"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 25932
+              },
+              "actor": "p1",
+              "text": "Arkyser names Fluffy Shopkeep with Stifling Gyre.",
+              "cards": [
+                "Fluffy Shopkeep",
+                "Stifling Gyre"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 26208
+              },
+              "actor": "p1",
+              "text": "Arkyser keeps disrupting Anjuhro with Displace.",
+              "cards": [
+                "Displace"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 26702
+              },
+              "actor": "p1",
+              "text": "Arkyser materializes Endura, Reimagined.",
+              "cards": [
+                "Endura, Reimagined"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 26902
+              },
+              "actor": "p2",
+              "text": "Anjuhro draws Hexbound Blade.",
+              "cards": [
+                "Hexbound Blade"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 27357
+              },
+              "actor": "p2",
+              "text": "Anjuhro takes game 1."
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "Arkyser wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 27656
+              },
+              "actor": "p2",
+              "text": "Anjuhro lines up combat damage with the Assassin class bonus active."
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 27962
+              },
+              "actor": "p1",
+              "text": "Arkyser sets up influence and uses Backup Charger.",
+              "cards": [
+                "Backup Charger"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 28206
+              },
+              "actor": "p2",
+              "text": "Anjuhro has Reclaim available when the Dungeon Guide comes out.",
+              "cards": [
+                "Dungeon Guide"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 28732
+              },
+              "actor": "p1",
+              "text": "Arkyser gains another level before dealing lethal."
+            }
+          ]
+        },
+        {
+          "gameNumber": 3,
+          "winner": "draw",
+          "summary": "Game unfinished at time.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 29005
+              },
+              "actor": "p2",
+              "text": "Anjuhro reaches level three."
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 29154
+              },
+              "actor": "p2",
+              "text": "Anjuhro uses Shadowreaver to dig for the cards needed before time."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 29254
+              },
+              "actor": "p1",
+              "text": "Time is called with Arkyser as turn zero.",
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 29389
+              },
+              "actor": "both",
+              "text": "Lost Providence draws another card during extra turns.",
+              "cards": [
+                "Lost Providence"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 29560
+              },
+              "actor": "both",
+              "text": "The players run out of extra time with the third game unfinished."
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round6-nebulastaralex-blink",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 6",
+      "video": {
+        "id": "qg0EEHr1Lto",
+        "kind": "broadcast",
+        "startSeconds": 30555
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "NebulaStarAlex",
+          "deck": "Water Fractals"
+        },
+        {
+          "id": "p2",
+          "name": "Blink",
+          "deck": "Water Fractals"
+        }
+      ],
+      "result": "NebulaStarAlex wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "NebulaStarAlex wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 30555
+              },
+              "actor": "both",
+              "text": "Fractal of Intrusion and Fractal of Insight enter the mirror.",
+              "cards": [
+                "Fractal of Intrusion",
+                "Fractal of Insight"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 30916
+              },
+              "actor": "p1",
+              "text": "NebulaStarAlex materializes Safeguard Amulet against Blink’s threat.",
+              "cards": [
+                "Safeguard Amulet"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 30994
+              },
+              "actor": "both",
+              "text": "Refracting Missile is used in response to the trigger.",
+              "cards": [
+                "Refracting Missile"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 31424
+              },
+              "actor": "p2",
+              "text": "Blink responds to the threat from Quicksilver Grail.",
+              "cards": [
+                "Quicksilver Grail"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 32011
+              },
+              "actor": "p1",
+              "text": "NebulaStarAlex closes with exact damage backed by Frostsworn Paladin.",
+              "cards": [
+                "Frostsworn Paladin"
+              ]
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "NebulaStarAlex wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 32355
+              },
+              "actor": "p1",
+              "text": "NebulaStarAlex deploys a card and passes.",
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 32357
+              },
+              "actor": "p2",
+              "text": "Blink uses Backup Charger and passes back.",
+              "cards": [
+                "Backup Charger"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 32773
+              },
+              "actor": "p1",
+              "text": "Viridian Protective Trinket comes into play for NebulaStarAlex.",
+              "cards": [
+                "Viridian Protective Trinket"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 32903
+              },
+              "actor": "p1",
+              "text": "NebulaStarAlex brings out Zhang Jiao, Way of Peace.",
+              "cards": [
+                "Zhang Jiao, Way of Peace"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 33384
+              },
+              "actor": "p1",
+              "text": "NebulaStarAlex presses for the finish with Burst Asunder.",
+              "cards": [
+                "Burst Asunder"
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 33420
+              },
+              "actor": "p1",
+              "text": "Glimmering Refusal protects the finishing sequence.",
+              "cards": [
+                "Glimmering Refusal"
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round7-henkiethegoat-tlsovotl",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 7",
+      "video": {
+        "id": "qg0EEHr1Lto",
+        "kind": "broadcast",
+        "startSeconds": 35234
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "HenkieTheGoat",
+          "deck": "Fire Ciel"
+        },
+        {
+          "id": "p2",
+          "name": "TlsoVotl",
+          "deck": "Water Jin"
+        }
+      ],
+      "result": "HenkieTheGoat wins 2–1",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p2",
+          "summary": "TlsoVotl wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 35234
+              },
+              "actor": "p2",
+              "text": "TlsoVotl uses Regal Inquisition.",
+              "cards": [
+                "Regal Inquisition"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 35398
+              },
+              "actor": "both",
+              "text": "The players use Dungeon Guide to accelerate through their levels.",
+              "cards": [
+                "Dungeon Guide"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 35624
+              },
+              "actor": "p1",
+              "text": "HenkieTheGoat has reached level three Ciel and starts lining up pressure."
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 36309
+              },
+              "actor": "p2",
+              "text": "TlsoVotl takes game 1 on Jin."
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "HenkieTheGoat wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 36574
+              },
+              "actor": "p1",
+              "text": "HenkieTheGoat takes the first turn and starts generating value.",
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 37220
+              },
+              "actor": "p1",
+              "text": "HenkieTheGoat finds two copies of Mend Flesh on top.",
+              "cards": [
+                "Mend Flesh"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 37656
+              },
+              "actor": "p1",
+              "text": "HenkieTheGoat threatens lethal on the decisive turn.",
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 37756
+              },
+              "actor": "p1",
+              "text": "TlsoVotl packs up when the play trigger is enough to win.",
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "gameNumber": 3,
+          "winner": "p1",
+          "summary": "HenkieTheGoat wins game 3.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 37910
+              },
+              "actor": "p2",
+              "text": "TlsoVotl takes the first turn.",
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 38077
+              },
+              "actor": "p1",
+              "text": "HenkieTheGoat puts a card in the graveyard and passes."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 38124
+              },
+              "actor": "p1",
+              "text": "HenkieTheGoat has Beguiling Coup and Expel available for the closing sequence.",
+              "cards": [
+                "Beguiling Coup",
+                "Expel the Departed"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 38282
+              },
+              "actor": "p1",
+              "text": "TlsoVotl shows the hand and HenkieTheGoat takes game 3."
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round8-guruthos-comradecoheed",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 8",
+      "video": {
+        "id": "qg0EEHr1Lto",
+        "kind": "broadcast",
+        "startSeconds": 40009
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Guruthos",
+          "deck": "Fire Umbra Alice"
+        },
+        {
+          "id": "p2",
+          "name": "ComradeCoheed",
+          "deck": "Wind Crux Lorraine"
+        }
+      ],
+      "result": "Guruthos wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Guruthos wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 40009
+              },
+              "actor": "both",
+              "text": "The two players start the fire Alice versus wind Lorraine matchup."
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 40305
+              },
+              "actor": "p1",
+              "text": "Guruthos brings out Maledictum Vitae and recovers.",
+              "cards": [
+                "Maledictum Vitae"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 40425
+              },
+              "actor": "p1",
+              "text": "Guruthos materializes Ticket to the Afterlife for recovery and haunt counters.",
+              "cards": [
+                "Ticket to the Afterlife"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 40872
+              },
+              "actor": "p2",
+              "text": "ComradeCoheed lines up Spirit Blade: Retribution.",
+              "cards": [
+                "Spirit Blade: Retribution"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 40950
+              },
+              "actor": "p1",
+              "text": "Guruthos passes back with Profane Bindings affecting the possible lines.",
+              "cards": [
+                "Profane Bindings"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 41269
+              },
+              "actor": "p2",
+              "text": "ComradeCoheed concedes game 1."
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "Guruthos wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 41555
+              },
+              "actor": "p1",
+              "text": "Guruthos loses two early cards to banishment as the players develop."
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 42549
+              },
+              "actor": "p2",
+              "text": "ComradeCoheed finds a second Psychopomp’s Gale.",
+              "cards": [
+                "Psychopomp's Gale"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 42657
+              },
+              "actor": "p1",
+              "text": "Liminal Guide returns to the field as the turn passes.",
+              "cards": [
+                "Liminal Guide"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 42779
+              },
+              "actor": "p2",
+              "text": "Imperious Galebind resolves.",
+              "cards": [
+                "Imperious Galebind"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 42783
+              },
+              "actor": "p1",
+              "text": "Guruthos attacks with Liminal Guide, then uses Harrow the Saved to return cards from banishment.",
+              "cards": [
+                "Liminal Guide",
+                "Harrow the Saved"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 42839
+              },
+              "actor": "p2",
+              "text": "ComradeCoheed responds with Psychopomp’s Gale.",
+              "cards": [
+                "Psychopomp's Gale"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 42867
+              },
+              "actor": "p1",
+              "text": "Guruthos answers with Profane Bindings and closes game 2.",
+              "cards": [
+                "Profane Bindings"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round10-fallinbuu14-jimmyle",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 10",
+      "video": {
+        "id": "8ozHavZ3WYA",
+        "kind": "broadcast",
+        "startSeconds": 2368
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Fallinbuu14",
+          "deck": "Water Astra Diana"
+        },
+        {
+          "id": "p2",
+          "name": "Jimmyle",
+          "deck": "Water Tonoris"
+        }
+      ],
+      "result": "Fallinbuu14 wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Fallinbuu14 wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 2368
+              },
+              "actor": "p2",
+              "text": "Jimmyle establishes Reciprocity on the board.",
+              "cards": [
+                "Reciprocity, Dorumegia's Call"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 2562
+              },
+              "actor": "p2",
+              "text": "Jimmyle reaches level one Tonoris with a taunt in play."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 2617
+              },
+              "actor": "p1",
+              "text": "Fallinbuu14 goes to Diana, Judgment’s Arrow.",
+              "cards": [
+                "Diana, Judgment's Arrow"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 2788
+              },
+              "actor": "p1",
+              "text": "Fallinbuu14 levels and starts the finishing sequence."
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 2875
+              },
+              "actor": "p1",
+              "text": "Fallinbuu14 takes game 1."
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "Fallinbuu14 wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 3045
+              },
+              "actor": "p2",
+              "text": "Jimmyle plays Academy Guide into Diana’s early setup.",
+              "cards": [
+                "Academy Guide"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 3077
+              },
+              "actor": "p1",
+              "text": "Fallinbuu14 sets Diana to distant."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 3081
+              },
+              "actor": "p2",
+              "text": "Jimmyle gets the free materialization into level-one Tonoris and protects Academy Guide.",
+              "cards": [
+                "Academy Guide"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 3161
+              },
+              "actor": "p1",
+              "text": "Fallinbuu14 materializes Backup Charger.",
+              "cards": [
+                "Backup Charger"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 3497
+              },
+              "actor": "p2",
+              "text": "Jimmyle uses Ducal Seal for an additional materialization.",
+              "cards": [
+                "Ducal Seal"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 3549
+              },
+              "actor": "p2",
+              "text": "Jimmyle deploys Obelisk of Fabrication.",
+              "cards": [
+                "Obelisk of Fabrication"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 4201
+              },
+              "actor": "p1",
+              "text": "Fallinbuu14 brings out Flash Grenade to build a life buffer.",
+              "cards": [
+                "Flash Grenade"
+              ]
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 4862
+              },
+              "actor": "p1",
+              "text": "Fallinbuu14 glimpses into the finishing sequence.",
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 4953
+              },
+              "actor": "p1",
+              "text": "Frostsworn Paladin attacks for three and ends the match.",
+              "cards": [
+                "Frostsworn Paladin"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round11-superior-viewtifulkye",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 11",
+      "video": {
+        "id": "8ozHavZ3WYA",
+        "kind": "broadcast",
+        "startSeconds": 6491
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Superior",
+          "deck": "Water Genbu Guo Jia"
+        },
+        {
+          "id": "p2",
+          "name": "viewtifulkye",
+          "deck": "Water Ciel"
+        }
+      ],
+      "result": "Superior wins 2–1",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Superior wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 6491
+              },
+              "actor": "p1",
+              "text": "Superior takes the opening turn.",
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 6576
+              },
+              "actor": "p1",
+              "text": "Superior goes to Guo Jia level one and gets Fabled Sapphire Fatestone in place for Fractal of Rain.",
+              "cards": [
+                "Fabled Sapphire Fatestone",
+                "Fractal of Rain"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 7169
+              },
+              "actor": "p1",
+              "text": "Superior reaches the required quest counters and flips Genbu.",
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 7192
+              },
+              "actor": "p1",
+              "text": "Superior uses Resonating Fugue for lethal on the Genbu turn.",
+              "cards": [
+                "Resonating Fugue"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p2",
+          "summary": "viewtifulkye wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 7442
+              },
+              "actor": "p2",
+              "text": "viewtifulkye applies pressure with a Seneschal attack."
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 7505
+              },
+              "actor": "p1",
+              "text": "Superior uses Sift to continue digging.",
+              "cards": [
+                "Sift"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 7623
+              },
+              "actor": "p2",
+              "text": "viewtifulkye plays Cheshire Cat and adds pressure to the board."
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 8652
+              },
+              "actor": "p2",
+              "text": "viewtifulkye takes game 2 and forces the decider."
+            }
+          ]
+        },
+        {
+          "gameNumber": 3,
+          "winner": "p1",
+          "summary": "Superior wins game 3.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 8757
+              },
+              "actor": "p1",
+              "text": "Superior goes first.",
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 8803
+              },
+              "actor": "p2",
+              "text": "viewtifulkye plays Cheshire Cat on the first turn.",
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 9314
+              },
+              "actor": "p1",
+              "text": "Superior targets viewtifulkye in the materialization phase with Refracting Missile.",
+              "cards": [
+                "Refracting Missile"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 9372
+              },
+              "actor": "p1",
+              "text": "Superior sets up the Genbu flip with Resonating Fugue available.",
+              "cards": [
+                "Resonating Fugue"
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 9407
+              },
+              "actor": "p1",
+              "text": "Genbu’s attack deals lethal damage.",
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round12-puppetsoul-sano",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 12",
+      "video": {
+        "id": "8ozHavZ3WYA",
+        "kind": "broadcast",
+        "startSeconds": 11431
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "PuppetSoul",
+          "deck": "Water Tonoris"
+        },
+        {
+          "id": "p2",
+          "name": "Sano",
+          "deck": "Wind Crux Lorraine"
+        }
+      ],
+      "result": "PuppetSoul wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "PuppetSoul wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 11431
+              },
+              "actor": "p2",
+              "text": "Sano takes the first turn and opens with Fluffy Shopkeep.",
+              "cards": [
+                "Fluffy Shopkeep"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 11984
+              },
+              "actor": "p1",
+              "text": "PuppetSoul develops Sentinel Fabricator to make automatons.",
+              "cards": [
+                "Sentinel Fabricator"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 12239
+              },
+              "actor": "p1",
+              "text": "PuppetSoul materializes Archon Broadsword.",
+              "cards": [
+                "Archon Broadsword"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 12647
+              },
+              "actor": "p1",
+              "text": "PuppetSoul finishes with Blade of Creation powered by the Broadsword.",
+              "cards": [
+                "Blade of Creation",
+                "Archon Broadsword"
+              ]
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "PuppetSoul wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 12855
+              },
+              "actor": "p2",
+              "text": "Sano opens on Brissa, Spirit of Wind, then plays Fluffy Shopkeep again.",
+              "cards": [
+                "Fluffy Shopkeep"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 12901
+              },
+              "actor": "p1",
+              "text": "PuppetSoul starts on Tonoris level one."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 13174
+              },
+              "actor": "p1",
+              "text": "Reciprocity hits for four with Tonoris on board.",
+              "cards": [
+                "Reciprocity, Dorumegia's Call"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 13309
+              },
+              "actor": "p1",
+              "text": "PuppetSoul develops more domains and uses Frozen Dismissal on Ace.",
+              "cards": [
+                "Frozen Dismissal"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 13616
+              },
+              "actor": "p1",
+              "text": "PuppetSoul materializes Enfeebling Orb and forces Sano to set cards down.",
+              "cards": [
+                "Enfeebling Orb"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 13693
+              },
+              "actor": "p2",
+              "text": "Sano concedes with no way out of the ensuing board pressure.",
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round13-kitterfox-sebastian",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 13",
+      "video": {
+        "id": "8ozHavZ3WYA",
+        "kind": "broadcast",
+        "startSeconds": 15414
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Kitterfox",
+          "deck": "Water Astra Diana"
+        },
+        {
+          "id": "p2",
+          "name": "Sebastian",
+          "deck": "Fire Umbra Alice"
+        }
+      ],
+      "result": "Kitterfox wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Kitterfox wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 15414
+              },
+              "actor": "both",
+              "text": "Sebastian opens on Spirit of Serene Fire and Kitterfox opens on Spirit of Water.",
+              "cards": [
+                "Spirit of Serene Fire",
+                "Spirit of Water"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 16110
+              },
+              "actor": "p1",
+              "text": "Kitterfox attacks with Dungeon Guide for one.",
+              "cards": [
+                "Dungeon Guide"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 16176
+              },
+              "actor": "p2",
+              "text": "Sebastian brings out Ticket to the Afterlife.",
+              "cards": [
+                "Ticket to the Afterlife"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 16415
+              },
+              "actor": "p1",
+              "text": "Kitterfox finds another Cosmic Focus and has two available.",
+              "cards": [
+                "Cosmic Focus"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 17577
+              },
+              "actor": "p1",
+              "text": "Kitterfox puts ten cards on the bottom during the large glimpse."
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 17916
+              },
+              "actor": "p1",
+              "text": "Kitterfox finishes game 1 with the Cosmic Focus loop.",
+              "cards": [
+                "Cosmic Focus"
+              ]
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "Kitterfox wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 18204
+              },
+              "actor": "p1",
+              "text": "Kitterfox finds Cosmic Focus on a large glimpse and sets up the top of the deck.",
+              "cards": [
+                "Cosmic Focus"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 18374
+              },
+              "actor": "p2",
+              "text": "Sebastian advances Alice with no curse available in the lineage."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 18627
+              },
+              "actor": "p1",
+              "text": "Kitterfox prepares lethal for the next turn."
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 18745
+              },
+              "actor": "p1",
+              "text": "Kitterfox draws off Quickstep Treads.",
+              "cards": [
+                "Quickstep Treads"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 18768
+              },
+              "actor": "p1",
+              "text": "Kitterfox starts the damage sequence with Cosmic Focus.",
+              "cards": [
+                "Cosmic Focus"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 18881
+              },
+              "actor": "p1",
+              "text": "Kitterfox closes out the game.",
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-round13-chibiarc-aqu",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 13",
+      "video": {
+        "id": "8ozHavZ3WYA",
+        "kind": "broadcast",
+        "startSeconds": 20637
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "ChibiArc",
+          "deck": "Fire Burn Arisanna"
+        },
+        {
+          "id": "p2",
+          "name": "Aqu",
+          "deck": "Fire Burn Arisanna"
+        }
+      ],
+      "result": "ChibiArc wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "ChibiArc wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 20637
+              },
+              "actor": "p1",
+              "text": "ChibiArc materializes Safeguard Amulet in the burn mirror.",
+              "cards": [
+                "Safeguard Amulet"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 20695
+              },
+              "actor": "p1",
+              "text": "ChibiArc sends three damage back at Aqu."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 20702
+              },
+              "actor": "both",
+              "text": "The exchange removes Aqu’s Searing Rebuke.",
+              "cards": [
+                "Searing Rebuke"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 20812
+              },
+              "actor": "p1",
+              "text": "ChibiArc shuts down the floating memory Aqu just set up."
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 21395
+              },
+              "actor": "p2",
+              "text": "Aqu materializes Enfeebling Orb.",
+              "cards": [
+                "Enfeebling Orb"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 21399
+              },
+              "actor": "p1",
+              "text": "ChibiArc responds with Scalding Aethercharge.",
+              "cards": [
+                "Scalding Aethercharge"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 21413
+              },
+              "actor": "p1",
+              "text": "ChibiArc follows with Fractal of Sparks before recollection and takes the game.",
+              "cards": [
+                "Fractal of Sparks"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "ChibiArc wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 21676
+              },
+              "actor": "p2",
+              "text": "Aqu materializes Essence Crucible.",
+              "cards": [
+                "Essence Crucible"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 21977
+              },
+              "actor": "p1",
+              "text": "ChibiArc stacks Fractal of Sparks around Searing Rebuke, putting Aqu at ten damage.",
+              "cards": [
+                "Fractal of Sparks",
+                "Searing Rebuke"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 22003
+              },
+              "actor": "p2",
+              "text": "Aqu brews Explosive Concoction.",
+              "cards": [
+                "Explosive Concoction"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 22412
+              },
+              "actor": "p2",
+              "text": "Aqu uses Fractal of Sparks to help pay for Slash and Burn.",
+              "cards": [
+                "Fractal of Sparks",
+                "Slash and Burn"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 22596
+              },
+              "actor": "p1",
+              "text": "ChibiArc plays Slash and Burn in response to Nullifying Lantern.",
+              "cards": [
+                "Slash and Burn",
+                "Nullifying Lantern"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 22864
+              },
+              "actor": "p2",
+              "text": "Aqu passes with Everflame Staff in play.",
+              "cards": [
+                "Everflame Staff"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 22905
+              },
+              "actor": "p1",
+              "text": "ChibiArc attacks the last damage buffer with Searing Rebuke.",
+              "cards": [
+                "Searing Rebuke"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 22919
+              },
+              "actor": "p2",
+              "text": "Aqu responds by using Enfeebling Orb.",
+              "cards": [
+                "Enfeebling Orb"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 22970
+              },
+              "actor": "p2",
+              "text": "Aqu responds to Scalding Aethercharge with Searing Rebuke.",
+              "cards": [
+                "Scalding Aethercharge",
+                "Searing Rebuke"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 10,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 23042
+              },
+              "actor": "p1",
+              "text": "Aqu concedes with ChibiArc’s Fractal of Sparks still available.",
+              "cards": [
+                "Fractal of Sparks"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-quarterfinal-axis261-puppetsoul",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Quarterfinal",
+      "video": {
+        "id": "8ozHavZ3WYA",
+        "kind": "broadcast",
+        "startSeconds": 24981
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "axis261",
+          "deck": "Fire Vanitas"
+        },
+        {
+          "id": "p2",
+          "name": "PuppetSoul",
+          "deck": "Water Tonoris"
+        }
+      ],
+      "result": "axis261 wins 2–1",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "axis261 wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 24981
+              },
+              "actor": "p1",
+              "text": "axis261 takes the first turn and passes.",
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 25160
+              },
+              "actor": "p2",
+              "text": "PuppetSoul sets up a blocker while trying to keep enough cards for development."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 25531
+              },
+              "actor": "p1",
+              "text": "axis261 attacks with Red Hare.",
+              "cards": [
+                "Red Hare, Unrivaled Stallion"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 25552
+              },
+              "actor": "p1",
+              "text": "axis261 materializes Impact Hammer and presents the finishing attack.",
+              "cards": [
+                "Impact Hammer"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 25563
+              },
+              "actor": "p1",
+              "text": "axis261 takes game 1.",
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p2",
+          "summary": "PuppetSoul wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 25694
+              },
+              "actor": "p2",
+              "text": "PuppetSoul sets up a Fractal while working through Vanitas’s tax."
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 25791
+              },
+              "actor": "p2",
+              "text": "PuppetSoul reaches Tonoris, Lone Mercenary.",
+              "cards": [
+                "Tonoris, Lone Mercenary"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 26038
+              },
+              "actor": "p2",
+              "text": "PuppetSoul’s Frostbind stops the line and axis261 packs up.",
+              "cards": [
+                "Frostbind"
+              ]
+            }
+          ]
+        },
+        {
+          "gameNumber": 3,
+          "winner": "p1",
+          "summary": "axis261 wins game 3.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 26143
+              },
+              "actor": "p2",
+              "text": "PuppetSoul takes advantage of the opening hand on the first turn.",
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 26349
+              },
+              "actor": "p1",
+              "text": "axis261 removes an Acolyte before it can become a larger threat."
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 26551
+              },
+              "actor": "p2",
+              "text": "PuppetSoul skips materializing rather than pay the tax."
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 27258
+              },
+              "actor": "p2",
+              "text": "PuppetSoul generates additional bodies with Fabrication."
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 27320
+              },
+              "actor": "p1",
+              "text": "axis261 resolves Beastsoul Visage to protect the finishing attack.",
+              "cards": [
+                "Beastsoul Visage"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 27350
+              },
+              "actor": "p1",
+              "text": "axis261 closes game 3.",
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-quarterfinal-superior-kitterfox",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Quarterfinal",
+      "video": {
+        "id": "8ozHavZ3WYA",
+        "kind": "broadcast",
+        "startSeconds": 28276
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Superior",
+          "deck": "Water Genbu Guo Jia"
+        },
+        {
+          "id": "p2",
+          "name": "Kitterfox",
+          "deck": "Water Astra Diana"
+        }
+      ],
+      "result": "Superior wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Superior wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 28276
+              },
+              "actor": "p1",
+              "text": "Superior starts game 1 on the play.",
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 28286
+              },
+              "actor": "p2",
+              "text": "Kitterfox draws and passes.",
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 28299
+              },
+              "actor": "p1",
+              "text": "Superior attacks Diana directly to gain floating memory.",
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 28379
+              },
+              "actor": "p2",
+              "text": "Kitterfox brings out Aquamirage Whisper.",
+              "cards": [
+                "Aquamirage Whisper"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 28666
+              },
+              "actor": "p1",
+              "text": "Superior materializes Quicksilver Grail and puts a card under it from banishment.",
+              "cards": [
+                "Quicksilver Grail"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 29237
+              },
+              "actor": "p2",
+              "text": "Kitterfox materializes Teardrop Diadem.",
+              "cards": [
+                "Teardrop Diadem"
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 29243
+              },
+              "actor": "p2",
+              "text": "Kitterfox draws three and uses Lost Providence.",
+              "cards": [
+                "Lost Providence"
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 29301
+              },
+              "actor": "p2",
+              "text": "Kitterfox uses the first Cosmic Focus.",
+              "cards": [
+                "Cosmic Focus"
+              ],
+              "turn": {
+                "id": 4,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 29696
+              },
+              "actor": "p1",
+              "text": "Superior starts two consecutive mills for 21 cards each.",
+              "turn": {
+                "id": 5,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 10,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 29705
+              },
+              "actor": "p2",
+              "text": "Kitterfox responds with Backstep after the first mill resolves, before the second one.",
+              "cards": [
+                "Backstep"
+              ],
+              "turn": {
+                "id": 5,
+                "player": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "Superior wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 29961
+              },
+              "actor": "p2",
+              "text": "Kitterfox takes the first turn and passes.",
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 29976
+              },
+              "actor": "p1",
+              "text": "Superior imbues Fractal of Rain, revealing two copies of Engulf.",
+              "cards": [
+                "Fractal of Rain",
+                "Engulf"
+              ],
+              "turn": {
+                "id": 2,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 30106
+              },
+              "actor": "p1",
+              "text": "Superior uses Refracting Missile at the end of Kitterfox’s turn.",
+              "cards": [
+                "Refracting Missile"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 30622
+              },
+              "actor": "p2",
+              "text": "Kitterfox uses Backup Charger during Superior’s end phase.",
+              "cards": [
+                "Backup Charger"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 30631
+              },
+              "actor": "p2",
+              "text": "Kitterfox then levels into Diana, Moonpiercer.",
+              "cards": [
+                "Diana, Moonpiercer"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 30653
+              },
+              "actor": "p2",
+              "text": "Kitterfox activates Lost Providence.",
+              "cards": [
+                "Lost Providence"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 31176
+              },
+              "actor": "p1",
+              "text": "Superior mills more of Kitterfox’s deck."
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 31452
+              },
+              "actor": "p1",
+              "text": "Superior plays Resonating Fugue, threatening damage and mill.",
+              "cards": [
+                "Resonating Fugue"
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 31519
+              },
+              "actor": "p1",
+              "text": "Superior uses Engulf to stop Kitterfox’s response, then activates Genbu.",
+              "cards": [
+                "Engulf"
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 10,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 31535
+              },
+              "actor": "p1",
+              "text": "Superior confirms lethal and advances.",
+              "turn": {
+                "id": 3,
+                "player": "p1"
+              }
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
+    },
+    {
+      "id": "ascent-dallas-2026-semifinal-superior-stevo7653",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Semifinal",
+      "video": {
+        "id": "8ozHavZ3WYA",
+        "kind": "broadcast",
+        "startSeconds": 32745
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Superior",
+          "deck": "Water Genbu Guo Jia"
+        },
+        {
+          "id": "p2",
+          "name": "stevo7653",
+          "deck": "Water Jin"
+        }
+      ],
+      "result": "Superior wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Superior wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 32745
+              },
+              "actor": "p1",
+              "text": "Superior opens with Tidestone Bovine.",
+              "cards": [
+                "Tidestone Bovine"
+              ],
+              "turn": {
+                "id": 1,
+                "player": "p1"
+              }
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 32765
+              },
+              "actor": "p2",
+              "text": "stevo7653 takes the second turn on Jin.",
+              "turn": {
+                "id": 2,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 32988
+              },
+              "actor": "p2",
+              "text": "stevo7653 uses the class bonus to bring out Eventide."
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 33327
+              },
+              "actor": "p2",
+              "text": "stevo7653 materializes Berserker Plate.",
+              "cards": [
+                "Berserker Plate"
+              ],
+              "turn": {
+                "id": 3,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 33367
+              },
+              "actor": "p2",
+              "text": "stevo7653 passes with cards held for interaction.",
+              "turn": {
+                "id": 3,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 33933
+              },
+              "actor": "p2",
+              "text": "stevo7653 packs up game 1 against Superior’s mill line."
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "Superior wins game 2.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 34042
+              },
+              "actor": "both",
+              "text": "Nullifying Lantern enters play in game 2.",
+              "cards": [
+                "Nullifying Lantern"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 34238
+              },
+              "actor": "p2",
+              "text": "stevo7653 passes the first turn.",
+              "turn": {
+                "id": 1,
+                "player": "p2"
+              }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 34254
+              },
+              "actor": "p2",
+              "text": "stevo7653 uses Backup Charger to prepare a level up.",
+              "cards": [
+                "Backup Charger"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 34559
+              },
+              "actor": "p1",
+              "text": "Superior develops Frostsworn Paladin as a possible interceptor.",
+              "cards": [
+                "Frostsworn Paladin"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 34912
+              },
+              "actor": "both",
+              "text": "Fracturize is used in response to the Enfeebling Orb materialization.",
+              "cards": [
+                "Fracturize",
+                "Enfeebling Orb"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 35686
+              },
+              "actor": "p2",
+              "text": "stevo7653 lines up Delusional Vapors while Superior has Seaside Ringleader in the position.",
+              "cards": [
+                "Delusional Vapors",
+                "Seaside Ringleader"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 35721
+              },
+              "actor": "p1",
+              "text": "Superior has Tabula of Salvage underneath Quicksilver Grail.",
+              "cards": [
+                "Tabula of Salvage",
+                "Quicksilver Grail"
+              ]
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 36418
+              },
+              "actor": "p1",
+              "text": "Superior completes the mill finish and advances to the final."
+            }
+          ]
+        }
+      ],
+      "sourceNote": "The Dallas broadcast transcript supplies the observed plays. Omnidex supplies the pairing and match result."
     }
   ]
 }
