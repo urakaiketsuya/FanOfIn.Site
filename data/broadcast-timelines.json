@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-24T02:28:04.879Z",
+  "generatedAt": "2026-12-13T15:01:01.880Z",
   "matches": [
     {
       "id": "ascent-akihabara-2026-day1-round9-zeus-schwarzer",
@@ -37598,6 +37598,909 @@
           "label": "Watch on RyerGA"
         }
       ]
+    },
+    {
+      "id": "ascent-dallas-2026-round1-countern-thonky",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Round 1",
+      "video": {
+        "id": "qg0EEHr1Lto",
+        "kind": "broadcast",
+        "startSeconds": 2772
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Countern",
+          "deck": "Fire Aggro Lorraine"
+        },
+        {
+          "id": "p2",
+          "name": "thonky",
+          "deck": "Water Kongming"
+        }
+      ],
+      "result": "Countern wins 2–0",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Countern wins with Rending Flames.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 2772
+              },
+              "actor": "both",
+              "text": "Countern opens on fire and thonky opens on water.",
+              "cards": [
+                "Spirit of Fire",
+                "Spirit of Water"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 2810
+              },
+              "actor": "p2",
+              "text": "thonky plays Hydroguard Retainer on the first turn.",
+              "cards": [
+                "Hydroguard Retainer"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 2838
+              },
+              "actor": "p1",
+              "text": "Countern establishes Arthur and Red Hare.",
+              "cards": [
+                "Arthur, Young Heir",
+                "Red Hare, Unrivaled Stallion"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 2852
+              },
+              "actor": "p1",
+              "text": "Countern rests Arthur for immortality and buffs Red Hare. Red Hare takes out Hydroguard Retainer.",
+              "cards": [
+                "Arthur, Young Heir",
+                "Red Hare, Unrivaled Stallion",
+                "Hydroguard Retainer"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 2892
+              },
+              "actor": "p2",
+              "text": "thonky materializes Art of War, stopping newly played allies from attacking that turn.",
+              "cards": [
+                "Art of War"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 2983
+              },
+              "actor": "p1",
+              "text": "Countern levels Lorraine and materializes Impact Hammer.",
+              "cards": [
+                "Lorraine, Wandering Warrior",
+                "Impact Hammer"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 3056
+              },
+              "actor": "p1",
+              "text": "Countern discards Peppered Chef to Red Hare’s attack ability and hits thonky for two with Impact Hammer.",
+              "cards": [
+                "Peppered Chef",
+                "Red Hare, Unrivaled Stallion",
+                "Impact Hammer"
+              ]
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 3095
+              },
+              "actor": "p1",
+              "text": "Countern sacrifices Impact Hammer to cast Blazing Throw at thonky.",
+              "cards": [
+                "Impact Hammer",
+                "Blazing Throw"
+              ]
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 3101
+              },
+              "actor": "p2",
+              "text": "thonky negates Blazing Throw with Engulf. Countern has already paid the sacrifice cost.",
+              "cards": [
+                "Engulf",
+                "Blazing Throw"
+              ]
+            },
+            {
+              "order": 10,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 3189
+              },
+              "actor": "p2",
+              "text": "thonky puts another Hydroguard Retainer in the way of Countern’s attacks.",
+              "cards": [
+                "Hydroguard Retainer"
+              ]
+            },
+            {
+              "order": 11,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 3216
+              },
+              "actor": "p1",
+              "text": "Countern uses Vermilion Decree during the end phase.",
+              "cards": [
+                "Vermilion Decree"
+              ]
+            },
+            {
+              "order": 12,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 3281
+              },
+              "actor": "p1",
+              "text": "Countern commits both Red Hare and Arthur to get past the Retainer.",
+              "cards": [
+                "Arthur, Young Heir",
+                "Red Hare, Unrivaled Stallion",
+                "Hydroguard Retainer"
+              ]
+            },
+            {
+              "order": 13,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 3318
+              },
+              "actor": "p1",
+              "text": "Countern attacks with Sword of Seeking and uses Rending Flames for exact lethal.",
+              "cards": [
+                "Sword of Seeking",
+                "Rending Flames"
+              ]
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p1",
+          "summary": "Countern wins after Plutus and Red Hare close out the game.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 3563
+              },
+              "actor": "p2",
+              "text": "thonky opens with Extricating Touch.",
+              "cards": [
+                "Extricating Touch"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 3645
+              },
+              "actor": "p1",
+              "text": "Countern plays Inflamed Bladehand and protects it with Unyielding Wraithguard.",
+              "cards": [
+                "Inflamed Bladehand",
+                "Unyielding Wraithguard"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 3939
+              },
+              "actor": "p2",
+              "text": "thonky activates Peaceful Reunion to recover.",
+              "cards": [
+                "Peaceful Reunion"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 4335
+              },
+              "actor": "p1",
+              "text": "Countern presents an eight-damage attack and four from Inflamed Bladehand. Resolute Stand cuts the damage to six.",
+              "cards": [
+                "Inflamed Bladehand",
+                "Resolute Stand"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 4671
+              },
+              "actor": "p2",
+              "text": "thonky shifts Kongming’s current south at the end of the turn and draws a card."
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 4789
+              },
+              "actor": "p1",
+              "text": "Countern attacks with Inflamed Bladehand for one through the opposing board.",
+              "cards": [
+                "Inflamed Bladehand"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 4985
+              },
+              "actor": "p2",
+              "text": "thonky activates Chalice of Blood.",
+              "cards": [
+                "Chalice of Blood"
+              ]
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 5273
+              },
+              "actor": "p1",
+              "text": "Unyielding Wraithguard helps Countern keep the pressure from the Bladehand.",
+              "cards": [
+                "Unyielding Wraithguard",
+                "Inflamed Bladehand"
+              ]
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 5403
+              },
+              "actor": "p1",
+              "text": "Inflamed Bladehand’s damage leaves thonky at two remaining life.",
+              "cards": [
+                "Inflamed Bladehand"
+              ]
+            },
+            {
+              "order": 10,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 5474
+              },
+              "actor": "p1",
+              "text": "Plutus deals four unpreventable damage after thonky recovers.",
+              "cards": [
+                "Plutus, Fortune's Favor"
+              ]
+            },
+            {
+              "order": 11,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 5485
+              },
+              "actor": "p2",
+              "text": "thonky uses Bolt of Diamonds to remove Rococo.",
+              "cards": [
+                "Bolt of Diamonds",
+                "Rococo, Explosive Maven"
+              ]
+            },
+            {
+              "order": 12,
+              "timestamp": {
+                "videoId": "qg0EEHr1Lto",
+                "seconds": 5490
+              },
+              "actor": "p1",
+              "text": "Countern sends in Red Hare, and thonky concedes.",
+              "cards": [
+                "Red Hare, Unrivaled Stallion"
+              ]
+            }
+          ]
+        }
+      ],
+      "sourceNote": "Day 1 broadcast commentary supplies the observed plays and replay cues. Omnidex supplies the match result."
+    },
+    {
+      "id": "ascent-dallas-2026-final-parquer-superior",
+      "event": "Ascent Dallas",
+      "eventId": 69181,
+      "round": "Final",
+      "video": {
+        "id": "8ozHavZ3WYA",
+        "kind": "broadcast",
+        "startSeconds": 38232
+      },
+      "players": [
+        {
+          "id": "p1",
+          "name": "Parquer",
+          "deck": "Wind Umbra Alice"
+        },
+        {
+          "id": "p2",
+          "name": "Superior",
+          "deck": "Water Genbu Guo Jia"
+        }
+      ],
+      "result": "Parquer wins 2–1",
+      "games": [
+        {
+          "gameNumber": 1,
+          "winner": "p1",
+          "summary": "Parquer wins game 1.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38232
+              },
+              "actor": "p1",
+              "text": "Parquer chooses to play first, glimpses with Spirit of Fortuitous Wind and puts two cards on the bottom.",
+              "cards": [
+                "Spirit of Fortuitous Wind"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38265
+              },
+              "actor": "p2",
+              "text": "Superior opens with an imbued Fractal of Rain, using Tidestone Bovine for the imbue.",
+              "cards": [
+                "Fractal of Rain",
+                "Tidestone Bovine"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38281
+              },
+              "actor": "p1",
+              "text": "Parquer levels to Alice and puts Phantasmagoria into play.",
+              "cards": [
+                "Alice, Distorted Queen"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38307
+              },
+              "actor": "p1",
+              "text": "Parquer uses Dungeon Guide to reach level two on the same turn.",
+              "cards": [
+                "Dungeon Guide",
+                "Alice, Phantom Monarch"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38357
+              },
+              "actor": "p2",
+              "text": "Superior uses the floating memory from Spalling Cleanse to level up.",
+              "cards": [
+                "Spalling Cleanse",
+                "Guo Jia, Chosen Disciple"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38403
+              },
+              "actor": "p2",
+              "text": "Superior mills Fractal of Polar Depths and commits Tidestone Bovine to the board.",
+              "cards": [
+                "Fractal of Polar Depths",
+                "Tidestone Bovine"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38435
+              },
+              "actor": "p1",
+              "text": "Parquer uses Purifying Thurible. Superior preserves his floating memory.",
+              "cards": [
+                "Purifying Thurible"
+              ]
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38474
+              },
+              "actor": "p1",
+              "text": "Parquer uses Reflected Blight to get a curse into the lineage and get Slip Away back, then activates Lost Providence.",
+              "cards": [
+                "Reflected Blight",
+                "Slip Away",
+                "Lost Providence"
+              ]
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38516
+              },
+              "actor": "p2",
+              "text": "Superior goes to Quicksilver Grail with Enfeebling Orb underneath and continues milling with Tidestone Bovine.",
+              "cards": [
+                "Quicksilver Grail",
+                "Enfeebling Orb",
+                "Tidestone Bovine"
+              ]
+            },
+            {
+              "order": 10,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38651
+              },
+              "actor": "p1",
+              "text": "Parquer uses floating memory to materialize Tithe Proclamation and limit card draw.",
+              "cards": [
+                "Tithe Proclamation"
+              ]
+            },
+            {
+              "order": 11,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 38844
+              },
+              "actor": "p1",
+              "text": "Parquer resolves Tricastles of Lucenia and clears opposing allies that could help seize it.",
+              "cards": [
+                "Tricastles of Lucenia"
+              ]
+            },
+            {
+              "order": 12,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 39017
+              },
+              "actor": "p2",
+              "text": "Superior pressures Aella and Tricastles. Parquer uses Imperial Countermeasure to protect Aella.",
+              "cards": [
+                "Aella, Zephyr's Hand",
+                "Imperial Countermeasure",
+                "Tricastles of Lucenia"
+              ]
+            },
+            {
+              "order": 13,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 39225
+              },
+              "actor": "p1",
+              "text": "Parquer draws cards and uses Aella to suppress Tithe Proclamation so it returns and draws another card.",
+              "cards": [
+                "Aella, Zephyr's Hand",
+                "Tithe Proclamation"
+              ]
+            },
+            {
+              "order": 14,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 39267
+              },
+              "actor": "p1",
+              "text": "Parquer materializes Safeguard Amulet.",
+              "cards": [
+                "Safeguard Amulet"
+              ]
+            },
+            {
+              "order": 15,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 39566
+              },
+              "actor": "p1",
+              "text": "Tricastles keeps Superior’s water cards locked out. Parquer materializes Devouring Malice and deals the last three damage.",
+              "cards": [
+                "Tricastles of Lucenia",
+                "Devouring Malice"
+              ]
+            }
+          ]
+        },
+        {
+          "gameNumber": 2,
+          "winner": "p2",
+          "summary": "Superior wins by milling Parquer’s deck.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 39923
+              },
+              "actor": "p1",
+              "text": "Parquer opens game 2 with Arrow Trap available.",
+              "cards": [
+                "Arrow Trap"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 40158
+              },
+              "actor": "p2",
+              "text": "Superior’s early mills put Cerulean Decree and Tidestone Bovine into the graveyard, leaving his board clear.",
+              "cards": [
+                "Cerulean Decree",
+                "Tidestone Bovine"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 40208
+              },
+              "actor": "p2",
+              "text": "Superior’s next mill shows Portentous Tanggu and Seaside Ringleader.",
+              "cards": [
+                "Portentous Tanggu",
+                "Seaside Ringleader"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 40311
+              },
+              "actor": "p1",
+              "text": "Parquer puts Maledictum Vitae into play. Two Tricastles and an Argus have been milled.",
+              "cards": [
+                "Maledictum Vitae",
+                "Tricastles of Lucenia",
+                "Argus, All-Seeing Giant"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 40485
+              },
+              "actor": "p2",
+              "text": "Superior removes Focusing Gem after seeing two copies of Tricastles go to the graveyard.",
+              "cards": [
+                "Focusing Gem",
+                "Tricastles of Lucenia"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 40649
+              },
+              "actor": "p2",
+              "text": "Superior uses Engulf to stop Aella from resolving.",
+              "cards": [
+                "Engulf",
+                "Aella, Zephyr's Hand"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 40756
+              },
+              "actor": "p1",
+              "text": "Parquer puts Argus into play before handing the turn back.",
+              "cards": [
+                "Argus, All-Seeing Giant"
+              ]
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 40889
+              },
+              "actor": "p2",
+              "text": "Superior passes with interaction available and asks for a deck count."
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 40946
+              },
+              "actor": "p1",
+              "text": "Parquer targets Tricastles with Reflected Blight and recovers it.",
+              "cards": [
+                "Reflected Blight",
+                "Tricastles of Lucenia"
+              ]
+            },
+            {
+              "order": 10,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 41010
+              },
+              "actor": "p1",
+              "text": "Parquer attempts to resolve Tricastles. Superior uses Engulf and pays through Viridian Protective Trinket.",
+              "cards": [
+                "Tricastles of Lucenia",
+                "Engulf",
+                "Viridian Protective Trinket"
+              ]
+            },
+            {
+              "order": 11,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 41182
+              },
+              "actor": "p1",
+              "text": "Parquer materializes Mandate of Honor.",
+              "cards": [
+                "Mandate of Honor"
+              ]
+            },
+            {
+              "order": 12,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 41451
+              },
+              "actor": "p2",
+              "text": "Superior mills with Genbu before drawing, empties Parquer’s deck and wins game 2."
+            }
+          ]
+        },
+        {
+          "gameNumber": 3,
+          "winner": "p1",
+          "summary": "Parquer wins game 3 per Omnidex. The transcript ends during play.",
+          "beats": [
+            {
+              "order": 1,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 41577
+              },
+              "actor": "p1",
+              "text": "Parquer takes the first turn in the decider.",
+              "cards": [
+                "Spirit of Fortuitous Wind"
+              ]
+            },
+            {
+              "order": 2,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 41655
+              },
+              "actor": "p2",
+              "text": "Superior finds Tidestone Bovine and starts the early mill plan with Fractal of Rain.",
+              "cards": [
+                "Tidestone Bovine",
+                "Fractal of Rain"
+              ]
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 41799
+              },
+              "actor": "p2",
+              "text": "Tidestone Bovine mills another Engulf and a Frostsworn Paladin.",
+              "cards": [
+                "Tidestone Bovine",
+                "Engulf",
+                "Frostsworn Paladin"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 41908
+              },
+              "actor": "p1",
+              "text": "Parquer deploys Argus to the board.",
+              "cards": [
+                "Argus, All-Seeing Giant"
+              ]
+            },
+            {
+              "order": 5,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 42019
+              },
+              "actor": "p2",
+              "text": "Superior has one Bovine and Fractal of Rain in play as the milling continues.",
+              "cards": [
+                "Tidestone Bovine",
+                "Fractal of Rain"
+              ]
+            },
+            {
+              "order": 6,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 42320
+              },
+              "actor": "p1",
+              "text": "Parquer activates Tricastles of Lucenia and establishes the domain.",
+              "cards": [
+                "Tricastles of Lucenia"
+              ]
+            },
+            {
+              "order": 7,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 42363
+              },
+              "actor": "p1",
+              "text": "Parquer attacks into Tidestone Bovine.",
+              "cards": [
+                "Tidestone Bovine"
+              ]
+            },
+            {
+              "order": 8,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 42495
+              },
+              "actor": "p2",
+              "text": "Superior mills Sift and Cerulean Decree.",
+              "cards": [
+                "Sift",
+                "Cerulean Decree"
+              ]
+            },
+            {
+              "order": 9,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 42597
+              },
+              "actor": "p2",
+              "text": "Seaside Ringleader attacks Tricastles and removes two durability.",
+              "cards": [
+                "Seaside Ringleader",
+                "Tricastles of Lucenia"
+              ]
+            },
+            {
+              "order": 10,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 42653
+              },
+              "actor": "p1",
+              "text": "Parquer materializes Devouring Malice and gets a counter from floating memory.",
+              "cards": [
+                "Devouring Malice"
+              ]
+            },
+            {
+              "order": 11,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 42706
+              },
+              "actor": "p1",
+              "text": "Parquer attacks into Superior and puts out another Argus, banishing Eye and Crystal of Argus.",
+              "cards": [
+                "Argus, All-Seeing Giant",
+                "Eye of Argus",
+                "Crystal of Argus"
+              ]
+            },
+            {
+              "order": 12,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 42781
+              },
+              "actor": "p2",
+              "text": "Superior goes to level-three Guo Jia, recovers three and mills Dynastic Whirlpool before drawing.",
+              "cards": [
+                "Guo Jia, Heaven's Favored",
+                "Dynastic Whirlpool"
+              ]
+            },
+            {
+              "order": 13,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 42888
+              },
+              "actor": "p2",
+              "text": "Superior activates Genbu as the transcript cuts off."
+            }
+          ]
+        }
+      ],
+      "sourceNote": "Day 2 broadcast commentary supplies the observed plays and replay cues. The transcript ends during game 3. The final result comes from Omnidex."
     }
   ]
 }

@@ -1,0 +1,29 @@
+{
+  "eventId": 69181,
+  "newRecapIds": [
+    "ascent-dallas-2026-round1-countern-thonky",
+    "ascent-dallas-2026-final-parquer-superior"
+  ],
+  "matches": [
+    {
+      "id": "ascent-dallas-2026-round1-countern-thonky",
+      "videoId": "qg0EEHr1Lto",
+      "transcriptRange": [
+        "46:12",
+        "91:44"
+      ],
+      "sourceSha256": "f7cdd9c528cf79eaa2bdbb385abc3abbb2561ba672b33fa3e77b4c5af2fa0d9e"
+    },
+    {
+      "id": "ascent-dallas-2026-final-parquer-superior",
+      "videoId": "8ozHavZ3WYA",
+      "transcriptRange": [
+        "637:12",
+        "714:53"
+      ],
+      "sourceSha256": "318ce0a48be53c9eb8bca3219bd27fd2b3f49466a9ea2a90ccf056a5ac6c9a41"
+    }
+  ],
+  "coverage": "Selected matches from the two supplied transcripts. Play rows follow caption order and omit unclear actions and unconfirmed turn boundaries. Public replay seeking was not verified.",
+  "gap": "The Day 2 transcript ends during finals game 3. Its winner follows from the official 2–1 pairing and the two observed game results."
+}
