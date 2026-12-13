@@ -142,6 +142,8 @@ const ChangelogIndex = lazy(() => import("./features/changelog/ChangelogIndex"))
 const ApiDocs = lazy(() => import("./pages/ApiDocs"));
 const StoryPage = lazy(() => import("./features/story/StoryPage"));
 const Methodology = lazy(() => import("./pages/Methodology"));
+const CommunityIndex = lazy(() => import("./features/community/formats/CommunityFormats").then(module => ({ default: module.CommunityIndex })));
+const BulkBinGuide = lazy(() => import("./features/community/formats/CommunityFormats").then(module => ({ default: module.BulkBinGuide })));
 const CommunityDecksIndex = lazy(() => import("./features/community/CommunityDecksIndex"));
 const CommunityDeckSearchIndex = lazy(() => import("./features/community/CommunityDeckSearchIndex"));
 const SimulatorIndex = lazy(() => import("./features/simulator/SimulatorIndex"));
@@ -279,6 +281,8 @@ export default function AppRoutes() {
         <Route path="/changelog" element={<ChangelogIndex />} />
         <Route path="/docs/api" element={<ApiDocs />} />
         <Route path="/methodology" element={<Methodology />} />
+        <Route path="/community" element={<CommunityIndex />} />
+        <Route path="/community/formats/bulk-bin" element={<BulkBinGuide />} />
         <Route path="/community-decks" element={<CommunityDecksIndex />} />
         <Route path="/community-decks/search" element={<CommunityDeckSearchIndex />} />
         <Route path="/pantheon" element={<CommunityDecksIndex format="PANTHEON" />} />

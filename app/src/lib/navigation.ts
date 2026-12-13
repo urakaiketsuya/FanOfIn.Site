@@ -84,6 +84,7 @@ export const NAV_ENTRIES: NavEntry[] = [
       { to: "/settings", label: "Settings" },
     ],
   },
+  { kind: "link", to: "/community", label: "Community" },
   { kind: "link", to: DISCORD_INVITE_URL, label: "Join Discord", external: true, icon: "discord" },
 ];
 
