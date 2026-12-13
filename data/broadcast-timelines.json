@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T15:15:20.296Z",
+  "generatedAt": "2026-12-13T16:24:55.658Z",
   "matches": [
     {
       "id": "ascent-akihabara-2026-day1-round9-zeus-schwarzer",
@@ -38054,7 +38054,7 @@
               "order": 1,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
-                "seconds": 38232
+                "seconds": 38261
               },
               "actor": "p1",
               "text": "Parquer chooses to play first, glimpses with Spirit of Fortuitous Wind and puts two cards on the bottom.",
@@ -38188,7 +38188,7 @@
               "order": 9,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
-                "seconds": 38516
+                "seconds": 38528
               },
               "actor": "p2",
               "text": "Superior goes to Quicksilver Grail with Enfeebling Orb underneath and continues milling with Tidestone Bovine.",
@@ -38285,7 +38285,7 @@
               "order": 15,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
-                "seconds": 39566
+                "seconds": 39581
               },
               "actor": "p1",
               "text": "Tricastles keeps Superior’s water cards locked out. Parquer materializes Devouring Malice and deals the last three damage.",
@@ -38659,7 +38659,7 @@
               "order": 12,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
-                "seconds": 42781
+                "seconds": 42793
               },
               "actor": "p2",
               "text": "Superior goes to level-three Guo Jia, recovers three and mills Dynastic Whirlpool before drawing.",
@@ -39112,7 +39112,7 @@
               "order": 1,
               "timestamp": {
                 "videoId": "qg0EEHr1Lto",
-                "seconds": 12849
+                "seconds": 12855
               },
               "actor": "p1",
               "text": "BunnyPunchGaming starts the first turn with Fractal of Rain.",
@@ -39409,10 +39409,10 @@
               "order": 1,
               "timestamp": {
                 "videoId": "qg0EEHr1Lto",
-                "seconds": 17647
+                "seconds": 17665
               },
               "actor": "p2",
-              "text": "DuckHats starts the turn and advances into Alice.",
+              "text": "DuckHats advances to Alice, Distorted Queen.",
               "cards": [
                 "Alice, Distorted Queen"
               ],
@@ -40651,7 +40651,7 @@
       "video": {
         "id": "8ozHavZ3WYA",
         "kind": "broadcast",
-        "startSeconds": 2368
+        "startSeconds": 2404
       },
       "players": [
         {
@@ -40676,25 +40676,13 @@
               "order": 1,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
-                "seconds": 2368
-              },
-              "actor": "p2",
-              "text": "Jimmyle establishes Reciprocity on the board.",
-              "cards": [
-                "Reciprocity, Dorumegia's Call"
-              ]
-            },
-            {
-              "order": 2,
-              "timestamp": {
-                "videoId": "8ozHavZ3WYA",
                 "seconds": 2562
               },
               "actor": "p2",
               "text": "Jimmyle reaches level one Tonoris with a taunt in play."
             },
             {
-              "order": 3,
+              "order": 2,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
                 "seconds": 2617
@@ -40708,6 +40696,18 @@
                 "id": 1,
                 "player": "p1"
               }
+            },
+            {
+              "order": 3,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 2761
+              },
+              "actor": "p2",
+              "text": "Jimmyle uses Reciprocity to make a token.",
+              "cards": [
+                "Reciprocity, Dorumegia's Call"
+              ]
             },
             {
               "order": 4,
@@ -41020,7 +41020,7 @@
               "order": 3,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
-                "seconds": 9314
+                "seconds": 9181
               },
               "actor": "p1",
               "text": "Superior targets viewtifulkye in the materialization phase with Refracting Missile.",
@@ -41819,7 +41819,7 @@
               "order": 3,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
-                "seconds": 26038
+                "seconds": 25949
               },
               "actor": "p2",
               "text": "PuppetSoul’s Frostbind stops the line and axis261 packs up.",
@@ -42337,18 +42337,6 @@
               "order": 1,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
-                "seconds": 34042
-              },
-              "actor": "both",
-              "text": "Nullifying Lantern enters play in game 2.",
-              "cards": [
-                "Nullifying Lantern"
-              ]
-            },
-            {
-              "order": 2,
-              "timestamp": {
-                "videoId": "8ozHavZ3WYA",
                 "seconds": 34238
               },
               "actor": "p2",
@@ -42359,7 +42347,7 @@
               }
             },
             {
-              "order": 3,
+              "order": 2,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
                 "seconds": 34254
@@ -42371,7 +42359,7 @@
               ]
             },
             {
-              "order": 4,
+              "order": 3,
               "timestamp": {
                 "videoId": "8ozHavZ3WYA",
                 "seconds": 34559
@@ -42380,6 +42368,18 @@
               "text": "Superior develops Frostsworn Paladin as a possible interceptor.",
               "cards": [
                 "Frostsworn Paladin"
+              ]
+            },
+            {
+              "order": 4,
+              "timestamp": {
+                "videoId": "8ozHavZ3WYA",
+                "seconds": 34751
+              },
+              "actor": "p2",
+              "text": "stevo7653 materializes Nullifying Lantern.",
+              "cards": [
+                "Nullifying Lantern"
               ]
             },
             {

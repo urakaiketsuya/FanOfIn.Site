@@ -26,7 +26,7 @@
       "id": "ascent-dallas-2026-round10-fallinbuu14-jimmyle",
       "videoId": "8ozHavZ3WYA",
       "transcriptRange": [
-        "39:28",
+        "40:04",
         "82:33"
       ],
       "sourceSha256": "318ce0a48be53c9eb8bca3219bd27fd2b3f49466a9ea2a90ccf056a5ac6c9a41"
@@ -200,7 +200,7 @@
     "The casters refer to other backup tables in Round 1 and Round 10, but the supplied broadcasts do not show those games.",
     "The Round 2 bonus match cuts away after game 2. The broadcast reports Jofacha’s win, and Omnidex confirms the score.",
     "Two quarterfinals, the other semifinal, and the third-place match have no gameplay in the supplied captures.",
-    "The Day 2 capture ends during finals game 3. Its winner follows from the official 2–1 pairing and the two observed game results.",
-    "Public replay seeking was not verified."
-  ]
+    "The Day 2 capture ends during finals game 3. Its winner follows from the official 2–1 pairing and the two observed game results."
+  ],
+  "playbackReview": "playback-check.json"
 }
