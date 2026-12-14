@@ -76,6 +76,12 @@ export interface CardReference {
 /** Keyed by game format (e.g. "STANDARD", "PANTHEON"); `limit` is max copies allowed (0 = banned). */
 export type CardLegality = Record<string, { limit: number }>;
 
+export interface CardRuling {
+  title: string;
+  date_added: string;
+  description: string;
+}
+
 export interface Card {
   uuid: string;
   slug: string;
@@ -101,7 +107,7 @@ export interface Card {
   references: CardReference[];
   referenced_by: CardReference[];
   result_editions?: CardEdition[];
-  rule?: unknown[];
+  rule?: CardRuling[];
   legality: CardLegality | null;
   last_update: string;
 }

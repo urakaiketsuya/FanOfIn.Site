@@ -6,18 +6,32 @@ import { shrinkWinRate } from './winRateShrinkage';
 type MatchRecord = { wins: number; losses: number; ties: number };
 const emptyRecord: MatchRecord = { wins: 0, losses: 0, ties: 0 };
 
+type FieldCoverage = { tier: string; events: number; entries: number; listCount: number; classified: number };
+type MetaScope = { format: string; champion: string; eventTiers?: readonly string[] };
+
 type ChampionPool = { decks: number; cards: Map<string, number> };
 function period() {
-  return { recorded: 0, decks: 0, classified: 0, missing: 0, events: new Set<number>(), builds: new Map<string, number>(), champions: new Map<string, ChampionPool>(), cardDecks: 0, sideboards: 0, sections: { main: new Map<string, number>(), material: new Map<string, number>(), sideboard: new Map<string, number>() } };
+  return { coverage: new Map<string, FieldCoverage>(), recorded: 0, decks: 0, classified: 0, missing: 0, events: new Set<number>(), builds: new Map<string, number>(), champions: new Map<string, ChampionPool>(), cardDecks: 0, sideboards: 0, sections: { main: new Map<string, number>(), material: new Map<string, number>(), sideboard: new Map<string, number>() } };
 }
 /** Descriptive adjacent-period comparison; never a performance or enjoyment score. */
-export function metaFreshness(index: DeckCardIndexData, entries: DeckPopularityEntry[], events: OmnidexEventSummary[], taxonomy: Pick<ArchetypeTaxonomyData, 'clusters'>, scope: { format: string; champion: string; days: 30 | 90; buildId?: string; tournamentPrep?: boolean; prepEventTiers?: readonly string[]; prepSortTier?: string; prepTierMinMatches?: number; seasons?: { current: number; previous?: number } }, asOf: string) {
+export function metaFreshness(index: DeckCardIndexData, entries: DeckPopularityEntry[], events: OmnidexEventSummary[], taxonomy: Pick<ArchetypeTaxonomyData, 'clusters'>, scope: MetaScope & { days: 30 | 90; buildId?: string; tournamentPrep?: boolean; prepSortTier?: string; prepTierMinMatches?: number; seasons?: { current: number; previous?: number } }, asOf: string) {
   const end = Date.parse(asOf), middle = end - scope.days * 86400000, start = middle - scope.days * 86400000;
-  const eligible = new Map(events.filter(e => e.format === scope.format && e.status === 'complete' && Date.parse(e.date) <= end && (scope.seasons ? e.seasonId === scope.seasons.current || (scope.seasons.previous !== undefined && e.seasonId === scope.seasons.previous) : Date.parse(e.date) > start)).map(e => [e.id, e]));
+  const eventTiers = new Set(scope.eventTiers);
+  const eligible = new Map(events.filter(e => (!eventTiers.size || eventTiers.has(e.category)) && e.format === scope.format && e.status === 'complete' && Date.parse(e.date) <= end && (scope.seasons ? e.seasonId === scope.seasons.current || (scope.seasons.previous !== undefined && e.seasonId === scope.seasons.previous) : Date.parse(e.date) > start)).map(e => [e.id, e]));
   const lists = new Map(index.decks.map(d => [d.deckId, d]));
   const membership = buildMembership(taxonomy);
   const current = period(), previous = period();
-  const prepEventTiers = new Set(scope.prepEventTiers);
+  const periodFor = (event: OmnidexEventSummary) =>
+    (scope.seasons ? event.seasonId === scope.seasons.current : Date.parse(event.date) > middle) ? current : previous;
+  const tierFor = (event: OmnidexEventSummary) => event.category || 'uncategorized';
+  for (const event of eligible.values()) {
+    const { coverage } = periodFor(event);
+    const tier = tierFor(event);
+    const row = coverage.get(tier) ?? { tier, events: 0, entries: 0, listCount: 0, classified: 0 };
+    row.events++;
+    row.entries += event.playerCount ?? 0;
+    coverage.set(tier, row);
+  }
   let prepDecks = 0;
   const prepEvents = new Set<number>();
   const prepEvidence = new Map<string, {
@@ -30,14 +44,15 @@ export function metaFreshness(index: DeckCardIndexData, entries: DeckPopularityE
   for (const entry of new Map(entries.map(e => [e.deckId, e])).values()) {
     const event = eligible.get(entry.eventId), champion = entry.championName ?? 'Unknown';
     if (!event || (scope.champion && champion !== scope.champion)) continue;
-    const isCurrent = scope.seasons ? event.seasonId === scope.seasons.current : Date.parse(event.date) > middle;
-    const bucket = isCurrent ? current : previous;
+    const bucket = periodFor(event);
+    const coverage = bucket.coverage.get(tierFor(event))!;
     bucket.recorded++;
     const deck = lists.get(entry.deckId);
     // Require readable nonempty Main and Material; sideboards never define the build.
     if (!deck || !deck.main.length || !deck.material.length || [...deck.main, ...deck.material].some(([id, q]) => !index.cardNames[id] || !Number.isInteger(q) || q <= 0)) { bucket.missing++; continue; }
     bucket.decks++; bucket.events.add(entry.eventId);
-    const inPrepScope = scope.tournamentPrep && isCurrent && (!prepEventTiers.size || prepEventTiers.has(event.category));
+    coverage.listCount++;
+    const inPrepScope = scope.tournamentPrep && bucket === current;
     if (inPrepScope) {
       prepDecks++;
       prepEvents.add(entry.eventId);
@@ -45,6 +60,7 @@ export function metaFreshness(index: DeckCardIndexData, entries: DeckPopularityE
     const build = membership(entry.deckId);
     if (build !== 'ambiguous' && build !== 'unclassified') {
       bucket.classified++;
+      coverage.classified++;
       bucket.builds.set(build, (bucket.builds.get(build) ?? 0) + 1);
       if (inPrepScope) {
         const evidence = prepEvidence.get(build) ?? {
@@ -114,13 +130,13 @@ export function metaFreshness(index: DeckCardIndexData, entries: DeckPopularityE
       .slice(0, 3)
       .map(build => {
         const records = prepEvidence.get(build.id)!.recordsByTier;
-        const tiers = new Set([...EVENT_CATEGORY_ORDER, ...prepEventTiers, ...records.keys()]);
+        const tiers = new Set([...EVENT_CATEGORY_ORDER, ...eventTiers, ...records.keys()]);
         const matchesByTier = [...tiers]
           .map(tier => {
             const record = records.get(tier) ?? emptyRecord;
             return { tier, matches: record.wins + record.losses + record.ties, ...record };
           })
-          .filter(({ tier, matches }) => prepEventTiers.size ? prepEventTiers.has(tier) : matches > 0);
+          .filter(({ tier, matches }) => eventTiers.size ? eventTiers.has(tier) : matches > 0);
         return { ...build, matchesByTier };
       }),
   };
@@ -141,13 +157,13 @@ export function metaFreshness(index: DeckCardIndexData, entries: DeckPopularityE
   }).sort((a,b) => b.current-a.current || a.champion.localeCompare(b.champion));
   const comparable = turnover.reduce((n,row)=>n+row.current,0);
   const summary = (p: typeof current) => ({ recorded:p.recorded, decks:p.decks, classified:p.classified, missing:p.missing, events:p.events.size, builds:p.builds.size, concentration:concentration(p) });
-  return { days:scope.days, asOf, middle:new Date(middle).toISOString(), start:new Date(start).toISOString(), current:summary(current), previous:summary(previous), builds, tournamentPrep, buildChanges, cardChanges, cardDecks: { current: current.cardDecks, previous: previous.cardDecks }, sideboards: { current: current.sideboards, previous: previous.sideboards }, turnover, comparable,
+  return { days:scope.days, asOf, middle:new Date(middle).toISOString(), start:new Date(start).toISOString(), current:summary(current), previous:summary(previous), coverage: { current: [...current.coverage.values()], previous: [...previous.coverage.values()] }, builds, tournamentPrep, buildChanges, cardChanges, cardDecks: { current: current.cardDecks, previous: previous.cardDecks }, sideboards: { current: current.sideboards, previous: previous.sideboards }, turnover, comparable,
     returning:previous.classified && current.classified ? share(returning,current.decks) : null,
     cardChange:comparable ? turnover.reduce((n,row)=>n+row.change*row.current,0)/comparable : null };
 }
 
 /** Event season IDs are authoritative; never bridge a season with missing observations. */
-export function seasonalMetaFreshness(index: DeckCardIndexData, entries: DeckPopularityEntry[], events: OmnidexEventSummary[], taxonomy: Pick<ArchetypeTaxonomyData, 'clusters'>, seasons: OmnidexSeasonSummary[], scope: { format: string; champion: string }, asOf: string) {
+export function seasonalMetaFreshness(index: DeckCardIndexData, entries: DeckPopularityEntry[], events: OmnidexEventSummary[], taxonomy: Pick<ArchetypeTaxonomyData, 'clusters'>, seasons: OmnidexSeasonSummary[], scope: MetaScope, asOf: string) {
   const ordered = [...new Map(seasons.map(s => [s.id, s])).values()]
     .filter(s => Date.parse(s.dateStart) <= Date.parse(asOf))
     .sort((a, b) => Date.parse(a.dateStart) - Date.parse(b.dateStart) || a.id - b.id);

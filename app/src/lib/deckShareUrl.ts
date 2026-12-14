@@ -1,5 +1,4 @@
-/** Social crawlers need the server-rendered preview on our existing account host. */
+/** Copy the canonical public deck URL from either deck view. */
 export function deckShareUrl(publicSlug: string): string {
-  const origin = (import.meta.env.VITE_DECK_SHARE_ORIGIN as string | undefined) ?? "https://accounts.fanofin.site";
-  return `${origin.replace(/\/$/, "")}/share/decks/${encodeURIComponent(publicSlug)}`;
+  return `https://fanofin.site/decks/${encodeURIComponent(publicSlug)}`;
 }

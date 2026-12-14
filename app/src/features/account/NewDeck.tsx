@@ -1,3 +1,7 @@
+import { MAIN_DECK_MINIMUM } from "../deckbuilder/validateDeck";
+import ChampionMessage from "../../components/ChampionMessage";
+import { SECRET_CHAMPIONS, secretChampionFromSlug } from "@gatcg/shared";
+import { indexDeckCards } from "../../lib/deckCardLookup";
 import { loadActiveDeckWorkspace, saveActiveDeckWorkspace } from "../deckbuilder/persistence/deckWorkspace";
 import { newDeckWorkspace, restoreReviewedDraft } from "./newDeckWorkspace";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +22,7 @@ import { editDeck, type DeckEdit, type EditableDeck } from "../../lib/deckEditin
 import { accountApi, AccountApiError } from "../../lib/accountApi";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { findDeckChampionName } from "../../lib/ttsExport";
+import { encodeCustomDecks } from "../../lib/compareShareLink";
 import { trackEvent } from "../../lib/analytics";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import { parseDecklist } from "../compare/parseDecklist";
@@ -33,6 +38,8 @@ export default function NewDeck() {
   useDocumentTitle("New deck", "Build a deck from an empty card list.");
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestedChampion = searchParams.get("build")?.trim() ?? "";
+  const secret = secretChampionFromSlug(requestedChampion.replaceAll(" ", "-"));
   const [initial] = useState<NewDeckDraft>(() => {
     try {
       const saved = readNewDeckDraft(localStorage);
@@ -45,17 +52,17 @@ export default function NewDeck() {
   });
   // Consume the handoff once; a later reload must retain edits made after returning.
   useEffect(() => {
-    if (!searchParams.has("workspace")) return;
-    setSearchParams(current => { const next = new URLSearchParams(current); next.delete("workspace"); return next; }, { replace: true });
+    if (!searchParams.has("workspace") && !searchParams.has("build")) return;
+    setSearchParams(current => { const next = new URLSearchParams(current); next.delete("workspace"); next.delete("build"); return next; }, { replace: true });
   }, [searchParams, setSearchParams]);
   const session = useDeckEditSession(initial);
   const [title, setTitle] = useState(initial.title);
   const [format, setFormat] = useState<DeckFormat>(initial.format);
   const [tab, setTab] = useState<"deck" | "stats">("deck");
   const [rename, setRename] = useState(false);
-  const [browser, setBrowser] = useState(false);
-  const [query, setQuery] = useState("");
-  const [destination, setDestination] = useState<keyof EditableDeck | "automatic">("automatic");
+  const [browser, setBrowser] = useState(Boolean(requestedChampion));
+  const [query, setQuery] = useState(secret ? SECRET_CHAMPIONS[secret] : requestedChampion);
+  const [destination, setDestination] = useState<keyof EditableDeck | "automatic">(secret ? "main" : requestedChampion ? "material" : "automatic");
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const completed = useRef(false);
@@ -65,11 +72,12 @@ export default function NewDeck() {
   const [storageError, setStorageError] = useState(false);
   const [textOpen, setTextOpen] = useState(false);
   const cards = useCardCatalog();
-  const catalog = useMemo(() => new Map(cards.map(card => [card.name, card])), [cards]);
-  const names = useMemo(() => [...catalog.keys()].sort(), [catalog]);
+  const catalog = useMemo(() => indexDeckCards(cards), [cards]);
+  const names = useMemo(() => [...new Set(cards.map(card => card.name.trim()))].sort(), [cards]);
   const decklist = useMemo(() => parseDecklist(session.deckText).decklist, [session.deckText]);
   const deck = useMemo<EditableDeck>(() => ({ ...decklist, maybeboard: parseDecklist(`Main\n${session.maybeboardText}`).decklist.main }), [decklist, session.maybeboardText]);
   const champion = findDeckChampionName(deck.material, catalog)?.split(",")[0].trim() ?? null;
+  const mainCount = deck.main.reduce((total, line) => total + line.quantity, 0);
   const count = Object.values(deck).flat().reduce((total, line) => total + line.quantity, 0);
   const canSave = deck.main.length + deck.material.length > 0;
   const snapshot = useMemo<NewDeckDraft>(() => ({ sourceId: initial.sourceId, title, format, deckText: session.deckText, maybeboardText: session.maybeboardText }), [initial.sourceId, title, format, session.deckText, session.maybeboardText]);
@@ -119,11 +127,21 @@ export default function NewDeck() {
     </div>
     {!canSave && <p className="mb-4 text-sm text-ctp-subtext1">Add a Main or Material card to save to My Decks.</p>}
     {error && <div role="alert" className="mb-4 rounded-lg border border-ctp-red/40 p-3 text-sm text-ctp-red">{error}{signIn && <Link to="/account" className="flex min-h-control items-center text-ctp-blue underline">Sign in to save</Link>}{existingId && <Link to={`/decks/${existingId}`} className="flex min-h-control items-center text-ctp-blue underline">Open existing deck</Link>}</div>}
-    <div className="flex justify-end"><Button disabled={!canSave || busy} onClick={() => { saveActiveDeckWorkspace(sessionStorage, newDeckWorkspace(snapshot, deck, catalog)); navigate("/deck-review"); }}>Improve deck</Button></div>
+    <div className="flex flex-wrap justify-end gap-2">
+      {canSave && !busy && !storageError && <Link
+        to={`/goldfish?custom=${encodeURIComponent(encodeCustomDecks([{ label: title, decklist, format }]))}`}
+        className="inline-flex min-h-control items-center rounded-lg border border-ctp-surface1 px-3 text-sm font-medium text-ctp-subtext1 hover:bg-ctp-mantle focus-visible:outline-2 focus-visible:outline-ctp-blue"
+        onClick={() => trackEvent("deck_workflow_opened", { action: "test" })}
+      >Playtest</Link>}
+      <Button disabled={!canSave || busy} onClick={() => { saveActiveDeckWorkspace(sessionStorage, newDeckWorkspace(snapshot, deck, catalog)); navigate("/deck-review"); }}>Improve deck</Button>
+    </div>
     <Tabs tabs={TABS} active={tab} onChange={setTab} baseId="new-deck" label="Deck views" />
     <TabPanel baseId="new-deck" tab="deck" active={tab} keepMounted>
       <fieldset disabled={busy} className="min-w-0 border-0 p-0">
         <legend className="sr-only">Deck cards</legend>
+        {format !== "UNKNOWN" && mainCount < MAIN_DECK_MINIMUM && <ChampionMessage speaker="Beatrice" className="mt-3" action={{ label: "Add Main deck cards", onClick: () => { setDestination("main"); setQuery(""); setBrowser(true); } }}>
+          Your Main deck has {mainCount} cards. Add {MAIN_DECK_MINIMUM - mainCount} to reach the {MAIN_DECK_MINIMUM}-card minimum.
+        </ChampionMessage>}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2"><PackagePicker deck={deck} catalog={catalog} onEdit={applyEdit} /><Button onClick={() => setTextOpen(true)}>Edit text</Button></div>
           <div className="flex gap-2"><Button disabled={busy || !session.editHistory.past.length} onClick={session.undo}>Undo</Button><Button disabled={busy || !session.editHistory.future.length} onClick={session.redo}>Redo</Button></div>

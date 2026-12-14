@@ -2,6 +2,7 @@ import { readdir, readFile, mkdir, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { SECRET_CHAMPIONS, secretChampionPortrait, secretDeckChampion } from '../shared/src/secretChampions.ts';
 import { canonicalSiteUrl } from '../shared/src/seo.ts';
 import { decodeCardLines } from '../shared/src/analysis-types.ts';
 
@@ -28,7 +29,11 @@ export function collectDeckPages(partitions) {
           }
           return { name: key === 'main' ? 'Main' : 'Material', lines };
         });
-        build = { hash, champion: sighting.championName || 'Grand Archive TCG', players: new Set(), sections };
+        const secret = secretDeckChampion({
+          main: sections[1].lines.map(({ name: card, quantity }) => ({ card, quantity })),
+          material: sections[0].lines.map(({ name: card, quantity }) => ({ card, quantity })),
+        });
+        build = { hash, secret, champion: secret || sighting.championName || 'Grand Archive TCG', players: new Set(), sections };
         builds.set(hash, build);
       }
       build.players.add(sighting.player);
@@ -59,13 +64,15 @@ export function renderDeckPage(shell, build, catalog = new Map()) {
     .flatMap(section => section.lines).map(line => catalog.get(line.name))
     .filter(card => card?.types?.includes('CHAMPION'))
     .sort((a, b) => (b.level ?? 0) - (a.level ?? 0) || a.name.localeCompare(b.name))[0];
-  const artworkPath = championCard?.editions?.[0]?.image;
+  const secretCard = build.secret ? catalog.get(SECRET_CHAMPIONS[build.secret]) : undefined;
+  const portrait = secretCard ? secretChampionPortrait(secretCard) : championCard && { name: championCard.name, image: championCard.editions?.[0]?.image };
+  const artworkPath = portrait?.image;
   const image = /^\/cards\/images\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(artworkPath ?? '')
     ? `https://api.gatcg.com${artworkPath}` : undefined;
   if (image) {
     for (const [attribute, name, value] of [
       ['property', 'og:image', image], ['name', 'twitter:image', image],
-      ['property', 'og:image:alt', championCard.name], ['name', 'twitter:image:alt', championCard.name],
+      ['property', 'og:image:alt', portrait.name], ['name', 'twitter:image:alt', portrait.name],
     ]) {
       html = html.replace(new RegExp(`<meta\\b[^>]*\\b${attribute}=["']${name}["'][^>]*>`, 'gi'), '');
       html = html.replace('</head>', () => `<meta ${attribute}="${name}" content="${escape(value)}" />\n</head>`);

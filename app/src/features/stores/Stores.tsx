@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import StoreCompetitionReport from "../competition/StoreCompetitionReport";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -142,7 +143,7 @@ export default function Stores() {
       <p className="mt-1 text-sm text-ctp-subtext1">{current.eventCount.toLocaleString()} recorded {current.eventCount === 1 ? "event" : "events"} · Address from {date(current.addressDate)}</p>
       <ul className="mt-3 space-y-2">{current.recentEvents.map(event => <li key={event.id}><Link className={`${link} break-words`} to={`/events/${event.id}`}>{event.name} · {date(event.date)}</Link></li>)}</ul>
     </> : <><p role="status">Store or venue not found.</p><Link className={link} to="/stores">Browse locations</Link></> : <>
-      <label className="block"><span className="sr-only">Search stores, cities, or postal codes</span><input type="search" placeholder="Store, city or postal code" className={control} value={query} onChange={e => change('q', e.target.value)} /></label>
+      <label className="block"><span className="sr-only">Search stores, cities, or postal codes</span><AliceSearchArtwork reserveSpace><input type="search" placeholder="Store, city or postal code" className={control} value={query} onChange={e => change('q', e.target.value)} /></AliceSearchArtwork></label>
       <div className="my-2 flex flex-wrap items-center gap-1">
         <Button variant="primary" onClick={locate} disabled={locating} aria-label={locating ? 'Finding your location' : 'Find stores near me'}>{locating ? 'Locating…' : 'Near me'}</Button>
         <Button onClick={() => setFiltersOpen(true)}>Filters{[country, region, days, kind, weekly, radius].filter(Boolean).length ? ` (${[country, region, days, kind, weekly, radius].filter(Boolean).length})` : ''}</Button>
