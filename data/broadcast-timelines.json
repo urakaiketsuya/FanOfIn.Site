@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T16:24:55.658Z",
+  "generatedAt": "2026-12-14T03:27:30.047Z",
   "matches": [
     {
       "id": "ascent-akihabara-2026-day1-round9-zeus-schwarzer",
@@ -37654,8 +37654,10 @@
               ],
               "turn": {
                 "id": 1,
-                "player": "p2"
-              }
+                "player": "p2",
+                "number": 1
+              },
+              "action": "Play"
             },
             {
               "order": 3,
@@ -37672,7 +37674,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 4,
@@ -37690,7 +37693,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Removal"
             },
             {
               "order": 5,
@@ -37706,7 +37710,8 @@
               "turn": {
                 "id": 3,
                 "player": "p2"
-              }
+              },
+              "action": "Materialize"
             },
             {
               "order": 6,
@@ -37723,7 +37728,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Level up"
             },
             {
               "order": 7,
@@ -37741,7 +37747,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Damage"
             },
             {
               "order": 8,
@@ -37758,7 +37765,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 9,
@@ -37775,7 +37783,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Response"
             },
             {
               "order": 10,
@@ -37817,7 +37826,8 @@
               "turn": {
                 "id": 5,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 13,
@@ -37834,7 +37844,8 @@
               "turn": {
                 "id": 5,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             }
           ]
         },
@@ -37857,7 +37868,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 2,
@@ -37874,7 +37886,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 3,
@@ -37924,7 +37937,8 @@
               "turn": {
                 "id": 3,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 7,
@@ -37965,7 +37979,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Damage"
             },
             {
               "order": 10,
@@ -37981,7 +37996,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Damage"
             },
             {
               "order": 11,
@@ -37998,7 +38014,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Removal"
             },
             {
               "order": 12,
@@ -38014,7 +38031,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Concession"
             }
           ]
         }
@@ -38064,7 +38082,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Opening"
             },
             {
               "order": 2,
@@ -38081,7 +38100,8 @@
               "turn": {
                 "id": 2,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 3,
@@ -38097,7 +38117,8 @@
               "turn": {
                 "id": 3,
                 "player": "p1"
-              }
+              },
+              "action": "Level up"
             },
             {
               "order": 4,
@@ -38114,7 +38135,8 @@
               "turn": {
                 "id": 3,
                 "player": "p1"
-              }
+              },
+              "action": "Level up"
             },
             {
               "order": 5,
@@ -38131,7 +38153,8 @@
               "turn": {
                 "id": 4,
                 "player": "p2"
-              }
+              },
+              "action": "Level up"
             },
             {
               "order": 6,
@@ -38148,7 +38171,8 @@
               "turn": {
                 "id": 4,
                 "player": "p2"
-              }
+              },
+              "action": "Mill"
             },
             {
               "order": 7,
@@ -38164,7 +38188,8 @@
               "turn": {
                 "id": 5,
                 "player": "p1"
-              }
+              },
+              "action": "Effect"
             },
             {
               "order": 8,
@@ -38182,7 +38207,8 @@
               "turn": {
                 "id": 5,
                 "player": "p1"
-              }
+              },
+              "action": "Effect"
             },
             {
               "order": 9,
@@ -38200,7 +38226,8 @@
               "turn": {
                 "id": 6,
                 "player": "p2"
-              }
+              },
+              "action": "Mill"
             },
             {
               "order": 10,
@@ -38216,7 +38243,8 @@
               "turn": {
                 "id": 7,
                 "player": "p1"
-              }
+              },
+              "action": "Materialize"
             },
             {
               "order": 11,
@@ -38232,7 +38260,8 @@
               "turn": {
                 "id": 8,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 12,
@@ -38279,7 +38308,8 @@
               "turn": {
                 "id": 10,
                 "player": "p1"
-              }
+              },
+              "action": "Materialize"
             },
             {
               "order": 15,
@@ -38296,7 +38326,8 @@
               "turn": {
                 "id": 11,
                 "player": "p1"
-              }
+              },
+              "action": "Damage"
             }
           ]
         },
@@ -38397,7 +38428,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 8,
@@ -38410,7 +38442,8 @@
               "turn": {
                 "id": 2,
                 "player": "p2"
-              }
+              },
+              "action": "Pass"
             },
             {
               "order": 9,
@@ -38427,7 +38460,8 @@
               "turn": {
                 "id": 3,
                 "player": "p1"
-              }
+              },
+              "action": "Effect"
             },
             {
               "order": 10,
@@ -38461,7 +38495,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Materialize"
             },
             {
               "order": 12,
@@ -38474,7 +38509,8 @@
               "turn": {
                 "id": 5,
                 "player": "p2"
-              }
+              },
+              "action": "Mill"
             }
           ]
         },
@@ -38496,8 +38532,10 @@
               ],
               "turn": {
                 "id": 1,
-                "player": "p1"
-              }
+                "player": "p1",
+                "number": 1
+              },
+              "action": "Opening"
             },
             {
               "order": 2,
@@ -38514,7 +38552,8 @@
               "turn": {
                 "id": 2,
                 "player": "p2"
-              }
+              },
+              "action": "Mill"
             },
             {
               "order": 3,
@@ -38544,7 +38583,8 @@
               "turn": {
                 "id": 3,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 5,
@@ -38573,7 +38613,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 7,
@@ -38589,7 +38630,8 @@
               "turn": {
                 "id": 4,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 8,
@@ -38619,7 +38661,8 @@
               "turn": {
                 "id": 5,
                 "player": "p2"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 10,
@@ -38635,7 +38678,8 @@
               "turn": {
                 "id": 6,
                 "player": "p1"
-              }
+              },
+              "action": "Materialize"
             },
             {
               "order": 11,
@@ -38653,7 +38697,8 @@
               "turn": {
                 "id": 6,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 12,
@@ -38670,7 +38715,8 @@
               "turn": {
                 "id": 7,
                 "player": "p2"
-              }
+              },
+              "action": "Level up"
             },
             {
               "order": 13,
@@ -38683,7 +38729,8 @@
               "turn": {
                 "id": 8,
                 "player": "p1"
-              }
+              },
+              "action": "Effect"
             }
           ]
         }
@@ -38767,7 +38814,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Materialize"
             },
             {
               "order": 5,
@@ -38783,7 +38831,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Level up"
             },
             {
               "order": 6,
@@ -38799,7 +38848,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 7,
@@ -38836,7 +38886,8 @@
               "turn": {
                 "id": 3,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             }
           ]
         },
@@ -38880,7 +38931,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Effect"
             },
             {
               "order": 4,
@@ -38896,7 +38948,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 5,
@@ -38912,7 +38965,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Concession"
             }
           ]
         }
@@ -39040,7 +39094,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 3,
@@ -39056,7 +39111,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Damage"
             },
             {
               "order": 4,
@@ -39072,7 +39128,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             }
           ]
         }
@@ -39121,8 +39178,10 @@
               ],
               "turn": {
                 "id": 1,
-                "player": "p1"
-              }
+                "player": "p1",
+                "number": 1
+              },
+              "action": "Play"
             },
             {
               "order": 2,
@@ -39186,8 +39245,10 @@
               "text": "Fruitcake takes the first turn.",
               "turn": {
                 "id": 1,
-                "player": "p2"
-              }
+                "player": "p2",
+                "number": 1
+              },
+              "action": "Opening"
             },
             {
               "order": 2,
@@ -39200,7 +39261,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Pass"
             },
             {
               "order": 3,
@@ -39249,7 +39311,8 @@
               "turn": {
                 "id": 2,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 7,
@@ -39267,7 +39330,8 @@
               "turn": {
                 "id": 2,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 8,
@@ -39284,7 +39348,8 @@
               "turn": {
                 "id": 2,
                 "player": "p2"
-              }
+              },
+              "action": "Damage"
             },
             {
               "order": 9,
@@ -39300,7 +39365,8 @@
               "turn": {
                 "id": 2,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             }
           ]
         },
@@ -39369,7 +39435,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Effect"
             }
           ]
         }
@@ -39419,7 +39486,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Level up"
             },
             {
               "order": 2,
@@ -39597,7 +39665,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 8,
@@ -39613,7 +39682,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 9,
@@ -39629,7 +39699,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Effect"
             },
             {
               "order": 10,
@@ -39712,7 +39783,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 2,
@@ -39725,7 +39797,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Pass"
             },
             {
               "order": 3,
@@ -39765,7 +39838,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Concession"
             }
           ]
         },
@@ -39784,8 +39858,10 @@
               "text": "Dian takes the first turn of game 2.",
               "turn": {
                 "id": 1,
-                "player": "p2"
-              }
+                "player": "p2",
+                "number": 1
+              },
+              "action": "Opening"
             },
             {
               "order": 2,
@@ -40178,7 +40254,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Pass"
             },
             {
               "order": 2,
@@ -40194,7 +40271,8 @@
               "turn": {
                 "id": 2,
                 "player": "p2"
-              }
+              },
+              "action": "Pass"
             },
             {
               "order": 3,
@@ -40345,8 +40423,10 @@
               "text": "HenkieTheGoat takes the first turn and starts generating value.",
               "turn": {
                 "id": 1,
-                "player": "p1"
-              }
+                "player": "p1",
+                "number": 1
+              },
+              "action": "Opening"
             },
             {
               "order": 2,
@@ -40384,7 +40464,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Concession"
             }
           ]
         },
@@ -40403,8 +40484,10 @@
               "text": "TlsoVotl takes the first turn.",
               "turn": {
                 "id": 1,
-                "player": "p2"
-              }
+                "player": "p2",
+                "number": 1
+              },
+              "action": "Opening"
             },
             {
               "order": 2,
@@ -40604,7 +40687,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 6,
@@ -40620,7 +40704,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Response"
             },
             {
               "order": 7,
@@ -40636,7 +40721,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Response"
             }
           ]
         }
@@ -40695,7 +40781,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Level up"
             },
             {
               "order": 3,
@@ -40748,7 +40835,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 2,
@@ -40830,7 +40918,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Effect"
             },
             {
               "order": 9,
@@ -40846,7 +40935,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             }
           ]
         }
@@ -40892,8 +40982,10 @@
               "text": "Superior takes the opening turn.",
               "turn": {
                 "id": 1,
-                "player": "p1"
-              }
+                "player": "p1",
+                "number": 1
+              },
+              "action": "Opening"
             },
             {
               "order": 2,
@@ -40919,7 +41011,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Effect"
             },
             {
               "order": 4,
@@ -40935,7 +41028,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Effect"
             }
           ]
         },
@@ -41001,7 +41095,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Opening"
             },
             {
               "order": 2,
@@ -41014,7 +41109,8 @@
               "turn": {
                 "id": 2,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 3,
@@ -41055,7 +41151,8 @@
               "turn": {
                 "id": 3,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             }
           ]
         }
@@ -41104,8 +41201,10 @@
               ],
               "turn": {
                 "id": 1,
-                "player": "p2"
-              }
+                "player": "p2",
+                "number": 1
+              },
+              "action": "Play"
             },
             {
               "order": 2,
@@ -41165,7 +41264,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 2,
@@ -41214,7 +41314,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Materialize"
             },
             {
               "order": 6,
@@ -41227,7 +41328,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Concession"
             }
           ]
         }
@@ -41384,7 +41486,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Draw"
             },
             {
               "order": 5,
@@ -41400,7 +41503,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Damage"
             },
             {
               "order": 6,
@@ -41505,7 +41609,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Materialize"
             },
             {
               "order": 6,
@@ -41521,7 +41626,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Response"
             },
             {
               "order": 7,
@@ -41537,7 +41643,8 @@
               "turn": {
                 "id": 1,
                 "player": "p2"
-              }
+              },
+              "action": "Play"
             }
           ]
         },
@@ -41635,7 +41742,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 8,
@@ -41651,7 +41759,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Response"
             },
             {
               "order": 9,
@@ -41668,7 +41777,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Response"
             },
             {
               "order": 10,
@@ -41684,7 +41794,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Concession"
             }
           ]
         }
@@ -41730,8 +41841,10 @@
               "text": "axis261 takes the first turn and passes.",
               "turn": {
                 "id": 1,
-                "player": "p1"
-              }
+                "player": "p1",
+                "number": 1
+              },
+              "action": "Pass"
             },
             {
               "order": 2,
@@ -41756,7 +41869,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 4,
@@ -41772,7 +41886,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 5,
@@ -41844,8 +41959,10 @@
               "text": "PuppetSoul takes advantage of the opening hand on the first turn.",
               "turn": {
                 "id": 1,
-                "player": "p2"
-              }
+                "player": "p2",
+                "number": 1
+              },
+              "action": "Opening"
             },
             {
               "order": 2,
@@ -41888,7 +42005,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Effect"
             },
             {
               "order": 6,
@@ -41948,7 +42066,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Opening"
             },
             {
               "order": 2,
@@ -41961,7 +42080,8 @@
               "turn": {
                 "id": 2,
                 "player": "p2"
-              }
+              },
+              "action": "Pass"
             },
             {
               "order": 3,
@@ -41974,7 +42094,8 @@
               "turn": {
                 "id": 3,
                 "player": "p1"
-              }
+              },
+              "action": "Attack"
             },
             {
               "order": 4,
@@ -42014,7 +42135,8 @@
               "turn": {
                 "id": 4,
                 "player": "p2"
-              }
+              },
+              "action": "Materialize"
             },
             {
               "order": 7,
@@ -42030,7 +42152,8 @@
               "turn": {
                 "id": 4,
                 "player": "p2"
-              }
+              },
+              "action": "Draw"
             },
             {
               "order": 8,
@@ -42046,7 +42169,8 @@
               "turn": {
                 "id": 4,
                 "player": "p2"
-              }
+              },
+              "action": "Effect"
             },
             {
               "order": 9,
@@ -42059,7 +42183,8 @@
               "turn": {
                 "id": 5,
                 "player": "p1"
-              }
+              },
+              "action": "Mill"
             },
             {
               "order": 10,
@@ -42075,7 +42200,8 @@
               "turn": {
                 "id": 5,
                 "player": "p1"
-              }
+              },
+              "action": "Response"
             }
           ]
         },
@@ -42094,8 +42220,10 @@
               "text": "Kitterfox takes the first turn and passes.",
               "turn": {
                 "id": 1,
-                "player": "p2"
-              }
+                "player": "p2",
+                "number": 1
+              },
+              "action": "Pass"
             },
             {
               "order": 2,
@@ -42112,7 +42240,8 @@
               "turn": {
                 "id": 2,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 3,
@@ -42185,7 +42314,8 @@
               "turn": {
                 "id": 3,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 9,
@@ -42201,7 +42331,8 @@
               "turn": {
                 "id": 3,
                 "player": "p1"
-              }
+              },
+              "action": "Response"
             },
             {
               "order": 10,
@@ -42264,7 +42395,8 @@
               "turn": {
                 "id": 1,
                 "player": "p1"
-              }
+              },
+              "action": "Play"
             },
             {
               "order": 2,
@@ -42276,8 +42408,10 @@
               "text": "stevo7653 takes the second turn on Jin.",
               "turn": {
                 "id": 2,
-                "player": "p2"
-              }
+                "player": "p2",
+                "number": 2
+              },
+              "action": "Opening"
             },
             {
               "order": 3,
@@ -42302,7 +42436,8 @@
               "turn": {
                 "id": 3,
                 "player": "p2"
-              }
+              },
+              "action": "Materialize"
             },
             {
               "order": 5,
@@ -42315,7 +42450,8 @@
               "turn": {
                 "id": 3,
                 "player": "p2"
-              }
+              },
+              "action": "Pass"
             },
             {
               "order": 6,
@@ -42343,8 +42479,10 @@
               "text": "stevo7653 passes the first turn.",
               "turn": {
                 "id": 1,
-                "player": "p2"
-              }
+                "player": "p2",
+                "number": 1
+              },
+              "action": "Pass"
             },
             {
               "order": 2,

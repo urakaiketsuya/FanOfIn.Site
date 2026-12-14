@@ -643,6 +643,10 @@ reading column on phones and a compact game navigator on desktop. Show named, li
 CardArtTile artwork for mentioned cards, with text fallbacks. Sideboard commentary sits
 before its game; Cards discussed does not assert that every mentioned card was boarded
 in. Keep predictions explicit in the source text. Approximate life remains labeled.
+Step through one confirmed turn or unassigned highlight at a time. Keep responses
+inside the active player's turn and label each action with its own actor. Display only
+explicit turn numbers. A replay position or a turn grouping ID cannot establish an
+ordinal. Keep the complete recap available, including when only highlights are known.
 Decklists retain their own view and player selection across tab changes; roster correction
 uses DialogSheet. Do not infer champion identity from ambiguous multi-champion descriptions.
 

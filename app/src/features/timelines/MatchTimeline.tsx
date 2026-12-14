@@ -1,5 +1,7 @@
 import PageHeader from "../../components/ui/PageHeader";
-import { useMemo } from "react";
+import Button from "../../components/ui/Button";
+import { replaySteps } from "./replay";
+import { useMemo, useState } from "react";
 import { usePublishedData } from "../../lib/sync/usePublishedData";
 import { timelineMatchup } from "@gatcg/shared";
 import type { BroadcastEventMaps } from "@gatcg/shared";
@@ -56,6 +58,7 @@ function BeatRow({ beat, match, playerName, cardsByName }: { beat: BroadcastTime
       <div className="flex flex-wrap items-center gap-2">
         {timestamp && <a href={timestamp.url} target="_blank" rel="noopener noreferrer" aria-label={`Watch play at ${timestamp.label} (opens in a new tab)`} className="inline-flex min-h-control min-w-control items-center justify-center gap-1 rounded px-2 text-xs font-medium tabular-nums text-ctp-blue hover:bg-ctp-blue/10 focus-visible:outline-2 focus-visible:outline-ctp-blue"><span aria-hidden="true">▶</span>{timestamp.label}</a>}
         <span className={`text-xs font-semibold uppercase tracking-wide ${ACTOR_TEXT[beat.actor]}`}>{playerName(beat.actor)}</span>
+        {beat.action && <span className="rounded-full bg-ctp-surface0 px-2 py-1 text-xs font-medium">{beat.action}</span>}
         {beat.tags?.slice(0, 1).map((tag) => (
           <span key={tag} className={`rounded-full border px-2 py-0.5 text-xs font-medium ${TAG_CLASS[tag]}`}>
             {TAG_LABEL[tag]}
@@ -84,29 +87,66 @@ function GameTimeline({
   playerName: (a: "p1" | "p2" | "both") => string;
   cardsByName: Map<string, Card>;
 }) {
-  const groups: BroadcastTimelineBeat[][] = [];
-  for (const beat of game.beats) {
-    const current = groups.at(-1);
-    if (current && current[0].turn?.id === beat.turn?.id) current.push(beat);
-    else groups.push([beat]);
-  }
+  const steps = replaySteps(game.beats);
+  const turnCount = steps.filter(([beat]) => beat.turn).length;
+  const [mode, setMode] = useTabParam("mode", ["all", "replay"] as const, "all");
+  const [position, setPosition] = useState(0);
+  const index = Math.min(position, steps.length - 1);
+  const replay = mode === "replay" && steps.length > 1;
+  const title = ([{ turn }]: BroadcastTimelineBeat[]) => {
+    if (!turn) return "Highlight";
+    const name = playerName(turn.player);
+    return turn.number != null ? `Turn ${turn.number} · ${name}` : `${name}’s turn`;
+  };
   return (
     <Panel elevation={1} padding="md">
-      <div className="mb-6 space-y-1">
-        <h3 className="text-sm font-semibold text-ctp-text">Game {game.gameNumber}</h3>
-        <p className="text-sm text-ctp-subtext1">{game.summary}</p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-semibold">Game {game.gameNumber}</h3>
+          <p className="text-xs text-ctp-subtext1">
+            {turnCount > 0 ? `${turnCount} confirmed ${turnCount === 1 ? "turn" : "turns"}` : "Highlights only"}
+          </p>
+        </div>
+        {steps.length > 1 && <Button onClick={() => setMode(replay ? "all" : "replay")}>
+          {replay ? "Show all" : "Step through"}
+        </Button>}
       </div>
+      {!replay && <p className="mb-5 text-sm text-ctp-subtext1">{game.summary}</p>}
+      {!steps.length && <p className="text-sm text-ctp-subtext1">No plays recorded.</p>}
+      {replay && <div className="mb-5 space-y-2">
+        <select aria-label="Jump to replay step" value={index} onChange={e => setPosition(Number(e.target.value))}
+          className="min-h-control w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-sm focus-visible:outline-2 focus-visible:outline-ctp-blue">
+          {steps.map((step, i) => {
+            const [first] = step;
+            const time = beatVideoLink(first, match.video, match.sourceVideos);
+            return <option key={first.order} value={i}>
+              {time?.label ?? `Step ${i + 1}`} · {first.turn ? title(step) : playerName(first.actor)}
+            </option>;
+          })}
+        </select>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <Button size="sm" disabled={index === 0} onClick={() => setPosition(index - 1)}>Previous</Button>
+          <span role="status" className="text-xs tabular-nums text-ctp-subtext1">
+            <span className="sr-only">Step </span>{index + 1} / {steps.length}
+            <span className="sr-only"> · {title(steps[index])}</span>
+          </span>
+          <Button size="sm" variant="primary" disabled={index === steps.length - 1} onClick={() => setPosition(index + 1)}>Next</Button>
+        </div>
+      </div>}
       <div className="space-y-6">
-        {groups.map(beats => {
+        {(replay ? [steps[index]] : steps).map(beats => {
           const { order, turn } = beats[0];
           return <div key={order}>
-            {turn && <h4 className="mb-3 border-b border-ctp-surface1 pb-2 text-sm font-semibold text-ctp-text">{playerName(turn.player)}’s turn</h4>}
+            {(turn || turnCount > 0 || replay) && <h4 className={`mb-3 border-b border-ctp-surface1 pb-2 text-sm font-semibold [overflow-wrap:anywhere] ${turn ? ACTOR_TEXT[turn.player] : "text-ctp-subtext1"}`}>
+              {title(beats)}
+            </h4>}
             <ol start={order}>
               {beats.map(beat => <BeatRow key={beat.order} beat={beat} match={match} playerName={playerName} cardsByName={cardsByName} />)}
             </ol>
           </div>;
         })}
       </div>
+      {replay && index === steps.length - 1 && <p className="mt-5 border-t border-ctp-surface1 pt-4 text-sm">{game.summary}</p>}
     </Panel>
   );
 }
@@ -152,7 +192,7 @@ export default function MatchTimeline({ match }: { match: BroadcastTimelineMatch
     </nav>
     <div className="min-w-0 max-w-3xl">
       {match.games.length === 0 && <p className="text-sm text-ctp-subtext1">No game recap available.</p>}
-      {match.games.map(game => <TabPanel key={game.gameNumber} baseId={baseId} tab={String(game.gameNumber)} active={activeGame}>
+      {match.games.map(game => <TabPanel key={`${match.id}-${game.gameNumber}`} baseId={baseId} tab={String(game.gameNumber)} active={activeGame}>
         <SideboardNotes match={match} gameNumber={game.gameNumber} />
         <GameTimeline game={game} match={match} playerName={playerName} cardsByName={cardsByName} />
       </TabPanel>)}
