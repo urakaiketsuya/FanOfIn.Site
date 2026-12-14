@@ -1,11 +1,9 @@
 import RouteBreadcrumbs from "./components/RouteBreadcrumbs";
 import DiscordIcon from "./components/DiscordIcon";
-import { NAV_ENTRIES, entryIsActive, linkIsActive } from "./lib/navigation";
-import MenuDetails from "./components/ui/MenuDetails";
+import { NAV_ENTRIES, entryIsActive, type NavEntry } from "./lib/navigation";
 import AuroraBackground from "./components/AuroraBackground";
 import ConnectivityNotice from "./components/ui/toast/ConnectivityNotice";
 import ToastViewport from "./components/ui/toast/ToastViewport";
-import DisclosureChevron from "./components/DisclosureChevron";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import AppRoutes from "./routes";
@@ -14,20 +12,36 @@ import LoadingBar from "./components/LoadingBar";
 import FeatureBanner from "./components/FeatureBanner";
 import { initAnalytics, trackPageview } from "./lib/analytics";
 
-function linkClass(active: boolean) {
-  return `flex min-h-control items-center rounded px-3 py-2 text-sm font-medium ${active ? "bg-forest-surface text-ctp-blue ring-1 ring-inset ring-ctp-blue/40" : "text-ctp-subtext1 hover:bg-ctp-base hover:text-ctp-text"}`;
+function NavigationLink({ entry, onClick }: { entry: NavEntry; onClick?: () => void }) {
+  const { pathname } = useLocation();
+  const active = entryIsActive(entry, pathname);
+  return (
+    <Link
+      to={entry.to}
+      target={entry.external ? "_blank" : undefined}
+      rel={entry.external ? "noopener noreferrer" : undefined}
+      aria-label={entry.external ? `${entry.label} (opens in a new tab)` : undefined}
+      aria-current={active ? (pathname === entry.to ? "page" : "location") : undefined}
+      className={`flex min-h-control items-center rounded px-3 py-2 text-sm font-medium transition-colors xl:rounded-lg ${active ? "bg-forest-surface text-ctp-blue ring-1 ring-inset ring-ctp-blue/40" : "text-ctp-subtext1 hover:bg-ctp-base hover:text-ctp-text xl:hover:bg-ctp-mantle"}`}
+      onClick={onClick}
+    >
+      {entry.icon === "discord" && <DiscordIcon />}{entry.label}
+    </Link>
+  );
 }
 
 export default function App() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mobileGroup, setMobileGroup] = useState<string | null>(null);
   const location = useLocation();
-  const isActive = (to: string) => linkIsActive(location.pathname, location.search, to);
+
+  function closeMenu() {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }
 
   useEffect(() => {
     setMenuOpen(false);
-    setMobileGroup(null);
   }, [location.key]);
 
   useEffect(() => {
@@ -47,29 +61,7 @@ export default function App() {
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3">
           <Link to="/" className="flex min-h-control shrink-0 items-center font-semibold tracking-tight text-ctp-blue">Fan of Insight</Link>
           <nav className="hidden min-w-0 flex-wrap items-center gap-1 xl:flex" aria-label="Primary navigation">
-            {NAV_ENTRIES.map((entry) => {
-              if (entry.kind === "link") {
-                return (
-                  <Link
-                    key={entry.to}
-                    to={entry.to} target={entry.external ? "_blank" : undefined} rel={entry.external ? "noopener noreferrer" : undefined} aria-label={entry.external ? `${entry.label} (opens in a new tab)` : undefined}
-                    aria-current={entryIsActive(entry, location.pathname) ? (isActive(entry.to) ? "page" : "location") : undefined}
-                    className={`flex min-h-control items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${entryIsActive(entry, location.pathname) ? "bg-forest-surface text-ctp-blue ring-1 ring-inset ring-ctp-blue/40" : "text-ctp-subtext1 hover:bg-ctp-mantle hover:text-ctp-text"}`}
-                  >
-                    {entry.icon === "discord" && <DiscordIcon />}{entry.label}
-                  </Link>
-                );
-              }
-              const group = entry;
-              const active = entryIsActive(group, location.pathname);
-              return <MenuDetails key={group.label} className="relative group/nav">
-                <summary className={`flex min-h-control min-w-control cursor-pointer list-none items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ctp-blue [&::-webkit-details-marker]:hidden ${active ? "bg-forest-surface text-ctp-blue ring-1 ring-inset ring-ctp-blue/40" : "text-ctp-subtext1 hover:bg-ctp-mantle hover:text-ctp-text"}`}>{group.label}<DisclosureChevron className="ml-1 group-open/nav:rotate-180" /></summary>
-                <div className="absolute right-0 top-full z-50 min-w-52 pt-2">
-                  <div className="max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-xl border border-ctp-surface1 bg-ctp-mantle p-1.5 shadow-xl shadow-black/20">{group.links.map((link) => <Link key={link.to} to={link.to} aria-current={isActive(link.to) ? "page" : undefined} className={linkClass(isActive(link.to))}>{link.label}</Link>)}</div>
-                </div>
-              </MenuDetails>;
-
-            })}
+            {NAV_ENTRIES.map(entry => <NavigationLink key={entry.to} entry={entry} />)}
           </nav>
           <div className="flex items-center gap-2">
             <button ref={menuButtonRef} type="button" onClick={() => setMenuOpen((value) => !value)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-nav" className="flex min-h-control min-w-control items-center justify-center rounded-md border border-ctp-surface1 p-2 text-ctp-subtext1 hover:text-ctp-text xl:hidden">
@@ -79,23 +71,14 @@ export default function App() {
         </div>
         <LoadingBar />
       </div>
-      {menuOpen && <nav id="mobile-nav" onKeyDown={(event) => { if (event.key === "Escape") { setMenuOpen(false); menuButtonRef.current?.focus(); } }} className="min-h-0 overflow-y-auto overscroll-contain border-t border-ctp-surface0 bg-ctp-mantle px-4 py-3 xl:hidden" aria-label="Mobile navigation">
-        <div className="space-y-1">{NAV_ENTRIES.map((entry) => {
-          if (entry.kind === "link") {
-            return (
-              <section key={entry.to} className="border-b border-ctp-surface0 pb-1 last:border-0">
-                <Link to={entry.to} target={entry.external ? "_blank" : undefined} rel={entry.external ? "noopener noreferrer" : undefined} aria-label={entry.external ? `${entry.label} (opens in a new tab)` : undefined} aria-current={entryIsActive(entry, location.pathname) ? (isActive(entry.to) ? "page" : "location") : undefined} className={linkClass(entryIsActive(entry, location.pathname))} onClick={() => { setMenuOpen(false); setMobileGroup(null); menuButtonRef.current?.focus(); }}>{entry.icon === "discord" && <DiscordIcon />}{entry.label}</Link>
-              </section>
-            );
-          }
-          const group = entry;
-          const open = mobileGroup === group.label;
-          const groupId = `mobile-links-${group.label.toLowerCase()}`;
-          return <section key={group.label} className="border-b border-ctp-surface0 pb-1 last:border-0">
-            <h2><button type="button" aria-expanded={open} aria-controls={groupId} onClick={() => setMobileGroup(open ? null : group.label)} className={`${linkClass(entryIsActive(group, location.pathname))} w-full justify-between text-left font-semibold`}><span>{group.label}</span><DisclosureChevron className={open ? "rotate-180" : ""} /></button></h2>
-            {open && <div id={groupId} className="grid gap-1 pb-2">{group.links.map((link) => <Link key={link.to} to={link.to} aria-current={isActive(link.to) ? "page" : undefined} className={linkClass(isActive(link.to))} onClick={() => { setMenuOpen(false); setMobileGroup(null); menuButtonRef.current?.focus(); }}>{link.label}</Link>)}</div>}
-          </section>;
-        })}</div>
+      {menuOpen && <nav id="mobile-nav" onKeyDown={(event) => { if (event.key === "Escape") closeMenu(); }} className="min-h-0 overflow-y-auto overscroll-contain border-t border-ctp-surface0 bg-ctp-mantle px-4 py-3 xl:hidden" aria-label="Mobile navigation">
+        <div className="space-y-1">
+          {NAV_ENTRIES.map(entry => (
+            <div key={entry.to} className="border-b border-ctp-surface0 pb-1 last:border-0">
+              <NavigationLink entry={entry} onClick={closeMenu} />
+            </div>
+          ))}
+        </div>
       </nav>}
       <ConnectivityNotice />
       <ToastViewport />

@@ -948,11 +948,9 @@ editor route/state handoff. Live account access and native touch devices were no
 
 ## Navigation and merchandise photo bounties
 
-Group deck browsing, creation, saved decks, comparison, reports and improvement under Decks.
-Collection contains inventory, card locations, trading, products and merchandise. Account holds
-profile and settings; Champions names the full directory. Each route belongs to one primary
-section. Query-specific links such as Judges take precedence without removing active feedback
-for unrelated browse filters. Join Discord uses the shared invite and decorative brand icon,
+Use the same direct links in the desktop header and mobile menu. Competition opens
+Metagame and Tools opens Goldfish Test. Keep the corresponding section highlighted
+on related routes, including filtered views. Join Discord uses the shared invite and decorative brand icon,
 opens a new tab, and retains a readable label on mobile and desktop.
 
 Merchandise has Catalog and Bounties peer tabs. Bounties lists entries with neither a resolved
