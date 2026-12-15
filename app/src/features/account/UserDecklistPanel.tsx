@@ -33,14 +33,18 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
     : undefined;
   const builderParams = useMemo(() => showStats || (showActions && showBuilderAction) ? deckBuilderParamsFromDecklist(decklist, cardsByName) : null, [decklist, cardsByName, showStats, showActions, showBuilderAction]);
   const canImprove = Boolean(builderParams?.spiritFilter);
+  const stats = <>
+    {showStats && <DeckStats decklist={decklist} cardsByName={cardsByName} format={format} championName={builderParams?.championName} />}
+    {showAnalysis && format !== "PANTHEON" && displayPrefs.metaGaps && <DeckDecaySignals decklist={decklist} cardsByName={cardsByName} />}
+  </>;
   const renderList: NonNullable<React.ComponentProps<typeof DeckCollectionTools>["renderDeck"]> = collection => <><DecklistView
       onCardResults={enableResults ? collection.openCard ?? cardNavigation.open : undefined}
       showActions={showActions} decklist={decklist} deckTitle={deckTitle} deckOwner={deckOwner} cardsByName={cardsByName} showAnalysis={showAnalysis} showMetaGaps={showAnalysis && format !== "PANTHEON"} showThumbnails format={format} ownershipByName={collection.ownership} showOwnership={Boolean(collection.ownership)}
       collectionFilterScope={collectionSource ? { includeSideboard: collection.includeSideboard, locationIssues: collection.locationIssues } : undefined}
-      collectionFilterRequest={collection.filterRequest} collectionControl={collection.control} renderOwnedQuantity={collection.renderOwnedQuantity} savedMissingNames={collection.savedMissingNames}
+      collectionFilterRequest={collection.filterRequest} collectionControl={collection.control} renderCollectionCard={collection.renderCollectionCard} savedMissingNames={collection.savedMissingNames}
       compactToolbar={enableResults}
       toolbarActions={<>{showBuilderAction && builderParams && <Link to={buildDeckBuilderPath(builderParams.championName, builderParams.spiritFilter, builderParams.lockedCards, builderParams.lockedSections, { printings: builderParams.printings, ...(canImprove && ownerDeckId ? { mode: "improve" as const, sourceDeckId: ownerDeckId } : {}) })} className="rounded px-3 py-2 text-sm text-ctp-blue hover:bg-ctp-surface0">{canImprove && ownerDeckId ? "Improve this deck" : "Create editable copy"}</Link>}{actions}</>}
-    />{collection.bar}</>;
+    />{collection.bar}{!collection.renderCollectionCard && stats}</>;
   const list = children ?? (collectionSource
     ? <DeckCollectionTools key={ownerDeckId ?? collectionSource} showSummary={showCollectionSummary} ownerDeckId={ownerDeckId} decklist={decklist} cardsByName={cardsByName} source={collectionSource} renderDeck={renderList} onCardResults={enableResults ? cardNavigation.open : undefined} onDraftChange={onCollectionDraftChange} />
     : renderList({ control: undefined, includeSideboard: true }));
@@ -55,7 +59,6 @@ export default function UserDecklistPanel({ decklist, championName, deckTitle, d
       <DeckResultsPicker decklist={decklist} cardsByName={cardsByName} open={cardNavigation.open} />
     </DialogSheet>}
     {selected && <CardResultsModal key={selected} name={selected} decklist={decklist} cardsByName={cardsByName} turn={cardNavigation.turn} selectTurn={cardNavigation.selectTurn} close={cardNavigation.close} />}
-    {showStats && <DeckStats decklist={decklist} cardsByName={cardsByName} format={format} championName={builderParams?.championName} />}
-    {showAnalysis && format !== "PANTHEON" && displayPrefs.metaGaps && <DeckDecaySignals decklist={decklist} cardsByName={cardsByName} />}
+    {children && stats}
   </section>;
 }

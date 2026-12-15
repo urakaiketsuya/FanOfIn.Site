@@ -1,4 +1,5 @@
-import { completePlaysetLine, playsetTarget } from "./collectionPlaysets";
+import CollectionQuantityControls from "./CollectionQuantityControls";
+import CardResult from "../../components/CardResult";
 import DialogSheet from "../../components/ui/DialogSheet";
 import type { ReactNode } from "react";
 import ChampionMessage from "../../components/ChampionMessage";
@@ -38,7 +39,7 @@ type InlineCollection = {
   locationIssues?: ReadonlyMap<string, string>;
   includeSideboard: boolean;
   savedMissingNames?: ReadonlySet<string>;
-  renderOwnedQuantity?: (name: string) => ReactNode;
+  renderCollectionCard?: (name: string) => ReactNode;
   openCard?: (name: string) => void;
   filterRequest?: { filter: "missing" | "location" };
 };
@@ -51,11 +52,10 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
 }) {
   const inSheet = Boolean(renderDeck);
   const [showCoverage, setShowCoverage] = useState(false);
-  const [draft, setDraft] = useState<{ baseline: CollectionEntry[]; past: QuantityDraft[]; current: QuantityDraft; future: QuantityDraft[] }>();
+  const [staged, setDraft] = useState<{ baseline: CollectionEntry[]; past: QuantityDraft[]; current: QuantityDraft; future: QuantityDraft[] }>();
   const [printingCard, setPrintingCard] = useState<string>();
-  const [confirmDiscard, setConfirmDiscard] = useState<"edit" | "collection">();
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const coverageTrigger = useRef<HTMLButtonElement>(null);
-  const editTrigger = useRef<HTMLButtonElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [collection, setCollection] = useState<CollectionEntry[] | null>(null);
   const [includeSideboard, setIncludeSideboard] = useState(!showSummary);
@@ -135,6 +135,10 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
 
   const status = useMemo(() => collection ? computeDeckCollectionStatus(decklist, collection, includeSideboard) : null, [decklist, collection, includeSideboard]);
   const required = useMemo(() => deckCollectionLines(decklist, deckCards, includeSideboard), [decklist, deckCards, includeSideboard]);
+  // Follow live ownership until the first edit, then pin the baseline for undo and redo.
+  const draft = useMemo(() => staged ?? (showCoverage && collection && !loadError && required.length
+    ? { baseline: collection, past: [], current: {} as QuantityDraft, future: [] }
+    : undefined), [staged, showCoverage, collection, loadError, required.length]);
   const isEditing = Boolean(draft);
   const draftLines = draft ? Object.values(draft.current) : [];
   const dirty = draftLines.length > 0;
@@ -198,7 +202,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       pending.current = null;
       updateToast.current = notify({ key: "collection", message: result.changed ? "Ownership saved." : "Your collection already covers these quantities.", action: result.changed ? { label: "Undo", onClick: () => undo(result.transactionId) } : undefined });
       try { await refresh(); }
-      catch { setError("Ownership was saved, but the updated counts could not be loaded. Retry to refresh them."); }
+      catch { setLoadError("Ownership was saved, but the updated counts could not be loaded. Retry to refresh them."); }
 
       return true;
     } catch (reason) {
@@ -249,7 +253,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
   }
 
   function stage(lines: CollectionUpdateLine[]) {
-    setDraft(previous => previous && ({
+    setDraft((previous = draft) => previous && ({
       ...previous,
       current: stageCollectionQuantities(previous.current, previous.baseline, lines, "set"),
       past: [...previous.past, previous.current],
@@ -273,39 +277,37 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     setError(null);
   }
 
-  function endEdit(closeCoverage = false) {
+  function endEdit() {
     setDraft(undefined);
-    setConfirmDiscard(undefined);
-    if (closeCoverage) setShowCoverage(false);
-    requestAnimationFrame(() => (closeCoverage ? coverageTrigger : editTrigger).current?.focus());
+    setConfirmDiscard(false);
+    setShowCoverage(false);
+    requestAnimationFrame(() => coverageTrigger.current?.focus());
   }
 
-  function leaveEdit(target: "edit" | "collection") {
+  function leaveEdit() {
     if (busy) return;
-    if (dirty) setConfirmDiscard(target);
-    else endEdit(target === "collection");
+    if (dirty) setConfirmDiscard(true);
+    else endEdit();
   }
 
-  function renderOwnedQuantity(name: string) {
-    const need = required.find(line => line.cardName === name);
-    if (!need || !draftEntries) return undefined;
-    const pools = draftEntries.filter(entry => entry.cardUuid === need.cardUuid);
-    const canonical = { cardUuid: need.cardUuid, cardName: need.cardName };
-    const unspecified = pools.find(entry => collectionEntryKey(entry) === collectionEntryKey(canonical));
-    const quantity = unspecified?.ownedQuantity ?? 0;
+  function renderCollectionCard(name: string) {
+    const line = ownership?.get(name);
+    if (!line || !draftEntries) return null;
+    const card = cardsByName.get(name) ?? deckCards.find(item => locationCardKey(item.name) === locationCardKey(name));
+    const pools = draftEntries.filter(entry => entry.cardUuid === card?.uuid);
     const owned = pools.reduce((total, entry) => total + entry.ownedQuantity, 0);
-    const card = cardsByName.get(name);
-    const playset = card && completePlaysetLine(card, pools);
-    function change(delta: number) {
-      stage([{ ...canonical, quantity: quantity + delta, proxyQuantity: unspecified?.proxyQuantity ?? 0 }]);
-    }
-    return <div className="mt-1 flex flex-wrap items-center gap-x-1 rounded-lg bg-ctp-mantle px-1 py-1">
-      <p className="basis-full text-xs text-ctp-subtext1">{owned} owned · {need.quantity} needed</p>
-      <Button size="sm" aria-label={`Remove one owned copy of ${name}`} disabled={busy || quantity === 0} onClick={() => change(-1)}>−</Button>
-      <Button size="sm" aria-label={`Add one owned copy of ${name}`} disabled={busy || quantity >= 9999} onClick={() => change(1)}>+</Button>
-      {card && playset && <Button size="sm" aria-label={`Complete playset of ${name}`} disabled={busy} onClick={() => stage([playset])}>Playset +{playsetTarget(card) - owned}</Button>}
-      {pools.some(entry => collectionEntryKey(entry) !== collectionEntryKey(canonical)) && <Button size="sm" disabled={busy} onClick={() => setPrintingCard(name)}>Edit printings</Button>}
-    </div>;
+    return <CardResult compactOnMobile card={card} name={name}
+      onManage={card && onCardResults ? () => setTrackingCard(name) : undefined}>
+      <p className="text-sm">{owned} owned · {line.required} needed</p>
+      <p className={line.missing ? "text-sm text-ctp-yellow" : "text-sm text-ctp-green"}>
+        {line.missing ? `${line.missing} missing` : "Covered"}
+      </p>
+      {card ? <>
+        <CollectionQuantityControls card={card} entries={pools} busy={busy} onUpdate={stage} onManage={() => setPrintingCard(name)} />
+        {pools.some(entry => entry.editionUuid || (entry.finish && entry.finish !== "unspecified")) &&
+          <Button className="mt-2 w-full" disabled={busy} onClick={() => setPrintingCard(name)}>Edit printings</Button>}
+      </> : <p className="text-sm text-ctp-yellow">Card unavailable in catalog</p>}
+    </CardResult>;
   }
 
   const cardSheetEntries = draftEntries ?? collection;
@@ -330,34 +332,33 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     const close = () => setSheetOpen(false);
     const count = displayedStatus?.missingCopies;
     const control = <>
-      <Button ref={coverageTrigger} aria-pressed={showCoverage} disabled={busy && Boolean(draft)} onClick={() => draft ? leaveEdit("collection") : setShowCoverage(!showCoverage)}>
+      <Button ref={coverageTrigger} aria-pressed={showCoverage} disabled={busy && Boolean(draft)} onClick={() => showCoverage ? leaveEdit() : setShowCoverage(true)}>
         Collection{Boolean(count) && <span className="text-ctp-yellow"> · {count?.toLocaleString()} missing</span>}
       </Button>
       {showCoverage && !collection && (signedOut
         ? <Link to="/decks/edit" className={linkClass}>Sign in to view collection</Link>
         : loadError ? <Button disabled={busy} onClick={() => void retry()}>Retry collection</Button>
         : <span role="status" className="text-sm text-ctp-subtext1">Loading collection…</span>)}
-      {showCoverage && collection && !draft && <>
-        <Button ref={editTrigger} disabled={!required.length || busy || Boolean(loadError)} onClick={() => { setError(null); setDraft({ baseline: collection, past: [], current: {}, future: [] }); }}>Edit collection</Button>
+      {showCoverage && collection && <>
         <Button aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>Collection details</Button>
         <Link to={ownerDeckId ? `/card-locations?deck=${encodeURIComponent(ownerDeckId)}` : "/card-locations"} className={linkClass}>Locations &amp; loans</Link>
       </>}
-      {showCoverage && loadError && <span role="alert" className="text-sm text-ctp-red">{loadError}</span>}
+      {(showCoverage || collection) && loadError && <span role="alert" className="text-sm text-ctp-red">{loadError}</span>}
       {showCoverage && collection && !draft && error && <span role="alert" className="text-sm text-ctp-red">{error}</span>}
-      {showCoverage && collection && !draft && (loadError || error) && <Button disabled={busy} onClick={() => void retry()}>Refresh ownership</Button>}
+      {collection && !draft && (loadError || (showCoverage && error)) && <Button disabled={busy} onClick={() => void retry()}>Refresh ownership</Button>}
     </>;
     const changedCards = new Set(draftLines.map(line => line.cardUuid)).size;
     const bar = draft && <DeckEditActions saveLabel={busy ? "Saving…" : "Save collection"} busy={busy} saveDisabled={!dirty || signedOut}
       canUndo={draft.past.length > 0} canRedo={draft.future.length > 0}
       onUndo={() => moveHistory(true)} onRedo={() => moveHistory(false)}
-      onCancel={() => leaveEdit("edit")} onSave={() => { void update("set", draftLines).then(saved => { if (saved) endEdit(); }); }}>
+      onCancel={leaveEdit} onSave={() => { void update("set", draftLines).then(saved => { if (saved) endEdit(); }); }}>
       <p role="status">{changedCards ? `${changedCards} changed ${changedCards === 1 ? "card" : "cards"}` : "No changes"}</p>
       {error && <p role="alert" className="text-ctp-red">{error}</p>}
       {signedOut && <p role="alert" className="text-ctp-red">Sign in to save your collection changes.</p>}
     </DeckEditActions>;
     return <>
       {renderDeck({ control, bar, ownership, locationIssues, includeSideboard, savedMissingNames, filterRequest,
-        openCard: showCoverage && collection ? name => setTrackingCard(name) : undefined, renderOwnedQuantity: isEditing ? renderOwnedQuantity : undefined })}
+        openCard: showCoverage && collection ? name => setTrackingCard(name) : undefined, renderCollectionCard: isEditing ? renderCollectionCard : undefined })}
       {sheetOpen && <DialogSheet title="Collection details" bottomOnMobile dismissible={!busy} onDismiss={close} footer={<Button variant="primary" disabled={busy} onClick={close}>Done</Button>}>{content}</DialogSheet>}
       {trackingCard && onCardResults && <DeckCardCollection name={trackingCard} card={cardsByName.get(trackingCard)} line={cardReadiness} entries={cardCopyEntries}
         availabilityKnown={locationsKnown} editing={isEditing} onDismiss={() => setTrackingCard(undefined)}
@@ -369,9 +370,9 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
           stage(lines);
           return true;
         }} onDismiss={() => setPrintingCard(undefined)} saveLabel={draft ? "Apply quantities" : "Save changes"} singleCard />}
-      {confirmDiscard && <DialogSheet title="Discard collection changes?" bottomOnMobile onDismiss={() => setConfirmDiscard(undefined)} footer={<div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={() => setConfirmDiscard(undefined)}>Keep editing</Button>
-        <Button variant="danger" onClick={() => endEdit(confirmDiscard === "collection")}>Discard changes</Button>
+      {confirmDiscard && <DialogSheet title="Discard collection changes?" bottomOnMobile onDismiss={() => setConfirmDiscard(false)} footer={<div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={() => setConfirmDiscard(false)}>Keep editing</Button>
+        <Button variant="danger" onClick={endEdit}>Discard changes</Button>
       </div>}><p className="text-sm text-ctp-subtext1">Your unsaved ownership changes will be lost.</p></DialogSheet>}
     </>;
   }
@@ -417,8 +418,8 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
         <summary className="flex min-h-control cursor-pointer list-none items-center justify-between gap-2 text-sm [&::-webkit-details-marker]:hidden">More actions<DisclosureChevron className="group-open:rotate-180" /></summary>
         <div className="flex flex-wrap gap-2 pb-3">
           {missingLines.length > 0 && <Button onClick={() => setShopping(true)}>Shop missing cards</Button>}
-          {!status.complete && <Button disabled={busy || !!unresolved || !required.length} onClick={() => void ownAll()}>I own all these cards</Button>}
-          <Button disabled={busy || !!unresolved || !required.length} onClick={() => void update("add", required)}>Add another copy of this deck</Button>
+          {!status.complete && <Button disabled={dirty || busy || !!unresolved || !required.length} onClick={() => void ownAll()}>I own all these cards</Button>}
+          <Button disabled={dirty || busy || !!unresolved || !required.length} onClick={() => void update("add", required)}>Add another copy of this deck</Button>
           {canAssign && <Button aria-disabled={assignmentLoading} onClick={event => void openAssignment(event.currentTarget)}>{assignmentLoading ? "Loading locations…" : "Assign copies"}</Button>}
           <Link to="/collection" className={linkClass}>Open collection</Link>
         </div>

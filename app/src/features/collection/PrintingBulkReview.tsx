@@ -1,3 +1,4 @@
+import { finishLabel } from "@gatcg/shared";
 import { useMemo, useState } from "react";
 import type { Card, CollectionEntry, CollectionUpdateLine } from "@gatcg/shared";
 import Button from "../../components/ui/Button";
@@ -6,8 +7,8 @@ import { Select, TextInput } from "../../components/ui/FormControl";
 import { rarityLabel } from "../cards/rarities";
 import { previewPrintings, setPrintingRows, type printingRows } from "./collectionPrintings";
 
-export default function PrintingBulkReview({ cards, entries, prefixes, selected, hidden, busy, onApply, onDismiss }: {
-  cards: Card[]; entries: CollectionEntry[]; prefixes: string[];
+export default function PrintingBulkReview({ page, spread, cards, entries, prefixes, selected, hidden, busy, onApply, onDismiss }: {
+  page?: number; spread?: boolean; cards: Card[]; entries: CollectionEntry[]; prefixes: string[];
   selected?: ReturnType<typeof printingRows>; hidden: number; busy: boolean;
   onApply: (lines: CollectionUpdateLine[]) => void; onDismiss: () => void;
 }) {
@@ -20,11 +21,11 @@ export default function PrintingBulkReview({ cards, entries, prefixes, selected,
   const { changes, count, unchanged, error } = previewPrintings(rows, scope === "add" ? "add" : "complete",
     scope === "range" ? { from, to } : undefined);
   const unidentified = changes.some(({ row }) => row.needsIdentification);
-  return <DialogSheet title={selected ? "Review selected printings" : "Complete a set or range"} dismissLabel="Cancel" onDismiss={onDismiss}
+  return <DialogSheet title={page && spread ? `Complete pages ${page}–${page+1}` : page ? `Complete page ${page}` : selected ? "Review selected printings" : "Complete a set or range"} dismissLabel="Cancel" onDismiss={onDismiss}
     footer={<Button variant="primary" className="w-full" disabled={busy || !changes.length}
       onClick={() => onApply(changes.map(change => change.line))}>Add to draft ({changes.length})</Button>}>
     <div className="space-y-3 text-sm">
-      {selected ? <>
+      {page ? <p>Only missing printings on {spread ? "these pages" : "this page"} will be added.</p> : selected ? <>
         <label className="block">Action
           <Select className="mt-1 w-full" value={scope} onChange={event => setScope(event.target.value)}>
             <option value="missing">Complete missing printings</option>
@@ -57,12 +58,12 @@ export default function PrintingBulkReview({ cards, entries, prefixes, selected,
       {(selected || active) && <p role="status" className="font-semibold">{error || (!count ? "No matching printings."
         : `${count} ${count === 1 ? "printing" : "printings"} · ${changes.length} ${changes.length === 1 ? "copy" : "copies"} to add · ${unchanged} unchanged`)}</p>}
       {changes.length > 0 && <>
-        <p>Each addition is one physical copy with an unspecified finish. Counts include your draft.</p>
+        <p>Each addition is one physical copy in the finish shown. Counts include your draft.</p>
         {unidentified && <p className="text-ctp-yellow">You have unidentified copies of some of these cards. Check them before adding more.</p>}
-        <ul className="divide-y divide-ctp-surface1">{changes.map(({ row }) =>
-          <li key={row.edition.uuid} className="flex items-center justify-between gap-3 py-2">
+        <ul className="divide-y divide-ctp-surface1">{changes.map(({ row, line }) =>
+          <li key={row.edition.uuid + line.finish} className="flex items-center justify-between gap-3 py-2">
             <div className="min-w-0 break-words">{row.card.name}
-              <p className="text-xs text-ctp-subtext1">{row.edition.set.prefix} #{row.edition.collector_number} · {rarityLabel(row.edition.rarity)}</p>
+              <p className="text-xs text-ctp-subtext1">{row.edition.set.prefix} #{row.edition.collector_number} · {rarityLabel(row.edition.rarity)} · {finishLabel(line.finish)}</p>
             </div>
             <span className="shrink-0 tabular-nums">{row.owned} → {row.owned + 1}</span>
           </li>)}</ul>

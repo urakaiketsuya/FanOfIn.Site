@@ -53,7 +53,7 @@ export default function DecklistView({
   showActions = true,
   compactToolbar = false,
   collectionControl,
-  renderOwnedQuantity,
+  renderCollectionCard,
   savedMissingNames,
   onCardResults,
 }: {
@@ -86,18 +86,18 @@ export default function DecklistView({
   showActions?: boolean;
   compactToolbar?: boolean;
   collectionControl?: ReactNode;
-  renderOwnedQuantity?: (name: string) => ReactNode;
+  renderCollectionCard?: (name: string) => ReactNode;
   savedMissingNames?: ReadonlySet<string>;
 }) {
   const displayPrefs = useDecklistDisplayPrefs();
-  const showCardWinRates = displayPrefs.winRate && format !== "PANTHEON";
+  const showCardWinRates = !renderCollectionCard && displayPrefs.winRate && format !== "PANTHEON";
   const cardStats = useCardStatsData(showCardWinRates);
   const cardStatsStatus = usePublishedDataStatus("analysis-cards", "/data/analysis/cards.json", showCardWinRates);
   const winRateByName = useMemo(() => showCardWinRates && cardStats
     ? new Map(cardStats.cards.map(card => [card.name, card.adjustedWinRate]))
     : undefined, [showCardWinRates, cardStats]);
   const priceSorting = displayPrefs.sorting === "priceAsc" || displayPrefs.sorting === "priceDesc";
-  const showPrices = displayPrefs.showPrices || priceSorting;
+  const showPrices = !renderCollectionCard && (displayPrefs.showPrices || priceSorting);
   const priceState = useDeckPriceByNameState(showPrices);
   const { priceByName } = priceState;
   const priceTrendByName = usePriceTrendByName(showPrices && displayPrefs.visualPriceTrend);
@@ -192,13 +192,13 @@ export default function DecklistView({
     <DeckSectionExpansion startExpanded={filteredInPlace}><div data-component="DecklistView">
       <DeckLegalityWarning deck={decklist} catalog={cardsByName} format={format ?? "STANDARD"} historical />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {!compactToolbar && <>
+        {!renderCollectionCard && !compactToolbar && <>
           <span className="text-xs text-ctp-subtext1">{DECK_GROUPS[grouping]} · {DECK_SORTS[displayPrefs.sorting]}</span>
           <Button onClick={() => setOverview(true)}>Deck overview</Button>
         </>}
-        <Button aria-haspopup="dialog" onClick={() => setCustomizing(true)}>Customize</Button>
+        {!renderCollectionCard && <Button aria-haspopup="dialog" onClick={() => setCustomizing(true)}>Customize</Button>}
         {collectionControl}
-        {showActions && <MenuDetails className="relative"><summary className="flex min-h-control cursor-pointer list-none items-center px-3 text-sm">More <DisclosureChevron /></summary><div className="absolute right-0 top-full z-30 grid w-64 max-w-[calc(100vw-2rem)] gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><DecklistActions decklist={decklist} cardsByName={displayCardsByName} deckTitle={deckTitle} deckOwner={deckOwner} extraSections={extraSections} trailingSections={trailingSections} toolbarActions={toolbarActions} /></div></MenuDetails>}
+        {!renderCollectionCard && showActions && <MenuDetails className="relative"><summary className="flex min-h-control cursor-pointer list-none items-center px-3 text-sm">More <DisclosureChevron /></summary><div className="absolute right-0 top-full z-30 grid w-64 max-w-[calc(100vw-2rem)] gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><DecklistActions decklist={decklist} cardsByName={displayCardsByName} deckTitle={deckTitle} deckOwner={deckOwner} extraSections={extraSections} trailingSections={trailingSections} toolbarActions={toolbarActions} /></div></MenuDetails>}
       </div>
       {overview && <DeckOverview decklist={decklist} extraSections={extraSections} cardsByName={displayCardsByName} onDismiss={() => setOverview(false)} />}
       {customizing && <DeckDisplaySettings prefs={displayPrefs} layout={layout} onLayoutChange={setLayout}
@@ -222,6 +222,20 @@ export default function DecklistView({
             : `${visibleLocationIssues.size} ${visibleLocationIssues.size === 1 ? "card has" : "cards have"} location issues`)}
         </p>}
       </div>}
+      {renderCollectionCard && ownershipByName ? (
+        <ul aria-label="Deck collection cards" className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {[...ownershipByName.keys()].sort((a, b) => a.localeCompare(b)).map(name => {
+            const key = locationCardKey(name);
+            if (inPlaceMissing && !(savedMissingNames ?? missingCardNames).has(key)) return null;
+            const issue = visibleLocationIssues?.get(key);
+            if (inPlaceLocation && !issue) return null;
+            return <li key={key} className="min-w-0">
+              {renderCollectionCard(name)}
+              {issue && <p className="mt-1 text-xs text-ctp-yellow">{issue}</p>}
+            </li>;
+          })}
+        </ul>
+      ) : <>
       {ownershipByName && !collectionControl && (missingCopies > 0 ? <div className="mb-4 space-y-2 text-sm">
         <p className="text-ctp-text"><strong className="text-ctp-yellow">{missingCopies} missing cop{missingCopies === 1 ? "y" : "ies"}</strong> across {missingOwnershipLines.length} card{missingOwnershipLines.length === 1 ? "" : "s"}</p>
         <div className="flex flex-wrap gap-2">
@@ -251,15 +265,15 @@ export default function DecklistView({
         return displayPrefs.visualCommunity ? (
           <VisualCommunityGate format={format}>
             {(communityInclusionByName) => (
-              <VisualDeckSections onCardResults={onCardResults} renderOwnedQuantity={renderOwnedQuantity} winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={communityInclusionByName} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
+              <VisualDeckSections onCardResults={onCardResults} winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={communityInclusionByName} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
             )}
           </VisualCommunityGate>
         ) : (
-          <VisualDeckSections onCardResults={onCardResults} renderOwnedQuantity={renderOwnedQuantity} winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={undefined} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
+          <VisualDeckSections onCardResults={onCardResults} winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={undefined} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
         );
       })()}
       {displayMode === "detailed" && <div className="grid gap-4 sm:grid-cols-2">
-        {arrangedSections.map(section => <DetailedDeckSection onCardResults={onCardResults} renderOwnedQuantity={renderOwnedQuantity} winRateByName={winRateByName} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />)}
+        {arrangedSections.map(section => <DetailedDeckSection onCardResults={onCardResults} winRateByName={winRateByName} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />)}
       </div>}
 
       {showDeckStats && displayPrefs.winRate && deckId && (
@@ -270,6 +284,7 @@ export default function DecklistView({
       {showAnalysis && displayPrefs.tuningEvidence && (
         <DeckTuningEvidence decklist={decklist} cardsByName={displayCardsByName} deckId={deckId} format={format} championFallback={championFallback} />
       )}
+      </>}
     </div></DeckSectionExpansion>
   );
 }
