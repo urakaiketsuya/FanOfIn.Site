@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Card, CollectionEntry } from "@gatcg/shared";
-import { binderLayout, binderLayouts, binderPages, findPockets, nextIncomplete, quickMark } from "../src/features/collection/collectionBinderLayout";
+import { binderSpread, swipeStep, binderLayout, binderLayouts, binderPages, findPockets, nextIncomplete, quickMark } from "../src/features/collection/collectionBinderLayout";
 import { previewPrintings } from "../src/features/collection/collectionPrintings";
 
 const editions = Array.from({length: 19}, (_, i) => ({
@@ -49,4 +49,30 @@ test("Quick Mark preserves proxies, other drafts and saved ownership", () => {
   assert.equal(quickMark(first([entry("0")], [entry("0")]), true), undefined);
   assert.equal(quickMark(first([{...entry("0"), finish:"foil"}]), true), undefined);
   assert.equal(quickMark(first([entry("0", 2)]), true), undefined);
+});
+
+test("spreads keep the cover separate, pair facing pages and never go beyond the last page", () => {
+  assert.deepEqual(binderSpread(0, 1, true), { visible: [0], previous: -1, next: -1 });
+  assert.deepEqual(binderSpread(0, 6, true), { visible: [0], previous: -1, next: 1 });
+  assert.deepEqual(binderSpread(2, 6, true), { visible: [1, 2], previous: 0, next: 3 });
+  assert.deepEqual(binderSpread(4, 5, true), { visible: [3, 4], previous: 1, next: -1 });
+  assert.deepEqual(binderSpread(5, 6, true), { visible: [5], previous: 3, next: -1 });
+  assert.deepEqual(binderSpread(2, 6, false), { visible: [2], previous: 1, next: 3 });
+});
+
+test("spread completion and incomplete-page navigation respect both visible pages", () => {
+  const pages = binderPages(layout, 9, [entry(layout[10].editions[0].uuid)], []);
+  const { visible } = binderSpread(2, pages.length, true);
+  assert.equal(nextIncomplete(pages, 2, visible), 0);
+  assert.equal(previewPrintings(visible.flatMap(i => pages[i].rows), "complete").changes.length, 10);
+  const completeFirst = binderPages(layout, 9, layout.slice(0,9).map(m => entry(m.editions[0].uuid)), []);
+  assert.equal(nextIncomplete(completeFirst, 2, visible), -1);
+});
+
+test("swiping requires clear horizontal travel and ignores taps and scrolling", () => {
+  assert.equal(swipeStep(-90, 15), 1);
+  assert.equal(swipeStep(90, -15), -1);
+  assert.equal(swipeStep(10, 1), 0);
+  assert.equal(swipeStep(90, 80), 0);
+  assert.equal(swipeStep(-60, 160), 0);
 });

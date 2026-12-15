@@ -29,7 +29,7 @@ export default function BinderPocket({ row, busy, highlight, quick, marked, focu
   const art = <CardArtTile card={card} name={card.name} editionUuid={edition.uuid} />;
   const action = canMark ? owned ? "Undo mark" : "Mark owned" : "Inspect";
   return <article className={`min-w-0 rounded-md bg-ctp-base text-center ${focused ? "ring-4 ring-ctp-peach" : draft ? "ring-2 ring-ctp-blue" : ""}`}>
-    <button ref={artwork} type="button" aria-label={`${action} ${label}`} disabled={canMark && busy}
+    <button data-quick-mark={canMark || undefined} ref={artwork} type="button" aria-label={`${action} ${label}`} disabled={canMark && busy}
       className="block w-full scroll-mt-48 rounded-md focus-visible:outline-2 focus-visible:outline-ctp-blue"
       onClick={canMark ? onMark : () => setInspect(true)}>
       <span className="block break-words py-1 font-mono text-xs">#{edition.collector_number}</span>

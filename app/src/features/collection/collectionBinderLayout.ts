@@ -24,10 +24,10 @@ export function binderPages(layout: ReturnType<typeof binderLayout>, size: numbe
 export type BinderPage = ReturnType<typeof binderPages>[number];
 export type Pocket = BinderPage["rows"][number];
 
-export function nextIncomplete(pages: BinderPage[], current: number) {
+export function nextIncomplete(pages: BinderPage[], current: number, visible: number[] = [current]) {
   for (let step = 1; step < pages.length; step++) {
     const index = (current + step) % pages.length;
-    if (pages[index].owned < pages[index].rows.length) return index;
+    if (!visible.includes(index) && pages[index].owned < pages[index].rows.length) return index;
   }
   return -1;
 }
@@ -45,4 +45,19 @@ export function quickMark(row: Pocket, marked: boolean) {
   if (row.saved || !marked || row.owned !== 1) return;
   const line = printingAdjustment(row, -1);
   return line?.finish === "unspecified" ? line : undefined;
+}
+
+// Page one stands alone, followed by facing pairs 2–3, 4–5, etc.
+export function binderSpread(index: number, count: number, paired: boolean) {
+  const first = paired && index > 0 && index % 2 === 0 ? index - 1 : index;
+  const last = paired && first > 0 && first + 1 < count ? first + 1 : first;
+  return {
+    visible: first === last ? [first] : [first, last],
+    previous: first - (paired && first > 1 ? 2 : 1),
+    next: last + 1 < count ? last + 1 : -1,
+  };
+}
+
+export function swipeStep(dx: number, dy: number) {
+  return Math.abs(dx) >= 56 && Math.abs(dx) > 2 * Math.abs(dy) ? (dx < 0 ? 1 : -1) : 0;
 }
