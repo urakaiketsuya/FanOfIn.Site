@@ -23,11 +23,8 @@ function NavigationLinks({ group, isActive, onNavigate }: {
   isActive: (to: string) => boolean;
   onNavigate?: () => void;
 }) {
-  return group.links.map(({ to, label, section }, index) => (
-    <div key={to}>
-      {section && <div className={`px-3 pb-1 pt-2 text-xs font-semibold text-ctp-subtext0 ${index > 0 ? "mt-1 border-t border-ctp-surface1" : ""}`}>{section}</div>}
-      <Link to={to} aria-current={isActive(to) ? "page" : undefined} className={linkClass(isActive(to))} onClick={onNavigate}>{label}</Link>
-    </div>
+  return group.links.map(({ to, label }) => (
+    <Link key={to} to={to} aria-current={isActive(to) ? "page" : undefined} className={linkClass(isActive(to))} onClick={onNavigate}>{label}</Link>
   ));
 }
 

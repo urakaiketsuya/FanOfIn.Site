@@ -28,3 +28,12 @@ test('Story remains direct and Account, Learn and Discord are absent from primar
   assert.equal(navigationLinks.some(link => link.to === '/learn' || link.to.startsWith('https://discord.gg/')), false);
   assert.equal(navigationLinks.some(link => link.to === '/settings'), true);
 });
+
+test('Cards and Decks keep their links in a single list without subsection headings', () => {
+  for (const label of ['Cards', 'Decks']) {
+    const group = NAV_ENTRIES.find(entry => entry.label === label);
+    assert.ok(group?.kind === 'group');
+    assert.ok(group.links.length > 0);
+    assert.ok(group.links.every(link => !('section' in link)), label);
+  }
+});

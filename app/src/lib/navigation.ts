@@ -1,6 +1,6 @@
 import { CALCULATORS_ENABLED } from "./archivedCalculators";
 
-export interface NavLinkItem { to: string; label: string; section?: string }
+export interface NavLinkItem { to: string; label: string }
 export interface NavGroup { kind: "group"; label: string; paths: string[]; links: NavLinkItem[] }
 interface NavFlatLink { kind: "link"; to: string; label: string }
 export type NavEntry = NavGroup | NavFlatLink;
@@ -10,12 +10,12 @@ export const NAV_ENTRIES: NavEntry[] = [
     kind: "group", label: "Cards",
     paths: ["/cards", "/champions", "/artists", "/card-discovery"],
     links: [
-      { to: "/cards", label: "Browse Cards", section: "Browse" },
+      { to: "/cards", label: "Browse Cards" },
       { to: "/champions", label: "Champions" },
       { to: "/cards/spoilers", label: "Spoilers" },
       { to: "/card-discovery", label: "Find New Cards" },
       { to: "/artists", label: "Artists" },
-      { to: "/cards/search-reference", label: "Search Reference", section: "Reference & stats" },
+      { to: "/cards/search-reference", label: "Search Reference" },
       { to: "/cards/banlist", label: "Banlist" },
       { to: "/cards/staples", label: "Card Staples" },
       { to: "/cards/stats", label: "Top Cards" },
@@ -26,13 +26,13 @@ export const NAV_ENTRIES: NavEntry[] = [
     kind: "group", label: "Decks",
     paths: ["/decks", "/archetypes", "/pantheon/decks", "/official-decks", "/compare", "/deck-builder", "/deck-analysis", "/deck-review"],
     links: [
-      { to: "/decks", label: "Browse Decks", section: "Browse & build" },
+      { to: "/decks", label: "Browse Decks" },
       { to: "/decks/edit", label: "My Decks" },
       { to: "/decks/new", label: "Create Deck" },
       { to: "/archetypes", label: "Archetypes" },
       { to: "/pantheon/decks", label: "Pantheon Decks" },
       { to: "/official-decks", label: "Official Product Decks" },
-      { to: "/compare", label: "Compare Decks", section: "Analyze" },
+      { to: "/compare", label: "Compare Decks" },
       { to: "/deck-analysis", label: "Deck Report" },
       { to: "/deck-review", label: "Improve Deck" },
     ],
