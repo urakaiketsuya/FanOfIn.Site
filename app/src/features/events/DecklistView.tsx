@@ -26,7 +26,7 @@ import { useDecklistDisplayPrefs, type DeckDisplayMode } from "../../lib/decklis
 import DecklistWinRate from "./DecklistWinRate";
 import Button from "../../components/ui/Button";
 import { DeckSectionExpansion } from "./DeckSection";
-import { DetailedDeckSection, VisualDeckSections } from "./DecklistSections";
+import { CollectionDeckSections, DetailedDeckSection, VisualDeckSections } from "./DecklistSections";
 
 export { buildDecklistText, buildEditableDeckText } from "../../lib/decklistText";
 
@@ -98,7 +98,7 @@ export default function DecklistView({
     : undefined, [showCardWinRates, cardStats]);
   const priceSorting = displayPrefs.sorting === "priceAsc" || displayPrefs.sorting === "priceDesc";
   const showPrices = !renderCollectionCard && (displayPrefs.showPrices || priceSorting);
-  const priceState = useDeckPriceByNameState(showPrices);
+  const priceState = useDeckPriceByNameState(showPrices || priceSorting);
   const { priceByName } = priceState;
   const priceTrendByName = usePriceTrendByName(showPrices && displayPrefs.visualPriceTrend);
   const catalog = useCardCatalog();
@@ -180,11 +180,11 @@ export default function DecklistView({
       extra: extraSections.map((section) => ({ ...section, lines: filter(section.lines) })),
       main: filter(decklist.main),
       material: filter(decklist.material),
-      sideboard: (filterMissing || inPlaceLocation) && !includeFilteredSideboard ? [] : filter(decklist.sideboard),
+      sideboard: (renderCollectionCard || filterMissing || inPlaceLocation) && !includeFilteredSideboard ? [] : filter(decklist.sideboard),
       song: filter(decklist.song ?? []),
       trailing: displayTrailingSections.map((section) => ({ ...section, lines: filter(section.lines) })),
     };
-  }, [decklist, displayTrailingSections, extraSections, missingCardNames, savedMissingNames, filterMissing, includeFilteredSideboard, inPlaceLocation, visibleLocationIssues]);
+  }, [decklist, renderCollectionCard, displayTrailingSections, extraSections, missingCardNames, savedMissingNames, filterMissing, includeFilteredSideboard, inPlaceLocation, visibleLocationIssues]);
 
   const arrangedSections = useMemo(() => arrangeDeckSections([...visibleSections.extra, { title: "Main", lines: visibleSections.main }, { title: "Material", lines: visibleSections.material }, { title: "Sideboard", lines: visibleSections.sideboard }, { title: "Song", lines: visibleSections.song }, ...visibleSections.trailing], displayCardsByName, priceByName, grouping, displayPrefs.sorting, displayPrefs.sectionOrder), [visibleSections, displayCardsByName, priceByName, grouping, displayPrefs.sorting, displayPrefs.sectionOrder]);
 
@@ -223,18 +223,8 @@ export default function DecklistView({
         </p>}
       </div>}
       {renderCollectionCard && ownershipByName ? (
-        <ul aria-label="Deck collection cards" className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {[...ownershipByName.keys()].sort((a, b) => a.localeCompare(b)).map(name => {
-            const key = locationCardKey(name);
-            if (inPlaceMissing && !(savedMissingNames ?? missingCardNames).has(key)) return null;
-            const issue = visibleLocationIssues?.get(key);
-            if (inPlaceLocation && !issue) return null;
-            return <li key={key} className="min-w-0">
-              {renderCollectionCard(name)}
-              {issue && <p className="mt-1 text-xs text-ctp-yellow">{issue}</p>}
-            </li>;
-          })}
-        </ul>
+        <CollectionDeckSections sections={arrangedSections} cardSize={displayPrefs.visualCardSize}
+          ownership={ownershipByName} renderCard={renderCollectionCard} locationIssues={visibleLocationIssues} />
       ) : <>
       {ownershipByName && !collectionControl && (missingCopies > 0 ? <div className="mb-4 space-y-2 text-sm">
         <p className="text-ctp-text"><strong className="text-ctp-yellow">{missingCopies} missing cop{missingCopies === 1 ? "y" : "ies"}</strong> across {missingOwnershipLines.length} card{missingOwnershipLines.length === 1 ? "" : "s"}</p>

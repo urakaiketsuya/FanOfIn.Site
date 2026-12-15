@@ -60,10 +60,12 @@ test("collection controls offer individual adjustments and only the missing phys
     }));
   }
   const partial = render([entry(1, 2), entry(2, 0, "printing")]);
-  assert.match(partial, /Playset \+1/);
+  assert.match(partial, /Complete Playset \(\+1\)/);
+  assert.match(render([]), /Complete Playset \(\+4\)/);
+  assert.ok(partial.indexOf("Complete Playset") < partial.indexOf("Remove one A"));
   assert.match(partial, /Remove one A/);
   assert.match(partial, /Add one A/);
-  assert.doesNotMatch(render([entry(4)]), /Complete playset/);
+  assert.doesNotMatch(render([entry(4)]), /Complete Playset/);
 });
 
 test("Index playsets top up the displayed edition while preserving finishes, other printings and proxies", () => {
