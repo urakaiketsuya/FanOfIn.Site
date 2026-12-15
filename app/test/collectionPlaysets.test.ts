@@ -1,3 +1,6 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import CollectionQuantityControls from "../src/features/collection/CollectionQuantityControls";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Card, CollectionEntry } from "@gatcg/shared";
@@ -48,4 +51,17 @@ test("Material card types never offer quick playset completion", () => {
     assert.equal(completePlaysetLine(material, [entry(0, 4)]), null);
   }
   assert.equal(supportsPlayset(card), true);
+});
+
+test("collection controls offer individual adjustments and only the missing physical playset copies", () => {
+  function render(entries: CollectionEntry[]) {
+    return renderToStaticMarkup(createElement(CollectionQuantityControls, {
+      card, entries, busy: false, onUpdate() {}, onManage() {},
+    }));
+  }
+  const partial = render([entry(1, 2), entry(2, 0, "printing")]);
+  assert.match(partial, /Playset \+1/);
+  assert.match(partial, /Remove one A/);
+  assert.match(partial, /Add one A/);
+  assert.doesNotMatch(render([entry(4)]), /Complete playset/);
 });

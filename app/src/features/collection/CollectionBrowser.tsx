@@ -1,3 +1,4 @@
+import CollectionQuantityControls from "./CollectionQuantityControls";
 import { parseFilterQuery } from "@gatcg/shared";
 import { RaritySortOptions } from "../../components/filters/CardRarityControls";
 import { applyRarity, isRaritySort } from "../cards/rarities";
@@ -87,17 +88,12 @@ export default function CollectionBrowser({ cards, entries, savedEntries = entri
       <GroupedCardResults resultKey={JSON.stringify([view, sort, matchingCards.map(card => card.uuid)])} items={matchingCards} cardFor={card => card}>{visible => <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-3 lg:grid-cols-4">{visible.map(card => {
         const quantity = quantities.get(card.uuid) ?? 0;
         const complete = quantity >= playsetTarget(card);
-        const canonical = entries.find(entry => entry.cardUuid === card.uuid && !entry.editionUuid && (!entry.finish || entry.finish === "unspecified"));
-        const update = (owned: number, proxies = canonical?.proxyQuantity ?? 0) => onUpdate?.([{ cardUuid: card.uuid, cardName: card.name, quantity: Math.max(0, owned), proxyQuantity: proxies }], "Collection adjustment");
         return <CardResult key={card.uuid} card={art(card)} name={card.name} selected={shopping.active && !!shopping.choices[card.uuid]} onSelect={shopping.active ? () => shopping.choose(card.uuid, card.name, shopping.choices[card.uuid] ? 0 : 1) : undefined} onManage={!preview && !quickBuy ? () => setEditing(card.uuid) : undefined}>
           {quickBuy && <Link to={`/cards/${card.slug}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center text-sm text-ctp-blue">Card details ↗</Link>}
           {!preview && !quickBuy && <p key={quantity} className="quantity-arrive mt-1 rounded text-xs text-ctp-subtext1">{quantity} / {playsetTarget(card)} owned{complete && supportsPlayset(card) ? " · ✓ Playset" : ""}</p>}
           {!preview && !quickBuy && entries.some(entry => entry.cardUuid === card.uuid && (entry.editionUuid || (entry.finish && entry.finish !== "unspecified")) && entry.ownedQuantity > 0) && <p className="mt-1 text-xs text-ctp-subtext1">{entries.filter(entry => entry.cardUuid === card.uuid && (entry.editionUuid || (entry.finish && entry.finish !== "unspecified")) && entry.ownedQuantity > 0).length} identified pools · {entries.filter(entry => entry.cardUuid === card.uuid && entry.finish === "foil").reduce((sum, entry) => sum + entry.ownedQuantity, 0)} foil</p>}
           {!preview && !quickBuy && renderStatus?.(card.uuid)}
-          {!preview && !quickBuy && !shopping.active && <>
-            {onUpdate && supportsPlayset(card) && !complete && <Button className="mt-2 w-full" disabled={busy} aria-label={`Complete playset of ${card.name}`} onClick={() => { const line = completePlaysetLine(card, entries); if (line) void onUpdate([line], `Complete playset: ${card.name}`); }}>Playset +{playsetTarget(card) - quantity}</Button>}
-            <div className="mt-2 flex items-center gap-2"><button type="button" disabled={busy || !quantity} aria-label={`Remove one ${card.name}`} onClick={() => { if (entries.some(entry => entry.cardUuid === card.uuid && (entry.editionUuid || (entry.finish && entry.finish !== "unspecified")) && entry.ownedQuantity > 0)) setEditing(card.uuid); else void update((canonical?.ownedQuantity ?? 0) - 1); }} className="min-h-12 min-w-12 flex-1 rounded-lg border border-ctp-surface1 disabled:opacity-40">−</button><button type="button" disabled={busy} aria-label={`Add one ${card.name}`} onClick={() => void update((canonical?.ownedQuantity ?? 0) + 1)} className="min-h-12 min-w-12 flex-1 rounded-lg border border-ctp-surface1">+</button></div>
-          </>}
+          {!preview && !quickBuy && !shopping.active && onUpdate && <CollectionQuantityControls card={card} entries={entries} busy={busy} onUpdate={onUpdate} onManage={() => setEditing(card.uuid)} />}
         </CardResult>;
       })}</div>}</GroupedCardResults>
     </>}</CollectionPurchase>

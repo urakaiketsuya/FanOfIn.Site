@@ -41,7 +41,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
   const [assignmentError, setAssignmentError] = useState("");
   const catalog = useCardCatalog(Boolean(assignment));
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<true | string | null>(null);
   const [shopping, setShopping] = useState(false);
   const { notify, dismiss } = useToast();
   const updateToast = useRef("");
@@ -257,7 +257,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       {unresolved > 0 && <p role="status" className="mt-2 text-sm text-ctp-yellow">{unresolved} card{unresolved === 1 ? " is" : "s are"} still unavailable in the catalog. You can edit resolved cards; marking the whole deck owned is unavailable until all cards resolve.</p>}
 
       {(error || loadError) && <div className="mt-3"><p role="alert" className="text-sm text-ctp-red">{error || loadError}</p><Button className="mt-2" disabled={busy} onClick={() => void retry()}>Refresh ownership</Button></div>}
-      {(!showSummary || showActions) && <DeckCollectionCards lines={status.lines} entries={collection} cardsByName={cardsByName} busy={busy} onAcquire={name => void acquired(name)} />}
+      {(!showSummary || showActions) && <DeckCollectionCards lines={status.lines} entries={collection} cardsByName={cardsByName} busy={busy || !!loadError} onUpdate={lines => void update("set", lines)} onManage={setEditing} onAcquire={name => void acquired(name)} />}
       <details className="group mt-2"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded text-sm focus-visible:outline-2 focus-visible:outline-ctp-blue">More collection actions<DisclosureChevron className="group-open:rotate-180" /></summary><p className="my-2 text-xs text-ctp-subtext1">Add another full copy of this deck to your existing inventory{includeSideboard ? ", including sideboard" : ""}.</p><Button disabled={busy || !!unresolved || !required.length} onClick={() => void update("add", required)}>Add another copy of this deck</Button></details>
       {ownerDeckId && (!showSummary || showActions) && <SavedDeckLocations decklist={decklist} deckId={ownerDeckId} locations={locations} loading={assignmentLoading} onAssign={assignmentIsPrimary ? undefined : openAssignment} />}
     </div>
@@ -274,7 +274,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
           if (!assignmentTrigger.current?.isConnected) collectionToolsButton.current?.focus();
         });
       }} />}
-    {editing && <DeckOwnershipEditor required={required} entries={collection} cardsByName={cardsByName} onSave={lines => update("set", lines)} onDismiss={() => setEditing(false)} />}
+    {editing && <DeckOwnershipEditor required={editing === true ? required : required.filter(line => line.cardUuid === editing)} entries={collection} cardsByName={cardsByName} onSave={lines => update("set", lines)} onDismiss={() => setEditing(null)} />}
     {shopping && <MissingCardsReview lines={missingLines} cardsByName={cardsByName} estimatedCost={missingCost} onAcquire={name => void acquired(name)} onDismiss={() => setShopping(false)} busy={busy} error={error}
       blocked={unresolved ? "Some cards are unavailable in the catalog. You can shop now; adding is available when every card resolves." : undefined}
       onAdd={() => { void ownAll(); }} />}
