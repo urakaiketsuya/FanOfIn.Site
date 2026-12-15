@@ -6,6 +6,7 @@ import type {
   FeaturedSetGroup,
   OmnidexApiError,
   OmnidexDecklistEntry,
+  OmnidexDecklistMetadata,
   OmnidexEvent,
   OmnidexJudge,
   OmnidexPairingsResponse,
@@ -140,6 +141,8 @@ export const gatcgApi = {
   getOmnidexTeams: (eventId: number) => requestMaybe<OmnidexTeamsResponse>(`/omnidex/events/${eventId}/teams`),
 
   getOmnidexDecklists: (eventId: number) => requestMaybe<OmnidexDecklistEntry[]>(`/omnidex/events/${eventId}/decklists`),
+
+  getOmnidexDecklistMetadata: (eventId: number) => requestMaybe<OmnidexDecklistMetadata[]>(`/omnidex/events/${eventId}/decklists/metadata`),
 
   getOmnidexStatistics: (eventId: number) => requestMaybe<unknown>(`/omnidex/events/${eventId}/statistics`),
 

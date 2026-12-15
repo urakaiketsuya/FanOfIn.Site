@@ -108,3 +108,26 @@ test('social art comes from the highest material champion; unsafe and missing ar
   catalog.get('High').editions[0].image = 'https://evil.example/image.jpg';
   assert.doesNotMatch(renderDeckPage(shell, build, catalog), /evil.example/);
 });
+
+test('tournament shares classify Lu Bu from a qualifying deck and publish the champion face', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const shell = await readFile(new URL('../../app/index.html', import.meta.url), 'utf8');
+  const partition = {
+    cards: {
+      cardNames: ['Lu Bu, Indomitable Titan', 'Diao Chan, Enchantress'],
+      decks: [1, 2].map(player => ({ deckId: `1:${player}`, main: [[0, 1]], material: [[1, 1]] })),
+    },
+    popularity: { entries: [1, 2].map(player => ({ deckId: `1:${player}`, player, deckHash: 'abc', championName: 'Diao Chan' })) },
+  };
+  const [build] = collectDeckPages([partition]);
+  assert.equal(build.champion, 'Lu Bu');
+  const catalog = new Map([['Lu Bu, Indomitable Titan', { name: 'Lu Bu, Indomitable Titan', editions: [{
+    image: '/cards/images/lu-bu.jpg', other_orientations: [{
+      name: 'Lu Bu, Wrath Incarnate', types: ['CHAMPION'], edition: { image: '/cards/images/wrath.jpg' },
+    }],
+  }] }]]);
+  const html = renderDeckPage(shell, build, catalog);
+  assert.match(html, /og:title" content="Lu Bu deck/);
+  assert.match(html, /og:image" content="https:\/\/api\.gatcg\.com\/cards\/images\/wrath\.jpg/);
+  assert.match(html, /og:image:alt" content="Lu Bu, Wrath Incarnate/);
+});

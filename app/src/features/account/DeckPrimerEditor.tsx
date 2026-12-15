@@ -16,8 +16,8 @@ export default function DeckPrimerEditor({ decklist, primerMarkdown, setPrimerMa
     setPrimerMarkdown((current) => `${current}${current.trim() ? "\n\n" : ""}${template}`);
   }
 
-  return <section id="owned-deck-panel-primer" role="tabpanel" aria-labelledby="owned-deck-tab-primer" tabIndex={0} className="mt-6 space-y-5">
-      <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Primer</h2><Button type="button" onClick={() => setEditing(value => !value)}>{editing ? "Read primer" : primerMarkdown !== savedMarkdown ? "Resume editing" : "Edit primer"}</Button></div>
+  return <section aria-label="Deck primer" className="space-y-5">
+      <div className="flex items-center justify-end"><Button type="button" onClick={() => setEditing(value => !value)}>{editing ? "Read primer" : primerMarkdown !== savedMarkdown ? "Resume editing" : "Edit primer"}</Button></div>
       {primerMarkdown !== savedMarkdown && <p role="status" className="text-sm text-ctp-yellow">Unsaved primer changes</p>}
       <form hidden={!editing} className="rounded-xl border border-ctp-surface1 bg-ctp-mantle p-4" onSubmit={(event) => { event.preventDefault(); void onSave(); }}>
         <h2 className="font-semibold text-ctp-text">Edit primer</h2><p className="mt-1 text-xs text-ctp-subtext1">Markdown supports headings, lists, links, emphasis, quotes, code blocks, and highlighted deck concepts.</p>

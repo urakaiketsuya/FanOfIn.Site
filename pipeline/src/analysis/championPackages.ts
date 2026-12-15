@@ -19,11 +19,12 @@ export function computeChampionPackages(observations: StapleObservation[], catal
   const groups = new Map<string, { champion: string; championCard: string | null; decks: Deck[] }>();
   const identity = new Map<string, boolean>();
   const isChampion = (name: string) => { let v = identity.get(name); if (v === undefined) { v = !!resolveCard(catalog, name)?.types.includes("CHAMPION"); identity.set(name, v); } return v; };
-  for (const { raw, format, periods } of observations) {
+  for (const { raw, format, periods, championGroup } of observations) {
     if (format.toLowerCase() !== FORMAT) continue;
     const signature = buildDeckSignature(0, { main: raw.main ?? [], material: raw.material ?? [], sideboard: [] }, catalog);
-    if (!signature.championName) continue;
-    const championCard = topChampionCard(signature.materialCards, signature.championName, catalog);
+    const champion = championGroup ?? signature.championName;
+    if (!champion) continue;
+    const championCard = championGroup ? null : topChampionCard(signature.materialCards, champion, catalog);
     const copies = new Map<string, number>();
     for (const section of ["main", "material"] as const) for (const line of raw[section] ?? []) {
       if (!Number.isInteger(line.quantity) || line.quantity <= 0) continue;
@@ -34,9 +35,9 @@ export function computeChampionPackages(observations: StapleObservation[], catal
     }
     const deck: Deck = { recent: periods.includes("90"), copies };
     for (const card of new Set([null, championCard])) {
-      const id = JSON.stringify([signature.championName, card]);
+      const id = JSON.stringify([champion, card]);
       let group = groups.get(id);
-      if (!group) { group = { champion: signature.championName, championCard: card, decks: [] }; groups.set(id, group); }
+      if (!group) { group = { champion, championCard: card, decks: [] }; groups.set(id, group); }
       group.decks.push(deck);
     }
   }

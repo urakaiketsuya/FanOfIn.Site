@@ -1,9 +1,9 @@
-import type { Card, SavedCardPackage } from "@gatcg/shared";
+import { cardLegalityStatus, type Card, type SavedCardPackage } from "@gatcg/shared";
 
 /** Match the Standard legality convention used by historical archetypes. */
 export function packageBannedCards(
   pkg: Pick<SavedCardPackage, "cards">,
   cardsByName: ReadonlyMap<string, Pick<Card, "legality">>,
 ): string[] {
-  return pkg.cards.filter((name) => cardsByName.get(name)?.legality?.STANDARD?.limit === 0);
+  return pkg.cards.filter((name) => cardLegalityStatus(cardsByName.get(name), "STANDARD") === "banned");
 }

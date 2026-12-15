@@ -34,11 +34,12 @@ export function assertIndexableHtml(html, url, headers = new Headers()) {
   if (url !== 'https://fanofin.site/') assert.ok(!/<div id="root">\s*<\/div>/.test(html), `Empty SPA fallback: ${url}`);
 }
 export async function expectedPublicUrls({ dataDir = path.join(root, 'data'), appDir = path.join(root, 'app/src') } = {}) {
-  const [index, primers] = await Promise.all([
+  const [index, primers, blogPosts] = await Promise.all([
     readFile(path.join(dataDir, 'omnidex/index.json'), 'utf8').then(JSON.parse),
     readFile(path.join(appDir, 'features/official-products/primers/guides.json'), 'utf8').then(JSON.parse),
+    readFile(path.join(appDir, 'features/blog/posts.json'), 'utf8').then(JSON.parse),
   ]);
-  return [...new Set(['/', ...STORY_PAGE_PATHS, ...PUBLIC_PAGE_ROUTES.map(([route]) => route), ...index.seasons.map(season => `/seasons/${season.slug}`), ...primers.map(guide => `/official-decks/${guide.slug}/primer`)].map(canonicalSiteUrl))];
+  return [...new Set(['/', '/blog', ...blogPosts.map(post => `/blog/${post.slug}`), ...STORY_PAGE_PATHS, ...PUBLIC_PAGE_ROUTES.map(([route]) => route), ...index.seasons.map(season => `/seasons/${season.slug}`), ...primers.map(guide => `/official-decks/${guide.slug}/primer`)].map(canonicalSiteUrl))];
 }
 export async function checkBuiltIndexing({ outDir = path.join(root, 'app/dist'), publicUrls } = {}) {
   const urls = sitemapUrls(await readFile(path.join(outDir, 'sitemap.xml'), 'utf8'));
