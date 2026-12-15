@@ -1,3 +1,4 @@
+import { completePlaysetLine, playsetTarget } from "./collectionPlaysets";
 import DialogSheet from "../../components/ui/DialogSheet";
 import type { ReactNode } from "react";
 import ChampionMessage from "../../components/ChampionMessage";
@@ -66,7 +67,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
   const [assignmentError, setAssignmentError] = useState("");
   const catalog = useCardCatalog(Boolean(assignment));
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<true | string | null>(null);
   const [shopping, setShopping] = useState(false);
   const { notify, dismiss } = useToast();
   const updateToast = useRef("");
@@ -293,6 +294,8 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     const unspecified = pools.find(entry => collectionEntryKey(entry) === collectionEntryKey(canonical));
     const quantity = unspecified?.ownedQuantity ?? 0;
     const owned = pools.reduce((total, entry) => total + entry.ownedQuantity, 0);
+    const card = cardsByName.get(name);
+    const playset = card && completePlaysetLine(card, pools);
     function change(delta: number) {
       stage([{ ...canonical, quantity: quantity + delta, proxyQuantity: unspecified?.proxyQuantity ?? 0 }]);
     }
@@ -300,6 +303,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       <p className="basis-full text-xs text-ctp-subtext1">{owned} owned · {need.quantity} needed</p>
       <Button size="sm" aria-label={`Remove one owned copy of ${name}`} disabled={busy || quantity === 0} onClick={() => change(-1)}>−</Button>
       <Button size="sm" aria-label={`Add one owned copy of ${name}`} disabled={busy || quantity >= 9999} onClick={() => change(1)}>+</Button>
+      {card && playset && <Button size="sm" aria-label={`Complete playset of ${name}`} disabled={busy} onClick={() => stage([playset])}>Playset +{playsetTarget(card) - owned}</Button>}
       {pools.some(entry => collectionEntryKey(entry) !== collectionEntryKey(canonical)) && <Button size="sm" disabled={busy} onClick={() => setPrintingCard(name)}>Edit printings</Button>}
     </div>;
   }
@@ -439,7 +443,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
       {!status.complete && <p className="mt-2 text-xs text-ctp-subtext1">“I own all these cards” adds only the missing physical copies as unspecified printings. It keeps any higher quantities and recorded printings.</p>}
       {unresolved > 0 && <p role="status" className="mt-2 text-sm text-ctp-yellow">{unresolved} card{unresolved === 1 ? " is" : "s are"} still unavailable in the catalog. You can edit resolved cards; marking the whole deck owned is unavailable until all cards resolve.</p>}
       {(error || loadError) && <div className="mt-3"><p role="alert" className="text-sm text-ctp-red">{error || loadError}</p><Button className="mt-2" disabled={busy} onClick={() => void retry()}>Refresh ownership</Button></div>}
-      <DeckCollectionCards lines={status.lines} entries={collection} cardsByName={cardsByName} busy={busy} onAcquire={name => void acquired(name)} />
+      <DeckCollectionCards lines={status.lines} entries={collection} cardsByName={cardsByName} busy={busy || !!loadError} onUpdate={lines => void update("set", lines)} onManage={setEditing} onAcquire={name => void acquired(name)} />
       <details className="group mt-2"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded text-sm">More collection actions<DisclosureChevron className="group-open:rotate-180" /></summary><p className="my-2 text-xs text-ctp-subtext1">Add another full copy of this deck to your existing inventory{includeSideboard ? ", including sideboard" : ""}.</p><Button disabled={busy || !!unresolved || !required.length} onClick={() => void update("add", required)}>Add another copy of this deck</Button></details>
     </Panel>}
     {assignmentError && <p role="alert" className="mt-2 text-sm text-ctp-red">{assignmentError}</p>}
@@ -455,7 +459,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
           if (!assignmentTrigger.current?.isConnected) coverageTrigger.current?.focus();
         });
       }} />}
-    {editing && <DeckOwnershipEditor required={required} entries={collection} cardsByName={cardsByName} onSave={lines => update("set", lines)} onDismiss={() => setEditing(false)} />}
+    {editing && <DeckOwnershipEditor required={editing === true ? required : required.filter(line => line.cardUuid === editing)} entries={collection} cardsByName={cardsByName} onSave={lines => update("set", lines)} onDismiss={() => setEditing(null)} />}
     {shopping && <MissingCardsReview lines={missingLines} cardsByName={cardsByName} estimatedCost={missingCost} onAcquire={name => void acquired(name)} onDismiss={() => setShopping(false)} busy={busy} error={error}
       blocked={unresolved ? "Some cards are unavailable in the catalog. You can shop now; adding is available when every card resolves." : undefined}
       onAdd={() => { void ownAll(); }} />}

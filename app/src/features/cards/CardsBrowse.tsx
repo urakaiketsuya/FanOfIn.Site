@@ -1,3 +1,4 @@
+import { useIndexCollection } from "../collection/IndexCollection";
 import { RaritySortOptions } from "../../components/filters/CardRarityControls";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { useCardWinRates } from "./useCardWinRates";
@@ -45,6 +46,8 @@ const TAB_LABELS: Record<TabMode, string> = { browse: "Browse", sets: "By Set" }
 export default function CardsBrowse() {
   useDocumentTitle("Cards", "Browse and search the full Grand Archive TCG card database. Filter by class, element, type, and set.");
   const cards = useCardCatalog();
+  const collection = useIndexCollection(cards);
+  const collectionActive = !!collection.renderControls;
   const syncProgress = useSyncProgress();
   const options = useQuery({ queryKey: ["option-definitions"], queryFn: gatcgApi.getOptionDefinitions });
   const featuredSets = useFeaturedSets();
@@ -117,9 +120,13 @@ export default function CardsBrowse() {
       const eligible = eligibleCardEditions(card, filters, cardTags.lookup).filter(edition => Number.isFinite(edition.rarity) && edition.rarity > 0);
       return eligible.sort((a, b) => a.rarity - b.rarity)[0] ?? card.editions[0];
     };
+    if (collectionActive && filters.name.trim()) {
+      const parsed = parseFilterQuery(filters.name);
+      return (card: (typeof cards)[number]) => eligibleCardEditions(card, filters, cardTags.lookup, parsed)[0];
+    }
     if (!filters.sets.size && !filters.printingSets?.size && !filters.rarities?.size && !filters.artist.trim() && !filters.tags?.size) return undefined;
     return (card: (typeof cards)[number]) => editionWithTag(card, filters, cardTags.lookup) ?? card.editions.find(ed => matchesEdition(ed, filters)) ?? card.editions[0];
-  }, [filters, cardTags.lookup, sort]);
+  }, [filters, cardTags.lookup, sort, collectionActive]);
 
   function browseSet(prefix: string) {
     setSearchParams(previous => {
@@ -194,9 +201,11 @@ export default function CardsBrowse() {
             <div className="flex flex-wrap items-center gap-2">
               <Button aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setFiltersOpen(true); }}>Filters{activeFilterCount > 0 && <span className="ml-1">({activeFilterCount})</span>}<DisclosureChevron /></Button>
               <label className="flex min-w-0 flex-1 items-center gap-2 text-sm sm:flex-none"><span className="sr-only">Sort cards</span><span className="relative w-full"><select aria-label="Sort cards" value={sort} onChange={event => startSortTransition(() => setSort(event.target.value))} className="min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle appearance-none pl-3 pr-10!"><option value="name">Name A to Z</option><option value="win-rate">Win rate high to low</option><option value="price">Price low to high</option><option value="price-desc">Price high to low</option><RaritySortOptions /></select><DisclosureChevron className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" /></span></label>
+              {collection.toggle}
               {activeFilterCount > 0 && <Button variant="ghost" onClick={() => setFilters(emptyFilterState())}>Clear filters</Button>}
             </div>
           </div>
+          {collection.panel}
           {sortPending && <p role="status" className="text-sm text-ctp-subtext1">Recalculating…</p>}
           {sort === "win-rate" && <WinRateSortStatus state={winRateState} />}
           {priceSort && <PriceSortStatus state={priceState} />}
@@ -289,7 +298,7 @@ export default function CardsBrowse() {
             </ChampionMessage> : <><p className="mt-2 text-sm text-ctp-subtext1">Try a different name or clear your filters to browse the catalog.</p><Button className="mt-3" onClick={() => setFilters(emptyFilterState())}>Browse all cards</Button></>}</div>
           )}
 
-          {filtered.length > 0 && (!filters.tags?.size || !!cardTags.data) && <CardGrid cards={filtered} pickEdition={pickEdition} prices={priceSort ? prices : undefined} winRates={sort === "win-rate" ? winRates : undefined} />}
+          {filtered.length > 0 && (!filters.tags?.size || !!cardTags.data) && <CardGrid renderControls={collection.renderControls} cards={filtered} pickEdition={pickEdition} prices={priceSort ? prices : undefined} winRates={sort === "win-rate" ? winRates : undefined} />}
 
         </>
       )}
