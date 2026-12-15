@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildCollectionProgressGroups, collectionGroupProgress, type Card, type CollectionEntry } from "@gatcg/shared";
 import { emptyFilterState } from "../src/features/cards/filters";
-import { comparePrintings, matchingPrintings, printingAdjustment, printingRows } from "../src/features/collection/collectionPrintings";
+import { comparePrintings, matchingPrintings, printingAdjustment, printingRows, previewPrintings, setPrintingRows } from "../src/features/collection/collectionPrintings";
 import { stageCollectionQuantities } from "../src/features/collection/collectionQuantityDrafts";
 
 const edition = (uuid: string, collector_number: string, rarity = 1, prefix = "DOA") =>
@@ -54,4 +54,37 @@ test("most-owned sort stays in binder order for tied saved counts until a draft 
   assert.deepEqual(draft.map(row => row.edition.uuid), ["regular", "variant", "alt"]);
   saved.set("alt", 4);
   assert.equal(draft.sort((a, b) => comparePrintings(a, b, "owned", saved))[0].edition.uuid, "alt");
+});
+
+test("set completion uses one exact prefix across the catalog and skips owned and drafted copies", () => {
+  const second = { ...card, uuid: "b", editions: [edition("new", "011"), edition("first", "011", 1, "DOA 1st")] } as Card;
+  const rows = setPrintingRows([card, second], entries, "DOA");
+  const plan = previewPrintings(rows, "complete");
+  assert.equal(plan.count, 4);
+  assert.equal(plan.unchanged, 1);
+  assert.deepEqual(plan.changes.map(change => change.line.editionUuid), ["variant", "alt", "new"]);
+  assert.equal(plan.changes[1].line.proxyQuantity, 1);
+  const projected = [...entries, ...plan.changes.map(({ line }) => ({ ...line, ownedQuantity: 1, updatedAt: "" }))];
+  assert.equal(previewPrintings(setPrintingRows([card, second], projected, "DOA"), "complete").changes.length, 0);
+  assert.equal(setPrintingRows([card], entries, "").length, 0);
+});
+
+test("ranges are inclusive and natural, preserve variants and reject incomplete or reversed bounds", () => {
+  const rows = printingRows([{ card, editions: [...members[0].editions, edition("suffix", "002A"), edition("blank", "")] as Card["editions"] }], entries);
+  const range = (from: string, to: string) => previewPrintings(rows, "complete", { from, to });
+  assert.equal(range("#2", "010").count, 4);
+  assert.equal(range("002", "2").count, 2);
+  assert.deepEqual(range("2a", "10").changes.map(change => change.line.editionUuid), ["alt", "suffix"]);
+  assert.ok(range("10", "2").error);
+  assert.ok(range("", "9").error);
+  assert.equal(range("11", "12").changes.length, 0);
+});
+
+test("selected completion skips owned finishes while explicit add-one preserves them", () => {
+  const selected = printingRows(members, entries).filter(row => row.edition.uuid === "regular");
+  assert.equal(previewPrintings(selected, "complete").changes.length, 0);
+  const { line } = previewPrintings(selected, "add").changes[0];
+  assert.equal(line.quantity, 1);
+  assert.equal(line.finish, "unspecified");
+  assert.equal(line.editionUuid, "regular");
 });

@@ -1,3 +1,4 @@
+import PrintingBulkReview from "./PrintingBulkReview";
 import { useMemo, useState } from "react";
 import type { Card, CardEdition, CollectionEntry, CollectionUpdateLine } from "@gatcg/shared";
 import CardResult from "../../components/CardResult";
@@ -16,7 +17,8 @@ export function PrintingView({ expanded, onChange }: { expanded: boolean; onChan
   </Select>;
 }
 
-export default function CollectionPrintingGrid({ members, entries, savedEntries, filter, busy, onUpdate, onManage }: {
+export default function CollectionPrintingGrid({ catalog, members, entries, savedEntries, filter, busy, onUpdate, onManage }: {
+  catalog?: Card[];
   members: { card: Card; editions: CardEdition[] }[];
   entries: CollectionEntry[]; savedEntries: CollectionEntry[]; filter: string; busy: boolean;
   onUpdate?: (lines: CollectionUpdateLine[], source: string) => void;
@@ -26,6 +28,7 @@ export default function CollectionPrintingGrid({ members, entries, savedEntries,
   const [query, setQuery] = useState("");
   const [prefix, setPrefix] = useState("");
   const [selected, setSelected] = useState(new Set<string>());
+  const [review, setReview] = useState<"selected" | "set" | null>(null);
   const [selecting, setSelecting] = useState(false);
   const saved = useMemo(() => new Map(printingRows(members, savedEntries).map(row => [row.edition.uuid, row.owned])), [members, savedEntries]);
   const rows = useMemo(() => printingRows(members, entries), [members, entries]);
@@ -39,10 +42,7 @@ export default function CollectionPrintingGrid({ members, entries, savedEntries,
     const previous = saved.get(row.edition.uuid) ?? 0;
     return filter === "missing" ? !previous : filter !== "owned" || previous || row.owned;
   }).sort((a, b) => comparePrintings(a, b, sort, saved));
-  const additions = visible.flatMap(row => {
-    const line = selected.has(row.edition.uuid) && printingAdjustment(row, 1);
-    return line ? [line] : [];
-  });
+  const selectedRows = visible.filter(row => selected.has(row.edition.uuid));
   function finishSelection() { setSelecting(false); setSelected(new Set()); }
   return <section aria-label="Set printings" className="mt-3 [&_button]:scroll-mt-48">
     <div className="flex flex-wrap gap-2">
@@ -58,11 +58,20 @@ export default function CollectionPrintingGrid({ members, entries, savedEntries,
         <option value="owned">Most owned</option><RaritySortOptions />
       </Select>
       {onUpdate && <Button aria-pressed={selecting} onClick={() => selecting ? finishSelection() : setSelecting(true)}>{selecting ? "Cancel selection" : "Select"}</Button>}
-      {selecting && onUpdate && <Button disabled={busy || !additions.length} onClick={() => {
-        onUpdate(additions, "Add selected printings");
-        finishSelection();
-      }}>Add one of each selected result ({additions.length})</Button>}
+      {selecting && onUpdate && <Button disabled={busy || !selectedRows.length} onClick={() => setReview("selected")}>
+        Review selected ({selectedRows.length})
+      </Button>}
+      {!selecting && onUpdate && catalog && prefixes.length > 0 &&
+        <Button disabled={busy} onClick={() => setReview("set")}>Complete set or range</Button>}
     </div>
+    {review && onUpdate && <PrintingBulkReview cards={catalog ?? []} entries={entries} busy={busy}
+      prefixes={activePrefix ? [activePrefix] : prefixes} selected={review === "selected" ? selectedRows : undefined}
+      hidden={selected.size - selectedRows.length} onDismiss={() => setReview(null)}
+      onApply={lines => {
+        onUpdate(lines, review === "selected" ? "Add selected printings" : "Complete set or range");
+        setReview(null);
+        finishSelection();
+      }} />}
     <p role="status" className="mt-2 text-sm">{onUpdate ? `${owned} / ${matches.length} printings owned · ${matches.length - owned} missing · Includes drafts` : `${matches.length} printings`}</p>
     {!visible.length ? <p className="my-4">No {filter === "all" ? "" : filter} printings match.</p> :
       <GroupedCardResults items={visible} itemLabel="printing" cardFor={row => ({ ...row.card, editions: [row.edition] })}

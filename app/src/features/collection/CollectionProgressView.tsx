@@ -122,7 +122,7 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
         </div>}
         <Tabs baseId="progress-cards" label="Goal cards" wrap variant="pill" active={filter} onChange={value => { setFilter(value); setLimit(12); }} tabs={[{ key: 'missing', label: 'Missing' }, { key: 'owned', label: 'Owned' }, { key: 'all', label: 'All' }]} />
         {['missing', 'owned', 'all'].map(tab => <TabPanel key={tab} baseId="progress-cards" tab={tab} active={filter} className="mt-3">
-          {setScope && expanded ? <CollectionPrintingGrid members={group.members} entries={entries} savedEntries={savedEntries}
+          {setScope && expanded ? <CollectionPrintingGrid catalog={cards} members={group.members} entries={entries} savedEntries={savedEntries}
             filter={filter} busy={busy} onUpdate={onUpdate} onManage={setCard} /> : <>
           {!rows.length && <p>{!progress.total ? 'No cards match these filters.' : filter === 'missing' ? 'No missing cards in this view.' : 'No cards in this view yet.'}</p>}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{rows.slice(0, limit).map(row => {

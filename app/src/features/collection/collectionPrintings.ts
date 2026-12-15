@@ -61,3 +61,30 @@ export function printingAdjustment({ card, edition, copies }: Pick<Row, "card" |
     finish: pool?.finish ?? "unspecified", quantity, proxyQuantity: pool?.proxyQuantity ?? 0,
   };
 }
+
+/** A set operation always uses one exact catalog prefix, independent of browse filters. */
+export function setPrintingRows(cards: Card[], entries: CollectionEntry[], prefix: string) {
+  if (!prefix) return [];
+  const members = cards.flatMap(card => {
+    const editions = card.editions.filter(edition => edition.set.prefix === prefix);
+    return editions.length ? [{ card, editions }] : [];
+  });
+  return printingRows(members, entries).sort((a, b) => comparePrintings(a, b, "number"));
+}
+
+export function previewPrintings(rows: Row[], action: "add" | "complete", range?: { from: string; to: string }) {
+  const from = range?.from.trim().replace(/^#/, "").trim();
+  const to = range?.to.trim().replace(/^#/, "").trim();
+  const error = range && (!from || !to) ? "Enter both collector numbers."
+    : from && to && natural.compare(from, to) > 0 ? "The first number must come before or equal the last." : "";
+  const targets = error ? [] : rows.filter(({ edition }) => {
+    const number = edition.collector_number?.trim();
+    return !from || !to || (number && natural.compare(number, from) >= 0 && natural.compare(number, to) <= 0);
+  });
+  const changes = targets.flatMap(row => {
+    if (action === "complete" && row.owned > 0) return [];
+    const line = printingAdjustment(row, 1);
+    return line ? [{ row, line }] : [];
+  });
+  return { error, changes, count: targets.length, unchanged: targets.length - changes.length };
+}

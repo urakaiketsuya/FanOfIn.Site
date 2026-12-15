@@ -20,8 +20,8 @@ import CollectionCardFilters from "./CollectionCardFilters";
 import { emptyFilterState, eligibleRarities, filterCards, matchesEdition } from "../cards/filters";
 import { completePlaysetLine, playsetProgress, playsetTarget, supportsPlayset } from "./collectionPlaysets";
 
-export default function CollectionBrowser({ cards, entries, savedEntries = entries, busy = false, preview = false, quickBuy = false, ownershipReady = false, onUpdate, renderTracking, renderStatus, focusCardUuid, onReviewDraft }: {
-  quickBuy?: boolean; ownershipReady?: boolean;
+export default function CollectionBrowser({ catalogReady, cards, entries, savedEntries = entries, busy = false, preview = false, quickBuy = false, ownershipReady = false, onUpdate, renderTracking, renderStatus, focusCardUuid, onReviewDraft }: {
+  catalogReady?: boolean; quickBuy?: boolean; ownershipReady?: boolean;
   focusCardUuid?: string | null; onReviewDraft?: () => void;
   renderStatus?: (uuid: string) => ReactNode;
   renderTracking?: (uuid: string, name: string) => ReactNode;
@@ -84,7 +84,7 @@ export default function CollectionBrowser({ cards, entries, savedEntries = entri
           Missing only
         </label>}
       </CollectionCardFilters>
-      <CollectionPrintingGrid members={printings} filter={preview ? "all" : view === "all" && missingOnly ? "missing" : view} busy={busy} entries={entries}
+      <CollectionPrintingGrid catalog={catalogReady ? cards : undefined} members={printings} filter={preview ? "all" : view === "all" && missingOnly ? "missing" : view} busy={busy} entries={entries}
         savedEntries={savedEntries} onUpdate={onUpdate} onManage={card => setEditing(card.uuid)} />
     </> : <CollectionPurchase catalog={cards} quantities={quantities} cards={matchingCards} preview={preview} quickBuy={quickBuy} ownershipReady={ownershipReady}>{shopping => <>
     <CollectionCardFilters  cards={pool} filters={cardFilters} onChange={value => { setCardFilters(value); }}>
