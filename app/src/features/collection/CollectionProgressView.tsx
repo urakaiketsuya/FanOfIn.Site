@@ -1,3 +1,4 @@
+import CollectionBinderView from "./CollectionBinderView";
 import CollectionPrintingGrid, { PrintingView } from "./CollectionPrintingGrid";
 import { Link } from "react-router-dom";
 import { useBrowseState } from "../../lib/useBrowseState";
@@ -56,6 +57,7 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
   const filterLabels = (goal: CollectionProgressGoal) => (goal.filters ?? []).map(filter => { const match = groups.find(item => item.kind === filter.kind && item.id === filter.id); return match ? titleFor(match) : filter.id; }).join(' · ');
   const progress = useMemo(() => group && selected ? collectionGroupProgress(group, selected.target, savedEntries) : null, [group, selected, savedEntries]);
   const draft = useMemo(() => group && selected ? collectionGroupProgress(group, selected.target, entries) : null, [group, selected, entries]);
+  const [binder, setBinder] = useState(false);
   const [expanded, setExpanded] = useBrowseState("collection/progressPrintings", true);
   const setScope = group?.kind === "set";
   const unique = setScope && !expanded && progress?.printing;
@@ -63,7 +65,7 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
   const displayedDraft = unique && group ? collectionGroupProgress(group, "single", entries) : draft;
   const draftByKey = useMemo(() => new Map(displayedDraft?.rows.map(row => [row.key, row]) ?? []), [displayedDraft]);
   const visibleGroups = summaries.filter(item => item.group.kind === kind && titleFor(item.group).toLocaleLowerCase().includes(query.toLocaleLowerCase().trim()));
-  function open(goal: CollectionProgressGoal) { startTransition(() => { setSelected(goal); setFilter('missing'); setLimit(12); setEdited(new Set()); }); }
+  function open(goal: CollectionProgressGoal) { startTransition(() => { setSelected(goal); setBinder(false); setFilter('missing'); setLimit(12); setEdited(new Set()); }); }
   function summary(item: CollectionProgressGroup, goal: CollectionProgressGoal) {
     const result = collectionGroupProgress(item, goal.target, savedEntries);
     return <Panel key={collectionProgressKey(goal)} className="min-w-0">
@@ -116,6 +118,12 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
             ? `After saving · ${draft.complete} / ${draft.total} complete · ${draft.missingCopies} missing`
             : "Progress reflects saved copies."}
         </p>}
+        {setScope && <div className="my-3 flex gap-2" role="group" aria-label="Set view">
+          <Button aria-pressed={!binder} variant={!binder ? "primary" : "secondary"} onClick={() => setBinder(false)}>Grid</Button>
+          <Button aria-pressed={binder} variant={binder ? "primary" : "secondary"} onClick={() => setBinder(true)}>Binder</Button>
+        </div>}
+        {setScope && binder ? <CollectionBinderView key={group.id} userId={userId} groupId={group.id}
+          cards={cards} entries={entries} savedEntries={savedEntries} busy={busy} onUpdate={onUpdate} onManage={setCard} /> : <>
         {setScope && <div className="my-3">
           <PrintingView expanded={expanded} onChange={value => { setExpanded(value); setLimit(12); }} />
           <p className="mt-1 text-sm text-ctp-subtext1">{expanded ? "Filters below use exact printings." : "Filters below count any printing."} Your goal stays the same.</p>
@@ -138,6 +146,7 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
           {rows.length > limit && <Button className="mt-3" onClick={() => startTransition(() => setLimit(value => value + 24))}>Show more cards</Button>}
           </>}
         </TabPanel>)}
+        </>}
       </> : <>
         {pins.length > 0 && <><h3 className="mb-3 text-lg font-semibold">Pinned goals</h3><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{pins.map(pin => {
           const item = resolveCollectionProgressGroup(groups, pin);
