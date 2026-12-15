@@ -6,18 +6,57 @@ export const binderLayouts = [
   { columns: 4, size: 12 }, { columns: 4, size: 16 },
 ];
 
-export function binderLayout(cards: Card[], prefix: string) {
-  // Inventory and display filters must never affect the sequence of pockets.
-  return setPrintingRows(cards, [], prefix).map(({ card, edition }) => ({ card, editions: [edition] }));
+export const binderOrders = {
+  number: "Collector number",
+  variants: "Variants last",
+  reserved: "Reserve number gaps",
+};
+export type BinderOrder = keyof typeof binderOrders;
+
+export function binderLayout(cards: Card[], prefix: string, order: BinderOrder = "number") {
+  // Never infer artwork from the card name. Prefer a non-collector, unsuffixed
+  // printing for each card, then retain every other edition in catalog order.
+  const rows = setPrintingRows(cards, [], prefix);
+  const positioned = (row: typeof rows[number], slot: number) => ({ card: row.card, editions: [row.edition], slot });
+  if (order === "number") return rows.map(positioned);
+  const rank = (row: typeof rows[number]) =>
+    Number(row.edition.rarity >= 7) * 2 + Number(!/^\d+$/.test(row.edition.collector_number));
+  const primary = new Map<string, typeof rows[number]>();
+  for (const row of rows) {
+    const prior = primary.get(row.card.uuid);
+    if (!prior || rank(row) < rank(prior)) primary.set(row.card.uuid, row);
+  }
+  if (order === "variants") {
+    const variant = (row: typeof rows[number]) => primary.get(row.card.uuid) !== row || rank(row) > 0;
+    return [...rows.filter(row => !variant(row)), ...rows.filter(variant)].map(positioned);
+  }
+  // Pocket N holds one #N. Append duplicates, #000 and non-numeric codes.
+  // Bound sparse allocation even if an upstream identifier is unexpectedly large.
+  const numbered = new Map<number, typeof rows[number]>();
+  for (const row of rows) {
+    const number = Number(row.edition.collector_number);
+    if (!/^\d+$/.test(row.edition.collector_number) || number < 1 || number > 9999) continue;
+    const prior = numbered.get(number);
+    if (!prior || rank(row) < rank(prior)) numbered.set(number, row);
+  }
+  const last = Math.max(0, ...numbered.keys());
+  const placed = new Set(numbered.values());
+  return [
+    ...Array.from(numbered, ([number, row]) => positioned(row, number - 1)),
+    ...rows.filter(row => !placed.has(row)).map((row, i) => positioned(row, last + i)),
+  ];
 }
 
 export function binderPages(layout: ReturnType<typeof binderLayout>, size: number, entries: CollectionEntry[], saved: CollectionEntry[]) {
   if (!binderLayouts.some(option => option.size === size)) throw new Error("Unsupported binder size");
   const baseline = new Map(printingRows(layout, saved).map(row => [row.edition.uuid, row.owned]));
   const pockets = printingRows(layout, entries).map(row => ({ ...row, saved: baseline.get(row.edition.uuid) ?? 0 }));
-  return Array.from({ length: Math.ceil(pockets.length / size) }, (_, index) => {
-    const rows = pockets.slice(index * size, (index + 1) * size);
-    return { rows, owned: rows.filter(row => row.owned > 0).length, empty: size - rows.length };
+  const slots = new Map(layout.map(({slot}, i) => [slot, pockets[i]]));
+  const length = Math.max(-1, ...slots.keys()) + 1;
+  return Array.from({ length: Math.ceil(length / size) }, (_, index) => {
+    const positions = Array.from({ length: size }, (_, i) => slots.get(index * size + i));
+    const rows = positions.filter(row => row !== undefined);
+    return { rows, positions, owned: rows.filter(row => row.owned > 0).length, empty: size - rows.length };
   });
 }
 
