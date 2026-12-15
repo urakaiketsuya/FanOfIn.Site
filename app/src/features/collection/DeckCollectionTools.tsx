@@ -296,7 +296,7 @@ export default function DeckCollectionTools({ decklist, cardsByName, source, own
     const card = cardsByName.get(name) ?? deckCards.find(item => locationCardKey(item.name) === locationCardKey(name));
     const pools = draftEntries.filter(entry => entry.cardUuid === card?.uuid);
     const owned = pools.reduce((total, entry) => total + entry.ownedQuantity, 0);
-    return <CardResult compactOnMobile card={card} name={name}
+    return <CardResult card={card} name={name}
       onManage={card && onCardResults ? () => setTrackingCard(name) : undefined}>
       <p className="text-sm">{owned} owned · {line.required} needed</p>
       <p className={line.missing ? "text-sm text-ctp-yellow" : "text-sm text-ctp-green"}>

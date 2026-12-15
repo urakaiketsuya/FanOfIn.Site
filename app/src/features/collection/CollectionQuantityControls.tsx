@@ -34,9 +34,9 @@ export default function CollectionQuantityControls({ edition, card, entries, bus
   }
 
   return <>
-    {playset && <Button className="mt-2 w-full" disabled={busy} aria-label={`Complete playset of ${card.name}`}
+    {playset && <Button variant="primary" className="mt-2 w-full text-balance" disabled={busy}
       onClick={() => onUpdate([playset], `Complete playset: ${card.name}`)}>
-      Playset +{playsetTarget(card) - owned}
+      Complete Playset (+{playsetTarget(card) - owned})<span className="sr-only"> for {card.name}</span>
     </Button>}
     <QuantityButtons name={card.name} busy={busy} canRemove={printing ? printing.owned > 0 : owned > 0} canAdd={printing ? !!printingAdjustment(printing, 1) : quantity < 9999}
       onRemove={() => adjust(-1)} onAdd={() => adjust(1)} />

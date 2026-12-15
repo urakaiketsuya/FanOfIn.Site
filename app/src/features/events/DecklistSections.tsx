@@ -94,6 +94,33 @@ const CARD_SIZE_CLASSES: Record<VisualCardSize, string> = {
   compact: "grid-cols-[repeat(auto-fill,minmax(min(100%,4.75rem),1fr))] gap-2",
 };
 
+export function CollectionDeckSections({ sections, cardSize, renderCard, ownership, locationIssues }: {
+  sections: DecklistSection[];
+  cardSize: VisualCardSize;
+  renderCard: (name: string) => ReactNode;
+  ownership: ReadonlyMap<string, DeckCollectionLine>;
+  locationIssues?: ReadonlyMap<string, string>;
+}) {
+  // Reserve room for two 48px controls plus the tile padding in denser grids.
+  const grid = cardSize === "large" || cardSize === "rows"
+    ? `${CARD_SIZE_CLASSES.large} max-sm:grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))]`
+    : "grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-2";
+  return <div className="space-y-6">{sections.map(({ title, lines }) => {
+    const cards = lines.filter(line => ownership.has(line.card));
+    if (!cards.length) return null;
+    return <DeckSection key={title} title={title} count={cards.reduce((sum, line) => sum + line.quantity, 0)}>
+      <ul aria-label={`${title} collection cards`} className={`mt-2 grid ${grid}`}>
+        {[...new Set(cards.map(line => line.card))].map(name => (
+          <li key={name} className="min-w-0">
+            {renderCard(name)}
+            <LocationIssueLabel label={locationIssues?.get(locationCardKey(name))} />
+          </li>
+        ))}
+      </ul>
+    </DeckSection>;
+  })}</div>;
+}
+
 export function VisualDeckSections({ sections, cardsByName, cardSize, priceByName, priceTrendByName, simulatorEvidenceByName, communityInclusionByName, fields, ownershipByName, locationIssues, winRateByName, onCardResults }: { sections: DecklistSection[]; cardsByName: Map<string, Card>; cardSize: VisualCardSize; priceByName: Map<string, number>; priceTrendByName: Map<string, PriceTrendEntry>; simulatorEvidenceByName: Map<string, SimulatorCardEvidence>; communityInclusionByName: Map<string, CardInclusionEntry> | undefined; fields: VisualFieldVisibility; ownershipByName?: Map<string, DeckCollectionLine>; locationIssues?: ReadonlyMap<string, string>; winRateByName?: Map<string, number>; onCardResults?: (name: string) => void }) {
   return <div className="space-y-6">{sections.map(({ title, lines, elementGroups }) => lines.length > 0 && <DeckSection key={title} title={title} count={title === "Tokens" ? lines.length : lines.reduce((sum, line) => sum + line.quantity, 0)} price={fields.price && computeSectionPrice(lines, priceByName).total > 0 ? formatUsd(computeSectionPrice(lines, priceByName).total) : undefined}><DeckElementGroups groups={cardSize === "rows" ? elementGroups : undefined} lines={lines} renderLines={groupLines => <div className={`mt-2 grid ${CARD_SIZE_CLASSES[cardSize]}`}>{printingRows(groupLines).map(({ line, key, showOwnership }) => { const ownership = showOwnership ? ownershipByName?.get(line.card) : undefined; return <div key={key} className={ownership?.missing ? "rounded-xl border-2 border-ctp-yellow bg-ctp-yellow/10 p-1" : ownership ? "rounded-xl border border-ctp-green/30 p-1" : ""}><VisualCardTile onCardResults={onCardResults && title !== "Tokens" ? () => onCardResults(line.card) : undefined} layout={cardSize === "rows" ? "row" : "tile"} line={line} card={cardWithPrinting(cardsByName.get(line.card), line.printings?.[0]?.editionUuid)} unitPrice={priceByName.get(line.card)} priceTrend={priceTrendByName.get(line.card)} communityEntry={communityInclusionByName?.get(line.card)} simulatorEvidence={simulatorEvidenceByName.get(line.card)} fields={fields} footer={<>{showOwnership && <LocationIssueLabel label={locationIssues?.get(locationCardKey(line.card))} />}{winRateByName && <CardWinRate value={winRateByName.get(line.card)} visual />}{cardSize === "rows" && line.location && <p className="mt-1 text-xs text-ctp-subtext1">{line.location}</p>}{ownership && <p className="mt-1"><Coverage ownership={ownership} /></p>}</>} />{cardSize !== "rows" && (!onCardResults || title === "Tokens") && <p className="mt-1 break-words text-xs text-ctp-text">{line.quantity}× {line.card}</p>}{cardSize !== "rows" && line.location && <p className="mt-1 text-xs text-ctp-subtext1">{line.location}</p>}</div>; })}</div>} /></DeckSection>)}</div>;
 }
