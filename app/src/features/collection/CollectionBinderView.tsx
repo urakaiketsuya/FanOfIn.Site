@@ -1,3 +1,4 @@
+import { useBinderNavigation } from "./useBinderNavigation";
 import { useEffect, useMemo, useState } from "react";
 import { setFamily, type Card, type CollectionEntry, type CollectionUpdateLine } from "@gatcg/shared";
 import Button from "../../components/ui/Button";
@@ -43,12 +44,14 @@ export default function CollectionBinderView(props: Props) {
 
 function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onUpdate, onManage }: Props & { prefix: string }) {
   const key = JSON.stringify(["binder", userId, prefix]);
+  const [preferSpread, setPreferSpread] = useState(() => read(key + "-spread") === "true");
   const [size, setSize] = useState(() => Number(read(key + "-size")));
   const layout = binderLayouts.find(item => item.size === size) ?? binderLayouts[2];
   const [anchor, setAnchor] = useState(() => read(key + "-position"));
   const [highlight, setHighlight] = useState(() => read(key + "-highlight") ?? "missing");
   const [quick, setQuick] = useState(false);
   const [marks, setMarks] = useState(new Set<string>());
+  const [reviewPages, setReviewPages] = useState<number[]>([]);
   const [modal, setModal] = useState<"overview" | "complete" | "jump" | null>(null);
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState("");
@@ -56,7 +59,13 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
   const pages = useMemo(() => binderPages(sequence, layout.size, entries, savedEntries), [sequence, layout.size, entries, savedEntries]);
   const index = Math.max(0, pages.findIndex(page => page.rows.some(row => row.edition.uuid === anchor)));
   const page = pages[index];
-  const next = nextIncomplete(pages, index);
+  const { container, wide, paired, spread, gestures } = useBinderNavigation(index, pages.length, preferSpread, go);
+  const next = nextIncomplete(pages, spread.visible[spread.visible.length - 1], spread.visible);
+  const facing = spread.visible.length === 2;
+  function review(indices: number[]) {
+    setReviewPages(indices);
+    setModal("complete");
+  }
   const total = pages.reduce((n, page) => n + page.owned, 0);
   const matches = findPockets(pages, query);
   const columns = { gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` };
@@ -81,12 +90,11 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
     setMarks(updated);
   }
   if (!page) return <p>No printings available.</p>;
-  const complete = page.owned === page.rows.length;
-  return <div className="mx-auto max-w-3xl" onKeyDown={event => {
+  return <div ref={container} className="mx-auto max-w-6xl" onKeyDown={event => {
     if (modal || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
         (event.target as Element).closest("input,select,textarea,dialog")) return;
     if (event.key === "Escape") setQuick(false);
-    const target = ({ ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: pages.length - 1 } as Record<string, number>)[event.key];
+    const target = ({ ArrowRight: spread.next, ArrowLeft: spread.previous, Home: 0, End: pages.length - 1 } as Record<string, number>)[event.key];
     if (target !== undefined) { event.preventDefault(); go(target); }
   }}>
     <div className="flex flex-wrap items-center gap-2">
@@ -95,6 +103,10 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
       }}>
         {binderLayouts.map(item => <option key={item.size} value={item.size}>{item.columns} × {item.size / item.columns} · {item.size} pockets</option>)}
       </Select>
+      {wide && <Button aria-pressed={paired} variant={paired ? "primary" : "secondary"} onClick={() => {
+        setPreferSpread(!preferSpread);
+        remember(key + "-spread", String(!preferSpread));
+      }}>Two-page spread</Button>}
       <Select aria-label="Highlight" value={highlight} onChange={event => {
         setHighlight(event.target.value); remember(key + "-highlight", event.target.value);
       }}>
@@ -107,28 +119,44 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
     </div>
     {quick && <p className="my-2 text-sm">Tap a missing card to mark it. Tap again to undo your mark. Saved copies are protected.</p>}
     <div className="my-2 flex items-center justify-between gap-1">
-      <Button aria-label="Previous page" disabled={!index} onClick={() => go(index - 1)}>‹</Button>
+      <Button aria-label={paired ? "Previous spread" : "Previous page"} disabled={spread.previous < 0} onClick={() => go(spread.previous)}>‹</Button>
       <Select aria-label="Binder page" value={index} onChange={event => go(Number(event.target.value))}>
         {pages.map((_, i) => <option key={i} value={i}>Page {i+1} of {pages.length}</option>)}
       </Select>
-      <Button aria-label="Next page" disabled={index === pages.length - 1} onClick={() => go(index + 1)}>›</Button>
+      <Button aria-label={paired ? "Next spread" : "Next page"} disabled={spread.next < 0} onClick={() => go(spread.next)}>›</Button>
     </div>
-    <p role="status" className="mb-2 text-center text-sm tabular-nums">{complete ? "✓ Page complete" : `${page.owned} / ${page.rows.length} on page`} · {total} / {sequence.length} in {prefix} including drafts</p>
-    <div className="grid gap-1.5 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-1.5 sm:gap-3 sm:p-3" style={columns}>
-      {page.rows.map(row => <BinderPocket key={row.edition.uuid} row={row} busy={busy} quick={quick}
-        highlight={highlight} focused={focus === row.edition.uuid} marked={marks.has(row.edition.uuid)}
-        onMark={() => mark(row)} onUpdate={onUpdate} onManage={() => onManage(row.card)} />)}
-      {Array.from({length: page.empty}, (_, i) => <div key={i} aria-label="Empty pocket" className="aspect-[5/7] rounded-lg border border-dashed border-ctp-surface2" />)}
+    <p role="status" className="mb-2 text-center text-sm tabular-nums">{total} / {sequence.length} in {prefix} including drafts</p>
+    <div {...gestures} className={`touch-pan-y touch-pinch-zoom ${facing ? "grid grid-cols-2 gap-3" : "mx-auto max-w-2xl"}`}>
+      {spread.visible.map(number => {
+        const current = pages[number];
+        const complete = current.owned === current.rows.length;
+        return <section key={number} aria-label={`Page ${number + 1}`} className="min-w-0">
+          <h4 className="mb-2 text-center text-sm font-semibold">
+            Page {number + 1} · {complete ? "✓ Page complete" : `${current.owned} / ${current.rows.length} owned`}
+          </h4>
+          <div className="grid gap-1.5 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-1.5 lg:gap-3 lg:p-3" style={columns}>
+            {current.rows.map(row => <BinderPocket key={row.edition.uuid} row={row} busy={busy} quick={quick}
+              highlight={highlight} focused={focus === row.edition.uuid} marked={marks.has(row.edition.uuid)}
+              onMark={() => mark(row)} onUpdate={onUpdate} onManage={() => onManage(row.card)} />)}
+            {Array.from({length: current.empty}, (_, i) => <div key={i} aria-label="Empty pocket" className="aspect-[5/7] rounded-lg border border-dashed border-ctp-surface2" />)}
+          </div>
+          <Button className="mt-2 w-full" disabled={busy || complete} onClick={() => review([number])}>
+            {facing ? `Complete page ${number + 1}` : "Complete page"}
+          </Button>
+        </section>;
+      })}
     </div>
-    <div className="mt-3 flex flex-wrap justify-between gap-2">
-      <Button disabled={busy || complete} onClick={() => setModal("complete")}>Complete page</Button>
+    <div className="mt-3 flex flex-wrap justify-center gap-2">
+      {facing && <Button disabled={busy || spread.visible.every(i => pages[i].owned === pages[i].rows.length)}
+        onClick={() => review(spread.visible)}>Complete spread</Button>}
       <Button disabled={next < 0} onClick={() => go(next)}>Next incomplete ›</Button>
     </div>
-    {modal === "complete" && <PrintingBulkReview page={index+1} cards={cards} entries={entries} prefixes={[prefix]} selected={page.rows} hidden={0} busy={busy}
-      onApply={lines => { onUpdate(lines, "Complete binder page"); setModal(null); }} onDismiss={() => setModal(null)} />}
+    {modal === "complete" && <PrintingBulkReview page={reviewPages[0]+1} spread={reviewPages.length === 2}
+      cards={cards} entries={entries} prefixes={[prefix]} selected={reviewPages.flatMap(i => pages[i].rows)} hidden={0} busy={busy}
+      onApply={lines => { onUpdate(lines, "Complete binder pages"); setModal(null); }} onDismiss={() => setModal(null)} />}
     {modal === "overview" && <DialogSheet title={`${prefix} · Binder overview`} onDismiss={() => setModal(null)}>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">{pages.map((item, i) =>
-        <button type="button" key={i} aria-current={index === i ? "page" : undefined} onClick={() => go(i)}
+        <button type="button" key={i} aria-current={spread.visible.includes(i) ? "page" : undefined} onClick={() => go(i)}
           className="rounded-lg border border-ctp-surface2 p-2 text-xs aria-current:border-ctp-blue">
           Page {i+1}
           <span className="my-1 grid gap-1" style={columns}>{item.rows.map(row =>

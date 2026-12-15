@@ -6,8 +6,8 @@ import { Select, TextInput } from "../../components/ui/FormControl";
 import { rarityLabel } from "../cards/rarities";
 import { previewPrintings, setPrintingRows, type printingRows } from "./collectionPrintings";
 
-export default function PrintingBulkReview({ page, cards, entries, prefixes, selected, hidden, busy, onApply, onDismiss }: {
-  page?: number; cards: Card[]; entries: CollectionEntry[]; prefixes: string[];
+export default function PrintingBulkReview({ page, spread, cards, entries, prefixes, selected, hidden, busy, onApply, onDismiss }: {
+  page?: number; spread?: boolean; cards: Card[]; entries: CollectionEntry[]; prefixes: string[];
   selected?: ReturnType<typeof printingRows>; hidden: number; busy: boolean;
   onApply: (lines: CollectionUpdateLine[]) => void; onDismiss: () => void;
 }) {
@@ -20,11 +20,11 @@ export default function PrintingBulkReview({ page, cards, entries, prefixes, sel
   const { changes, count, unchanged, error } = previewPrintings(rows, scope === "add" ? "add" : "complete",
     scope === "range" ? { from, to } : undefined);
   const unidentified = changes.some(({ row }) => row.needsIdentification);
-  return <DialogSheet title={page ? `Complete page ${page}` : selected ? "Review selected printings" : "Complete a set or range"} dismissLabel="Cancel" onDismiss={onDismiss}
+  return <DialogSheet title={page && spread ? `Complete pages ${page}–${page+1}` : page ? `Complete page ${page}` : selected ? "Review selected printings" : "Complete a set or range"} dismissLabel="Cancel" onDismiss={onDismiss}
     footer={<Button variant="primary" className="w-full" disabled={busy || !changes.length}
       onClick={() => onApply(changes.map(change => change.line))}>Add to draft ({changes.length})</Button>}>
     <div className="space-y-3 text-sm">
-      {page ? <p>Only missing printings on this page will be added.</p> : selected ? <>
+      {page ? <p>Only missing printings on {spread ? "these pages" : "this page"} will be added.</p> : selected ? <>
         <label className="block">Action
           <Select className="mt-1 w-full" value={scope} onChange={event => setScope(event.target.value)}>
             <option value="missing">Complete missing printings</option>
