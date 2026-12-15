@@ -45,3 +45,13 @@ test("unique and printing goals retain separate denominators", () => {
   const progress = collectionGroupProgress(set, "printing", entries);
   assert.deepEqual([progress.complete, progress.total], [1, 3]);
 });
+
+test("most-owned sort stays in binder order for tied saved counts until a draft is saved", () => {
+  const rows = printingRows(members, entries);
+  const saved = new Map(rows.map(row => [row.edition.uuid, row.owned]));
+  const draft = rows.map(row => row.edition.uuid === "alt" ? { ...row, owned: 4 } : row);
+  draft.sort((a, b) => comparePrintings(a, b, "owned", saved));
+  assert.deepEqual(draft.map(row => row.edition.uuid), ["regular", "variant", "alt"]);
+  saved.set("alt", 4);
+  assert.equal(draft.sort((a, b) => comparePrintings(a, b, "owned", saved))[0].edition.uuid, "alt");
+});

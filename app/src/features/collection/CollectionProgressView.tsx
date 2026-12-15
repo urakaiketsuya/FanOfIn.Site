@@ -111,7 +111,11 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
         <progress aria-label="Selected goal completion" value={progress.complete} max={progress.total || 1} className="collection-progress my-2 block h-2 w-full" />
         <p className="text-sm">{progress.missingCopies} {progress.missingCopies === 1 ? 'copy' : 'copies'} missing</p>
         <div className="my-3 flex flex-wrap gap-2"><Button disabled={!pinsReady} aria-pressed={!!isPinned} onClick={() => togglePin(selected)}>{isPinned ? 'Unpin goal' : 'Pin goal'}</Button><Button onClick={() => setFiltersOpen(true)}>Filter goal</Button>{!collectionGoalRequiresPrinting(selected) && <Button onClick={() => setScopeOpen(true)}>Change target</Button>}</div>
-        {draft && draft.complete !== progress.complete && <p className="my-2 text-sm text-ctp-yellow">After saving your draft: {draft.complete} / {draft.total} complete</p>}
+        {draft && <p className="my-2 text-sm text-ctp-subtext1">
+          {draft.missingCopies !== progress.missingCopies
+            ? `After saving · ${draft.complete} / ${draft.total} complete · ${draft.missingCopies} missing`
+            : "Progress reflects saved copies."}
+        </p>}
         {setScope && <div className="my-3">
           <PrintingView expanded={expanded} onChange={value => { setExpanded(value); setLimit(12); }} />
           <p className="mt-1 text-sm text-ctp-subtext1">{expanded ? "Filters below use exact printings." : "Filters below count any printing."} Your goal stays the same.</p>

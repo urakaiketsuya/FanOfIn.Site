@@ -1,3 +1,4 @@
+import CollectionDraftBar from "./CollectionDraftBar";
 import MerchandiseCollection from "./MerchandiseCollection";
 import { collectionEntryKey } from "@gatcg/shared";
 import { subscribeCollectionChanges } from "../../lib/collectionEvents";
@@ -227,10 +228,10 @@ export default function CollectionIndex() {
       title="My Collection"
       actions={<Button aria-haspopup="dialog" onClick={() => setToolsOpen(true)}>Collection tools</Button>}
       description={view !== "merchandise" && view !== "quick-buy" && collectionReady && !collectionError
-        ? <span>{uniqueOwnedCount.toLocaleString()} unique {uniqueOwnedCount === 1 ? "card" : "cards"} · {physicalOwnedCount.toLocaleString()} physical {physicalOwnedCount === 1 ? "copy" : "copies"} owned{pendingCount > 0 ? " (including drafts)" : ""}</span>
+        ? <span>{uniqueOwnedCount.toLocaleString()} unique {uniqueOwnedCount === 1 ? "card" : "cards"} · {physicalOwnedCount.toLocaleString()} physical {physicalOwnedCount === 1 ? "copy" : "copies"} owned · Includes drafts</span>
         : undefined}
     />
-    {view === "sets" && collectionReady && !collectionError && uniqueOwnedCount === 0 && <Button className="mb-3" onClick={() => setView("import")}>Import cards</Button>}
+    {view === "sets" && collectionReady && !collectionError && !savedEntries.some(entry => entry.ownedQuantity > 0) && <Button className="mb-3" onClick={() => setView("import")}>Import cards</Button>}
     {decksError && <Button className="mt-2" disabled={busy} onClick={() => void refresh().catch(() => undefined)}>Retry collection and decks</Button>}
     {shopping && <MissingCardsReview lines={crossDeckShortages} cardsByName={cardsByName} draft busy={busy} onAcquire={name => {
       if (busy || shoppingBlocked) return;
@@ -243,7 +244,10 @@ export default function CollectionIndex() {
       setNotice("Missing copies added to your draft. Save quantities when ready.");
     }} />}
     {toolsOpen && <EditorDialog title="Collection tools" doneLabel="Done" onDismiss={() => setToolsOpen(false)}>{collectionTools}</EditorDialog>}
-    {pendingCount > 0 && <div role="status" className="sticky top-2 z-20 my-3 flex flex-wrap items-center gap-3 rounded-xl border border-ctp-blue bg-ctp-base p-3 shadow-lg"><button type="button" disabled={busy} onClick={() => {setNotice(null); setReviewChanges(true);}} className="min-h-12 rounded-lg px-3 text-sm text-ctp-blue underline underline-offset-4">Preview {pendingCount} unsaved {pendingCount === 1 ? "change" : "changes"}</button><button type="button" disabled={busy} onClick={() => void saveQuantities()} className="min-h-12 rounded-lg bg-ctp-blue px-4 text-sm font-medium text-ctp-base">{busy ? "Saving…" : saveQueue.pending ? "Retry save" : "Save quantities"}</button><button type="button" disabled={busy || !!saveQueue.pending} onClick={() => setDrafts({})} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm">Discard changes</button></div>}
+    {(pendingCount > 0 || saveQueue.canUndo || ((view === "sets" || view === "progress") && collectionReady && !collectionError)) &&
+      <CollectionDraftBar key={user.id} drafts={drafts} busy={busy} locked={!!saveQueue.pending} canUndo={saveQueue.canUndo}
+        onUndo={() => { saveQueue.undo(); setNotice(null); }} onDiscard={() => { saveQueue.discard(); setNotice(null); }}
+        onReview={() => { setNotice(null); setReviewChanges(true); }} onSave={() => void saveQuantities()} />}
     {reviewChanges && <CollectionChangesReview drafts={drafts} savedEntries={savedEntries} cards={cards} busy={busy} locked={!!saveQueue.pending} notice={saveProgress || notice} onDismiss={() => setReviewChanges(false)} onSave={() => void saveQuantities()} onRevert={key => {setDrafts(current => {const next = {...current}; const cardUuid = next[key]?.cardUuid; for (const [entryKey, line] of Object.entries(next)) if (line.cardUuid === cardUuid) delete next[entryKey]; return next;}); setNotice(null);}} />}
     {saveProgress && <p role="status" className="my-2 text-sm">{saveProgress}</p>}
     {saveQueue.warning && <p role="alert" className="my-2 text-sm text-ctp-yellow">{saveQueue.warning}</p>}

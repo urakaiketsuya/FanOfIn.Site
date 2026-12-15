@@ -35,11 +35,12 @@ export function printingRows(members: Member[], entries: CollectionEntry[]) {
 type Row = ReturnType<typeof printingRows>[number];
 const natural = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
-export function comparePrintings(a: Row, b: Row, sort: string) {
+// Sort by the confirmed inventory so draft edits cannot move a tile or reset pagination.
+export function comparePrintings(a: Row, b: Row, sort: string, saved?: ReadonlyMap<string, number>) {
   const left = a.edition, right = b.edition;
   const name = natural.compare(a.card.name, b.card.name);
   const primary = sort === "name" ? name : sort === "name-desc" ? -name :
-    sort === "owned" ? b.owned - a.owned : sort === "rarity-desc" ? right.rarity - left.rarity :
+    sort === "owned" ? (saved?.get(right.uuid) ?? b.owned) - (saved?.get(left.uuid) ?? a.owned) : sort === "rarity-desc" ? right.rarity - left.rarity :
     sort === "rarity" ? left.rarity - right.rarity : 0;
   return primary || natural.compare(left.set.prefix, right.set.prefix)
     || Number(!left.collector_number) - Number(!right.collector_number)

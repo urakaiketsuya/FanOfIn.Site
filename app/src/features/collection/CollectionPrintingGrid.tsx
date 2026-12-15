@@ -38,13 +38,13 @@ export default function CollectionPrintingGrid({ members, entries, savedEntries,
   const visible = matches.filter(row => {
     const previous = saved.get(row.edition.uuid) ?? 0;
     return filter === "missing" ? !previous : filter !== "owned" || previous || row.owned;
-  }).sort((a, b) => comparePrintings(a, b, sort));
+  }).sort((a, b) => comparePrintings(a, b, sort, saved));
   const additions = visible.flatMap(row => {
     const line = selected.has(row.edition.uuid) && printingAdjustment(row, 1);
     return line ? [line] : [];
   });
   function finishSelection() { setSelecting(false); setSelected(new Set()); }
-  return <section aria-label="Set printings" className="mt-3">
+  return <section aria-label="Set printings" className="mt-3 [&_button]:scroll-mt-48">
     <div className="flex flex-wrap gap-2">
       {prefixes.length > 1 && <Select aria-label="Printing edition" value={activePrefix} onChange={event => setPrefix(event.target.value)}>
         <option value="">All editions</option>
@@ -81,12 +81,14 @@ export default function CollectionPrintingGrid({ members, entries, savedEntries,
               return next;
             }) : undefined}>
             <p className="text-sm">{edition.set.prefix} #{edition.collector_number} · {rarityLabel(edition.rarity)}</p>
-            {onUpdate && <p className="text-sm">{owned} owned{previous !== owned && " · Draft"}</p>}
-            {row.needsIdentification && <p className="text-sm text-ctp-yellow">Unidentified copies available</p>}
+            {onUpdate && <p className="text-sm tabular-nums">
+              {previous === owned ? `${owned} owned` : <span className="text-ctp-yellow">Draft {previous} → {owned}</span>}
+            </p>}
             {onUpdate && !selecting && <>
               <QuantityButtons name={label} busy={busy} canRemove={owned > 0} canAdd={!!add}
                 onAdd={() => add && onUpdate([add], "Add printing")}
                 onRemove={() => remove ? onUpdate([remove], "Remove printing") : onManage(card)} />
+              {row.needsIdentification && <p className="text-sm text-ctp-yellow">Unidentified copies available</p>}
               <Button className="mt-1 w-full" disabled={busy} onClick={() => onManage(card)}>Manage copies</Button>
             </>}
           </CardResult>;
