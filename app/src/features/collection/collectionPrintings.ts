@@ -32,7 +32,7 @@ export function printingRows(members: Member[], entries: CollectionEntry[]) {
   }));
 }
 
-type Row = ReturnType<typeof printingRows>[number];
+type Row = ReturnType<typeof printingRows>[number] & { targetFinish?: "foil" | "nonfoil" };
 const natural = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 // Sort by the confirmed inventory so draft edits cannot move a tile or reset pagination.
@@ -49,16 +49,17 @@ export function comparePrintings(a: Row, b: Row, sort: string, saved?: ReadonlyM
 }
 
 // More than one occupied finish requires an explicit choice in Manage copies.
-export function printingAdjustment({ card, edition, copies }: Pick<Row, "card" | "edition" | "copies">, delta: 1 | -1): CollectionUpdateLine | undefined {
-  const occupied = copies.filter(entry => entry.ownedQuantity > 0);
+export function printingAdjustment({ card, edition, copies, targetFinish }: Pick<Row, "card" | "edition" | "copies" | "targetFinish">, delta: 1 | -1): CollectionUpdateLine | undefined {
+  const eligible = targetFinish ? copies.filter(entry => entry.finish === targetFinish) : copies;
+  const occupied = eligible.filter(entry => entry.ownedQuantity > 0);
   if (delta < 0 && occupied.length !== 1) return;
-  const pool = delta < 0 ? occupied[0] : copies.find(entry => !entry.finish || entry.finish === "unspecified");
+  const pool = delta < 0 ? occupied[0] : targetFinish ? eligible[0] : copies.find(entry => !entry.finish || entry.finish === "unspecified");
   const quantity = (pool?.ownedQuantity ?? 0) + delta;
   if (quantity > 9999) return;
   return {
     cardUuid: card.uuid, cardName: card.name, editionUuid: edition.uuid,
     setPrefix: edition.set.prefix, collectorNumber: edition.collector_number,
-    finish: pool?.finish ?? "unspecified", quantity, proxyQuantity: pool?.proxyQuantity ?? 0,
+    finish: targetFinish ?? pool?.finish ?? "unspecified", quantity, proxyQuantity: pool?.proxyQuantity ?? 0,
   };
 }
 

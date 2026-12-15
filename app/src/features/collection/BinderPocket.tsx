@@ -19,7 +19,7 @@ export default function BinderPocket({ row, busy, highlight, quick, marked, focu
   }, [focused]);
   const [inspect, setInspect] = useState(false);
   const { card, edition, owned, saved } = row;
-  const label = `${card.name} · ${edition.set.prefix} #${edition.collector_number}`;
+  const label = `${card.name} · ${edition.set.prefix} #${edition.collector_number}${row.finishText ? " · " + row.finishText : ""}`;
   const draft = owned !== saved;
   const dim = highlight === "draft" ? !draft : highlight === "owned" ? !owned : highlight === "missing" && owned > 0;
   const canMark = quick && !!quickMark(row, marked);
@@ -32,7 +32,7 @@ export default function BinderPocket({ row, busy, highlight, quick, marked, focu
     <button data-quick-mark={canMark || undefined} ref={artwork} type="button" aria-label={`${action} ${label}`} disabled={canMark && busy}
       className="block w-full scroll-mt-48 rounded-md focus-visible:outline-2 focus-visible:outline-ctp-blue"
       onClick={canMark ? onMark : () => setInspect(true)}>
-      <span className="block break-words py-1 font-mono text-xs">#{edition.collector_number}</span>
+      <span className="block break-words py-1 font-mono text-xs">#{edition.collector_number}{row.finishText && <span className="block font-sans font-semibold">{row.finishText}</span>}</span>
       <div className={dim && !focused ? "opacity-50" : ""}>{art}</div>
       <span className="block truncate px-1 pt-1 text-xs">{card.name}</span>
     </button>
@@ -45,7 +45,7 @@ export default function BinderPocket({ row, busy, highlight, quick, marked, focu
     {inspect && <DialogSheet title={card.name} onDismiss={() => setInspect(false)}>
       <div className="mx-auto max-w-xs text-center">
         <div className="mx-auto w-36">{art}</div>
-        <p className="my-2">{edition.set.prefix} #{edition.collector_number} · {rarityLabel(edition.rarity)}</p>
+        <p className="my-2">{edition.set.prefix} #{edition.collector_number} · {rarityLabel(edition.rarity)} {row.finishText}</p>
         <p>{owned} owned{draft && ` · ${saved} saved`}</p>
         <QuantityButtons name={label} busy={busy} canAdd={!!add} canRemove={owned > 0}
           onAdd={() => add && onUpdate([add], "Binder addition")}

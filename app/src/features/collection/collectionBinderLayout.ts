@@ -1,4 +1,4 @@
-import type { Card, CollectionEntry } from "@gatcg/shared";
+import { finishLabel, type Card, type CardEdition, type CollectionEntry } from "@gatcg/shared";
 import { printingAdjustment, printingRows, setPrintingRows } from "./collectionPrintings";
 
 export const binderLayouts = [
@@ -47,11 +47,44 @@ export function binderLayout(cards: Card[], prefix: string, order: BinderOrder =
   ];
 }
 
-export function binderPages(layout: ReturnType<typeof binderLayout>, size: number, entries: CollectionEntry[], saved: CollectionEntry[]) {
+export function confirmedFinishes(edition: CardEdition) {
+  // Out-of-print editions also have recorded circulation. Zero population is not evidence.
+  const records = [...(edition.circulationTemplates ?? []), ...(edition.circulations ?? [])];
+  return (["nonfoil", "foil"] as const).filter(finish =>
+    records.some(record => (record.population ?? 0) > 0 && record.foil === (finish === "foil")));
+}
+
+export function customOrder<T extends { id: string }>(items: T[], ids: string[]) {
+  const remaining = new Map(items.map(item => [item.id, item]));
+  const result: T[] = [];
+  for (const id of ids) {
+    const item = remaining.get(id);
+    if (item) { result.push(item); remaining.delete(id); }
+  }
+  return [...result, ...remaining.values()];
+}
+
+export function binderPages(layout: ReturnType<typeof binderLayout>, size: number, entries: CollectionEntry[], saved: CollectionEntry[],
+  byFinish = false, custom?: string[]) {
   if (!binderLayouts.some(option => option.size === size)) throw new Error("Unsupported binder size");
-  const baseline = new Map(printingRows(layout, saved).map(row => [row.edition.uuid, row.owned]));
-  const pockets = printingRows(layout, entries).map(row => ({ ...row, saved: baseline.get(row.edition.uuid) ?? 0 }));
-  const slots = new Map(layout.map(({slot}, i) => [slot, pockets[i]]));
+  const baseline = new Map(printingRows(layout, saved).map(row => [row.edition.uuid, row]));
+  const pockets = printingRows(layout, entries).flatMap((row, i) => {
+    const prior = baseline.get(row.edition.uuid)!;
+    const finishes = byFinish ? confirmedFinishes(row.edition) : [];
+    const targets = finishes.length ? finishes : [undefined];
+    return targets.map(targetFinish => {
+      const count = (pool: typeof row) => targetFinish ? pool.copies.reduce((sum, copy) =>
+        sum + (copy.finish === targetFinish ? copy.ownedQuantity : 0), 0) : pool.owned;
+      const owned = count(row);
+      const unspecified = row.copies.some(copy => (!copy.finish || copy.finish === "unspecified") && copy.ownedQuantity > 0);
+      const id = targetFinish ? `${row.edition.uuid}:${targetFinish}` : row.edition.uuid;
+      return { ...row, id, targetFinish, owned, saved: count(prior), slot: layout[i].slot,
+        finishText: targetFinish ? finishLabel(targetFinish) : byFinish ? "Any finish" : "",
+        needsIdentification: !owned && (row.needsIdentification || (!!targetFinish && unspecified)) };
+    });
+  });
+  const arranged = custom ? customOrder(pockets, custom) : pockets;
+  const slots = new Map(arranged.map((row, i) => [byFinish || custom ? i : row.slot, row]));
   const length = Math.max(-1, ...slots.keys()) + 1;
   return Array.from({ length: Math.ceil(length / size) }, (_, index) => {
     const positions = Array.from({ length: size }, (_, i) => slots.get(index * size + i));
@@ -83,7 +116,7 @@ export function quickMark(row: Pocket, marked: boolean) {
   if (row.owned === 0) return printingAdjustment(row, 1);
   if (row.saved || !marked || row.owned !== 1) return;
   const line = printingAdjustment(row, -1);
-  return line?.finish === "unspecified" ? line : undefined;
+  return line?.finish === (row.targetFinish ?? "unspecified") ? line : undefined;
 }
 
 // Page one stands alone, followed by facing pairs 2–3, 4–5, etc.
