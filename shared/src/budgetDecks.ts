@@ -10,6 +10,7 @@ const DAY = 86_400_000;
 export interface BudgetSectionPrice { total: number; missingCards: string[] }
 export interface BudgetDeckEntry {
   deckId: string; eventId: number; player: number; eventName: string; eventDate: string;
+  seasonId?: number | null; seasonName?: string | null;
   championName: string; format: 'STANDARD'; decklist: OmnidexDecklist;
   wins: number; losses: number; ties: number;
   prices: Record<'main' | 'material' | 'sideboard', BudgetSectionPrice>;
@@ -60,11 +61,12 @@ export function budgetEntrySignature(entry: BudgetDeckEntry): string {
 export function budgetRegistrationEligible(entry: BudgetDeckEntry): boolean {
   return Object.values(entry.prices).every(p => !p.missingCards.length) && entry.wins > entry.losses && entry.wins + entry.losses + entry.ties >= 5;
 }
-export function recommendBudgetDecks(data: BudgetDeckData, options: { maxPrice: number; days: number; champion: string; order: BudgetOrder; now: number }): BudgetRecommendation[] {
+export function recommendBudgetDecks(data: BudgetDeckData, options: { maxPrice: number; days: number; seasonId?: number; champion: string; order: BudgetOrder; now: number }): BudgetRecommendation[] {
   if (!budgetPricesFresh(data.pricesAsOf, options.now) || !Number.isFinite(options.maxPrice) || options.maxPrice < 0 || !Number.isFinite(options.days) || options.days <= 0) return [];
   const groups = new Map<string, BudgetDeckEntry[]>();
   const seen = new Set<string>();
   for (const entry of data.entries) {
+    if (options.seasonId !== undefined && entry.seasonId !== options.seasonId) continue;
     const date = Date.parse(entry.eventDate);
     if (seen.has(entry.deckId) || !Number.isFinite(date) || date > options.now || date < options.now - Math.min(options.days, data.historyDays) * DAY || (options.champion && entry.championName !== options.champion)) continue;
     seen.add(entry.deckId);
