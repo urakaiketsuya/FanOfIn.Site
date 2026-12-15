@@ -1,3 +1,4 @@
+import BinderShopping from "./BinderShopping";
 import { useBinderNavigation } from "./useBinderNavigation";
 import { useEffect, useMemo, useState } from "react";
 import { setFamily, type Card, type CollectionEntry, type CollectionUpdateLine } from "@gatcg/shared";
@@ -5,7 +6,7 @@ import Button from "../../components/ui/Button";
 import { Select, TextInput } from "../../components/ui/FormControl";
 import DialogSheet from "../../components/ui/DialogSheet";
 import CardArtTile from "../../components/CardArtTile";
-import { binderLayout, binderLayouts, binderPages, findPockets, nextIncomplete, quickMark, type Pocket } from "./collectionBinderLayout";
+import { binderOrders, type BinderOrder, binderLayout, binderLayouts, binderPages, findPockets, nextIncomplete, quickMark, type Pocket } from "./collectionBinderLayout";
 import BinderPocket from "./BinderPocket";
 import PrintingBulkReview from "./PrintingBulkReview";
 import { rarityLabel } from "../cards/rarities";
@@ -44,6 +45,10 @@ export default function CollectionBinderView(props: Props) {
 
 function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onUpdate, onManage }: Props & { prefix: string }) {
   const key = JSON.stringify(["binder", userId, prefix]);
+  const [order, setOrder] = useState<BinderOrder>(() => {
+    const value = read(key + "-order");
+    return value === "reserved" || value === "variants" ? value : "number";
+  });
   const [preferSpread, setPreferSpread] = useState(() => read(key + "-spread") === "true");
   const [size, setSize] = useState(() => Number(read(key + "-size")));
   const layout = binderLayouts.find(item => item.size === size) ?? binderLayouts[2];
@@ -52,12 +57,13 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
   const [quick, setQuick] = useState(false);
   const [marks, setMarks] = useState(new Set<string>());
   const [reviewPages, setReviewPages] = useState<number[]>([]);
-  const [modal, setModal] = useState<"overview" | "complete" | "jump" | null>(null);
+  const [modal, setModal] = useState<"overview" | "shop" | "complete" | "jump" | null>(null);
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState("");
-  const sequence = useMemo(() => binderLayout(cards, prefix), [cards, prefix]);
+  const sequence = useMemo(() => binderLayout(cards, prefix, order), [cards, prefix, order]);
   const pages = useMemo(() => binderPages(sequence, layout.size, entries, savedEntries), [sequence, layout.size, entries, savedEntries]);
-  const index = Math.max(0, pages.findIndex(page => page.rows.some(row => row.edition.uuid === anchor)));
+  const index = Math.max(0, pages.findIndex((page, i) => page.rows.some(row => row.edition.uuid === anchor)
+    || anchor === `gap-${layout.size}-${i}`));
   const page = pages[index];
   const { container, wide, paired, spread, gestures } = useBinderNavigation(index, pages.length, preferSpread, go);
   const next = nextIncomplete(pages, spread.visible[spread.visible.length - 1], spread.visible);
@@ -76,8 +82,8 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
   }, [focus]);
 
   function go(target: number, id = "") {
-    const position = id || pages[target]?.rows[0]?.edition.uuid;
-    if (!position) return;
+    if (!pages[target]) return;
+    const position = id || pages[target].rows[0]?.edition.uuid || `gap-${layout.size}-${target}`;
     setAnchor(position); remember(key + "-position", position);
     setFocus(id); setModal(null);
   }
@@ -98,6 +104,13 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
     if (target !== undefined) { event.preventDefault(); go(target); }
   }}>
     <div className="flex flex-wrap items-center gap-2">
+      <Select aria-label="Binder order" value={order} onChange={event => {
+        const value = event.target.value as BinderOrder;
+        if (page.rows.length) go(index, page.rows.find(row => row.edition.uuid === anchor)?.edition.uuid ?? page.rows[0].edition.uuid);
+        setOrder(value); remember(key + "-order", value);
+      }}>
+        {Object.entries(binderOrders).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </Select>
       <Select aria-label="Pocket layout" value={layout.size} onChange={event => {
         setSize(Number(event.target.value)); remember(key + "-size", event.target.value);
       }}>
@@ -117,6 +130,8 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
       <Button onClick={() => setModal("overview")}>Overview</Button>
       <Button onClick={() => { setQuery(""); setModal("jump"); }}>Find number</Button>
     </div>
+    {order === "reserved" && <p className="my-2 text-sm">Pocket 1 starts at #001. Missing numbers stay empty. Duplicates, #000 and lettered numbers follow the numbered cards.</p>}
+    {order === "variants" && <p className="my-2 text-sm">Collector rarities, lettered numbers and extra printings of the same card appear at the end.</p>}
     {quick && <p className="my-2 text-sm">Tap a missing card to mark it. Tap again to undo your mark. Saved copies are protected.</p>}
     <div className="my-2 flex items-center justify-between gap-1">
       <Button aria-label={paired ? "Previous spread" : "Previous page"} disabled={spread.previous < 0} onClick={() => go(spread.previous)}>‹</Button>
@@ -132,13 +147,14 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
         const complete = current.owned === current.rows.length;
         return <section key={number} aria-label={`Page ${number + 1}`} className="min-w-0">
           <h4 className="mb-2 text-center text-sm font-semibold">
-            Page {number + 1} · {complete ? "✓ Page complete" : `${current.owned} / ${current.rows.length} owned`}
+            Page {number + 1} · {!current.rows.length ? "Reserved pockets" : complete ? "✓ Page complete" : `${current.owned} / ${current.rows.length} owned`}
           </h4>
           <div className="grid gap-1.5 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-1.5 lg:gap-3 lg:p-3" style={columns}>
-            {current.rows.map(row => <BinderPocket key={row.edition.uuid} row={row} busy={busy} quick={quick}
+            {current.positions.map((row, i) => !row ? <div key={i} aria-label="Empty pocket" className="grid aspect-[5/7] place-items-center rounded-lg border border-dashed border-ctp-surface2 text-xs text-ctp-subtext0">
+              {order === "reserved" && number * layout.size + i < sequence[sequence.length - 1].slot && `#${String(number * layout.size + i + 1).padStart(3, "0")}`}
+            </div> : <BinderPocket key={row.edition.uuid} row={row} busy={busy} quick={quick}
               highlight={highlight} focused={focus === row.edition.uuid} marked={marks.has(row.edition.uuid)}
               onMark={() => mark(row)} onUpdate={onUpdate} onManage={() => onManage(row.card)} />)}
-            {Array.from({length: current.empty}, (_, i) => <div key={i} aria-label="Empty pocket" className="aspect-[5/7] rounded-lg border border-dashed border-ctp-surface2" />)}
           </div>
           <Button className="mt-2 w-full" disabled={busy || complete} onClick={() => review([number])}>
             {facing ? `Complete page ${number + 1}` : "Complete page"}
@@ -149,8 +165,10 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
     <div className="mt-3 flex flex-wrap justify-center gap-2">
       {facing && <Button disabled={busy || spread.visible.every(i => pages[i].owned === pages[i].rows.length)}
         onClick={() => review(spread.visible)}>Complete spread</Button>}
+      <Button onClick={() => setModal("shop")}>Shop missing</Button>
       <Button disabled={next < 0} onClick={() => go(next)}>Next incomplete ›</Button>
     </div>
+    {modal === "shop" && <BinderShopping pages={pages} visible={spread.visible} prefix={prefix} onDismiss={() => setModal(null)} />}
     {modal === "complete" && <PrintingBulkReview page={reviewPages[0]+1} spread={reviewPages.length === 2}
       cards={cards} entries={entries} prefixes={[prefix]} selected={reviewPages.flatMap(i => pages[i].rows)} hidden={0} busy={busy}
       onApply={lines => { onUpdate(lines, "Complete binder pages"); setModal(null); }} onDismiss={() => setModal(null)} />}
@@ -159,7 +177,7 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
         <button type="button" key={i} aria-current={spread.visible.includes(i) ? "page" : undefined} onClick={() => go(i)}
           className="rounded-lg border border-ctp-surface2 p-2 text-xs aria-current:border-ctp-blue">
           Page {i+1}
-          <span className="my-1 grid gap-1" style={columns}>{item.rows.map(row =>
+          <span className="my-1 grid gap-1" style={columns}>{item.positions.map((row, slot) => !row ? <span key={slot} className="aspect-[5/6]" /> :
             <span key={row.edition.uuid} className={`aspect-[5/6] rounded-sm ${row.saved !== row.owned ? "bg-ctp-blue" : row.owned ? "bg-ctp-green" : "border border-ctp-overlay0"}`} />)}</span>
           {item.owned}/{item.rows.length} owned{item.rows.some(row => row.saved !== row.owned) && " · Draft"}
         </button>)}</div>

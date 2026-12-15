@@ -1,3 +1,4 @@
+import { binderBatches, binderList, binderProduct, missingPrintings } from "../src/features/collection/binderShoppingList";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Card, CollectionEntry } from "@gatcg/shared";
@@ -75,4 +76,46 @@ test("swiping requires clear horizontal travel and ignores taps and scrolling", 
   assert.equal(swipeStep(10, 1), 0);
   assert.equal(swipeStep(90, 80), 0);
   assert.equal(swipeStep(-60, 160), 0);
+});
+
+const binderCards = [
+  { ...card, editions: [
+    { ...editions[0], uuid: "a-special", rarity: 7 },
+    { ...editions[0], uuid: "a-base", rarity: 1 },
+    { ...editions[0], uuid: "a-letter", collector_number: "001B", rarity: 3 },
+  ] },
+  { ...card, name: "Second", uuid: "b", editions: [{ ...editions[9], rarity: 2 }] },
+] as Card[];
+
+test("reserved gaps remain in the page and overview without creating inventory targets", () => {
+  const positioned = binderLayout(binderCards, "DOA Alter", "reserved");
+  const pages = binderPages(positioned, 4, [], []);
+  assert.deepEqual(pages.map(page => page.rows.length), [1, 0, 3]);
+  assert.equal(pages[0].positions[0]?.edition.uuid, "a-base");
+  assert.equal(pages[2].positions[1]?.edition.collector_number, "010");
+  assert.equal(pages[2].positions[2]?.edition.uuid, "a-special");
+  assert.equal(nextIncomplete(pages, 0), 2);
+  assert.equal(findPockets(pages, "001").length, 2);
+  assert.equal(previewPrintings(pages[1].rows, "complete").changes.length, 0);
+  assert.equal(missingPrintings(pages, [1]).length, 0);
+});
+
+test("variants last keeps one base per card before duplicates and suffixes", () => {
+  const ordered = binderLayout(binderCards, "DOA Alter", "variants");
+  assert.deepEqual(ordered.map(item => item.editions[0].uuid), ["a-base", "9", "a-special", "a-letter"]);
+});
+
+test("missing lists pool names only for shopping and skip physical drafts, preserving proxy-only gaps", () => {
+  const pages = binderPages(binderLayout(binderCards, "DOA Alter", "reserved"), 4, [entry("a-letter"), entry("a-base", 0)], []);
+  const rows = missingPrintings(pages, [0, 1, 2]);
+  assert.deepEqual(binderBatches(rows), [[{ name: "One", quantity: 2 }, { name: "Second", quantity: 1 }]]);
+  assert.equal(binderList(rows).split("\n").length, 3);
+  assert.match(binderList(rows), /DOA Alter #001 · Collector Super Rare · a-special/);
+  assert.doesNotMatch(binderList(rows), /a-letter/);
+  const url = "https://www.tcgplayer.com/product/123";
+  const prices = new Map([["DOA Alter-001", { cardName: "One", tcgplayerUrl: url, normal: null, foil: null }]]);
+  assert.equal(binderProduct(rows[0], prices, 2), undefined);
+  assert.equal(binderProduct(rows[0], prices, 1), url);
+  prices.get("DOA Alter-001")!.cardName = "Unrelated";
+  assert.equal(binderProduct(rows[0], prices, 1), undefined);
 });
