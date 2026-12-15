@@ -65,3 +65,13 @@ test("collection controls offer individual adjustments and only the missing phys
   assert.match(partial, /Add one A/);
   assert.doesNotMatch(render([entry(4)]), /Complete playset/);
 });
+
+test("Index playsets top up the displayed edition while preserving finishes, other printings and proxies", () => {
+  const edition = { uuid: "alter", set: { prefix: "DOA Alter" }, collector_number: "003" } as Card["editions"][number];
+  const copies = [entry(1, 2, "first"), entry(1, 5, "alter"), { ...entry(1, 3, "alter"), finish: "foil" as const }];
+  assert.deepEqual(completePlaysetLine(card, copies, edition), {
+    cardUuid: "a", cardName: "A", editionUuid: "alter", setPrefix: "DOA Alter",
+    collectorNumber: "003", quantity: 2, proxyQuantity: 5,
+  });
+  assert.equal(completePlaysetLine(card, [...copies, entry(1)], edition), null);
+});

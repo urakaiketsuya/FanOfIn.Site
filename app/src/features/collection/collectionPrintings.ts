@@ -49,7 +49,7 @@ export function comparePrintings(a: Row, b: Row, sort: string, saved?: ReadonlyM
 }
 
 // More than one occupied finish requires an explicit choice in Manage copies.
-export function printingAdjustment({ card, edition, copies }: Row, delta: 1 | -1): CollectionUpdateLine | undefined {
+export function printingAdjustment({ card, edition, copies }: Pick<Row, "card" | "edition" | "copies">, delta: 1 | -1): CollectionUpdateLine | undefined {
   const occupied = copies.filter(entry => entry.ownedQuantity > 0);
   if (delta < 0 && occupied.length !== 1) return;
   const pool = delta < 0 ? occupied[0] : copies.find(entry => !entry.finish || entry.finish === "unspecified");
