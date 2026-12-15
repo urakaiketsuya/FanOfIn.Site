@@ -119,3 +119,43 @@ test("missing lists pool names only for shopping and skip physical drafts, prese
   prices.get("DOA Alter-001")!.cardName = "Unrelated";
   assert.equal(binderProduct(rows[0], prices, 1), undefined);
 });
+
+const finishLayout = binderLayout([{ ...card, editions: card.editions.slice(0, 3).map((edition, index) => ({
+  ...edition,
+  circulationTemplates: index === 2 ? [] : [{ foil: true, population: 5, printing: false }],
+  circulations: [{ foil: false, population: index === 0 ? 15 : 0 }, { foil: true, population: 0 }],
+})) }], "DOA Alter");
+
+test("master sets count only confirmed finishes, even on older out-of-print editions", () => {
+  const owned = [{ ...entry("18"), finish: "foil" as const }, entry("18"), entry("17"), entry("16")];
+  const pages = binderPages(finishLayout, 4, owned, owned, true);
+  const rows = pages[0].rows;
+  assert.deepEqual(rows.map(row => row.id), ["16", "17:foil", "18:nonfoil", "18:foil"]);
+  assert.deepEqual(rows.map(row => row.owned), [1, 0, 0, 1]);
+  assert.equal(rows[0].finishText, "Any finish");
+  assert.equal(rows[2].needsIdentification, true);
+  assert.equal(quickMark(rows[2], false)?.finish, "nonfoil");
+  assert.equal(binderPages(finishLayout, 4, owned, owned)[0].owned, 3);
+});
+
+test("one edition with two missing finishes generates distinct draft lines and exact shopping entries", () => {
+  const entries = [{ ...entry("18", 0), finish: "foil" as const }];
+  const pages = binderPages(finishLayout, 4, entries, [], true);
+  const missing = missingPrintings(pages, [0]).filter(row => row.edition.uuid === "18");
+  const lines = previewPrintings(missing, "complete").changes.map(change => change.line);
+  assert.deepEqual(lines.map(line => [line.finish, line.proxyQuantity]), [["nonfoil", 0], ["foil", 2]]);
+  assert.deepEqual(binderBatches(missing), [[{name: "One", quantity: 2}]]);
+  assert.match(binderList(missing), /Nonfoil.*\n.*Foil/);
+  const after = binderPages(finishLayout, 4, [{ ...entry("18"), finish: "foil" }], [], true);
+  assert.equal(quickMark(after[0].rows[3], true)?.quantity, 0);
+  assert.equal(after[0].rows[2].owned, 0);
+});
+
+test("custom pockets survive ownership changes, stale IDs and newly added catalog entries", () => {
+  const order = ["18:foil", "deleted", "16", "16"];
+  const page = binderPages(finishLayout, 4, [{ ...entry("18"), finish: "foil" }], [], true, order)[0];
+  assert.deepEqual(page.rows.map(row => row.id), ["18:foil", "16", "17:foil", "18:nonfoil"]);
+  assert.equal(page.rows[0].owned, 1);
+  assert.equal(page.owned, 1);
+  assert.equal(page.rows[0].saved, 0);
+});

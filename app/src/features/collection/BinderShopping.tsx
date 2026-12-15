@@ -17,7 +17,7 @@ export default function BinderShopping({ pages, visible, prefix, onDismiss }: {
   const prices = usePriceLookup();
   const indices = scope === "all" ? pages.map((_, i) => i) : scope === "visible" ? visible : [Number(scope)];
   const missing = missingPrintings(pages, indices);
-  const rows = selected.size ? missing.filter(row => selected.has(row.edition.uuid)) : missing;
+  const rows = selected.size ? missing.filter(row => selected.has(row.id)) : missing;
   const batches = binderBatches(rows);
   const counts = new Map<string, number>();
   for (const page of pages) for (const { edition } of page.rows) {
@@ -43,21 +43,21 @@ export default function BinderShopping({ pages, visible, prefix, onDismiss }: {
     </Select>
     <p role="status" className="my-3 text-sm">{missing.length} missing including drafts · {selected.size ? `${selected.size} selected` : "All missing included"}</p>
     {!!missing.length && <>
-      <p className="text-sm">Select individual printings to narrow the list. TCGplayer Mass Entry combines matching names. Check the edition, number and rarity before buying.</p>
+      <p className="text-sm">Select individual printings to narrow the list. TCGplayer Mass Entry combines matching names. Check the edition, number, rarity and finish before buying.</p>
       {batches.map((batch, i) => <a key={i} target="_blank" rel="noreferrer" href={buildTcgplayerMassEntryUrl(batch)}
         className="flex min-h-12 items-center text-sm text-ctp-blue underline">Open TCGplayer{batches.length > 1 && ` · Batch ${i+1} of ${batches.length}`} ↗</a>)}
       <ul className="divide-y divide-ctp-surface1">{missing.map(row => {
         const { card, edition } = row;
         const url = binderProduct(row, prices, counts.get(edition.collector_number) ?? 0);
-        return <li key={edition.uuid} className="flex flex-wrap items-center gap-2 py-2">
+        return <li key={row.id} className="flex flex-wrap items-center gap-2 py-2">
           <label className="flex min-w-0 flex-1 basis-52 items-center gap-2 text-sm">
-            <input className="h-5 w-5 shrink-0" type="checkbox" checked={selected.has(edition.uuid)} onChange={event => {
+            <input className="h-5 w-5 shrink-0" type="checkbox" checked={selected.has(row.id)} onChange={event => {
               const next = new Set(selected);
-              if (event.target.checked) next.add(edition.uuid); else next.delete(edition.uuid);
+              if (event.target.checked) next.add(row.id); else next.delete(row.id);
               setSelected(next);
             }} />
             <span className="w-14 shrink-0"><CardArtTile card={card} editionUuid={edition.uuid} name={card.name} /></span>
-            <span className="min-w-0 break-words">{card.name}<br />#{edition.collector_number} · {rarityLabel(edition.rarity)}
+            <span className="min-w-0 break-words">{card.name}<br />#{edition.collector_number} · {rarityLabel(edition.rarity)} {row.finishText}
               {row.needsIdentification && <span className="block text-ctp-yellow">Check unidentified copies</span>}
             </span>
           </label>

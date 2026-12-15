@@ -9,12 +9,12 @@ export function missingPrintings(pages: BinderPage[], indices: number[]) {
 
 export function binderBatches(rows: Pocket[]) {
   return shoppingBatches(shoppingLines(Object.fromEntries(rows.map(row =>
-    [row.edition.uuid, { name: row.card.name, quantity: 1 }]))));
+    [row.id, { name: row.card.name, quantity: 1 }]))));
 }
 
 export function binderList(rows: Pocket[]) {
-  return rows.map(({card, edition}) =>
-    `1 × ${card.name} · ${edition.set.prefix} #${edition.collector_number} · ${rarityLabel(edition.rarity)} · ${edition.uuid}`
+  return rows.map(({card, edition, finishText}) =>
+    `1 × ${card.name} · ${edition.set.prefix} #${edition.collector_number} · ${rarityLabel(edition.rarity)}${finishText ? " · " + finishText : ""} · ${edition.uuid}`
   ).join("\n");
 }
 

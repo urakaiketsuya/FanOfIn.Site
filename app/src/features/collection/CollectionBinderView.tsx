@@ -1,3 +1,4 @@
+import BinderArrangement from "./BinderArrangement";
 import BinderShopping from "./BinderShopping";
 import { useBinderNavigation } from "./useBinderNavigation";
 import { useEffect, useMemo, useState } from "react";
@@ -20,7 +21,7 @@ function read(key: string) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 function remember(key: string, value: string) {
-  try { localStorage.setItem(key, value); } catch { /* Keep using in-memory settings. */ }
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
 }
 
 export default function CollectionBinderView(props: Props) {
@@ -28,6 +29,7 @@ export default function CollectionBinderView(props: Props) {
   const prefixes = useMemo(() => [...new Set(cards.flatMap(card => card.editions
     .filter(edition => setFamily(edition.set).prefix === groupId).map(edition => edition.set.prefix)))].sort(), [cards, groupId]);
   const key = JSON.stringify(["binder-edition", userId, groupId]);
+  const [byFinish, setByFinish] = useState(() => read(key + "-finish") === "true");
   const [choice, setChoice] = useState(() => read(key) ?? "");
   const prefix = prefixes.includes(choice) ? choice : prefixes.length === 1 ? prefixes[0] : "";
   if (!prefixes.length) return <p>No printings available for this set.</p>;
@@ -39,12 +41,27 @@ export default function CollectionBinderView(props: Props) {
       </Select>
     </label>
     <p className="my-2 text-sm text-ctp-subtext1">Binder positions use the entire edition in collector number order. Goal filters only affect the totals above.</p>
-    {prefix && <EditionBinder key={prefix} {...props} prefix={prefix} />}
+    <Select aria-label="Binder tracking" value={byFinish ? "finish" : "printing"} onChange={event => {
+      const finish = event.target.value === "finish";
+      setByFinish(finish); remember(key + "-finish", String(finish));
+    }}>
+      <option value="printing">One per printing</option>
+      <option value="finish">Master set by finish</option>
+    </Select>
+    {prefix && <EditionBinder key={prefix + byFinish} byFinish={byFinish} {...props} prefix={prefix} />}
   </section>;
 }
 
-function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onUpdate, onManage }: Props & { prefix: string }) {
-  const key = JSON.stringify(["binder", userId, prefix]);
+function EditionBinder({ byFinish, prefix, userId, cards, entries, savedEntries, busy, onUpdate, onManage }: Props & { prefix: string; byFinish: boolean }) {
+  const key = JSON.stringify([byFinish ? "binder-finishes" : "binder", userId, prefix]);
+  const [custom, setCustom] = useState<string[]>(() => {
+    try {
+      const ids = JSON.parse(read(key + "-custom") ?? "[]");
+      return Array.isArray(ids) && ids.every(id => typeof id === "string") ? ids : [];
+    } catch { return []; }
+  });
+  const [storageWarning, setStorageWarning] = useState(false);
+  const [arranged, setArranged] = useState(() => custom.length > 0 && read(key + "-order") === "custom");
   const [order, setOrder] = useState<BinderOrder>(() => {
     const value = read(key + "-order");
     return value === "reserved" || value === "variants" ? value : "number";
@@ -57,12 +74,14 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
   const [quick, setQuick] = useState(false);
   const [marks, setMarks] = useState(new Set<string>());
   const [reviewPages, setReviewPages] = useState<number[]>([]);
-  const [modal, setModal] = useState<"overview" | "shop" | "complete" | "jump" | null>(null);
+  const [modal, setModal] = useState<"overview" | "arrange" | "shop" | "complete" | "jump" | null>(null);
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState("");
   const sequence = useMemo(() => binderLayout(cards, prefix, order), [cards, prefix, order]);
-  const pages = useMemo(() => binderPages(sequence, layout.size, entries, savedEntries), [sequence, layout.size, entries, savedEntries]);
-  const index = Math.max(0, pages.findIndex((page, i) => page.rows.some(row => row.edition.uuid === anchor)
+  const pages = useMemo(() => binderPages(sequence, layout.size, entries, savedEntries, byFinish, arranged ? custom : undefined),
+    [sequence, layout.size, entries, savedEntries, byFinish, arranged, custom]);
+  const pockets = useMemo(() => pages.flatMap(page => page.rows), [pages]);
+  const index = Math.max(0, pages.findIndex((page, i) => page.rows.some(row => row.id === anchor)
     || anchor === `gap-${layout.size}-${i}`));
   const page = pages[index];
   const { container, wide, paired, spread, gestures } = useBinderNavigation(index, pages.length, preferSpread, go);
@@ -83,16 +102,16 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
 
   function go(target: number, id = "") {
     if (!pages[target]) return;
-    const position = id || pages[target].rows[0]?.edition.uuid || `gap-${layout.size}-${target}`;
+    const position = id || pages[target].rows[0]?.id || `gap-${layout.size}-${target}`;
     setAnchor(position); remember(key + "-position", position);
     setFocus(id); setModal(null);
   }
   function mark(row: Pocket) {
-    const line = quickMark(row, marks.has(row.edition.uuid));
+    const line = quickMark(row, marks.has(row.id));
     if (!line || busy) return;
     onUpdate([line], "Binder quick mark");
     const updated = new Set(marks);
-    if (line.quantity) updated.add(row.edition.uuid); else updated.delete(row.edition.uuid);
+    if (line.quantity) updated.add(row.id); else updated.delete(row.id);
     setMarks(updated);
   }
   if (!page) return <p>No printings available.</p>;
@@ -104,12 +123,15 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
     if (target !== undefined) { event.preventDefault(); go(target); }
   }}>
     <div className="flex flex-wrap items-center gap-2">
-      <Select aria-label="Binder order" value={order} onChange={event => {
+      <Select aria-label="Binder order" value={arranged ? "custom" : order} onChange={event => {
+        setArranged(event.target.value === "custom");
+        if (event.target.value === "custom") { remember(key + "-order", "custom"); return; }
         const value = event.target.value as BinderOrder;
-        if (page.rows.length) go(index, page.rows.find(row => row.edition.uuid === anchor)?.edition.uuid ?? page.rows[0].edition.uuid);
+        if (page.rows.length) go(index, page.rows.find(row => row.id === anchor)?.id ?? page.rows[0].id);
         setOrder(value); remember(key + "-order", value);
       }}>
-        {Object.entries(binderOrders).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        {custom.length > 0 && <option value="custom">Custom order</option>}
+        {Object.entries(binderOrders).filter(([value]) => !byFinish || value !== "reserved").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </Select>
       <Select aria-label="Pocket layout" value={layout.size} onChange={event => {
         setSize(Number(event.target.value)); remember(key + "-size", event.target.value);
@@ -127,11 +149,15 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
         <option value="owned">Highlight owned</option><option value="draft">Highlight drafts</option>
       </Select>
       <Button aria-pressed={quick} variant={quick ? "primary" : "secondary"} onClick={() => setQuick(!quick)}>Quick Mark</Button>
+      <Button onClick={() => setModal("arrange")}>Arrange</Button>
       <Button onClick={() => setModal("overview")}>Overview</Button>
       <Button onClick={() => { setQuery(""); setModal("jump"); }}>Find number</Button>
     </div>
-    {order === "reserved" && <p className="my-2 text-sm">Pocket 1 starts at #001. Missing numbers stay empty. Duplicates, #000 and lettered numbers follow the numbered cards.</p>}
-    {order === "variants" && <p className="my-2 text-sm">Collector rarities, lettered numbers and extra printings of the same card appear at the end.</p>}
+    {!arranged && order === "reserved" && <p className="my-2 text-sm">Pocket 1 starts at #001. Missing numbers stay empty. Duplicates, #000 and lettered numbers follow the numbered cards.</p>}
+    {!arranged && order === "variants" && <p className="my-2 text-sm">Collector rarities, lettered numbers and extra printings of the same card appear at the end.</p>}
+    {storageWarning && <p role="alert" className="my-2 text-sm text-ctp-yellow">Browser storage unavailable. Your arrangement will be lost when you leave this binder.</p>}
+    {byFinish && <p className="my-2 text-sm">Each confirmed finish has its own pocket. Identify unspecified copies before adding more.
+      {pockets.some(row => !row.targetFinish) && " Any finish means the catalog has no confirmed finish for that printing."}</p>}
     {quick && <p className="my-2 text-sm">Tap a missing card to mark it. Tap again to undo your mark. Saved copies are protected.</p>}
     <div className="my-2 flex items-center justify-between gap-1">
       <Button aria-label={paired ? "Previous spread" : "Previous page"} disabled={spread.previous < 0} onClick={() => go(spread.previous)}>‹</Button>
@@ -140,7 +166,7 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
       </Select>
       <Button aria-label={paired ? "Next spread" : "Next page"} disabled={spread.next < 0} onClick={() => go(spread.next)}>›</Button>
     </div>
-    <p role="status" className="mb-2 text-center text-sm tabular-nums">{total} / {sequence.length} in {prefix} including drafts</p>
+    <p role="status" className="mb-2 text-center text-sm tabular-nums">{total} / {pockets.length} in {prefix} including drafts</p>
     <div {...gestures} className={`touch-pan-y touch-pinch-zoom ${facing ? "grid grid-cols-2 gap-3" : "mx-auto max-w-2xl"}`}>
       {spread.visible.map(number => {
         const current = pages[number];
@@ -151,9 +177,9 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
           </h4>
           <div className="grid gap-1.5 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-1.5 lg:gap-3 lg:p-3" style={columns}>
             {current.positions.map((row, i) => !row ? <div key={i} aria-label="Empty pocket" className="grid aspect-[5/7] place-items-center rounded-lg border border-dashed border-ctp-surface2 text-xs text-ctp-subtext0">
-              {order === "reserved" && number * layout.size + i < sequence[sequence.length - 1].slot && `#${String(number * layout.size + i + 1).padStart(3, "0")}`}
-            </div> : <BinderPocket key={row.edition.uuid} row={row} busy={busy} quick={quick}
-              highlight={highlight} focused={focus === row.edition.uuid} marked={marks.has(row.edition.uuid)}
+              {!arranged && order === "reserved" && number * layout.size + i < sequence[sequence.length - 1].slot && `#${String(number * layout.size + i + 1).padStart(3, "0")}`}
+            </div> : <BinderPocket key={row.id} row={row} busy={busy} quick={quick}
+              highlight={highlight} focused={focus === row.id} marked={marks.has(row.id)}
               onMark={() => mark(row)} onUpdate={onUpdate} onManage={() => onManage(row.card)} />)}
           </div>
           <Button className="mt-2 w-full" disabled={busy || complete} onClick={() => review([number])}>
@@ -168,6 +194,13 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
       <Button onClick={() => setModal("shop")}>Shop missing</Button>
       <Button disabled={next < 0} onClick={() => go(next)}>Next incomplete ›</Button>
     </div>
+    {modal === "arrange" && <BinderArrangement pockets={pockets} size={layout.size}
+      start={Math.max(0, pockets.findIndex(row => row.id === (page.rows.find(item => item.id === anchor) ?? page.rows[0])?.id))}
+      onDismiss={() => setModal(null)} onSave={(ids, position) => {
+        const stored = remember(key + "-custom", JSON.stringify(ids)) && remember(key + "-order", "custom");
+        setStorageWarning(!stored);
+        setCustom(ids); setArranged(true); go(index, position);
+      }} />}
     {modal === "shop" && <BinderShopping pages={pages} visible={spread.visible} prefix={prefix} onDismiss={() => setModal(null)} />}
     {modal === "complete" && <PrintingBulkReview page={reviewPages[0]+1} spread={reviewPages.length === 2}
       cards={cards} entries={entries} prefixes={[prefix]} selected={reviewPages.flatMap(i => pages[i].rows)} hidden={0} busy={busy}
@@ -178,18 +211,18 @@ function EditionBinder({ prefix, userId, cards, entries, savedEntries, busy, onU
           className="rounded-lg border border-ctp-surface2 p-2 text-xs aria-current:border-ctp-blue">
           Page {i+1}
           <span className="my-1 grid gap-1" style={columns}>{item.positions.map((row, slot) => !row ? <span key={slot} className="aspect-[5/6]" /> :
-            <span key={row.edition.uuid} className={`aspect-[5/6] rounded-sm ${row.saved !== row.owned ? "bg-ctp-blue" : row.owned ? "bg-ctp-green" : "border border-ctp-overlay0"}`} />)}</span>
+            <span key={row.id} className={`aspect-[5/6] rounded-sm ${row.saved !== row.owned ? "bg-ctp-blue" : row.owned ? "bg-ctp-green" : "border border-ctp-overlay0"}`} />)}</span>
           {item.owned}/{item.rows.length} owned{item.rows.some(row => row.saved !== row.owned) && " · Draft"}
         </button>)}</div>
     </DialogSheet>}
     {modal === "jump" && <DialogSheet title="Find collector number" onDismiss={() => setModal(null)}>
       <TextInput aria-label="Collector number" className="w-full" value={query} placeholder="e.g. 003" onChange={event => setQuery(event.target.value)}
-        onKeyDown={event => { if (event.key === "Enter" && matches.length === 1) { event.preventDefault(); go(matches[0].index, matches[0].row.edition.uuid); } }} />
+        onKeyDown={event => { if (event.key === "Enter" && matches.length === 1) { event.preventDefault(); go(matches[0].index, matches[0].row.id); } }} />
       {query && !matches.length && <p role="status">No matching number in {prefix}.</p>}
-      {matches.map(({row, index}) => <button type="button" key={row.edition.uuid} onClick={() => go(index, row.edition.uuid)}
+      {matches.map(({row, index}) => <button type="button" key={row.id} onClick={() => go(index, row.id)}
         className="mt-2 flex w-full items-center gap-3 rounded-lg border border-ctp-surface1 p-2 text-left">
         <span className="w-14 shrink-0"><CardArtTile card={row.card} editionUuid={row.edition.uuid} name={row.card.name} /></span>
-        {row.card.name} #{row.edition.collector_number} · {rarityLabel(row.edition.rarity)} · Page {index+1}
+        {row.card.name} #{row.edition.collector_number} · {rarityLabel(row.edition.rarity)} {row.finishText} · Page {index+1}
       </button>)}
     </DialogSheet>}
   </div>;
