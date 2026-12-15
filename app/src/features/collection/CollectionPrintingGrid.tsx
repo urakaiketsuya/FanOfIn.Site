@@ -1,0 +1,96 @@
+import { useMemo, useState } from "react";
+import type { Card, CardEdition, CollectionEntry, CollectionUpdateLine } from "@gatcg/shared";
+import CardResult from "../../components/CardResult";
+import GroupedCardResults from "../../components/GroupedCardResults";
+import Button from "../../components/ui/Button";
+import { Select } from "../../components/ui/FormControl";
+import { RaritySortOptions } from "../../components/filters/CardRarityControls";
+import { useBrowseState } from "../../lib/useBrowseState";
+import { rarityLabel } from "../cards/rarities";
+import { comparePrintings, printingAdjustment, printingRows } from "./collectionPrintings";
+import { QuantityButtons } from "./CollectionQuantityControls";
+
+export function PrintingView({ expanded, onChange }: { expanded: boolean; onChange: (value: boolean) => void }) {
+  return <Select aria-label="Set display" value={expanded ? "printings" : "cards"} onChange={event => onChange(event.target.value === "printings")}>
+    <option value="printings">All printings</option><option value="cards">Unique cards</option>
+  </Select>;
+}
+
+export default function CollectionPrintingGrid({ members, entries, savedEntries, filter, busy, onUpdate, onManage }: {
+  members: { card: Card; editions: CardEdition[] }[];
+  entries: CollectionEntry[]; savedEntries: CollectionEntry[]; filter: string; busy: boolean;
+  onUpdate?: (lines: CollectionUpdateLine[], source: string) => void;
+  onManage: (card: Card) => void;
+}) {
+  const [sort, setSort] = useBrowseState("collection/printingSort", "number");
+  const [query, setQuery] = useState("");
+  const [prefix, setPrefix] = useState("");
+  const [selected, setSelected] = useState(new Set<string>());
+  const [selecting, setSelecting] = useState(false);
+  const saved = useMemo(() => new Map(printingRows(members, savedEntries).map(row => [row.edition.uuid, row.owned])), [members, savedEntries]);
+  const rows = useMemo(() => printingRows(members, entries), [members, entries]);
+  const search = query.trim().toLowerCase().replace(/^#/, "");
+  const prefixes = [...new Set(rows.map(row => row.edition.set.prefix))].sort();
+  const activePrefix = prefixes.includes(prefix) ? prefix : "";
+  const matches = rows.filter(({ card, edition }) => (!activePrefix || edition.set.prefix === activePrefix) && (!search || card.name.toLowerCase().includes(search)
+    || edition.collector_number?.toLowerCase().includes(search)));
+  const owned = matches.filter(row => row.owned > 0).length;
+  const visible = matches.filter(row => {
+    const previous = saved.get(row.edition.uuid) ?? 0;
+    return filter === "missing" ? !previous : filter !== "owned" || previous || row.owned;
+  }).sort((a, b) => comparePrintings(a, b, sort));
+  const additions = visible.flatMap(row => {
+    const line = selected.has(row.edition.uuid) && printingAdjustment(row, 1);
+    return line ? [line] : [];
+  });
+  function finishSelection() { setSelecting(false); setSelected(new Set()); }
+  return <section aria-label="Set printings" className="mt-3">
+    <div className="flex flex-wrap gap-2">
+      {prefixes.length > 1 && <Select aria-label="Printing edition" value={activePrefix} onChange={event => setPrefix(event.target.value)}>
+        <option value="">All editions</option>
+        {prefixes.map(value => <option key={value} value={value}>{value}</option>)}
+      </Select>}
+      <input aria-label="Find printing by name or number" placeholder="Name or card number" value={query} onChange={event => setQuery(event.target.value)}
+        className="min-h-12 min-w-0 flex-[1_1_14rem] rounded-lg border border-ctp-surface1 bg-ctp-base px-3" />
+      <Select aria-label="Sort printings" value={sort} onChange={event => setSort(event.target.value)}>
+        <option value="number">Card number ↑</option><option value="descending">Card number ↓</option>
+        <option value="name">A–Z</option><option value="name-desc">Z–A</option>
+        <option value="owned">Most owned</option><RaritySortOptions />
+      </Select>
+      {onUpdate && <Button aria-pressed={selecting} onClick={() => selecting ? finishSelection() : setSelecting(true)}>{selecting ? "Cancel selection" : "Select"}</Button>}
+      {selecting && onUpdate && <Button disabled={busy || !additions.length} onClick={() => {
+        onUpdate(additions, "Add selected printings");
+        finishSelection();
+      }}>Add one of each selected result ({additions.length})</Button>}
+    </div>
+    <p role="status" className="mt-2 text-sm">{onUpdate ? `${owned} / ${matches.length} printings owned · ${matches.length - owned} missing · Includes drafts` : `${matches.length} printings`}</p>
+    {!visible.length ? <p className="my-4">No {filter === "all" ? "" : filter} printings match.</p> :
+      <GroupedCardResults items={visible} itemLabel="printing" cardFor={row => ({ ...row.card, editions: [row.edition] })}
+        resultKey={JSON.stringify(visible.map(row => row.edition.uuid))}>{page =>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{page.map(row => {
+          const { card, edition, owned } = row;
+          const id = edition.uuid;
+          const label = `${card.name} ${edition.set.prefix} #${edition.collector_number}`;
+          const previous = saved.get(id) ?? 0;
+          const add = printingAdjustment(row, 1);
+          const remove = printingAdjustment(row, -1);
+          return <CardResult key={id} card={card} name={card.name} editionUuid={id}
+            selected={selected.has(id)} onSelect={selecting ? () => setSelected(current => {
+              const next = new Set(current);
+              if (next.has(id)) next.delete(id); else next.add(id);
+              return next;
+            }) : undefined}>
+            <p className="text-sm">{edition.set.prefix} #{edition.collector_number} · {rarityLabel(edition.rarity)}</p>
+            {onUpdate && <p className="text-sm">{owned} owned{previous !== owned && " · Draft"}</p>}
+            {row.needsIdentification && <p className="text-sm text-ctp-yellow">Unidentified copies available</p>}
+            {onUpdate && !selecting && <>
+              <QuantityButtons name={label} busy={busy} canRemove={owned > 0} canAdd={!!add}
+                onAdd={() => add && onUpdate([add], "Add printing")}
+                onRemove={() => remove ? onUpdate([remove], "Remove printing") : onManage(card)} />
+              <Button className="mt-1 w-full" disabled={busy} onClick={() => onManage(card)}>Manage copies</Button>
+            </>}
+          </CardResult>;
+        })}</div>}
+      </GroupedCardResults>}
+  </section>;
+}

@@ -23,15 +23,22 @@ export default function CollectionQuantityControls({ card, entries, busy, onUpda
     }], "Collection adjustment");
   }
 
-  const buttonClass = "min-h-12 min-w-12 flex-1 rounded-lg border border-ctp-surface1 disabled:opacity-40";
   return <>
     {playset && <Button className="mt-2 w-full" disabled={busy} aria-label={`Complete playset of ${card.name}`}
       onClick={() => onUpdate([playset], `Complete playset: ${card.name}`)}>
       Playset +{playsetTarget(card) - owned}
     </Button>}
-    <div className="mt-2 flex items-center gap-2">
-      <button type="button" className={buttonClass} disabled={busy || !owned} aria-label={`Remove one ${card.name}`} onClick={() => adjust(-1)}>−</button>
-      <button type="button" className={buttonClass} disabled={busy || quantity >= 9999} aria-label={`Add one ${card.name}`} onClick={() => adjust(1)}>+</button>
-    </div>
+    <QuantityButtons name={card.name} busy={busy} canRemove={owned > 0} canAdd={quantity < 9999}
+      onRemove={() => adjust(-1)} onAdd={() => adjust(1)} />
   </>;
+}
+
+export function QuantityButtons({ name, busy, canRemove, canAdd, onRemove, onAdd }: {
+  name: string; busy: boolean; canRemove: boolean; canAdd: boolean; onRemove: () => void; onAdd: () => void;
+}) {
+  const buttonClass = "min-h-12 min-w-12 flex-1 rounded-lg border border-ctp-surface1 disabled:opacity-40";
+  return <div className="mt-2 flex items-center gap-2">
+      <button type="button" className={buttonClass} disabled={busy || !canRemove} aria-label={`Remove one ${name}`} onClick={onRemove}>−</button>
+      <button type="button" className={buttonClass} disabled={busy || !canAdd} aria-label={`Add one ${name}`} onClick={onAdd}>+</button>
+    </div>;
 }

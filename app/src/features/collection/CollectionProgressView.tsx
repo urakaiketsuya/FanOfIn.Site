@@ -1,3 +1,4 @@
+import CollectionPrintingGrid, { PrintingView } from "./CollectionPrintingGrid";
 import { Link } from "react-router-dom";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { useCollectionProgressGoals } from './useCollectionProgressGoals';
@@ -55,7 +56,12 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
   const filterLabels = (goal: CollectionProgressGoal) => (goal.filters ?? []).map(filter => { const match = groups.find(item => item.kind === filter.kind && item.id === filter.id); return match ? titleFor(match) : filter.id; }).join(' · ');
   const progress = useMemo(() => group && selected ? collectionGroupProgress(group, selected.target, savedEntries) : null, [group, selected, savedEntries]);
   const draft = useMemo(() => group && selected ? collectionGroupProgress(group, selected.target, entries) : null, [group, selected, entries]);
-  const draftByKey = useMemo(() => new Map(draft?.rows.map(row => [row.key, row]) ?? []), [draft]);
+  const [expanded, setExpanded] = useBrowseState("collection/progressPrintings", true);
+  const setScope = group?.kind === "set";
+  const unique = setScope && !expanded && progress?.printing;
+  const displayed = unique && group ? collectionGroupProgress(group, "single", savedEntries) : progress;
+  const displayedDraft = unique && group ? collectionGroupProgress(group, "single", entries) : draft;
+  const draftByKey = useMemo(() => new Map(displayedDraft?.rows.map(row => [row.key, row]) ?? []), [displayedDraft]);
   const visibleGroups = summaries.filter(item => item.group.kind === kind && titleFor(item.group).toLocaleLowerCase().includes(query.toLocaleLowerCase().trim()));
   function open(goal: CollectionProgressGoal) { startTransition(() => { setSelected(goal); setFilter('missing'); setLimit(12); setEdited(new Set()); }); }
   function summary(item: CollectionProgressGroup, goal: CollectionProgressGoal) {
@@ -71,7 +77,7 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
     </Panel>;
   }
   const isPinned = selected && pins.some(pin => collectionProgressKey(pin) === collectionProgressKey(selected));
-  const rows = progress?.rows.filter(row => (filter === 'all' || (filter === 'owned' ? row.missing === 0 : row.missing > 0 || edited.has(row.card.uuid)))) ?? [];
+  const rows = displayed?.rows.filter(row => (filter === 'all' || (filter === 'owned' ? row.missing === 0 : row.missing > 0 || edited.has(row.card.uuid)))) ?? [];
   return <section className="mt-5 min-w-0 [overflow-wrap:anywhere]" aria-label="Collection progress">
     <h2 className="text-2xl font-semibold">Collection progress</h2>
     <p className="mt-1 text-sm text-ctp-subtext1">Saved ownership · Goals sync with your account</p>
@@ -106,9 +112,15 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
         <p className="text-sm">{progress.missingCopies} {progress.missingCopies === 1 ? 'copy' : 'copies'} missing</p>
         <div className="my-3 flex flex-wrap gap-2"><Button disabled={!pinsReady} aria-pressed={!!isPinned} onClick={() => togglePin(selected)}>{isPinned ? 'Unpin goal' : 'Pin goal'}</Button><Button onClick={() => setFiltersOpen(true)}>Filter goal</Button>{!collectionGoalRequiresPrinting(selected) && <Button onClick={() => setScopeOpen(true)}>Change target</Button>}</div>
         {draft && draft.complete !== progress.complete && <p className="my-2 text-sm text-ctp-yellow">After saving your draft: {draft.complete} / {draft.total} complete</p>}
+        {setScope && <div className="my-3">
+          <PrintingView expanded={expanded} onChange={value => { setExpanded(value); setLimit(12); }} />
+          <p className="mt-1 text-sm text-ctp-subtext1">{expanded ? "Filters below use exact printings." : "Filters below count any printing."} Your goal stays the same.</p>
+        </div>}
         <Tabs baseId="progress-cards" label="Goal cards" wrap variant="pill" active={filter} onChange={value => { setFilter(value); setLimit(12); }} tabs={[{ key: 'missing', label: 'Missing' }, { key: 'owned', label: 'Owned' }, { key: 'all', label: 'All' }]} />
         {['missing', 'owned', 'all'].map(tab => <TabPanel key={tab} baseId="progress-cards" tab={tab} active={filter} className="mt-3">
-          {!rows.length && <p>{!progress.total ? 'No cards match these filters.' : filter === 'missing' ? 'Goal complete — no missing cards.' : 'No cards in this view yet.'}</p>}
+          {setScope && expanded ? <CollectionPrintingGrid members={group.members} entries={entries} savedEntries={savedEntries}
+            filter={filter} busy={busy} onUpdate={onUpdate} onManage={setCard} /> : <>
+          {!rows.length && <p>{!progress.total ? 'No cards match these filters.' : filter === 'missing' ? 'No missing cards in this view.' : 'No cards in this view yet.'}</p>}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{rows.slice(0, limit).map(row => {
             const changed = draftByKey.get(row.key)?.owned !== row.owned;
             return <CardResult key={row.key} card={row.card} name={row.card.name} editionUuid={row.edition?.uuid}>
@@ -120,6 +132,7 @@ export default function CollectionProgressView({ userId, cards, entries, savedEn
             </CardResult>;
           })}</div>
           {rows.length > limit && <Button className="mt-3" onClick={() => startTransition(() => setLimit(value => value + 24))}>Show more cards</Button>}
+          </>}
         </TabPanel>)}
       </> : <>
         {pins.length > 0 && <><h3 className="mb-3 text-lg font-semibold">Pinned goals</h3><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{pins.map(pin => {
