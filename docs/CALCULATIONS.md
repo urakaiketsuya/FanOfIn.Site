@@ -5758,7 +5758,8 @@ The pipeline publishes `analysis/budget-decks.json`; `pipeline/scripts/rebuild-b
 rebuilds just this artifact and its manifest entry from published local inputs.
 
 - Scope: completed Standard events in the last 180 days, measured against generation time.
-  The UI defaults to 90 days and offers 30/90/180, measured against the current time. Future,
+  Budget Picks defaults to all available seasons. A selected Omnidex season filters registrations
+  before grouping, ranking and price selection. Older seasons can have partial coverage. Future,
   invalid and out-of-window dates are excluded. Catalog-resolved cards, a known champion,
   at least 60 Main cards, 1–12 Material cards, supported catalog copy limits and at most 15
   sideboard points are required. Unknown legality and banned cards are excluded. These are

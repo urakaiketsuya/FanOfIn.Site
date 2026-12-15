@@ -23,7 +23,15 @@ export default function BudgetDecksView() {
   const rawBudget = params.get('budget-max') ?? '250';
   const maxPrice = rawBudget.trim() ? Number(rawBudget) : NaN;
   const validBudget = Number.isFinite(maxPrice) && maxPrice >= 0;
-  const days = [30, 90, 180].includes(Number(params.get('budget-days'))) ? Number(params.get('budget-days')) : 90;
+  const seasons = useMemo(() => {
+    const names = new Map<number, string>();
+    for (const entry of data?.entries ?? []) {
+      if (entry.seasonId != null && entry.seasonName) names.set(entry.seasonId, entry.seasonName);
+    }
+    return [...names].sort(([a], [b]) => b - a);
+  }, [data]);
+  const season = seasons.find(([id]) => String(id) === params.get('budget-season'));
+  const seasonId = season?.[0];
   const champion = params.get('budget-champion') ?? '';
   const order: BudgetOrder = params.get('budget-sort') === 'price' ? 'price' : 'evidence';
   const showAll = params.get('budget-all') === '1';
@@ -32,11 +40,18 @@ export default function BudgetDecksView() {
   const [pending, startTransition] = useTransition();
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(timer); }, []);
-  const setFilter = (key: string, value: string) => startTransition(() => setParams(previous => { const next = new URLSearchParams(previous); next.set(key, value); if (key !== 'budget-all') next.delete('budget-all'); return next; }));
+  const setFilter = (key: string, value: string) => startTransition(() => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.delete('budget-days');
+    if (key === 'budget-season' && !value) next.delete(key);
+    else next.set(key, value);
+    if (key !== 'budget-all') next.delete('budget-all');
+    return next;
+  }));
   // Each recommendation already uses the cheapest eligible registration of its build.
   const ranked = useMemo(() => data ? recommendBudgetDecks(data, {
-    maxPrice: Number.MAX_SAFE_INTEGER, days, champion, order, now,
-  }) : [], [data, days, champion, order, now]);
+    maxPrice: Number.MAX_SAFE_INTEGER, days: data.historyDays, seasonId, champion, order, now,
+  }) : [], [data, seasonId, champion, order, now]);
   const results = validBudget ? ranked.filter(result => result.total <= maxPrice) : [];
   const lowest = ranked.reduce<typeof ranked[number] | undefined>((best, result) =>
     !best || result.total < best.total ? result : best, undefined);
@@ -69,16 +84,16 @@ export default function BudgetDecksView() {
       <div className="flex flex-wrap items-center justify-between gap-1 sm:order-last sm:justify-end">
         <Button variant="ghost" className="sm:hidden" aria-expanded={filtersOpen} aria-controls={filtersId}
           onClick={() => setFiltersOpen(open => !open)}>
-          Filters · {days} days{champion && ` · ${champion}`}{order === 'price' && ' · Price'}
+          Filters · {season?.[1] ?? 'All seasons'}{champion && ` · ${champion}`}{order === 'price' && ' · Price'}
           <DisclosureChevron className={filtersOpen ? 'rotate-180' : ''} />
         </Button>
         <Button variant="ghost" onClick={() => startTransition(() => setParams(previous => {
           const next = new URLSearchParams(previous);
-          for (const key of ['budget-max', 'budget-days', 'budget-champion', 'budget-sort', 'budget-all']) next.delete(key);
+          for (const key of ['budget-max', 'budget-days', 'budget-season', 'budget-champion', 'budget-sort', 'budget-all']) next.delete(key);
           return next;
         }))}>Reset filters</Button>
       </div>
-      <div id={filtersId} className={`${filtersOpen ? 'grid' : 'hidden'} min-w-0 grid-cols-2 gap-2 sm:grid sm:grid-cols-3`}>
+      <div id={filtersId} className={`${filtersOpen ? 'grid' : 'hidden'} min-w-0 grid-cols-1 gap-2 sm:grid sm:grid-cols-3`}>
         <label className="flex min-w-0 flex-col gap-1 text-sm">Champion
           <Select value={champion} onChange={e => setFilter('budget-champion', e.target.value)}>
             <option value="">All champions</option>
@@ -86,12 +101,13 @@ export default function BudgetDecksView() {
             {champions.map(name => <option key={name}>{name}</option>)}
           </Select>
         </label>
-        <label className="flex min-w-0 flex-col gap-1 text-sm">Results
-          <Select value={days} onChange={e => setFilter('budget-days', e.target.value)}>
-            {[30, 90, 180].map(day => <option key={day} value={day}>Last {day} days</option>)}
+        <label className="flex min-w-0 flex-col gap-1 text-sm">Season
+          <Select value={seasonId ?? ''} onChange={e => setFilter('budget-season', e.target.value)}>
+            <option value="">All seasons</option>
+            {seasons.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </Select>
         </label>
-        <label className="col-span-2 flex min-w-0 flex-col gap-1 text-sm sm:col-span-1">Sort by
+        <label className="flex min-w-0 flex-col gap-1 text-sm">Sort by
           <Select value={order} onChange={e => setFilter('budget-sort', e.target.value)}>
             <option value="evidence">Best results</option><option value="price">Lowest cost</option>
           </Select>
