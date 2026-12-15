@@ -25,6 +25,7 @@ export interface DeckPreviewModel {
   secretChampion?: SecretChampion;
   format?: DeckFormat;
   source?: { kind: "official" | "event" | "community"; label: string };
+  eventRecord?: { wins: number; losses: number; ties: number };
   metadata?: ReactNode;
   actions?: ReactNode;
   primaryActions?: ReactNode;
@@ -104,13 +105,17 @@ export default function DeckPreviewCard({ model, cardsByName, championCard, view
       {view.to === undefined && view.expanded && <div id={contentId} className="state-arrive min-w-0 border-t border-ctp-surface1 p-4">{view.content}</div>}
     </Panel>
   );
+  const record = model.eventRecord;
   if (presentation === "cover" && view.to !== undefined) return (
     <Panel as="article" padding="none" data-component="DeckPreviewCard" data-source={model.source?.kind} data-deck-id={model.id} className="identity-surface flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl">
-      <Link target={view.newTab ? "_blank" : undefined} rel={view.newTab ? "noreferrer" : undefined} to={view.to} aria-label={`Open deck: ${model.title}`} className="card-art-action group flex flex-col focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ctp-blue">
+      <Link target={view.newTab ? "_blank" : undefined} rel={view.newTab ? "noreferrer" : undefined} to={view.to} aria-label={record ? `Open deck: ${model.title}, ${model.source?.label ?? "Tournament"}, wins ${record.wins}, losses ${record.losses}, draws ${record.ties}` : `Open deck: ${model.title}`} className="card-art-action group flex flex-col focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ctp-blue">
         <div className="relative grid shrink-0 grid-cols-[minmax(0,1fr)] overflow-hidden">
           <div className="col-start-1 row-start-1 self-start"><CardArtTile card={leadCard} name={label} artworkOnly /></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent" />
-          <div className="relative col-start-1 row-start-1 min-w-0 self-end p-4 pt-12 text-white">
+          {record && <span className="absolute start-4 top-4 rounded-lg bg-ctp-green px-3 py-1 text-xl font-bold tabular-nums text-ctp-crust shadow-md">
+            {record.wins}–{record.losses}–{record.ties}
+          </span>}
+          <div className={`relative col-start-1 row-start-1 min-w-0 self-end p-4 ${record ? "pt-16" : "pt-12"} text-white`}>
             <p className="mb-1 break-words text-xs text-white/85">{model.archetypeLabel ?? <>{model.source?.label}{model.format && `${model.source ? " · " : ""}${model.format === "STANDARD" ? "Standard" : model.format === "PANTHEON" ? "Pantheon" : "Format unknown"}`}</>}</p>
             <h2 className="break-words text-2xl font-bold leading-tight">{model.title}</h2>
             {elementIcons}
