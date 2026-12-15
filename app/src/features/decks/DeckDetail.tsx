@@ -6,7 +6,8 @@ import MenuDetails from "../../components/ui/MenuDetails";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { registeredSideboard } from "./tournamentDeck";
 import { decodeCardLines, deckDetailPartition, secretDeckChampion, type DeckDetailData, type OmnidexDecklist } from "@gatcg/shared";
 import { useDeckPopularity, buildPopularDeck } from "../popular/useDeckPopularity";
 import { useDeckPopularityIndexData } from "../topdecks/data";
@@ -137,24 +138,12 @@ export default function DeckDetail() {
     deck && `A popular ${deck.championName ?? "Grand Archive TCG"} decklist, independently played by ${deck.playerCount} players.`,
   );
 
-  // Deck pages group sightings by Main + Material identity, while Sideboards remain specific to
-  // an individual tournament entry. Show the newest recorded Sideboard intact rather than either
-  // dropping it (the old behavior) or merging several players' situational choices into a list
-  // nobody actually registered.
+  const [searchParams] = useSearchParams();
+  const registration = searchParams.get("registration");
   const sideboardSelection = useMemo(() => {
     if (!deck || !cardIndexData || !popularityIndexData) return null;
-    const deckIds = new Set(deck.deckIds);
-    const candidates = popularityIndexData.entries
-      .filter((entry) => deckIds.has(entry.deckId))
-      .sort((a, b) => b.eventDate.localeCompare(a.eventDate) || (a.placement ?? Infinity) - (b.placement ?? Infinity));
-    for (const sighting of candidates) {
-      const indexed = cardIndexData.decks.find((entry) => entry.deckId === sighting.deckId);
-      if (indexed && indexed.sideboard.length > 0) {
-        return { sighting, lines: decodeCardLines(indexed.sideboard, cardIndexData.cardNames) };
-      }
-    }
-    return null;
-  }, [deck, cardIndexData, popularityIndexData]);
+    return registeredSideboard(deck.deckIds, cardIndexData, popularityIndexData.entries, registration);
+  }, [deck, cardIndexData, popularityIndexData, registration]);
 
   const decklist: OmnidexDecklist = useMemo(
     () => ({
@@ -512,7 +501,7 @@ export default function DeckDetail() {
       <TabPanel baseId="deck-detail" tab="decklist" active={active} keepMounted>
         <UserDecklistPanel cardResults={active === "decklist"} championName={deck.championName} showCollectionSummary showActions={false} showBuilderAction={false} showStats={false} deckTitle={deck.championName ?? "Decklist"} decklist={decklist} format="STANDARD" collectionSource={`Tournament build: ${deck.championName ?? "Unknown Champion"}`} />
         {sideboardSelection && <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm text-ctp-subtext1">
-          <span>Recorded sideboard</span>
+          <span>{sideboardSelection.lines.length ? "Recorded sideboard" : "No sideboard"}</span>
           <PlayerLink id={sideboardSelection.sighting.player} username={playerName(sideboardSelection.sighting.player)} className="inline-flex min-h-control items-center text-ctp-blue hover:underline" />
           <Link to={`/events/${sideboardSelection.sighting.eventId}?tab=decklists&player=${sideboardSelection.sighting.player}`} className="inline-flex min-h-control items-center text-ctp-blue hover:underline">{eventNameById.get(sideboardSelection.sighting.eventId) ?? `Event #${sideboardSelection.sighting.eventId}`}</Link>
         </p>}
