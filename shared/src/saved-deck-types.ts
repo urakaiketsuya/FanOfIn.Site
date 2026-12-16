@@ -39,7 +39,17 @@ export interface SavedDeckVersion {
   createdAt: string;
 }
 
+export type SignatureSlots = [string | null, string | null];
+
+/** A null slot follows the automatic ranking, skipping any pinned card. */
+export function resolveSignatures(ranked: string[], pins: SignatureSlots): SignatureSlots {
+  const available = ranked.filter(name => !pins.includes(name));
+  return [pins[0] ?? available.shift() ?? null, pins[1] ?? available.shift() ?? null];
+}
+
 export interface SavedDeckDetail extends SavedDeck {
+  signatureOptions?: string[];
+  signatureOverrides?: SignatureSlots;
   revision: number;
   /** Private working list attached to the deck itself, independent of version snapshots. */
   maybeboard: OmnidexDecklistCardLine[];
@@ -56,6 +66,7 @@ export interface SavedDeckDetail extends SavedDeck {
 }
 
 export interface PublicDeck {
+  signatureCards?: string[];
   /** Site-managed starter content; never inherited by user copies. */
   isSeed?: boolean;
   /** Small sample from the published Main deck; never the full list. */
