@@ -1,3 +1,4 @@
+import ClarentDeck from "../features/simulator/ClarentDeck";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { basicDeckStats, type BasicStatRow, type Card, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
 import DeckQuantityEvidence from "../features/decks/DeckQuantityEvidence";
@@ -26,17 +27,17 @@ function StatChart({ title, rows, onInspect, curve = false, control }: { control
   </section>;
 }
 
-export default function DeckStats({ decklist, cardsByName, format, championName, onExplore, showBuildComparison = true }: { showBuildComparison?: boolean; format?: DeckFormat; championName?: string | null; onExplore?: (name: string) => void; decklist: Pick<OmnidexDecklist, "main" | "material"> & Partial<Pick<OmnidexDecklist, "sideboard">>; cardsByName: Map<string, Card> }) {
+export default function DeckStats({ decklist, cardsByName, format, championName, onExplore, showBuildComparison = true, showClarent = false }: { showClarent?: boolean; showBuildComparison?: boolean; format?: DeckFormat; championName?: string | null; onExplore?: (name: string) => void; decklist: Pick<OmnidexDecklist, "main" | "material"> & Partial<Pick<OmnidexDecklist, "sideboard">>; cardsByName: Map<string, Card> }) {
   const id = useId();
   const [section, setSection] = useState<Section>("main");
   const [breakdown, setBreakdown] = useState<Breakdown>("types");
-  const [view, setView] = useState<"composition" | "consistency" | "compare">("composition");
+  const [view, setView] = useState<"composition" | "consistency" | "compare" | "clarent">("composition");
   const [inspection, setInspection] = useState<{ title: string; label: string } | null>(null);
   const inspect = (row: BasicStatRow, title: string) => setInspection({ title, label: row.label });
   const stats = useMemo(() => basicDeckStats(decklist[section] ?? [], cardsByName), [decklist, section, cardsByName]);
   const mainStats = useMemo(() => basicDeckStats(decklist.main, cardsByName), [decklist.main, cardsByName]);
-  const views = [{ key: "composition" as const, label: "Composition" }, { key: "consistency" as const, label: "Consistency" }, ...(showBuildComparison ? [{ key: "compare" as const, label: "Compare" }] : [])];
-  const activeView = view === "compare" && !showBuildComparison ? "composition" : view;
+  const views = [{ key: "composition" as const, label: "Composition" }, { key: "consistency" as const, label: "Consistency" }, ...(showBuildComparison ? [{ key: "compare" as const, label: "Compare" }] : []), ...(showClarent ? [{ key: "clarent" as const, label: "Clarent" }] : [])];
+  const activeView = views.some(item => item.key === view) ? view : "composition";
   const inspectionRows = inspection?.title === "Breakdown" ? stats[breakdown] : inspection?.title === "Floating Memory · printed copies" ? stats.floating : inspection?.title === "Champion Memory costs" ? stats.progression : section === "material" ? stats.memory : stats.reserve;
   const inspected = inspectionRows.find(row => row.label === inspection?.label);
   const tabs = sections.map(item => ({ ...item, label: `${item.label} ${(decklist[item.key] ?? []).reduce((sum, line) => sum + line.quantity, 0)}` }));
@@ -63,6 +64,9 @@ export default function DeckStats({ decklist, cardsByName, format, championName,
     </TabPanel>
     {showBuildComparison && <TabPanel baseId={`${id}-view`} tab="compare" active={activeView}>
       <DeckQuantityEvidence compact decklist={decklist} format={format} championName={championName} cardsByName={cardsByName} />
+    </TabPanel>}
+    {showClarent && <TabPanel baseId={`${id}-view`} tab="clarent" active={activeView}>
+      <ClarentDeck decklist={decklist} cardsByName={cardsByName} />
     </TabPanel>}
     {inspection && inspected && <DialogSheet title={`${inspection.title} · ${inspected.label}`} onDismiss={() => setInspection(null)} footer={<p className="text-sm text-ctp-subtext1">{inspected.count} copies · {inspected.percent.toFixed(1)}% of {section}</p>}>
       <div className="grid grid-cols-2 gap-3">{inspected.lines.map(line => <CardResult key={line.name} card={cardsByName.get(line.name)} name={line.name}><p className="text-sm text-ctp-subtext1">{line.quantity} copies</p></CardResult>)}</div>

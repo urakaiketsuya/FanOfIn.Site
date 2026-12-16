@@ -65,3 +65,12 @@ turns can have much smaller samples. The chart does not track a fixed cohort.
 
 Deployment of GAO champion analytics remains on hold. See the
 [deployment handoff](GAO_DEPLOYMENT_HANDOFF.md).
+
+## Clarent in My Decks
+
+Open Stats → Clarent on a saved deck or Report → Clarent on a draft. The comparison
+uses the current main and material list, including unsaved edits. Each distinct name
+counts once toward coverage. Copies combine across both sections. Sideboard, song and
+maybeboard cards are excluded. The browser matches catalog UUIDs first and slugs second.
+The selected measure ranks published Clarent observations across all decks. Copy counts
+do not weight the results. The panel does not estimate a deck win rate or upload the list.
