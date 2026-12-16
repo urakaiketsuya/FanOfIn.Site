@@ -1,3 +1,5 @@
+import FirstPlayerComparison from "./FirstPlayerComparison";
+import { opponentResults } from "./results";
 import type { Card } from "@gatcg/shared";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import CardArtTile from "../../components/CardArtTile";
@@ -131,6 +133,8 @@ export default function SimulatorIndex() {
 
   const champions = useMemo(() => [...(data?.champions ?? [])].sort((a, b) => b.games - a.games), [data]);
   const matchups = useMemo(() => [...(data?.matchups ?? [])].sort((a, b) => b.games - a.games), [data]);
+  const [selected, setSelected] = useState("");
+  const opponents = useMemo(() => opponentResults(matchups, selected), [matchups, selected]);
   const cardStats = useMemo(() => [...(data?.cardStats ?? [])].sort((a, b) => b.games - a.games), [data]);
   const weapons = useMemo(() => [...(data?.weapons ?? [])].sort((a, b) => b.games - a.games), [data]);
   const turnStats = useMemo(() => [...(data?.turnStats ?? [])].sort((a, b) => a.turn - b.turn), [data]);
@@ -153,7 +157,9 @@ export default function SimulatorIndex() {
       {status.phase === "error" && <div role="alert" className="mt-6 text-sm text-ctp-red"><p>{data ? "Showing saved data. " : ""}{status.error}</p><Button className="mt-2" onClick={status.retry}>Retry loading</Button></div>}
       {!data && status.phase !== "error" && <InlineState className="mt-6">Loading…</InlineState>}
 
-      {source === "gao" && submitted && submitted.matches > 0 && <DeckCardResults source={submitted} cards={cards} />}
+      {data && (source === "gao" || view === "overview") && <FirstPlayerComparison data={data} />}
+
+      {source === "gao" && submitted?.deckCards && submitted.matches > 0 && <DeckCardResults source={submitted} cards={cards} />}
 
       {data && (source === "gao" || (submitted?.matches ?? 0) > 0) && (
         <Section className="mt-6" heading="dense" title={`${sourceLabel} match submissions`}>
@@ -175,31 +181,42 @@ export default function SimulatorIndex() {
           <Tabs baseId="simulator-view" label="Simulator statistics" active={view} onChange={setView} variant="pill" wrap
             tabs={[{ key: "overview", label: "Overview" }, { key: "cards", label: "Cards and weapons" }, { key: "turns", label: "Turns" }]} />
           <TabPanel baseId="simulator-view" tab="overview" active={view} className="mt-4 space-y-6">
-          <div className="rounded-lg border border-ctp-surface1 p-4">
-            <Section heading="dense" title="Clarent game telemetry">
-            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              <div>
-                <span className="text-ctp-subtext1">Games recorded: </span>
-                <span className="font-medium text-ctp-text">{data.games}</span>
-              </div>
-              <div>
-                <span className="text-ctp-subtext1">First-player win rate: </span>
-                <span className="font-medium text-ctp-text">
-                  {formatPercent(data.firstPlayer.winRate)} ({data.firstPlayer.wins}/{data.firstPlayer.games})
-                </span>
-              </div>
-              <div>
-                <span className="text-ctp-subtext1">Avg game length: </span>
-                <span className="font-medium text-ctp-text">
-                  {/* `typeof` guard, not `=== null` – a cached/stale published file from before
-                      avgTurns existed leaves it `undefined`, not `null`; formatAvg(undefined)
-                      would throw. See TopDecksList.tsx for the same pre-refresh-window pattern. */}
-                  {typeof data.avgTurns === "number" ? `${formatAvg(data.avgTurns)} turns` : "–"}
-                </span>
-              </div>
-            </div>
-            </Section>
-          </div>
+          <Section heading="dense" title="Clarent matchups">
+            <label className="mt-2 flex max-w-sm flex-col gap-1 text-sm">
+              Champion
+              <select aria-label="Champion" value={selected} onChange={event => setSelected(event.target.value)}
+                className="min-h-control w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue">
+                <option value="">All champions</option>
+                {champions.map(c => <option key={c.championId} value={c.championId}>
+                  {cards.get(c.championId)?.name ?? c.championName ?? c.championId}
+                </option>)}
+              </select>
+            </label>
+            {matchups.length === 0 || (selected && !opponents.length) ? (
+              <InlineState className="mt-2 text-sm">No matchup data yet.</InlineState>
+            ) : selected ? (
+              <SimulatorMetrics title="Opponent" labels={["Games", "Wins", "Losses", "Win rate"]}
+                rows={opponents.map(row => ({
+                  id: row.id,
+                  identity: row.id === selected ? "Mirror match" : <SimulatorCard id={row.id} name={row.name} cards={cards} />,
+                  values: row.id === selected ? [row.games, "–", "–", "–"]
+                    : [row.games, row.wins, row.losses, row.games >= 5 ? formatPercent(row.wins / row.games) : "<5 games"],
+                }))} />
+            ) : (
+              <ul className="mt-2 space-y-1 text-sm">
+                {matchups.map((m) => (
+                  <li key={`${m.champion1}__${m.champion2}`} className="flex flex-wrap items-center gap-2">
+                    <SimulatorCard id={m.champion1} name={m.champion1Name} cards={cards} />
+                    <span className="text-ctp-subtext0">vs</span>
+                    <SimulatorCard id={m.champion2} name={m.champion2Name} cards={cards} />
+                    <span className="text-ctp-subtext1">
+                      – {m.champion1Wins}-{m.champion2Wins} across {m.games} game{m.games === 1 ? "" : "s"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
 
           <Section
             heading="dense"
@@ -237,24 +254,7 @@ export default function SimulatorIndex() {
             )}
           </Section>
 
-          <Section heading="dense" title="Matchups">
-            {matchups.length === 0 ? (
-              <InlineState className="mt-2 text-sm">No matchup data yet.</InlineState>
-            ) : (
-              <ul className="mt-2 space-y-1 text-sm">
-                {matchups.map((m) => (
-                  <li key={`${m.champion1}__${m.champion2}`} className="flex flex-wrap items-center gap-2">
-                    <SimulatorCard id={m.champion1} name={m.champion1Name} cards={cards} />
-                    <span className="text-ctp-subtext0">vs</span>
-                    <SimulatorCard id={m.champion2} name={m.champion2Name} cards={cards} />
-                    <span className="text-ctp-subtext1">
-                      – {m.champion1Wins}-{m.champion2Wins} across {m.games} game{m.games === 1 ? "" : "s"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
+
 
           </TabPanel>
           <TabPanel baseId="simulator-view" tab="cards" active={view} className="mt-4 space-y-6">

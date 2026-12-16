@@ -7458,3 +7458,9 @@ whiskers. Identical quartiles render a narrow band. If quartiles themselves span
 ### GAO registered cards
 
 Each completed match contributes one deck per seat. Count a card once per seat across main and material, regardless of copies. Publish only cards in at least five distinct matches from that source. Deck share divides appearances by all submitted decks for the source. Match win rate divides winning appearances by appearances, including draws in the denominator. A mirror contributes two appearances and at most one win. These results measure deck performance and do not establish whether the card was played.
+
+### Simulator first player and opponent records
+
+Compare GAO submitted games with known first seat and Clarent game telemetry separately. Divide first-player wins by reported games and use a 95% Wilson interval (z = 1.96). The interval assumes independent games. Repeated players, draws and differences in game populations limit interpretation. The 50% marker is a reference, not a causal estimate. Average turns uses games reporting length.
+
+For a selected Clarent champion, combine both seat orders by opponent. Show wins and losses from the selected seat and divide wins by games from five games onward. Mirrors count once toward games and have no directional record.
