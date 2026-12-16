@@ -1,3 +1,4 @@
+import { ClarentCardEvidence } from "../simulator/ClarentEvidence";
 import BestPlayers from "../best-players/BestPlayers";
 import AddCardToDeck from "./AddCardToDeck";
 import { useEffect, useMemo, useState } from "react";
@@ -355,6 +356,7 @@ export default function CardDetail() {
           <CardInfoPanel loading={!cardStatsData || !cardQuantityStatsData} card={card} cardStat={cardStat} adoptionPeriods={cardStatsData?.adoptionPeriods} metaShare={metaShare} communityShare={communityInclusion?.percentOfDecks} quantityBuckets={quantityBuckets} resolveReference={resolveReference} />
         )}
 
+        {showOverview && <ClarentCardEvidence card={card} />}
         <CardTrivia slug={card.slug} />
         <CardCollectionSummary key={`collection:${card.uuid}`} card={card} />
         <CardCommunityTags key={`tags:${card.uuid}`} cardUuid={card.uuid} editionUuid={edition?.uuid} />

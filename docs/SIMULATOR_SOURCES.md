@@ -51,3 +51,17 @@ checking identifier coverage before interpreting rankings. Legacy summaries omit
 
 Open `/simulator?source=gao&champion=Rai` or the Matchups tab on a champion's Stats page.
 Card quantity suggestions are opt-in and never modify a deck.
+
+## Clarent card and turn views
+
+The card Overview links to a filtered Cards and weapons tab at
+`/simulator?source=clarent&tab=cards&card=fracturize`. Search accepts a catalog name,
+slug or simulator identifier. Sorting uses the unrounded values, with game count
+breaking ties. Cards without published telemetry omit the panel.
+
+The Turns chart scales each bar to the largest displayed average for the selected
+metric. The adjacent counts are distinct games contributing to each turn. Later
+turns can have much smaller samples. The chart does not track a fixed cohort.
+
+Deployment of GAO champion analytics remains on hold. See the
+[deployment handoff](GAO_DEPLOYMENT_HANDOFF.md).

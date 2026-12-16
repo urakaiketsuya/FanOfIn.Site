@@ -18,3 +18,9 @@ export function opponentResults(rows: SimulatorSummary["matchups"], selected: st
   }
   return [...opponents.values()].sort((a, b) => b.games - a.games);
 }
+
+export const cardMeasures = {
+  games: "Games", avgDrawn: "Avg drawn", avgDrawnToMemory: "Avg drawn to memory",
+  avgActivated: "Avg activated", avgMaterialized: "Avg materialized", avgReserved: "Avg reserved",
+  avgDiscarded: "Avg discarded", attackEvents: "Attacks", avgDamageDealt: "Avg damage dealt", lethalHits: "Lethal hits",
+};

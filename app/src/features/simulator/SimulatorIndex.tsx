@@ -1,6 +1,7 @@
+import { ClarentTurns } from "./ClarentEvidence";
 import { GaoChampions } from "./GaoChampions";
 import FirstPlayerComparison from "./FirstPlayerComparison";
-import { opponentResults } from "./results";
+import { opponentResults, cardMeasures } from "./results";
 import type { Card } from "@gatcg/shared";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import CardArtTile from "../../components/CardArtTile";
@@ -37,7 +38,8 @@ function formatAvg(value: number): string {
 }
 
 const VIEWS = ["overview", "cards", "turns"] as const;
-const CARD_METRICS = ["Games", "Win rate", "Avg drawn", "Avg materialized", "Avg activated", "Avg discarded", "Avg reserved", "Attacks", "Avg damage dealt", "Lethal hits"];
+const CARD_KEYS = Object.keys(cardMeasures) as (keyof typeof cardMeasures)[];
+const CARD_METRICS = [...Object.values(cardMeasures), "Win rate"];
 const TURN_METRICS = ["Games", "Avg cards played", "Avg memory spent", "Avg reserve spent", "Avg damage dealt", "Avg damage taken", "Avg healed", "Avg level", "Avg HP"];
 
 function SimulatorMetrics({ title, labels, rows }: {
@@ -142,7 +144,15 @@ export default function SimulatorIndex() {
     setParams(next);
   }
   const opponents = useMemo(() => opponentResults(matchups, selected), [matchups, selected]);
-  const cardStats = useMemo(() => [...(data?.cardStats ?? [])].sort((a, b) => b.games - a.games), [data]);
+  const query = params.get("card") ?? "";
+  const [sort, setSort] = useState<keyof typeof cardMeasures>("games");
+  const cardStats = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return (data?.cardStats ?? []).filter(({ cardId }) => {
+      const card = cards.get(cardId);
+      return [cardId, card?.name, card?.slug].some(value => value?.toLowerCase().includes(term));
+    }).sort((a, b) => b[sort] - a[sort] || b.games - a.games);
+  }, [data, query, cards, sort]);
   const weapons = useMemo(() => [...(data?.weapons ?? [])].sort((a, b) => b.games - a.games), [data]);
   const turnStats = useMemo(() => [...(data?.turnStats ?? [])].sort((a, b) => a.turn - b.turn), [data]);
 
@@ -268,14 +278,27 @@ export default function SimulatorIndex() {
           </TabPanel>
           <TabPanel baseId="simulator-view" tab="cards" active={view} className="mt-4 space-y-6">
             <Section heading="dense" title="Card stats" description="5-game minimum">
-              {cardStats.length === 0 ? <InlineState>No card has reached 5 games yet.</InlineState> : (
+              <div className="my-3 flex flex-wrap gap-2 text-sm">
+                <input type="search" aria-label="Search Clarent cards" placeholder="Search Clarent cards" value={query}
+                  className="min-h-control min-w-0 flex-1 basis-48 rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue"
+                  onChange={event => {
+                    const next = new URLSearchParams(params);
+                    if (event.target.value) next.set("card", event.target.value);
+                    else next.delete("card");
+                    setParams(next, { replace: true });
+                  }} />
+                <select aria-label="Sort Clarent cards" value={sort} onChange={e => setSort(e.target.value as keyof typeof cardMeasures)}
+                  className="min-h-control max-w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue">
+                  {Object.entries(cardMeasures).map(([key, label]) => <option key={key} value={key}>{label} ↓</option>)}
+                </select>
+              </div>
+              {cardStats.length === 0 ? <InlineState>{query ? "No matching Clarent cards." : "No card has reached 5 games yet."}</InlineState> : (
                 <SimulatorMetrics title="Card" labels={CARD_METRICS} rows={cardStats.map(card => ({
                   id: card.cardId,
                   identity: <SimulatorCard id={card.cardId} cards={cards} />,
                   values: [
-                    card.games, formatPercent(card.winRate), formatAvg(card.avgDrawn), formatAvg(card.avgMaterialized),
-                    formatAvg(card.avgActivated), formatAvg(card.avgDiscarded), formatAvg(card.avgReserved),
-                    card.attackEvents, formatAvg(card.avgDamageDealt), card.lethalHits,
+                    ...CARD_KEYS.map(key => key.startsWith("avg") ? card[key].toFixed(2) : card[key]),
+                    formatPercent(card.winRate),
                   ],
                 }))} />
               )}
@@ -291,6 +314,7 @@ export default function SimulatorIndex() {
             </Section>
           </TabPanel>
           <TabPanel baseId="simulator-view" tab="turns" active={view} className="mt-4">
+            <ClarentTurns rows={turnStats} />
             <Section heading="dense" title="Turn stats" description="5-game minimum per turn">
               {turnStats.length === 0 ? <InlineState>No turn has reached 5 games yet.</InlineState> : (
                 <SimulatorMetrics title="Turn" labels={TURN_METRICS} rows={turnStats.map(turn => ({
