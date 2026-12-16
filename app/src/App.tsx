@@ -1,4 +1,5 @@
 import WordmarkHomeLink from "./components/WordmarkHomeLink";
+import { useCardScroll } from "./lib/useCardScroll";
 import RouteBreadcrumbs from "./components/RouteBreadcrumbs";
 import { ACCOUNT_NAV, MOBILE_NAV_ENTRIES, NAV_ENTRIES, entryIsActive, linkIsActive, type NavGroup } from "./lib/navigation";
 import MenuDetails from "./components/ui/MenuDetails";
@@ -46,6 +47,7 @@ function DesktopNavMenu({ group, active, isActive }: {
 }
 
 export default function App() {
+  useCardScroll();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);
