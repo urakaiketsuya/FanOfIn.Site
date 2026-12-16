@@ -162,9 +162,27 @@ it("publishes isolated source aggregates with only known metric denominators", a
   const summary = await response.json() as any;
   expect(summary.games).toBe(0);
   expect(summary.matchSources).toEqual([
-    { sourceId: "gao", matches: 2, draws: 0, decks: 4, games: 2, gamesWithTurns: 1, avgTurns: 8, firstPlayer: { games: 1, wins: 0, winRate: 0 } },
-    { sourceId: "clarent", matches: 1, draws: 0, decks: 2, games: 1, gamesWithTurns: 1, avgTurns: 20, firstPlayer: { games: 1, wins: 1, winRate: 1 } },
+    { sourceId: "gao", deckCards: [], matches: 2, draws: 0, decks: 4, games: 2, gamesWithTurns: 1, avgTurns: 8, firstPlayer: { games: 1, wins: 0, winRate: 0 } },
+    { sourceId: "clarent", deckCards: [], matches: 1, draws: 0, decks: 2, games: 1, gamesWithTurns: 1, avgTurns: 20, firstPlayer: { games: 1, wins: 1, winRate: 1 } },
   ]);
   expect(JSON.stringify(summary)).not.toContain("source-summary-gao");
   expect(JSON.stringify(summary)).not.toContain("example-card");
+});
+
+it("counts each seat once across sections and gates cards by distinct source matches", async () => {
+  for (let i = 0; i < 5; i++) {
+    const match = payload(`cards-${i}`);
+    match.players[0].deck.sections.main.push({ cardId: "test-mirror", quantity: 2 });
+    for (const player of match.players) {
+      player.deck.sections.material.push({ cardId: "test-mirror", quantity: 1 });
+      player.deck.sections.sideboard.push({ cardId: "side-only", quantity: 1 } as never);
+      if (i < 4) player.deck.sections.main.push({ cardId: "rare", quantity: 1 });
+    }
+    expect((await worker.fetch(request(match))).status).toBe(201);
+  }
+  const response = await worker.fetch("https://worker.test/v1/grand-archive/analytics/summary");
+  const { matchSources } = await response.json() as any;
+  expect(matchSources[0].deckCards).toContainEqual({ cardId: "test-mirror", matches: 5, decks: 10, wins: 5 });
+  expect(JSON.stringify(matchSources)).not.toMatch(/side-only|rare/);
+  expect(matchSources[1].deckCards).toEqual([]);
 });

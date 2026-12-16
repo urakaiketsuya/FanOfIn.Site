@@ -30,6 +30,12 @@ export function assertSummary(value: unknown): asserts value is SimulatorSummary
     if (!Array.isArray(rows) || rows.length !== 2 || new Set(rows.map(row => row?.sourceId)).size !== 2 || rows.some(row =>
       !row || !["gao", "clarent"].includes(row.sourceId)
       || ![row.matches, row.draws, row.decks, row.games, row.gamesWithTurns, row.firstPlayer?.games, row.firstPlayer?.wins].every(count)
+      || (row.deckCards !== undefined && (!Array.isArray(row.deckCards)
+        || new Set(row.deckCards.map(card => card?.cardId)).size !== row.deckCards.length
+        || row.deckCards.some(card => !card || typeof card.cardId !== "string" || !card.cardId.trim()
+          || ![card.matches, card.decks, card.wins].every(count)
+          || card.matches < 5 || card.matches > row.matches || card.decks < card.matches
+          || card.decks > Math.min(row.decks, 2 * card.matches) || card.wins > card.matches)))
       || row.draws > row.matches || row.gamesWithTurns > row.games
       || row.firstPlayer.games > row.games || row.firstPlayer.wins > row.firstPlayer.games
       || (row.avgTurns !== null && !isFiniteNonNegative(row.avgTurns))

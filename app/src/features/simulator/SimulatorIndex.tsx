@@ -3,7 +3,7 @@ import { useCardCatalog } from "../cards/useCardCatalog";
 import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import PageHeader from "../../components/ui/PageHeader";
 import { useTabParam } from "../../lib/useTabParam";
@@ -69,6 +69,47 @@ function SimulatorMetrics({ title, labels, rows }: {
   </>;
 }
 
+const deckShare = new Intl.NumberFormat("en", { style: "percent", maximumSignificantDigits: 3 });
+
+type MatchSource = NonNullable<NonNullable<ReturnType<typeof useSimulatorSummaryData>>["matchSources"]>[number];
+
+function DeckCardResults({ source, cards }: { source: MatchSource; cards: Map<string, Card> }) {
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("decks");
+  const [limit, setLimit] = useState(20);
+  const results = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const rows = (source.deckCards ?? []).filter(({ cardId }) =>
+      cardId.toLowerCase().includes(query) || cards.get(cardId)?.name.toLowerCase().includes(query));
+    return rows.sort((a, b) => (sort === "wins" ? b.wins / b.decks - a.wins / a.decks : 0) || b.decks - a.decks);
+  }, [source, search, cards, sort]);
+
+  return <Section className="mt-6" heading="dense" title="GAO deck cards">
+    {!source.deckCards ? <InlineState>Card results aren’t included in this snapshot.</InlineState>
+      : !source.deckCards.length ? <InlineState>No cards across five or more matches yet.</InlineState>
+      : <>
+        <p className="mt-2 text-sm text-ctp-subtext1">Main and material · At least 5 matches per card</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input type="search" aria-label="Search cards" placeholder="Search cards" value={search}
+            className="min-h-control min-w-0 flex-1 basis-48 rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue"
+            onChange={event => { setSearch(event.target.value); setLimit(20); }} />
+          <select aria-label="Sort cards" value={sort} onChange={event => { setSort(event.target.value); setLimit(20); }}
+            className="min-h-control rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue">
+            <option value="decks">Most popular</option>
+            <option value="wins">Highest win rate</option>
+          </select>
+        </div>
+        {!results.length ? <InlineState>No matching cards.</InlineState> :
+          <SimulatorMetrics title="Card" labels={["Decks", "Deck share", "Match wins", "Match win rate"]}
+            rows={results.slice(0, limit).map(({ cardId, decks, wins }) => ({
+              id: cardId, identity: <SimulatorCard id={cardId} cards={cards} />,
+              values: [decks, deckShare.format(decks / source.decks), wins, formatPercent(wins / decks)],
+            }))} />}
+        {limit < results.length && <Button className="mt-3" onClick={() => setLimit(limit + 20)}>Show more cards</Button>}
+      </>}
+  </Section>;
+}
+
 export default function SimulatorIndex() {
   useDocumentTitle("Simulator Data", "Match statistics from GAO and Clarent.");
   const data = useSimulatorSummaryData();
@@ -111,6 +152,8 @@ export default function SimulatorIndex() {
 
       {status.phase === "error" && <div role="alert" className="mt-6 text-sm text-ctp-red"><p>{data ? "Showing saved data. " : ""}{status.error}</p><Button className="mt-2" onClick={status.retry}>Retry loading</Button></div>}
       {!data && status.phase !== "error" && <InlineState className="mt-6">Loading…</InlineState>}
+
+      {source === "gao" && submitted && submitted.matches > 0 && <DeckCardResults source={submitted} cards={cards} />}
 
       {data && (source === "gao" || (submitted?.matches ?? 0) > 0) && (
         <Section className="mt-6" heading="dense" title={`${sourceLabel} match submissions`}>

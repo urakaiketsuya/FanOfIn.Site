@@ -7454,3 +7454,7 @@ not a confidence interval. The dot is still the pooled, match-weighted score rat
 not the event median. Thin lines retain the actual minimum and maximum, not Tukey
 whiskers. Identical quartiles render a narrow band. If quartiles themselves span
 0–100%, that spread remains visible; no observations are trimmed or suppressed.
+
+### GAO registered cards
+
+Each completed match contributes one deck per seat. Count a card once per seat across main and material, regardless of copies. Publish only cards in at least five distinct matches from that source. Deck share divides appearances by all submitted decks for the source. Match win rate divides winning appearances by appearances, including draws in the denominator. A mirror contributes two appearances and at most one win. These results measure deck performance and do not establish whether the card was played.

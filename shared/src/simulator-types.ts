@@ -12,6 +12,7 @@ export interface SimulatorSummary {
     sourceId: "gao" | "clarent";
     matches: number;
     draws: number;
+    deckCards?: Array<{ cardId: string; matches: number; decks: number; wins: number }>;
     decks: number;
     games: number;
     firstPlayer: { games: number; wins: number; winRate: number | null };
