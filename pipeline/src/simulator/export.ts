@@ -1,3 +1,4 @@
+import { validChampionAnalysis } from "./gao.js";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -36,6 +37,7 @@ export function assertSummary(value: unknown): asserts value is SimulatorSummary
           || ![card.matches, card.decks, card.wins].every(count)
           || card.matches < 5 || card.matches > row.matches || card.decks < card.matches
           || card.decks > Math.min(row.decks, 2 * card.matches) || card.wins > card.matches)))
+      || !validChampionAnalysis(row)
       || row.draws > row.matches || row.gamesWithTurns > row.games
       || row.firstPlayer.games > row.games || row.firstPlayer.wins > row.firstPlayer.games
       || (row.avgTurns !== null && !isFiniteNonNegative(row.avgTurns))

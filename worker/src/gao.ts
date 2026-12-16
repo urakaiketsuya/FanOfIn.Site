@@ -1,0 +1,129 @@
+import { championLine, deckElements } from "../../shared/src/deckIdentity";
+import { REVIEWED_ARCHETYPE_CORES } from "../../shared/src/reviewedArchetype";
+import type { GaoAnalysis, GaoChampion, GaoRecord } from "../../shared/src/simulator-types";
+import catalog from "./gao-catalog.json";
+
+type Card = { uuid: string; name: string; elements: string[]; types: string[]; subtypes: string[] };
+type Line = { cardId: string; quantity: number };
+type Deck = { main: Line[]; material: Line[] };
+type Game = { first: number | null; winner: number | null; turns: number | null };
+export type GaoRow = { winner: number | null; leftDeck: string; rightDeck: string; games: string };
+
+const lookup = new Map<string, Card | null>();
+for (const card of catalog) {
+  for (const key of [card.uuid, ...card.aliases]) {
+    lookup.set(key, lookup.has(key) && lookup.get(key) !== card ? null : card);
+  }
+}
+
+function identify(deck: Deck) {
+  const champions = new Set<string>();
+  const quantities = new Map<Card, number>();
+  const elements = new Map<string, number>();
+  for (const section of ["main", "material"] as const) {
+    for (const line of deck[section]) {
+      const card = lookup.get(line.cardId);
+      if (!card) return { kind: "unresolved" as const };
+      const name = section === "material" && championLine(card);
+      if (name) champions.add(name);
+      quantities.set(card, (quantities.get(card) ?? 0) + line.quantity);
+      for (const element of card.elements) elements.set(element, (elements.get(element) ?? 0) + line.quantity);
+    }
+  }
+  if (!champions.size) return { kind: "unresolved" as const };
+  if (champions.size > 1) return { kind: "multiple" as const };
+  const [name] = champions;
+  const names = new Set([...quantities.keys()].map(card => card.name));
+  const cores = REVIEWED_ARCHETYPE_CORES.filter(rule => rule.champion === name &&
+    [rule.core, ...rule.alternateCores ?? []].some(core => core.length && core.every(card => names.has(card))));
+  return { kind: "classified" as const, name, quantities, cores, elements: deckElements(elements).sort().join(" + ") || "NORM" };
+}
+
+const record = () => ({ matches: 0, wins: 0, draws: 0 });
+const gameRecord = () => ({ games: 0, wins: 0, draws: 0 });
+function bucket<T>(map: Map<string, T>, key: string, create: () => T): T {
+  let value = map.get(key);
+  if (!value) {
+    value = create();
+    map.set(key, value);
+  }
+  return value;
+}
+function champion() {
+  return { ...record(), decks: 0, mirrors: 0, first: gameRecord(), second: gameRecord(),
+    firstMatches: 0, secondMatches: 0, turnMatches: 0, turns: 0, gamesWithTurns: 0,
+    opponents: new Map<string, GaoRecord>(), elements: new Map<string, GaoRecord>(),
+    cores: new Map<string, GaoRecord>(), cards: new Map<string, GaoRecord & { quantities: Map<string, GaoRecord> }>() };
+}
+
+export function analyzeGao(rows: GaoRow[], minimum: number): GaoAnalysis {
+  const totals: GaoAnalysis = { classified: 0, multiple: 0, unresolved: 0, champions: [] };
+  const groups = new Map<string, ReturnType<typeof champion>>();
+  for (const row of rows) {
+    const decks = [identify(JSON.parse(row.leftDeck)), identify(JSON.parse(row.rightDeck))];
+    const games: Game[] = JSON.parse(row.games);
+    decks.forEach((deck, index) => {
+      totals[deck.kind]++;
+      if (deck.kind !== "classified") return;
+      const rival = decks[1 - index];
+      const group = bucket(groups, deck.name, champion);
+      group.decks++;
+      // Mirrors count toward popularity, but have no directional evidence.
+      if (rival.name === deck.name) {
+        if (index === 0) group.mirrors++;
+        return;
+      }
+      const seat = index + 1;
+      function add(target: GaoRecord) {
+        target.matches++;
+        if (row.winner === seat) target.wins++;
+        if (row.winner === null) target.draws++;
+      }
+      add(group);
+      if (rival.name) add(bucket(group.opponents, rival.name, record));
+      add(bucket(group.elements, deck.elements, record));
+      for (const core of deck.cores) add(bucket(group.cores, core.name, record));
+      for (const [card, quantity] of deck.quantities) {
+        const stats = bucket(group.cards, card.uuid, () => ({ ...record(), quantities: new Map<string, GaoRecord>() }));
+        add(stats);
+        add(bucket(stats.quantities, String(quantity), record));
+      }
+      if (games.some(game => game.turns !== null)) group.turnMatches++;
+      if (games.some(game => game.first === seat)) group.firstMatches++;
+      if (games.some(game => game.first === 3 - seat)) group.secondMatches++;
+      for (const game of games) {
+        if (game.turns !== null) {
+          group.turns += game.turns;
+          group.gamesWithTurns++;
+        }
+        if (!game.first) continue;
+        const result = game.first === seat ? group.first : group.second;
+        result.games++;
+        if (game.winner === seat) result.wins++;
+        if (game.winner === null) result.draws++;
+      }
+    });
+  }
+  const publish = (map: Map<string, GaoRecord>) => [...map]
+    .filter(([, stats]) => stats.matches >= minimum)
+    .map(([name, { matches, wins, draws }]) => ({ name, matches, wins, draws }))
+    .sort((a, b) => b.matches - a.matches || a.name.localeCompare(b.name));
+  for (const [name, group] of groups) {
+    if (group.matches < minimum) continue;
+    const { firstMatches, secondMatches, turnMatches, ...stats } = group;
+    const result: GaoChampion = {
+      ...stats, name, first: firstMatches >= minimum ? group.first : gameRecord(),
+      second: secondMatches >= minimum ? group.second : gameRecord(),
+      gamesWithTurns: turnMatches >= minimum ? group.gamesWithTurns : 0,
+      turns: turnMatches >= minimum ? group.turns : 0,
+      opponents: publish(group.opponents), elements: publish(group.elements), cores: publish(group.cores),
+      cards: publish(group.cards).map(({ name: cardId, ...counts }) => ({
+        cardId, ...counts, quantities: publish(group.cards.get(cardId)!.quantities)
+          .map(({ name, ...results }) => ({ copies: Number(name), ...results })).sort((a, b) => a.copies - b.copies),
+      })),
+    };
+    totals.champions.push(result);
+  }
+  totals.champions.sort((a, b) => b.decks - a.decks || a.name.localeCompare(b.name));
+  return totals;
+}

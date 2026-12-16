@@ -1,3 +1,4 @@
+import { SimulatorChampionProfile } from "../simulator/GaoChampions";
 import { championMetadata, discoverySocial } from "@gatcg/shared";
 import ChampionMatchups from "./ChampionMatchups";
 import PublishedSourceStatus from "../../components/PublishedSourceStatus";
@@ -391,6 +392,7 @@ export default function ChampionDetail() {
 
           </TabPanel>
           <TabPanel baseId="champion-statistics" tab="matchups" active={surface}>
+            <SimulatorChampionProfile name={championName} />
             <ChampionMatchups key={championName} championName={championName} rows={archetypeData?.battleChart ?? []} />
           </TabPanel>
 

@@ -12,6 +12,7 @@ export interface SimulatorSummary {
     sourceId: "gao" | "clarent";
     matches: number;
     draws: number;
+    championAnalysis?: GaoAnalysis;
     deckCards?: Array<{ cardId: string; matches: number; decks: number; wins: number }>;
     decks: number;
     games: number;
@@ -86,3 +87,31 @@ export interface SimulatorSummary {
     avgHp: number;
   }>;
 }
+
+export interface GaoRecord {
+  matches: number;
+  wins: number;
+  draws: number;
+}
+
+export interface GaoChampion extends GaoRecord {
+  name: string;
+  decks: number;
+  mirrors: number;
+  first: GaoGameRecord;
+  second: GaoGameRecord;
+  turns: number;
+  gamesWithTurns: number;
+  opponents: Array<GaoRecord & { name: string }>;
+  elements: Array<GaoRecord & { name: string }>;
+  cores: Array<GaoRecord & { name: string }>;
+  cards: Array<GaoRecord & { cardId: string; quantities: Array<GaoRecord & { copies: number }> }>;
+}
+
+export interface GaoAnalysis {
+  classified: number;
+  multiple: number;
+  unresolved: number;
+  champions: GaoChampion[];
+}
+export interface GaoGameRecord { games: number; wins: number; draws: number }

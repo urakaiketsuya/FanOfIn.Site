@@ -34,3 +34,20 @@ checks at 390px and 1280px covered populated source switching, URL/history,
 keyboard focus, 48px selection control, and page overflow. Empty GAO, older snapshot,
 and failed-load/retry states passed with isolated response fixtures. Native touch
 and production source-summary deployment were not exercised.
+
+## GAO champion reporting
+
+The Worker reads registered decks from completed GAO submissions and publishes optional
+`matchSources[].championAnalysis` on the GAO row. It rebuilds results from historical
+registrations on summary generation. This needs no migration or resubmission. Raw lists,
+match identifiers and URLs stay inside the Worker. Clarent and tournament datasets remain separate.
+
+Wrangler runs `worker/build-catalog.mjs` before bundling. It projects the checked-in
+`data/card-catalog.json` into an ignored local lookup file. The Worker test and typecheck
+scripts also generate this file. Rebuild and deploy the Worker to pick up catalog changes.
+After deployment, run the simulator analytics refresh workflow and check that classified,
+multiple and unresolved counts sum to submitted decks. A high unresolved count calls for
+checking identifier coverage before interpreting rankings. Legacy summaries omit the feature.
+
+Open `/simulator?source=gao&champion=Rai` or the Matchups tab on a champion's Stats page.
+Card quantity suggestions are opt-in and never modify a deck.

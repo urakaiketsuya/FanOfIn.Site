@@ -1,3 +1,4 @@
+import { GaoChampions } from "./GaoChampions";
 import FirstPlayerComparison from "./FirstPlayerComparison";
 import { opponentResults } from "./results";
 import type { Card } from "@gatcg/shared";
@@ -133,7 +134,13 @@ export default function SimulatorIndex() {
 
   const champions = useMemo(() => [...(data?.champions ?? [])].sort((a, b) => b.games - a.games), [data]);
   const matchups = useMemo(() => [...(data?.matchups ?? [])].sort((a, b) => b.games - a.games), [data]);
-  const [selected, setSelected] = useState("");
+  const selected = params.get("clarentChampion") ?? "";
+  function setSelected(id: string) {
+    const next = new URLSearchParams(params);
+    if (id) next.set("clarentChampion", id);
+    else next.delete("clarentChampion");
+    setParams(next);
+  }
   const opponents = useMemo(() => opponentResults(matchups, selected), [matchups, selected]);
   const cardStats = useMemo(() => [...(data?.cardStats ?? [])].sort((a, b) => b.games - a.games), [data]);
   const weapons = useMemo(() => [...(data?.weapons ?? [])].sort((a, b) => b.games - a.games), [data]);
@@ -156,6 +163,8 @@ export default function SimulatorIndex() {
 
       {status.phase === "error" && <div role="alert" className="mt-6 text-sm text-ctp-red"><p>{data ? "Showing saved data. " : ""}{status.error}</p><Button className="mt-2" onClick={status.retry}>Retry loading</Button></div>}
       {!data && status.phase !== "error" && <InlineState className="mt-6">Loading…</InlineState>}
+
+      {source === "gao" && submitted && <GaoChampions source={submitted} />}
 
       {data && (source === "gao" || view === "overview") && <FirstPlayerComparison data={data} />}
 

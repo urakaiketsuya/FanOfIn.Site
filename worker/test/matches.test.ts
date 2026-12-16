@@ -162,7 +162,7 @@ it("publishes isolated source aggregates with only known metric denominators", a
   const summary = await response.json() as any;
   expect(summary.games).toBe(0);
   expect(summary.matchSources).toEqual([
-    { sourceId: "gao", deckCards: [], matches: 2, draws: 0, decks: 4, games: 2, gamesWithTurns: 1, avgTurns: 8, firstPlayer: { games: 1, wins: 0, winRate: 0 } },
+    { sourceId: "gao", championAnalysis: { classified: 0, multiple: 0, unresolved: 4, champions: [] }, deckCards: [], matches: 2, draws: 0, decks: 4, games: 2, gamesWithTurns: 1, avgTurns: 8, firstPlayer: { games: 1, wins: 0, winRate: 0 } },
     { sourceId: "clarent", deckCards: [], matches: 1, draws: 0, decks: 2, games: 1, gamesWithTurns: 1, avgTurns: 20, firstPlayer: { games: 1, wins: 1, winRate: 1 } },
   ]);
   expect(JSON.stringify(summary)).not.toContain("source-summary-gao");

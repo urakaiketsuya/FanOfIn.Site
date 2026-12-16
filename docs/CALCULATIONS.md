@@ -7464,3 +7464,29 @@ Each completed match contributes one deck per seat. Count a card once per seat a
 Compare GAO submitted games with known first seat and Clarent game telemetry separately. Divide first-player wins by reported games and use a 95% Wilson interval (z = 1.96). The interval assumes independent games. Repeated players, draws and differences in game populations limit interpretation. The 50% marker is a reference, not a causal estimate. Average turns uses games reporting length.
 
 For a selected Clarent champion, combine both seat orders by opponent. Show wins and losses from the selected seat and divide wins by games from five games onward. Mirrors count once toward games and have no directional record.
+
+### GAO champion records
+
+Process each registered seat once, resolving main and material card UUIDs, slugs and
+edition aliases against the bundled catalog. An unknown or ambiguous ID in either section
+makes the seat unresolved. Group non-Spirit material champions by canonical name before
+the comma, combining levels. Zero lines are unresolved. More than one distinct line counts
+as multi-champion. Neither group receives a forced identity. These are registrations,
+not observations of which levels were played.
+
+Deck share includes both seats of a mirror and divides by all submitted GAO decks.
+Report mirrors once per match and exclude them from directional results. Overall records
+include identified seats facing unidentified opponents. Opponent rows require two identified
+lines. Match win rate divides wins by matches including draws. For known first seats, count
+individual game wins by play order. Average turns uses only games reporting turns.
+Every performance breakdown requires five distinct matches, including game-based measures.
+Subthreshold game samples are represented by zero published games and shown as a dash.
+
+Element combinations group the two most frequent non-NORM elements by copies across main
+and material, falling back to NORM. Reviewed archetype cores require all named cards of
+a reviewed core or alternate core for that champion. Cores can overlap. Card inclusion
+divides registrations with that card by the champion's non-mirror matches. Combine copies
+across main and material. Quantity suggestions compare the unique most frequent count with
+other observed counts using the existing eight-match minimum per count, non-overlapping
+95% Wilson intervals and Standard copy cap. Associations can reflect different builds,
+formats and opponents. No tournament records enter these comparisons.
