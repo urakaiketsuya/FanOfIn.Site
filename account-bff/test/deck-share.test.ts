@@ -144,3 +144,38 @@ test("Secret Champion share previews use the qualifying card and transformed Lu 
   }
   assert.equal(championEdition({ ...luBu, decklist: { ...luBu.decklist, material: [] } }, conversions), undefined);
 });
+
+test("signature art uses the assigned printing, validates main membership and changes preview revisions", async () => {
+  const { signatureArtwork, signatureNames } = await import("../lib/deck-spotlight.ts");
+  const input = { ...deck, decklist: { ...deck.decklist, main: [deck.decklist.material[1]] }, signatureCards: [cards[1].name, "Missing"] };
+  assert.deepEqual(signatureNames(input), [cards[1].name]);
+  assert.notEqual(spotlightRevision(input), spotlightRevision({ ...input, signatureCards: [] }));
+  const calls: string[] = [];
+  const fetcher: typeof fetch = async url => {
+    calls.push(String(url));
+    return calls.length === 1 ? Response.json({ data: cards }) : new Response("image", { headers: { "Content-Type": "image/jpeg" } });
+  };
+  assert.equal(await signatureArtwork(input, "Missing", fetcher), undefined);
+  assert.ok(await signatureArtwork(input, cards[1].name, fetcher));
+  assert.equal(calls[1], "https://api.gatcg.com/cards/images/chosen.jpg");
+  const art = await sharp({ create: { width: 250, height: 350, channels: 3, background: "#ff0000" } }).png().toBuffer();
+  const image = await renderSpotlight(input, undefined, [art]);
+  assert.deepEqual([...await sharp(image).extract({ left: 960, top: 520, width: 1, height: 1 }).removeAlpha().raw().toBuffer()], [255, 0, 0]);
+});
+
+test("site catalog artwork fills newly announced cards when the official search is empty", async () => {
+  const { loadChampion, signatureArtwork } = await import("../lib/deck-spotlight.ts");
+  const input = { ...deck, championName: "Casella", decklist: { material: [{ card: "Casella, Sky's Cantatrice", quantity: 1 }],
+    main: [{ card: "Final Refrain", quantity: 3 }], sideboard: [] } };
+  const urls: string[] = [];
+  const fetcher: typeof fetch = async url => {
+    if (String(url).startsWith("https://api.gatcg.com/cards/search?")) return Response.json({ data: [] });
+    urls.push(String(url));
+    return new Response("art", { headers: { "Content-Type": "image/webp" } });
+  };
+  const champion = await loadChampion(input, fetcher);
+  assert.equal(champion?.card?.element, "ARCANE");
+  assert.ok(champion?.artwork);
+  assert.ok(await signatureArtwork(input, "Final Refrain", fetcher));
+  assert.deepEqual(urls, ["https://fanofin.site/images/spoilers/casella-sky-s-cantatrice.webp", "https://fanofin.site/images/spoilers/final-refrain.webp"]);
+});

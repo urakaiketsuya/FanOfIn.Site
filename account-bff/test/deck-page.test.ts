@@ -59,7 +59,7 @@ test('endpoint rechecks publication, suppresses HEAD bodies, and fails closed on
   }
 });
 
-test('canonical community deck links advertise the qualifying Secret Champion portrait', () => {
+test('canonical community deck links use versioned landscape previews for secret champions', () => {
   const publicSlug = 'cbc390e6a2cf4e3ebe716d8b98d83ca9';
   const luBu = renderCommunityDeckPage(shell, { ...deck, publicSlug, decklist: {
     ...deck.decklist, main: [{ card: 'Lu Bu, Indomitable Titan', quantity: 1 }],
@@ -68,11 +68,11 @@ test('canonical community deck links advertise the qualifying Secret Champion po
   const triskit = renderCommunityDeckPage(shell, { ...deck, publicSlug, decklist: {
     ...deck.decklist, main: [{ card: 'Triskit, Guidance Angel', quantity: 1 }],
   } });
-  assert.match(luBu, /og:image" content="https:\/\/api\.gatcg\.com\/cards\/images\/pkp61yhi4k\.jpg/);
-  assert.match(triskit, /twitter:image" content="https:\/\/api\.gatcg\.com\/cards\/images\/htjm4wuq20\.jpg/);
   for (const html of [luBu, triskit]) {
     assert.ok(html.includes(`rel="canonical" href="https://fanofin.site/decks/${publicSlug}"`));
-    assert.match(html, /twitter:card" content="summary"/);
-    assert.doesNotMatch(html, /og:image:width|og:image:height/);
+    assert.match(html, /twitter:card" content="summary_large_image"/);
+    assert.match(html, /image\.png\?v=[0-9a-f]{20}/);
+    assert.match(html, /og:image:width" content="1200/);
+    assert.match(html, /og:image:height" content="630/);
   }
 });

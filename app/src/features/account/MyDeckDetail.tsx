@@ -1,3 +1,5 @@
+import { deckPreviewUrl } from "../../lib/deckShareUrl";
+import DeckSharePreview from "./DeckSharePreview";
 import DeckLegalityWarning from "../../components/deck-editor/DeckLegalityWarning";
 import ChampionMessage from "../../components/ChampionMessage";
 import { indexDeckCards } from "../../lib/deckCardLookup";
@@ -143,7 +145,9 @@ export default function MyDeckDetail() {
     if (!current) return undefined;
     return deck.versions.filter((version) => version.versionNumber < current.versionNumber).sort((a, b) => b.versionNumber - a.versionNumber)[0]?.decklist;
   }, [deck]);
-  useDocumentTitle(deck?.title ?? "Saved Deck", "View a saved deck and its version history.");
+  useDocumentTitle(deck?.title ?? "Saved Deck", "View a saved deck and its version history.", undefined,
+    deck?.publicSlug && deck.visibility !== "private"
+      ? { src: deckPreviewUrl(deck.publicSlug, deck.updatedAt), type: "image/png", alt: deck.title } : undefined);
 
   useEffect(() => {
     let active = true;
@@ -379,7 +383,10 @@ export default function MyDeckDetail() {
                 <select id="deck-visibility" value={deck.visibility} disabled={busy} onChange={(event) => void run(async () => { const visibility = event.target.value as SavedDeckDetail["visibility"]; await accountApi.publishDeck(deck.id, visibility); trackEvent("deck_published", { visibility }); await refresh(); })} className="rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm">
                   <option value="private">Private</option><option value="unlisted">Unlisted – link only</option><option value="public">Public</option>
                 </select>
-                {deck.publicSlug && deck.visibility !== "private" && <><Link to={`/decks/${deck.publicSlug}`} className="rounded border border-ctp-blue px-3 py-1.5 text-sm text-ctp-blue">View published deck</Link><CopyDeckLink publicSlug={deck.publicSlug} /></>}
+                {deck.publicSlug && deck.visibility !== "private" && <><Link to={`/decks/${deck.publicSlug}`} className="rounded border border-ctp-blue px-3 py-1.5 text-sm text-ctp-blue">View published deck</Link><CopyDeckLink publicSlug={deck.publicSlug} />
+                  <DeckSharePreview deck={deck} catalog={catalogByName} onSaved={(signatureOverrides, updatedAt, revision, previousRevision) =>
+                    setDeck(current => current?.id === deck.id && current.revision === previousRevision
+                      ? { ...current, signatureOverrides, updatedAt, revision } : current)} /></>}
               </div>
               <p className="mt-2 text-xs text-ctp-subtext0">New decks are public by default. Once a deck is Public or Unlisted, its link always reflects your latest saved edits – set it to Private to take it down.</p>
             </div>

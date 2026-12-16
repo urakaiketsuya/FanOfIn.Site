@@ -15,7 +15,7 @@ import { listTagOverrides, listTagProposals, submitTagProposal, reviewTagProposa
 import { listDeckFolders, createDeckFolder, updateDeckFolder, deleteDeckFolder } from "./deck-folders";
 import { listCollectionTracking, saveCollectionTrackingBatch, saveCollectionTracking } from "./collectionTracking";
 import { authenticatedUser, bffAllowed, consumeDiscordOAuthState, consumeOAuthNonce, createDiscordOAuthState, createLocalUserSession, createOAuthNonce, createUserSession, destroyAllSessions, destroySession, discordAuthorizeUrl, exchangeDiscordCode, listAuthIdentities, normalizeDisplayName, originAllowed, recentlyAuthenticated, removeAuthIdentity, rotateCurrentSession, verifyGoogleCredential, type AuthProvider, type Env } from "./auth";
-import { createDeckVersion, deleteDeck, getDeck, getPublicDeck, listDecks, publishDeck, restoreDeckVersion, saveDeck, updateDeckDecklist, updateDeckMetadata } from "./decks";
+import { createDeckVersion, deleteDeck, getDeck, getPublicDeck, listDecks, saveDeckSignatures, publishDeck, restoreDeckVersion, saveDeck, updateDeckDecklist, updateDeckMetadata } from "./decks";
 import { ApiError, badRequest } from "./errors";
 import { copyPublishedDeck, getDeckSocialState, listBookmarks, setDeckBookmark, setDeckLike } from "./deck-social";
 import { discoverDeckSitemap, discoverDecks, discoverProfiles, getPublicProfile } from "./discovery";
@@ -563,6 +563,11 @@ const handler = {
       if (decklistMatch && request.method === "PATCH") {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
         return response(env, request, await updateDeckDecklist(env, user, decklistMatch[1], await jsonBody(request)));
+      }
+      const signatureMatch = url.pathname.match(/^\/v1\/me\/decks\/([^/]+)\/signatures$/);
+      if (signatureMatch && request.method === "PUT") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        return response(env, request, await saveDeckSignatures(env, user, signatureMatch[1], await jsonBody(request)));
       }
       const publishMatch = url.pathname.match(/^\/v1\/me\/decks\/([^/]+)\/publish$/);
       if (publishMatch && request.method === "POST") {

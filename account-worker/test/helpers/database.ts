@@ -3,10 +3,12 @@ import { readFileSync, readdirSync } from "node:fs";
 import type { Env } from "../../src/auth";
 
 /** Shared SQLite adapter: real migrations and transactional batches, with an interleaving hook. */
-export function databaseFixture() {
+export function databaseFixture(throughMigration = "9999") {
   const db = new DatabaseSync(":memory:");
   const dir = new URL("../../migrations/", import.meta.url);
-  for (const file of readdirSync(dir).filter(file => file.endsWith(".sql")).sort()) db.exec(readFileSync(new URL(file, dir), "utf8"));
+  for (const file of readdirSync(dir).filter(file => file.endsWith(".sql") && file.slice(0, 4) <= throughMigration).sort()) {
+    db.exec(readFileSync(new URL(file, dir), "utf8"));
+  }
   let beforeBatch: (() => void) | undefined;
   const prepare = (sql: string) => {
     let args: unknown[] = [];

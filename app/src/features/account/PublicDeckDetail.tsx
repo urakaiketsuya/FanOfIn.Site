@@ -1,3 +1,4 @@
+import { deckPreviewUrl } from "../../lib/deckShareUrl";
 import { findDeckChampionName } from "../../lib/ttsExport";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import DecklistActions from "../events/DecklistActions";
@@ -9,7 +10,7 @@ import MenuDetails from "../../components/ui/MenuDetails";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { SECRET_CHAMPION_SOCIAL, secretDeckChampion, type DeckSocialState, type PublicDeck } from "@gatcg/shared";
+import { secretDeckChampion, type DeckSocialState, type PublicDeck } from "@gatcg/shared";
 import { accountApi, AccountApiError } from "../../lib/accountApi";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import UserDeckHeader from "./UserDeckHeader";
@@ -43,11 +44,11 @@ export default function PublicDeckDetail() {
   const [tab, setTab] = useTabParam<PublicDeckTab>("tab", [...PUBLIC_TABS.map(({ key }) => key), "stats"], "decklist");
   const active = tab === "stats" ? "performance" : tab;
   const secret = deck && secretDeckChampion(deck.decklist);
-  const portrait = secret ? SECRET_CHAMPION_SOCIAL[secret] : undefined;
   useDocumentTitle(secret ? `${deck!.title} · ${secret}` : deck?.title ?? "Decklist",
     deck?.description || "A community decklist on Fan of Insight.",
     deck ? `/decks/${deck.publicSlug}` : undefined,
-    portrait ? { src: `https://api.gatcg.com${portrait.path}`, alt: portrait.name, portrait: true } : undefined);
+    deck ? { src: deckPreviewUrl(deck.publicSlug, deck.updatedAt), type: "image/png",
+      alt: [deck.title, secret ?? deck.championName, ...(deck.signatureCards ?? [])].filter(Boolean).join(" · ") } : undefined);
 
   useEffect(() => {
     let active = true;

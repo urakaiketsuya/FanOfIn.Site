@@ -4,6 +4,7 @@ import type { AuthUser, Env } from "./auth";
 import { ApiError } from "./errors";
 
 export interface DeckHeaderRow {
+  signature_overrides_json: string;
   id: string; identity_hash: string; title: string; description: string; primer_markdown: string;
   tags_json: string; maybeboard_json: string; revision: number; version_count: number;
   visibility: DeckVisibility; public_slug: string | null; current_version_id: string;
