@@ -1128,3 +1128,22 @@ Escape/focus restoration, simultaneous nested-sheet teardown, Strict Mode,
 48px controls and horizontal overflow. Missing-catalog name fallback was exercised.
 Native mobile keyboards, production account saves, printing selection and live
 deployment were not exercised.
+
+## Player directory and profiles
+
+Use these rules when adding or reviewing player features.
+
+1. Lead with an overview. Put performance before supporting reports and raw evidence.
+2. Give each view one question. Overview summarizes form, Cards explores choices, Events shows history, Matchups shows opponents and Compare evaluates a shared selection.
+3. Use one filter context per report. Keep career totals outside filtered results. Apply identical filters to both sides of a comparison.
+4. Repeat visual conventions. Use a number and label for a metric, lines for history, ranked bars for shares, illustrated rows for cards and chronological rows for events. Align tabular numerals. Show ratings with grouping, records as W–L–T, percentages to one decimal and changes in percentage points.
+5. Pair percentages with a count and denominator or the record. Distinguish matches, events, known champions, public lists and copies. Missing data gets a dash or explicit status. Zero is a measured value.
+6. Label periods where the data appears. Separate fixed recent windows, seasons and career history. Never imply that a filter applies to unsupported data.
+7. Provide a route from summaries to evidence through linked cards, events, players or reports. Label estimated art and show coverage.
+8. Bound initial collections. Start with three recent events, five champions, six cards, ten history rows or twenty directory results. Offer more on request.
+9. Preserve context. Keep shareable report selections in the URL, retain filters when switching views and keep detailed deck inspection local to the event.
+10. Start at 360px. Check keyboard navigation, 48px controls, long names, missing art, sparse records, loading and failure. Use desktop columns for related summaries. Avoid page overflow.
+11. Show identity alongside performance. Include champions and access to personal card choices, rankings and art.
+12. Assign new features to an existing question first. Add a focused report when needed. Keep the overview short enough to reach recent performance on the first phone screen.
+
+Check a long and a sparse profile at phone and desktop widths. Compare directory and profile numbers for identical scopes. Exercise deep links, switching reports and returning from details.

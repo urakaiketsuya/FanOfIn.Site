@@ -60,6 +60,7 @@ All new or revised user interfaces must be mobile-first, follow Material Design 
 - Before calling a UI change complete, verify the main flow at a narrow mobile viewport and a desktop viewport. Check empty, loading, error, and expanded states relevant to the change, plus touch target sizes, keyboard access, and overflow. Report any verification that could not be performed.
 
 - Follow [docs/UX_PATTERNS.md](docs/UX_PATTERNS.md) for interaction selection, shared defaults, collection status language, and cross-feature journey acceptance checks.
+- Apply the [player directory and profile rules](docs/UX_PATTERNS.md#player-directory-and-profiles) to player-facing statistics and navigation.
 
 ## Architecture and refactoring
 

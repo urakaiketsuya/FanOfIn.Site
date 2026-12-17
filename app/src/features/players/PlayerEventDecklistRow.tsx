@@ -1,3 +1,4 @@
+import { matchRecord } from './playerStats';
 import { usePlayerNameById } from "../tournaments/data";
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
@@ -14,7 +15,8 @@ import { findDeckChampionName } from "../../lib/ttsExport";
 import Button from "../../components/ui/Button";
 import { InlineState } from "../../components/ui/ContentState";
 
-export default function PlayerEventDecklistRow({ event, playerId, result, resultsLoaded, championName: publicChampion }: {
+export default function PlayerEventDecklistRow({ preview, event, playerId, result, resultsLoaded, championName: publicChampion }: {
+  preview?: boolean;
   event: OmnidexEventSummary;
   playerId: number;
   result?: DeckPopularityEntry;
@@ -38,10 +40,21 @@ export default function PlayerEventDecklistRow({ event, playerId, result, result
   const championName = knownChampion ?? (printName ? printName.split(",")[0].trim() : null);
   const topDecks = useTopDecksForChampion(expanded ? championName : null, deckId);
 
+  if (preview) return <Link to={`/events/${event.id}?player=${playerId}`} className="flex min-h-control items-center justify-between gap-3 rounded-lg bg-ctp-mantle p-3 text-sm hover:text-ctp-blue focus-visible:outline-2">
+    <div className="min-w-0">
+      <strong className="block break-words">{event.name}</strong>
+      <span className="text-xs text-ctp-subtext1">{new Date(event.date).toLocaleDateString()}{championName && ` · ${championName}`}</span>
+    </div>
+    <div className="shrink-0 text-right tabular-nums">
+      {result?.placement && result.placement > 0 ? <strong>#{result.placement}{event.playerCount > 0 && ` / ${event.playerCount}`}</strong> : '—'}
+      {result && <p className="text-xs text-ctp-subtext1">{matchRecord(result)}</p>}
+    </div>
+  </Link>;
+
   return (
-    <article data-component="PlayerEventDecklistRow" className="rounded-xl border border-ctp-surface1 bg-ctp-mantle p-3 sm:p-4">
-      <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto]">
-        <div className="row-span-2 self-start sm:row-span-1">
+    <article data-component="PlayerEventDecklistRow" className="rounded-xl border border-ctp-surface1 bg-ctp-mantle p-2">
+      <div className="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1 sm:grid-cols-[3rem_minmax(0,1fr)_auto]">
+        <div className="self-start sm:row-span-1">
           {championName ? <Link to={`/champions/${championNameToSlug(championName)}`} aria-label={`${championName} champion`} className="block rounded focus-visible:outline-2 focus-visible:outline-ctp-blue">
             <CardArtTile card={championCards.get(championName) ?? (printName ? cardsByName.get(printName) : undefined)} name={championName} />
           </Link> : <div className="flex aspect-[5/7] items-center justify-center rounded bg-ctp-surface0 p-1 text-center text-xs break-words text-ctp-subtext0"><span className="min-w-0 [overflow-wrap:anywhere]">Champion unavailable</span></div>}
@@ -51,18 +64,15 @@ export default function PlayerEventDecklistRow({ event, playerId, result, result
           <p className="text-xs text-ctp-subtext0"><time dateTime={event.date}>{new Date(event.date).toLocaleDateString()}</time> · {EVENT_CATEGORY_LABELS[event.category] ?? event.category}</p>
           {championName && <p className="mt-1 text-sm font-medium text-ctp-text">{championName}</p>}
         </div>
-        <div className="col-start-2 min-w-0 break-words flex flex-wrap items-baseline gap-x-3 tabular-nums sm:col-start-auto sm:block sm:text-right">
+        <div className="col-span-2 min-w-0 break-words flex flex-wrap items-center gap-x-2 tabular-nums sm:col-span-1 sm:block sm:text-right">
           {result ? <>
-            <p>{result.placement !== null && result.placement > 0 ? <><strong className="text-xl text-ctp-text">#{result.placement}</strong><span className="ml-1 text-xs text-ctp-subtext0">{event.playerCount > 0 ? `/ ${event.playerCount}` : 'place'}</span></> : <span className="text-xs text-ctp-subtext0">Placement unavailable</span>}</p>
-            <p className="text-xs text-ctp-subtext1 sm:mt-1">{result.wins}W · {result.losses}L · {result.ties}T</p>
-          </> : <p className="max-w-full text-xs text-ctp-subtext0">{resultsLoaded ? 'Result unavailable' : 'Loading result…'}</p>}
-        </div>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ctp-surface0 pt-2">
-        <span className="text-xs text-ctp-subtext0">{result ? 'Public deck' : resultsLoaded ? 'Deck unavailable' : 'Loading deck status…'}</span>
-        {result && <Button variant="ghost" size="sm" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} aria-controls={panelId} className="inline-flex items-center gap-2">
+            <p>{result.placement !== null && result.placement > 0 ? <><strong className="text-base text-ctp-text">#{result.placement}</strong><span className="ml-1 text-xs text-ctp-subtext0">{event.playerCount > 0 ? `/ ${event.playerCount}` : 'place'}</span></> : <span className="text-xs text-ctp-subtext0">Placement unavailable</span>}</p>
+            <p className="text-xs text-ctp-subtext1 sm:mt-1">{matchRecord(result)} W–L–T</p>
+            <Button variant="ghost" size="sm" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} aria-controls={panelId} className="ml-auto inline-flex items-center gap-2">
           {expanded ? "Hide deck" : "View deck"}<DisclosureChevron className={expanded ? "rotate-180" : ""} />
-        </Button>}
+        </Button>
+          </> : <p className="text-xs text-ctp-subtext0">{resultsLoaded ? 'Result and deck unavailable' : 'Loading result…'}</p>}
+        </div>
       </div>
       <div id={panelId} hidden={!expanded}>
         {expanded && <div className="mt-2 border-t border-ctp-surface1 pt-3">

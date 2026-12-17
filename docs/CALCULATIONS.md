@@ -94,6 +94,8 @@ cases Elo does: pairings with no second side (byes), and team-format pairings (`
 team-name string, not a numeric player id, for those formats — no individual identity to attach a
 rivalry to).
 
+On player pages, win percentage is wins divided by all recorded matches, including ties in the denominator. Rivals use that percentage for display and sorting. The published rivals field `winRate` gives half credit for ties and remains unchanged for other consumers.
+
 ## Meta-wide per-card and per-keyword win-rate stats (`cardStats.ts`, `cardQuantityStats.ts`, `deckCompositionStats.ts`, `keywordStats.ts`)
 
 Four analysis modules sharing one shape: walk every event's decklists + standings, bucket by some
@@ -7638,3 +7640,7 @@ each eligible reduction for the selected activation, applies target and class
 requirements, and floors reserve at zero. The modal reports how often each
 Regalia is ready at the first Main phase window. It assumes no opponent removal
 and does not optimize which turn to materialize a Regalia.
+
+### Player art tags
+
+The Cards tab ranks the six most frequent community tags outside the Gameplay category by copies across the filtered public lists in the selected section. Omnidex omits editions, so each card uses its lowest-rarity printing with eligible tags, breaking ties in catalog order. This can favor tagged variants and cannot establish which artwork a player chose. Each tag gets the full copy count once per card. Bars show shares of tagged copies and can sum above 100%. Coverage includes unmatched and untagged copies in the denominator.
