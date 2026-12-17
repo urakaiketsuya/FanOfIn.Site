@@ -7650,3 +7650,7 @@ each eligible reduction for the selected activation, applies target and class
 requirements, and floors reserve at zero. The modal reports how often each
 Regalia is ready at the first Main phase window. It assumes no opponent removal
 and does not optimize which turn to materialize a Regalia.
+
+### Player art tags
+
+The Cards tab ranks the six most frequent community tags outside the Gameplay category by copies across the filtered public lists in the selected section. Omnidex omits editions, so each card uses its lowest-rarity printing with eligible tags, breaking ties in catalog order. This can favor tagged variants and cannot establish which artwork a player chose. Each tag gets the full copy count once per card. Bars show shares of tagged copies and can sum above 100%. Coverage includes unmatched and untagged copies in the denominator.

@@ -1,3 +1,4 @@
+import PlayerArtTags from './PlayerArtTags';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDeckCardIndexData } from '../archetypes/data';
@@ -53,6 +54,7 @@ function Report({ playerId }: { playerId: number }) {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{rows.slice(0, limit).map(row => <article key={row.name} className="min-w-0 space-y-3 rounded-xl border border-ctp-surface0 p-4"><CardIdentity name={row.name} card={cards.get(row.name)} /><div className="flex flex-wrap justify-between gap-2"><strong>{Number((100 * row.decks / report.decks).toFixed(1))}%</strong><span>{row.decks}/{report.decks} decks</span></div><Bar value={100 * row.decks / report.decks} label={`${row.name} inclusion`} blue /><p className="text-sm text-ctp-subtext1">{Number((row.copies / row.decks).toFixed(1))} avg. copies when included</p></article>)}</div>
           {limit < rows.length && <Button onClick={() => setLimit(n => n + 12)}>More frequently played cards</Button>}
         </section>
+        {rows.length > 0 && <PlayerArtTags rows={rows} />}
         {report.champion && <section className="space-y-3">
           <h3 className="text-lg font-semibold">Unique choices with {report.champion}</h3>
           <p className="text-sm text-ctp-subtext1">Only this player · {report.peers.decks} other public decks compared</p>
