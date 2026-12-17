@@ -1,4 +1,4 @@
-import { useCardStatsData } from "../archetypes/data";
+import { useDeckPerformance } from "./useDeckPerformance";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
 import type { CardLayout } from "../../components/CardLayoutControls";
 import DeckOverview from "./DeckOverview";
@@ -15,7 +15,7 @@ import type { Card, DeckCollectionLine, DeckFormat, OmnidexDecklist, OmnidexDeck
 import { VisualCommunityGate, type VisualFieldVisibility } from "../../components/VisualCardTile";
 import { useDeckPriceByNameState } from "../pricing/useDeckPriceByName";
 import { usePriceTrendByName } from "../pricing/usePriceTrendByName";
-import { useSimulatorEvidenceByName } from "../simulator/useSimulatorEvidenceByName";
+import { EstimateStatus } from "../deckbuilder/components/CardWinEstimate";
 import DeckTuningEvidence from "./DeckTuningEvidence";
 import { formatUsd } from "../../lib/format";
 import { computeSectionPrice } from "../../lib/deckPrice";
@@ -91,20 +91,14 @@ export default function DecklistView({
 }) {
   const displayPrefs = useDecklistDisplayPrefs();
   const showCardWinRates = !renderCollectionCard && displayPrefs.winRate && format !== "PANTHEON";
-  const cardStats = useCardStatsData(showCardWinRates);
+  const catalog = useCardCatalog();
+  const { performance, stats: cardStats, summary, loading } = useDeckPerformance(decklist, catalog, showCardWinRates);
   const cardStatsStatus = usePublishedDataStatus("analysis-cards", "/data/analysis/cards.json", showCardWinRates);
-  const winRateByName = useMemo(() => showCardWinRates && cardStats
-    ? new Map(cardStats.cards.map(card => [card.name, card.adjustedWinRate]))
-    : undefined, [showCardWinRates, cardStats]);
   const priceSorting = displayPrefs.sorting === "priceAsc" || displayPrefs.sorting === "priceDesc";
   const showPrices = !renderCollectionCard && (displayPrefs.showPrices || priceSorting);
   const priceState = useDeckPriceByNameState(showPrices || priceSorting);
   const { priceByName } = priceState;
   const priceTrendByName = usePriceTrendByName(showPrices && displayPrefs.visualPriceTrend);
-  const catalog = useCardCatalog();
-  // Visual mode's optional "sim games" field only – cardId isn't Champion-scoped like the Guided
-  // Deck Builder's own evidence map, so this works for any decklist, not just a suggested build.
-  const simulatorEvidenceByName = useSimulatorEvidenceByName();
   const [overview, setOverview] = useState(false);
   const [customizing, setCustomizing] = useState(false);
   const displayMode = displayPrefs.displayMode ?? (defaultDisplayMode === "detailed" && typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches ? "visual" : defaultDisplayMode);
@@ -237,10 +231,12 @@ export default function DecklistView({
       {!collectionFilterScope && ownershipByName && showMissingOnly && missingCopies > 0 && <p className="mb-3 text-xs text-ctp-subtext1">Showing only cards your collection does not fully cover. Section totals reflect this filtered view.</p>}
       {showPrices && priceState.loading && <p role="status" className="mb-3 text-sm text-ctp-subtext1">Loading prices…</p>}
       {showPrices && priceState.error && <div role="status" className="mb-3 text-sm text-ctp-red">{priceState.error} <Button onClick={priceState.retry}>Retry prices</Button></div>}
+      {showCardWinRates && <EstimateStatus loaded={!!summary} />}
+      {showCardWinRates && loading && <p role="status" className="text-xs">Loading comparable decks…</p>}
       {showCardWinRates && !cardStats && (cardStatsStatus.phase === "error"
-        ? <p role="alert" className="mb-3 text-sm text-ctp-red">Card win rates unavailable. <Button onClick={cardStatsStatus.retry}>Retry card win rates</Button></p>
-        : <p role="status" className="mb-3 text-sm text-ctp-subtext1">Loading card win rates…</p>)}
-      {displayPrefs.winRate && format === "PANTHEON" && <p role="status" className="mb-3 text-sm text-ctp-subtext1">Card win rates unavailable for Pantheon.</p>}
+        ? <p role="alert" className="mb-3 text-sm text-ctp-red">Tournament card statistics unavailable. <Button onClick={cardStatsStatus.retry}>Retry card win rates</Button></p>
+        : <p role="status" className="mb-3 text-sm text-ctp-subtext1">Loading tournament card statistics…</p>)}
+      {displayPrefs.winRate && format === "PANTHEON" && <p role="status" className="mb-3 text-sm text-ctp-subtext1">Tournament card statistics unavailable for Pantheon.</p>}
       {grouping === "set" && <p className="mb-3 text-xs text-ctp-subtext1">Unspecified printings use the earliest set.</p>}
       {displayMode === "visual" && (() => {
         const sections = arrangedSections;
@@ -249,21 +245,21 @@ export default function DecklistView({
           price: showPrices,
           priceTrend: showPrices && displayPrefs.visualPriceTrend,
           tags: false,
-          simulator: displayPrefs.visualSimulator,
+          simulator: false,
           community: displayPrefs.visualCommunity,
         };
         return displayPrefs.visualCommunity ? (
           <VisualCommunityGate format={format}>
             {(communityInclusionByName) => (
-              <VisualDeckSections onCardResults={onCardResults} winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={communityInclusionByName} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
+              <VisualDeckSections onCardResults={onCardResults} performance={performance} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} communityInclusionByName={communityInclusionByName} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
             )}
           </VisualCommunityGate>
         ) : (
-          <VisualDeckSections onCardResults={onCardResults} winRateByName={winRateByName} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} simulatorEvidenceByName={simulatorEvidenceByName} communityInclusionByName={undefined} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
+          <VisualDeckSections onCardResults={onCardResults} performance={performance} sections={sections} cardsByName={displayCardsByName} cardSize={displayPrefs.visualCardSize} priceByName={priceByName} priceTrendByName={priceTrendByName} communityInclusionByName={undefined} fields={fields} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />
         );
       })()}
       {displayMode === "detailed" && <div className="grid gap-4 sm:grid-cols-2">
-        {arrangedSections.map(section => <DetailedDeckSection onCardResults={onCardResults} winRateByName={winRateByName} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />)}
+        {arrangedSections.map(section => <DetailedDeckSection onCardResults={onCardResults} performance={performance} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />)}
       </div>}
 
       {showDeckStats && displayPrefs.winRate && deckId && (

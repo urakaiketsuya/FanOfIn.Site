@@ -1,10 +1,10 @@
 import { comparePerformance, type Impact } from "./cardImpactScores";
-import { cardWinEstimates } from "./cardWinEstimates";
+import { cardWinEstimates, type CardEstimate } from "./cardWinEstimates";
 import { useMemo } from "react";
 import type { Card, SimulatorSummary } from "@gatcg/shared";
 import type { SuggestedBuild, SuggestedCard } from "./useSuggestedBuild";
 
-export type SimulatorCardEvidence = SimulatorSummary["cardStats"][number];
+export type SimulatorCardEvidence = SimulatorSummary["cardStats"][number] & { estimate?: CardEstimate; impact?: Impact };
 
 export function applySimulatorEvidence(
   baseline: SuggestedBuild,
@@ -17,13 +17,13 @@ export function applySimulatorEvidence(
     cardById.set(card.uuid, card);
     cardById.set(card.slug, card);
   }
+  const estimates = cardWinEstimates(summary, catalog);
   const evidenceByName = new Map<string, SimulatorCardEvidence>();
   for (const stat of summary?.cardStats ?? []) {
     const card = cardById.get(stat.cardId);
-    if (card && stat.games >= 5) evidenceByName.set(card.name, stat);
+    if (card && stat.games >= 5) evidenceByName.set(card.name, { ...stat, estimate: estimates.get(card.name), impact: impacts.get(card.name) });
   }
 
-  const estimates = cardWinEstimates(summary, catalog);
   const rank = (a: SuggestedCard, b: SuggestedCard) => {
     if (a.locked !== b.locked) return a.locked ? -1 : 1;
     return comparePerformance(a.cardName, b.cardName, impacts, estimates);

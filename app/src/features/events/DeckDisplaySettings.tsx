@@ -23,12 +23,11 @@ export default function DeckDisplaySettings({ prefs, layout, onLayoutChange, onD
   const locationGrouping = prefs.grouping === "location" || prefs.grouping === "locationElement";
   const showPrices = priceSorting || prefs.showPrices;
   const toggles = [
-    ...(canShowWinRates ? [{ label: "Card win rate", checked: prefs.winRate, change: prefs.setWinRate }] : []),
+    ...(canShowWinRates ? [{ label: "Card impact and estimated win rate", checked: prefs.winRate, change: prefs.setWinRate }] : []),
     { label: priceSorting ? "Price (shown while sorting by price)" : "Price", checked: showPrices, disabled: priceSorting, change: prefs.setShowPrices },
     ...(layout !== "List" ? [
       { label: "Cost", checked: prefs.visualCost, change: prefs.setVisualCost },
       ...(showPrices ? [{ label: "Price trend", checked: prefs.visualPriceTrend, change: prefs.setVisualPriceTrend }] : []),
-      { label: "Simulator games", checked: prefs.visualSimulator, change: prefs.setVisualSimulator },
       { label: "Community usage", checked: prefs.visualCommunity, change: prefs.setVisualCommunity },
     ] : []),
     ...(canShowTuning ? [{ label: "Tuning suggestions", checked: prefs.tuningEvidence, change: prefs.setTuningEvidence }] : []),

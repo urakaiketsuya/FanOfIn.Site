@@ -1,6 +1,6 @@
 import type { Card, SimulatorSummary } from "@gatcg/shared";
 
-export type CardEstimate = { rate: number; results: number };
+export type CardEstimate = { rate: number; results: number; games?: Sample; matches?: Sample };
 type Sample = { rate: number; count: number };
 
 // Two aliases might describe the same games. Keep one sample per source and card.
@@ -40,7 +40,7 @@ export function cardWinEstimates(summary: SimulatorSummary | undefined, catalog:
       wins += sample.rate * sample.count;
     }
     // One neutral prior for the combined estimate, equivalent to five wins and five losses.
-    estimates.set(name, { rate: (5 + wins) / (10 + results), results });
+    estimates.set(name, { rate: (5 + wins) / (10 + results), results, games: games.get(name), matches: matches.get(name) });
   }
   return estimates;
 }

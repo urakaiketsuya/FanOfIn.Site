@@ -1,3 +1,4 @@
+import { CardWinEstimate } from "./CardWinEstimate";
 import type { Card, CardInclusionEntry } from "@gatcg/shared";
 import CostIcon from "../../../components/CostIcon";
 import { formatUsd } from "../../../lib/format";
@@ -43,7 +44,7 @@ export default function BuilderCardEvidence({ card, cardInfo, unitPrice, priceTr
             </span>
           </div>
         )}
-        {visibleFields.winRate &&
+        {visibleFields.winRate && !simulatorEvidence &&
           (card.adjustedLift !== null ? (
             <div className="flex items-center justify-between text-ctp-subtext1">
               <span>Win rate</span>
@@ -115,12 +116,7 @@ export default function BuilderCardEvidence({ card, cardInfo, unitPrice, priceTr
             {decaySignal.replacement && <span className="text-ctp-subtext0"> – possibly replaced by {decaySignal.replacement.cardName}</span>}
           </div>
         )}
-        {simulatorEvidence && (
-          <div className="text-ctp-mauve" title="Anonymous Clarent simulator telemetry; experimental and not Champion-scoped">
-            {simulatorEvidence.games} Clarent game{simulatorEvidence.games === 1 ? "" : "s"}
-            {simulatorEvidence.winRate === null ? "" : ` · ${(simulatorEvidence.winRate * 100).toFixed(0)}% wins`}
-          </div>
-        )}
+        {simulatorEvidence && <CardWinEstimate loaded estimate={simulatorEvidence.estimate} impact={simulatorEvidence.impact} />}
         {visibleFields.simulatorDetail && simulatorEvidence && (
           <div className="space-y-0.5 border-t border-dashed border-ctp-surface1 pt-1 text-[11px] text-ctp-subtext0">
             <div className="flex justify-between"><span>Avg drawn</span><span>{simulatorEvidence.avgDrawn.toFixed(2)}</span></div>

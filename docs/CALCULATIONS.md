@@ -3128,6 +3128,20 @@ gives 59.1%. Adding 3 wins in 10 matches brings that estimate back to 50%.
 - Require five distinct results per source, a valid rate, and a catalog ID or slug.
   If aliases overlap, keep the largest qualifying sample from each source.
 
+### Card performance in decklists
+
+The Standard decklist display setting **Card impact and estimated win rate** applies
+to list, row and grid layouts. Impact uses the comparison below, with one champion
+line and one canonical Spirit resolved from Material. Unknown Material cards or
+ambiguous identities leave impact blank. Estimates still use all champions.
+A loaded snapshot without a qualifying sample shows a 50% baseline. An unavailable
+snapshot shows a dash.
+
+Expand **How it’s calculated** or **Why this card?** for the samples. The adjusted
+tournament rate in decklists covers all champions. It is separate from the simulator
+estimate. For example, five wins in nine reported games gives a raw rate of 55.6%
+and a simulator estimate of 10/19 (52.6%) when no match sample qualifies.
+
 ### Card impact in Suggested cards
 
 The Standard builder compares tournament decks for the selected champion, Spirit

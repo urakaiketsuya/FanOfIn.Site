@@ -40,8 +40,8 @@ export default function SettingsIndex() {
       <Section className="mt-6" title="Decklist stats" heading="compact">
         <div className="grid gap-2 sm:grid-cols-2">
           <ToggleRow
-            label="Card win rate"
-            description="Show adjusted tournament win rates for cards in decklists. Tournament decklists also show their recorded event result."
+            label="Card impact and estimated win rate"
+            description="Compare cards in Standard decklists and expand their tournament and simulator results. Tournament decklists also show their recorded event result."
             checked={prefs.winRate}
             onChange={prefs.setWinRate}
           />
@@ -76,7 +76,7 @@ export default function SettingsIndex() {
           <ToggleRow label="Price" description="Cheapest current market price for this card." checked={prefs.visualPrice} onChange={prefs.setVisualPrice} />
           <ToggleRow label="Price trend" description="Recent change in that price, from the last ~30 days of published history." checked={prefs.visualPriceTrend} onChange={prefs.setVisualPriceTrend} />
           <ToggleRow label="Element/class tags" description="Badges on champion and card-stat grids." checked={prefs.visualTags} onChange={prefs.setVisualTags} />
-          <ToggleRow label="Simulator games" description="Anonymous Clarent simulator telemetry, where enough games exist – experimental, see /methodology." checked={prefs.visualSimulator} onChange={prefs.setVisualSimulator} />
+          <ToggleRow label="Estimated win rate on card grids" description="Show simulator estimates on top cards and champion grids." checked={prefs.visualSimulator} onChange={prefs.setVisualSimulator} />
           <ToggleRow label="Community usage" description="Share of all tracked community decks (any Champion) that include this card. Fetches an extra dataset the first time it's turned on, so it's off by default." checked={prefs.visualCommunity} onChange={prefs.setVisualCommunity} />
         </div>
       </Section>

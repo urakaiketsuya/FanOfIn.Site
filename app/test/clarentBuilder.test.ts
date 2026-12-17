@@ -29,7 +29,8 @@ function estimate(games: number, winRate: number | null, matches: number, decks:
       { sourceId: "clarent", deckCards: [{ cardId: "A", matches: 100, decks: 100, wins: 100 }] },
     ],
   } as SimulatorSummary;
-  return applySimulatorEvidence(baseline, summary, catalog).estimates.get("A");
+  const sample = applySimulatorEvidence(baseline, summary, catalog).estimates.get("A");
+  return sample && { rate: sample.rate, results: sample.results };
 }
 
 test("one neutral prior combines both rates by distinct sample count without counting overlapping submissions", () => {
@@ -38,4 +39,16 @@ test("one neutral prior combines both rates by distinct sample count without cou
   assert.deepEqual(estimate(0, null, 10, 10, 2), { rate: 0.35, results: 10 });
   assert.deepEqual(estimate(10, null, 5, 10, 5), { rate: 0.5, results: 5 });
   assert.equal(estimate(4, 1, 4, 4, 4), undefined);
+});
+
+test("the estimate preserves the separate evidence shown inside the disclosure", () => {
+  const summary = {
+    cardStats: [{ cardId: "A", games: 9, winRate: 5 / 9 }],
+    matchSources: [{ sourceId: "gao", deckCards: [{ cardId: "A", decks: 8, wins: 3, matches: 6 }] }],
+  } as SimulatorSummary;
+  const result = applySimulatorEvidence(baseline, summary, catalog);
+  assert.deepEqual(result.estimates.get("A"), {
+    games: { count: 9, rate: 5 / 9 }, matches: { count: 6, rate: 3 / 8 },
+    rate: (5 + 5 + 6 * 3 / 8) / 25, results: 15,
+  });
 });

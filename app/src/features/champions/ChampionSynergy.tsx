@@ -70,8 +70,8 @@ export default function ChampionSynergy() {
   // TopCardsSections' grid layout, for the New Releases cards below.
   const priceByName = useDeckPriceByName();
   const priceTrendByName = usePriceTrendByName();
-  const simulatorEvidenceByName = useSimulatorEvidenceByName();
   const displayPrefs = useDecklistDisplayPrefs();
+  const simulatorEvidenceByName = useSimulatorEvidenceByName(displayPrefs.visualSimulator);
   const visualFields: VisualFieldVisibility = {
     cost: displayPrefs.visualCost,
     price: displayPrefs.visualPrice,

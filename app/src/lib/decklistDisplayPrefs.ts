@@ -52,7 +52,7 @@ function load(): DecklistDisplayPrefs {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULTS;
-    const parsed = JSON.parse(raw) as Partial<Omit<DecklistDisplayPrefs, "displayMode">> & { displayMode?: string };
+    const parsed = JSON.parse(raw) as Partial<Omit<DecklistDisplayPrefs, "displayMode">> & { displayMode?: string; performanceFieldsMerged?: boolean };
     return {
       displayMode: parsed.displayMode === "compact" ? "visual" : parsed.displayMode === "visual" || parsed.displayMode === "detailed" ? parsed.displayMode : null,
       grouping: parsed.grouping && Object.hasOwn(DECK_GROUPS, parsed.grouping) ? parsed.grouping : DEFAULTS.grouping,
@@ -62,7 +62,7 @@ function load(): DecklistDisplayPrefs {
       tuningEvidence: parsed.tuningEvidence ?? DEFAULTS.tuningEvidence,
       metaGaps: parsed.metaGaps ?? DEFAULTS.metaGaps,
       diaoScore: parsed.diaoScore ?? DEFAULTS.diaoScore,
-      winRate: parsed.winRate ?? DEFAULTS.winRate,
+      winRate: parsed.performanceFieldsMerged ? parsed.winRate ?? DEFAULTS.winRate : Boolean(parsed.winRate || parsed.visualSimulator),
       visualCardSize: parsed.visualCardSize ?? DEFAULTS.visualCardSize,
       visualCost: parsed.visualCost ?? DEFAULTS.visualCost,
       visualPrice: parsed.visualPrice ?? DEFAULTS.visualPrice,
@@ -90,7 +90,7 @@ function getPrefs(): DecklistDisplayPrefs {
 function setPrefs(next: DecklistDisplayPrefs) {
   cached = next;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...next, performanceFieldsMerged: true }));
   } catch {
     /* private mode / quota exceeded – preference just won't persist */
   }

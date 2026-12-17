@@ -1,3 +1,4 @@
+import { CardWinEstimate } from "../features/deckbuilder/components/CardWinEstimate";
 import { cardImagePath } from "../lib/previewCards";
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -6,7 +7,7 @@ import CardArtTile from "./CardArtTile";
 import CardHoverPreview from "./CardHoverPreview";
 import CostIcon from "./CostIcon";
 import type { PriceTrendEntry } from "../features/pricing/usePriceTrendByName";
-import type { SimulatorCardEvidence } from "../features/deckbuilder/useSimulatorSuggestedBuild";
+import type { CardEstimate } from "../features/deckbuilder/cardWinEstimates";
 import { useCommunityBlendedCardInclusion } from "../features/community/data";
 import { formatUsd } from "../lib/format";
 import { primaryAlternateFace } from "../lib/cardFaces";
@@ -38,7 +39,7 @@ export function CardStatRows({
   quantity?: number;
   unitPrice: number | undefined;
   priceTrend: PriceTrendEntry | undefined;
-  simulatorEvidence: SimulatorCardEvidence | undefined;
+  simulatorEvidence: CardEstimate | undefined;
   communityEntry: CardInclusionEntry | undefined;
   fields: VisualFieldVisibility;
 }) {
@@ -67,12 +68,7 @@ export function CardStatRows({
           </span>
         </div>
       )}
-      {fields.simulator && simulatorEvidence && (
-        <div className="mt-1 text-[10px] text-ctp-mauve" title="Anonymous Clarent simulator telemetry; experimental">
-          {simulatorEvidence.games} sim game{simulatorEvidence.games === 1 ? "" : "s"}
-          {simulatorEvidence.winRate === null ? "" : ` · ${(simulatorEvidence.winRate * 100).toFixed(0)}%`}
-        </div>
-      )}
+      {fields.simulator && simulatorEvidence && <CardWinEstimate loaded estimate={simulatorEvidence} estimateOnly />}
       {fields.community && communityEntry && (
         <div className="mt-1 flex items-center justify-between text-[10px] text-ctp-subtext1">
           <span>Community</span>
@@ -109,7 +105,7 @@ export function VisualCardTile({
   card: Card | undefined;
   unitPrice: number | undefined;
   priceTrend: PriceTrendEntry | undefined;
-  simulatorEvidence: SimulatorCardEvidence | undefined;
+  simulatorEvidence: CardEstimate | undefined;
   communityEntry: CardInclusionEntry | undefined;
   fields: VisualFieldVisibility;
   /** Set false when the tile is embedded in something already interactive (e.g. a level-select button) – nesting a `<Link>` inside a `<button>` is invalid HTML and would fight the parent's own click handler. */

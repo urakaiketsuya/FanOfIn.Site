@@ -17,20 +17,10 @@ export default function BuilderBuildPanel() {
   const [browserOpen, setBrowserOpen] = useState(false);
   const [browserDestination, setBrowserDestination] = useState<"automatic" | "main" | "material" | "sideboard" | "maybeboard" | "song">("automatic");
   const total = Object.values(b.editor.deck).flat().reduce((sum, line) => sum + line.quantity, 0);
-  const impacts = b.simulatorResult.impacts;
   const evidence = useMemo(() => new Map(b.cardCategoryRecommendations.map(item => {
-    const impact = impacts.get(item.card.name);
     const quantity = `${item.recommendedQuantity} ${item.recommendedQuantity === 1 ? "copy" : "copies"} suggested.`;
-    const decks = impact?.tournament;
-    const matches = impact?.matches;
-    const comparison = decks
-      ? ` Comparable tournament decks averaged ${(decks.avgWinRateWith * 100).toFixed(1)}% wins with this card (${decks.deckCountWith} decks) and ${(decks.avgWinRateWithout * 100).toFixed(1)}% without it (${decks.deckCountWithout} decks).`
-      : "";
-    const simulated = matches
-      ? ` Simulated results averaged ${(matches.withRate * 100).toFixed(1)}% with this card (${matches.withCount} matches) and ${(matches.withoutRate * 100).toFixed(1)}% without it (${matches.withoutCount} matches). Draws count as half a win.`
-      : "";
-    return [item.card.name, quantity + comparison + simulated];
-  })), [b.cardCategoryRecommendations, impacts]);
+    return [item.card.name, quantity];
+  })), [b.cardCategoryRecommendations]);
   const suggestedNames = useMemo(()=>[...new Set(b.cardCategoryRecommendations.map(item=>item.card.name))],[b.cardCategoryRecommendations]);
   const showEstimates = b.recommendationsEnabled && b.deckFormat === "STANDARD" && !!b.championName && !!b.spiritFilter;
   const sourceSelect = useRef<HTMLSelectElement>(null);
@@ -47,8 +37,8 @@ export default function BuilderBuildPanel() {
             {(!b.championName || !b.spiritFilter) ? <p className="mb-3 text-sm text-ctp-subtext1">Add {!b.championName && !b.spiritFilter ? "Champion and Spirit cards" : !b.championName ? "a Champion card" : "a Spirit card"} to Material to focus suggestions. Search to find them.</p> : b.gateLoading ? <p role="status" className="mb-3 text-sm">Loading suggestions…</p> : null}
             {showEstimates && !b.gateLoading && !collectionPending && <EstimateStatus loaded={!!b.simulatorSummary} />}
           </section>}
-          <CardBrowser defaultSort={b.recommendationsEnabled && b.championName && b.spiritFilter ? "recommended" : "win-rate"} renderStats={showEstimates ? name => <CardWinEstimate loaded={!!b.simulatorSummary} impact={b.simulatorResult.impacts.get(name)} estimate={b.simulatorResult.estimates.get(name)} /> : undefined}
-            format={b.deckFormat} sourceControl={<select ref={sourceSelect} aria-label="Card source" value={b.recommendationsEnabled ? "suggestions" : "all"} onChange={event=>b.setRecommendationsEnabled(event.target.value==="suggestions")} className="min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs"><option value="all">All cards</option><option value="suggestions">Suggestions</option></select>} suppressResults={b.recommendationsEnabled && (!b.championName || !b.spiritFilter || b.gateLoading || collectionPending)} query={b.cardInput} onQuery={b.setCardInput} destination={browserDestination} onDestination={setBrowserDestination} names={b.cardNames} catalog={b.catalogByName} deck={b.editor.deck} onEdit={b.editor.edit} owned={b.collectionLoaded ? b.collectionOwnedByName : undefined} collectionStatus={b.collectionError ?? "Loading collection…"} identityElements={b.identityElements} suggestedNames={b.recommendationsEnabled ? suggestedNames : undefined} evidence={b.recommendationsEnabled ? evidence : undefined} />
+          <CardBrowser defaultSort={b.recommendationsEnabled && b.championName && b.spiritFilter ? "recommended" : "win-rate"} renderStats={showEstimates ? name => <CardWinEstimate suggestion={evidence.get(name)} loaded={!!b.simulatorSummary} impact={b.simulatorResult.impacts.get(name)} estimate={b.simulatorResult.estimates.get(name)} /> : undefined}
+            format={b.deckFormat} sourceControl={<select ref={sourceSelect} aria-label="Card source" value={b.recommendationsEnabled ? "suggestions" : "all"} onChange={event=>b.setRecommendationsEnabled(event.target.value==="suggestions")} className="min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs"><option value="all">All cards</option><option value="suggestions">Suggestions</option></select>} suppressResults={b.recommendationsEnabled && (!b.championName || !b.spiritFilter || b.gateLoading || collectionPending)} query={b.cardInput} onQuery={b.setCardInput} destination={browserDestination} onDestination={setBrowserDestination} names={b.cardNames} catalog={b.catalogByName} deck={b.editor.deck} onEdit={b.editor.edit} owned={b.collectionLoaded ? b.collectionOwnedByName : undefined} collectionStatus={b.collectionError ?? "Loading collection…"} identityElements={b.identityElements} suggestedNames={b.recommendationsEnabled ? suggestedNames : undefined} evidence={!showEstimates && b.recommendationsEnabled ? evidence : undefined} />
   </>;
   return <section aria-label="Edit deck" className="mt-5">
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ctp-surface1 pb-3">

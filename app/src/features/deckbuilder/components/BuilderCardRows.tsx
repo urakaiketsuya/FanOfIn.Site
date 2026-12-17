@@ -1,3 +1,4 @@
+import { CardWinEstimate } from "./CardWinEstimate";
 import { cardImagePath } from "../../../lib/previewCards";
 import { Link } from "react-router-dom";
 import type { Card, CardInclusionEntry } from "@gatcg/shared";
@@ -107,7 +108,7 @@ export function CardRow({
         </>
       )}
       {visibleFields.price && unitPrice !== undefined && <span className="shrink-0 text-xs text-ctp-subtext0">{formatUsd(unitPrice * card.quantity)}</span>}
-      {visibleFields.winRate && (card.adjustedLift !== null ? (
+      {visibleFields.winRate && !simulatorEvidence && (card.adjustedLift !== null ? (
         <span className={`text-xs font-semibold ${card.adjustedLift >= 0 ? "text-ctp-green" : "text-ctp-red"}`}>
           {card.adjustedLift >= 0 ? "+" : ""}
           {(card.adjustedLift * 100).toFixed(1)}%
@@ -128,9 +129,7 @@ export function CardRow({
         </span>
       ))}
       {visibleFields.sample && card.sample && <span className="text-xs text-ctp-subtext0">({card.sample.with} vs {card.sample.without})</span>}
-      {simulatorEvidence && <span className="text-xs text-ctp-mauve" title="Anonymous Clarent simulator telemetry; experimental and not Champion-scoped">
-        {simulatorEvidence.games} sim game{simulatorEvidence.games === 1 ? "" : "s"}{simulatorEvidence.winRate === null ? "" : ` · ${(simulatorEvidence.winRate * 100).toFixed(0)}% wins`}
-      </span>}
+      {simulatorEvidence && <CardWinEstimate loaded estimate={simulatorEvidence.estimate} impact={simulatorEvidence.impact} />}
       {visibleFields.community && communityInclusion?.get(card.cardName) && (
         <span className="text-xs text-ctp-mauve" title="Share of community decks for this Champion that include this card">
           {Math.round(communityInclusion.get(card.cardName)!.percentOfDecks * 100)}% brewed
@@ -217,16 +216,14 @@ export function SuggestionRow({
         )}
       </CardHoverPreview>
       {visibleFields.price && unitPrice !== undefined && <span className="shrink-0 text-xs text-ctp-subtext0">{formatUsd(unitPrice * card.quantity)}</span>}
-      {visibleFields.winRate && card.adjustedLift !== null && (
+      {visibleFields.winRate && !simulatorEvidence && card.adjustedLift !== null && (
         <span className={`text-xs font-semibold ${card.adjustedLift >= 0 ? "text-ctp-green" : "text-ctp-red"}`}>
           {card.adjustedLift >= 0 ? "+" : ""}
           {(card.adjustedLift * 100).toFixed(1)}%
         </span>
       )}
       {visibleFields.sample && card.sample && <span className="text-xs text-ctp-subtext0">({card.sample.with} vs {card.sample.without})</span>}
-      {simulatorEvidence && <span className="text-xs text-ctp-mauve" title="Anonymous Clarent simulator telemetry; experimental and not Champion-scoped">
-        {simulatorEvidence.games} sim game{simulatorEvidence.games === 1 ? "" : "s"}{simulatorEvidence.winRate === null ? "" : ` · ${(simulatorEvidence.winRate * 100).toFixed(0)}% wins`}
-      </span>}
+      {simulatorEvidence && <CardWinEstimate loaded estimate={simulatorEvidence.estimate} impact={simulatorEvidence.impact} />}
       {visibleFields.community && communityInclusion?.get(card.cardName) && (
         <span className="text-xs text-ctp-mauve" title="Share of community decks for this Champion that include this card">
           {Math.round(communityInclusion.get(card.cardName)!.percentOfDecks * 100)}% brewed

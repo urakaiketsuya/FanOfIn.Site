@@ -101,8 +101,8 @@ function GridTopCardsSections({ topCards, cardImages, mainOverride, winRateByNam
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const priceByName = useDeckPriceByName();
   const priceTrendByName = usePriceTrendByName();
-  const simulatorEvidenceByName = useSimulatorEvidenceByName();
   const displayPrefs = useDecklistDisplayPrefs();
+  const simulatorEvidenceByName = useSimulatorEvidenceByName(displayPrefs.visualSimulator);
   const fields: VisualFieldVisibility = {
     cost: displayPrefs.visualCost,
     price: displayPrefs.visualPrice,
