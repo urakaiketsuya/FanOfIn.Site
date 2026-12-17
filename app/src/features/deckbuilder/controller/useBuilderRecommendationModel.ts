@@ -53,7 +53,7 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
       coOccurrence: false,
       composition: false,
       prices: loadPrices,
-      simulator: populationSource === "simulator",
+      simulator: recommendationsEnabled || populationSource === "simulator",
     },
   });
   const {
