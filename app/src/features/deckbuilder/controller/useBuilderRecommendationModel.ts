@@ -1,3 +1,4 @@
+import { useCardStatsData } from "../../archetypes/data";
 import { cardImpactScores, comparePerformance } from "../cardImpactScores";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { availableDeckElements, type DeckFormat } from "@gatcg/shared";
@@ -139,7 +140,10 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
     selectedArchetype ? undefined : simulatorSummary?.matchSources?.find(source => source.sourceId === "gao")
       ?.championAnalysis?.champions.find(row => row.name === championName), cardCatalog),
     [recommendationRows, recommendationsEnabled, deckFormat, spiritFilter, selectedArchetype, simulatorSummary, championName, cardCatalog]);
-  const simulatorResult = useSimulatorSuggestedBuild(build, simulatorSummary, cardCatalog, impacts);
+  const blendEnabled = recommendationsEnabled && deckFormat === "STANDARD";
+  const tournamentStats = useCardStatsData(blendEnabled);
+  const simulatorResult = useSimulatorSuggestedBuild(build, simulatorSummary, cardCatalog, impacts,
+    blendEnabled ? tournamentStats?.cards : undefined);
   const { estimates } = simulatorResult;
   const effectivePopulationSource: PopulationSource = deckFormat === "PANTHEON" ? "community" : populationSource;
   const cardCategoryRecommendations = useMemo(() => recommendationsEnabled && championName && spiritFilter && (collectionMode === "all" || collectionLoaded) ? buildCardCategoryRecommendations({
@@ -182,7 +186,7 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
     : effectivePopulationSource === "community"
       ? !communityCardInclusion
       : effectivePopulationSource === "simulator"
-        ? !communityCardInclusion || !simulatorSummary
+        ? !communityCardInclusion || (!simulatorSummary && !tournamentStats)
         : populationLoading;
   const gateHasData = deckFormat === "PANTHEON" || effectivePopulationSource === "community" || effectivePopulationSource === "simulator"
     ? Boolean(communityChampData)

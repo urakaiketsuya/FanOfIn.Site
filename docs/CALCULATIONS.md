@@ -3111,12 +3111,20 @@ resolves to Community, same as it always has).
 
 ### Card win estimates in Suggested cards
 
-The Standard editor displays a single estimate across champions. Each card starts
-at 50%, equivalent to five wins and five losses. With no qualifying results the
-card shows only the baseline. For each qualifying source, multiply its observed
-rate by its sample size. Add those contributions to five and divide by ten plus
-the combined sample size. Apply the prior once. For example, 8 wins in 12 games
-gives 59.1%. Adding 3 wins in 10 matches brings that estimate back to 50%.
+The Standard editor, decklists and card grids use one estimate across champions.
+Start with the card's adjusted Omnidex tournament rate from analysis/cards.json.
+This rate averages the event win rates of main or material registrations with
+reported outcomes, counting ties as half wins. The pipeline already shrinks
+small samples toward 50%. Appearance counts include decks without outcomes,
+so they are displayed for context and never used as win denominators.
+
+Let B be that adjusted rate, or 0.5 when unavailable. The estimate is
+(10 × B + sum of simulator rates × their respective counts) / (10 + total
+simulator count). The ten-result weight lets ten simulator observations have
+equal influence to the tournament starting point. It replaces the old neutral
+prior. With tournament evidence alone the adjusted rate is unchanged.
+With simulator evidence alone the calculation still adds five wins and five
+losses. For example, 8 wins in 12 games yields 59.1% without Omnidex.
 
 - Clarent contributes the published card win rate weighted by distinct games.
   The updated Worker divides wins by reporting player appearances. Older snapshots
@@ -3125,7 +3133,7 @@ gives 59.1%. Adding 3 wins in 10 matches brings that estimate back to 50%.
 - GAO contributes wins divided by registered decks containing the card, weighted
   by distinct matches. A mirror contributes two seats to the rate and one match
   to the weight. Older snapshots without deckCards contribute no card evidence.
-- Require five distinct results per source, a valid rate, and a catalog ID or slug.
+- Require five distinct results per simulator source, a valid rate, and a catalog ID or slug.
   If aliases overlap, keep the largest qualifying sample from each source.
 
 ### Card performance in decklists
@@ -3134,13 +3142,13 @@ The Standard decklist display setting **Card impact and estimated win rate** app
 to list, row and grid layouts. Impact uses the comparison below, with one champion
 line and one canonical Spirit resolved from Material. Unknown Material cards or
 ambiguous identities leave impact blank. Estimates still use all champions.
-A loaded snapshot without a qualifying sample shows a 50% baseline. An unavailable
-snapshot shows a dash.
+When both datasets load without a qualifying sample, show a 50% baseline.
+When only one is available, use its evidence or show a dash if none qualifies.
 
-Expand **How it’s calculated** or **Why this card?** for the samples. The adjusted
-tournament rate in decklists covers all champions. It is separate from the simulator
-estimate. For example, five wins in nine reported games gives a raw rate of 55.6%
-and a simulator estimate of 10/19 (52.6%) when no match sample qualifies.
+Expand **How it’s calculated** or **Why this card?** for the samples. For example,
+Dungeon Guide has a 47.697% adjusted tournament rate in the December 17 snapshot.
+Five wins in nine simulator games move its estimate to (10 × 0.47697 + 5) / 19,
+or 51.4%. This is distinct from the raw simulator rate of 55.6%.
 
 ### Card impact in Suggested cards
 

@@ -1,11 +1,21 @@
 import type { Card, SimulatorSummary } from "@gatcg/shared";
 
-export type CardEstimate = { rate: number; results: number; games?: Sample; matches?: Sample };
+export type TournamentRate = { adjustedWinRate: number; deckCount: number };
+export const priorWeight = 10;
+// results counts simulator observations only. Tournament appearances can lack outcomes.
+export type CardEstimate = { tournament?: TournamentRate; rate: number; results: number; games?: Sample; matches?: Sample };
 type Sample = { rate: number; count: number };
 
 // Two aliases might describe the same games. Keep one sample per source and card.
-export function cardWinEstimates(summary: SimulatorSummary | undefined, catalog: Card[]) {
+export function cardWinEstimates(summary: SimulatorSummary | undefined, catalog: Card[],
+  tournaments: readonly (TournamentRate & { name: string })[] = []) {
   const estimates = new Map<string, CardEstimate>();
+  const catalogNames = new Set(catalog.map(card => card.name));
+  for (const { name, adjustedWinRate, deckCount } of tournaments) {
+    if (!catalogNames.has(name) || !Number.isSafeInteger(deckCount) || deckCount < 1
+      || !Number.isFinite(adjustedWinRate) || adjustedWinRate < 0 || adjustedWinRate > 1) continue;
+    estimates.set(name, { rate: adjustedWinRate, results: 0, tournament: { adjustedWinRate, deckCount } });
+  }
   if (!summary) return estimates;
   const names = new Map<string, string>();
   for (const card of catalog) {
@@ -39,8 +49,12 @@ export function cardWinEstimates(summary: SimulatorSummary | undefined, catalog:
       results += sample.count;
       wins += sample.rate * sample.count;
     }
-    // One neutral prior for the combined estimate, equivalent to five wins and five losses.
-    estimates.set(name, { rate: (5 + wins) / (10 + results), results, games: games.get(name), matches: matches.get(name) });
+    // Replace the neutral prior with the already adjusted Omnidex rate when available.
+    const prior = estimates.get(name);
+    estimates.set(name, {
+      ...prior, rate: (priorWeight * (prior?.rate ?? 0.5) + wins) / (priorWeight + results),
+      results, games: games.get(name), matches: matches.get(name),
+    });
   }
   return estimates;
 }

@@ -1,5 +1,5 @@
 import { comparePerformance, type Impact } from "./cardImpactScores";
-import { cardWinEstimates, type CardEstimate } from "./cardWinEstimates";
+import { cardWinEstimates, type CardEstimate, type TournamentRate } from "./cardWinEstimates";
 import { useMemo } from "react";
 import type { Card, SimulatorSummary } from "@gatcg/shared";
 import type { SuggestedBuild, SuggestedCard } from "./useSuggestedBuild";
@@ -11,13 +11,14 @@ export function applySimulatorEvidence(
   summary: SimulatorSummary | undefined,
   catalog: Card[],
   impacts: ReadonlyMap<string, Impact> = new Map(),
+  tournaments?: readonly (TournamentRate & { name: string })[],
 ) {
   const cardById = new Map<string, Card>();
   for (const card of catalog) {
     cardById.set(card.uuid, card);
     cardById.set(card.slug, card);
   }
-  const estimates = cardWinEstimates(summary, catalog);
+  const estimates = cardWinEstimates(summary, catalog, tournaments);
   const evidenceByName = new Map<string, SimulatorCardEvidence>();
   for (const stat of summary?.cardStats ?? []) {
     const card = cardById.get(stat.cardId);
@@ -33,7 +34,8 @@ export function applySimulatorEvidence(
     impacts,
     estimates,
     evidenceByName,
-    matchedCards: estimates.size,
+    estimatesLoaded: !!summary && !!tournaments,
+    matchedCards: [...estimates.values()].filter(estimate => estimate.results > 0).length,
     build: {
       ...baseline,
       material: [...baseline.material].sort(rank),
@@ -44,7 +46,7 @@ export function applySimulatorEvidence(
       rankingPopulationSize: summary?.games ?? 0,
       conditionalWinRate: null,
       baselineWinRate: null,
-      loading: !summary || baseline.loading,
+      loading: (!summary && !tournaments) || baseline.loading,
     },
   };
 }
@@ -54,6 +56,7 @@ export function useSimulatorSuggestedBuild(
   summary: SimulatorSummary | undefined,
   catalog: Card[],
   impacts: ReadonlyMap<string, Impact> = new Map(),
+  tournaments?: readonly (TournamentRate & { name: string })[],
 ) {
-  return useMemo(() => applySimulatorEvidence(baseline, summary, catalog, impacts), [baseline, summary, catalog, impacts]);
+  return useMemo(() => applySimulatorEvidence(baseline, summary, catalog, impacts, tournaments), [baseline, summary, catalog, impacts, tournaments]);
 }

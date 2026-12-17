@@ -52,3 +52,24 @@ test("the estimate preserves the separate evidence shown inside the disclosure",
     rate: (5 + 5 + 6 * 3 / 8) / 25, results: 15,
   });
 });
+
+test("Omnidex gives an independent estimate and anchors both simulator samples once", () => {
+  const cards = [
+    { name: "A", adjustedWinRate: 0.48, deckCount: 200 },
+    { name: "B", adjustedWinRate: 0.42, deckCount: 30 },
+    { name: "C", adjustedWinRate: NaN, deckCount: 10 },
+  ];
+  const offline = applySimulatorEvidence(baseline, undefined, catalog, new Map(), cards);
+  assert.equal(offline.estimates.get("A")?.rate, 0.48);
+  assert.equal(offline.matchedCards, 0);
+  assert.equal(offline.estimates.has("C"), false);
+  const summary = {
+    cardStats: [{ cardId: "A", games: 9, winRate: 5 / 9 }, { cardId: "B", games: 4, winRate: 1 }],
+    matchSources: [{ sourceId: "gao", deckCards: [{ cardId: "a", decks: 8, wins: 3, matches: 6 }] }],
+  } as SimulatorSummary;
+  const result = applySimulatorEvidence(baseline, summary, catalog, new Map(), cards);
+  assert.equal(result.estimates.get("A")?.rate, (4.8 + 5 + 6 * 3 / 8) / 25);
+  assert.equal(result.estimates.get("A")?.results, 15);
+  assert.equal(result.estimates.get("B")?.rate, 0.42);
+  assert.equal(result.matchedCards, 1);
+});
