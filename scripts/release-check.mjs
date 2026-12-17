@@ -16,6 +16,10 @@ function tests(workspace, folder, env = {}) {
   run(`${workspace} tests`, process.execPath, ['--import', 'tsx', '--test', ...files], workspace, env);
 }
 for (const workspace of ['shared', 'pipeline', 'worker', 'account-worker', 'account-bff', 'api-worker']) {
+  if (workspace === 'worker') {
+    run('worker typecheck', 'npm', ['run', 'typecheck'], workspace);
+    continue;
+  }
   run(`${workspace} typecheck`, 'npx', ['--no-install', 'tsc', '--noEmit', '-p', '.'], workspace);
 }
 run('release tooling tests', process.execPath, ['--import', 'tsx', '--test', 'scripts/test/audit-dependencies.test.mjs', 'scripts/test/smoke-release.test.mjs', 'scripts/test/account-restore-check.test.mjs', 'scripts/test/build-deck-pages.test.mjs', 'scripts/test/build-artist-pages.test.mjs', 'scripts/test/build-card-pages.test.mjs', 'scripts/test/build-timeline-pages.test.mjs', 'scripts/test/build-discovery-pages.test.mjs', 'scripts/test/build-public-pages.test.mjs', 'scripts/test/check-indexing.test.mjs', 'scripts/test/artist-social-images.test.mjs', 'scripts/test/deck-edge.test.mjs']);
