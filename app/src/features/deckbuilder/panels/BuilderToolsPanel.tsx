@@ -21,7 +21,7 @@ export default function ToolsPanel({ archetypeId, archetypeOptions, onArchetypeC
       <select value={deckFormat === "PANTHEON" ? "community" : populationSource === "simulator" ? "community" : populationSource} disabled={deckFormat === "PANTHEON"} onChange={(event) => onChangePopulationSource(event.target.value as PopulationSource, event.target.selectedOptions[0].text)} className="mt-2 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-base text-ctp-text">
         <option value="balanced">Tournament + community</option><option value="tournament">Tournament decks</option><option value="community">Community decks</option>
       </select>
-      <span className="mt-2 block text-xs">{deckFormat === "PANTHEON" ? "Pantheon uses community decks from its own format." : "Ranks cards by how often they appear in these decks."}</span>
+      <span className="mt-2 block text-xs">{deckFormat === "PANTHEON" ? "Pantheon uses community decks from its own format." : "Sets the candidate pool. Card impact ranks suggestions first, then estimated win rate and popularity."}</span>
     </label>
     <label className="block text-sm text-ctp-subtext1">Your collection
       <select value={collectionMode} onChange={(event) => onCollectionModeChange(event.target.value as CollectionMode)} className="mt-2 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-base text-ctp-text">

@@ -1,3 +1,4 @@
+import { comparePerformance, type Impact } from "./cardImpactScores";
 import { cardWinEstimates } from "./cardWinEstimates";
 import { useMemo } from "react";
 import type { Card, SimulatorSummary } from "@gatcg/shared";
@@ -9,6 +10,7 @@ export function applySimulatorEvidence(
   baseline: SuggestedBuild,
   summary: SimulatorSummary | undefined,
   catalog: Card[],
+  impacts: ReadonlyMap<string, Impact> = new Map(),
 ) {
   const cardById = new Map<string, Card>();
   for (const card of catalog) {
@@ -24,10 +26,11 @@ export function applySimulatorEvidence(
   const estimates = cardWinEstimates(summary, catalog);
   const rank = (a: SuggestedCard, b: SuggestedCard) => {
     if (a.locked !== b.locked) return a.locked ? -1 : 1;
-    return (estimates.get(b.cardName)?.rate ?? 0.5) - (estimates.get(a.cardName)?.rate ?? 0.5);
+    return comparePerformance(a.cardName, b.cardName, impacts, estimates);
   };
 
   return {
+    impacts,
     estimates,
     evidenceByName,
     matchedCards: estimates.size,
@@ -50,6 +53,7 @@ export function useSimulatorSuggestedBuild(
   baseline: SuggestedBuild,
   summary: SimulatorSummary | undefined,
   catalog: Card[],
+  impacts: ReadonlyMap<string, Impact> = new Map(),
 ) {
-  return useMemo(() => applySimulatorEvidence(baseline, summary, catalog), [baseline, summary, catalog]);
+  return useMemo(() => applySimulatorEvidence(baseline, summary, catalog, impacts), [baseline, summary, catalog, impacts]);
 }

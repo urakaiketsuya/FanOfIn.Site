@@ -3128,10 +3128,26 @@ gives 59.1%. Adding 3 wins in 10 matches brings that estimate back to 50%.
 - Require five distinct results per source, a valid rate, and a catalog ID or slug.
   If aliases overlap, keep the largest qualifying sample from each source.
 
-The displayed change is in percentage points from 50%. This estimates outcomes
-associated with a card across different populations. It does not predict the win
-rate of the current deck or the effect of adding a copy. Tournament and community
-recommendation settings still control eligibility and the main suggestion order.
+### Card impact in Suggested cards
+
+The Standard builder compares tournament decks for the selected champion, Spirit
+and optional archetype. Each deck ID with recorded results contributes its event
+win rate once. A card counts as present in main or material, regardless of copies.
+Exclude sideboards. Require at least five decks with the card and five without it.
+
+Use the shared Card Impact calculation. For each group, add ten observations at
+the whole comparison pool's average win rate before calculating its mean. Subtract
+the adjusted mean without the card from the adjusted mean with it. The score is
+50 plus 100 times this difference, bounded to 0–100. For example, with 40 decks
+on each side, a 60% versus 50% comparison scores 58. This is an association,
+not a predicted win probability or a causal effect.
+
+Recommendation order respects legality, exclusions, selected candidate sources and
+collection preferences. Within an ownership tier, rank by impact, then estimated
+win rate, then the existing popularity ranking. A missing impact shows a dash
+and ranks at neutral 50. Missing win evidence ranks at the 50% baseline.
+The “Why this card?” comparison shows the unadjusted group means and sample sizes.
+Explicit catalog sorts remain available. Pantheon keeps its community ranking.
 
 ## Guo Jia Material Fatestones (`app/src/features/deckbuilder/validateDeck.ts`)
 

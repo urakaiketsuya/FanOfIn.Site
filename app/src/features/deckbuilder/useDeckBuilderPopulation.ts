@@ -11,6 +11,7 @@ export interface DeckBuilderRow {
   sideboard: Map<string, number>;
   spiritName: string | null;
   winRate: number;
+  hasResults?: boolean;
   /** ISO event date, used for recent-vs-prior metagame trend comparisons. */
   eventDate?: string;
 }
@@ -71,12 +72,12 @@ export function useDeckBuilderPopulation(championName: string | null, minEventDa
     if (!cardIndexData || !popularityIndexData)
       return { rows: [], spiritsPresent: [], loading: true };
 
-    const infoByDeckId = new Map<string, { winRate: number; eventDate: string }>();
+    const infoByDeckId = new Map<string, { winRate: number; hasResults: boolean; eventDate: string }>();
     for (const s of popularityIndexData.entries) {
       if (s.championName !== championName) continue;
       if (minEventDate && s.eventDate < minEventDate) continue;
       if (maxEventDate && s.eventDate > maxEventDate) continue;
-      infoByDeckId.set(s.deckId, { winRate: s.winRate, eventDate: s.eventDate });
+      infoByDeckId.set(s.deckId, { winRate: s.winRate, hasResults: s.wins + s.losses + s.ties > 0, eventDate: s.eventDate });
     }
     if (infoByDeckId.size === 0) return { rows: [], spiritsPresent: [], loading: false };
 
@@ -100,6 +101,7 @@ export function useDeckBuilderPopulation(championName: string | null, minEventDa
         sideboard: new Map(sideboardLines.map((l) => [l.name, l.quantity])),
         spiritName,
         winRate: info.winRate,
+        hasResults: info.hasResults,
         eventDate: info.eventDate,
       });
     }

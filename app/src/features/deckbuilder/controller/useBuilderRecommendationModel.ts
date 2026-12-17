@@ -1,3 +1,4 @@
+import { cardImpactScores, comparePerformance } from "../cardImpactScores";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { availableDeckElements, type DeckFormat } from "@gatcg/shared";
 import { championSlugsFor, mergeCardInclusionBuckets } from "../../community/data";
@@ -133,7 +134,11 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
 
   const build = useMemo(() => buildChosenDeck(lockedCards, lockedSections, spiritFilter, catalogByName),
     [lockedCards, lockedSections, spiritFilter, catalogByName]);
-  const simulatorResult = useSimulatorSuggestedBuild(build, simulatorSummary, cardCatalog);
+  const impacts = useMemo(() => cardImpactScores(recommendationRows,
+    recommendationsEnabled && deckFormat === "STANDARD" ? spiritFilter : null),
+    [recommendationRows, recommendationsEnabled, deckFormat, spiritFilter]);
+  const simulatorResult = useSimulatorSuggestedBuild(build, simulatorSummary, cardCatalog, impacts);
+  const { estimates } = simulatorResult;
   const effectivePopulationSource: PopulationSource = deckFormat === "PANTHEON" ? "community" : populationSource;
   const cardCategoryRecommendations = useMemo(() => recommendationsEnabled && championName && spiritFilter && (collectionMode === "all" || collectionLoaded) ? buildCardCategoryRecommendations({
     catalog: cardCatalog,
@@ -144,8 +149,15 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
     source: effectivePopulationSource,
   }).filter((item) => !rejectedCards.has(item.card.name) && (collectionMode !== "owned-only" || (collectionOwnedByName.get(item.card.name) ?? 0) > 0))
     .map((item) => collectionMode === "owned-only" ? { ...item, recommendedQuantity: Math.min(item.recommendedQuantity, collectionOwnedByName.get(item.card.name) ?? 0) } : item)
-    .sort((a, b) => collectionMode === "prioritize" ? Number((collectionOwnedByName.get(b.card.name) ?? 0) > 0) - Number((collectionOwnedByName.get(a.card.name) ?? 0) > 0) || b.score - a.score : b.score - a.score)
-    : [], [collectionLoaded, rejectedCards, collectionMode, collectionOwnedByName, recommendationsEnabled, championName, spiritFilter, cardCatalog, recommendationRows, communityInclusionByName, identityElements, deckFormat, effectivePopulationSource]);
+    .sort((a, b) => {
+      const left = a.card.name;
+      const right = b.card.name;
+      const ownership = collectionMode === "prioritize"
+        ? Number((collectionOwnedByName.get(right) ?? 0) > 0) - Number((collectionOwnedByName.get(left) ?? 0) > 0)
+        : 0;
+      return ownership || (deckFormat === "STANDARD" && comparePerformance(left, right, impacts, estimates)) || b.score - a.score;
+    })
+    : [], [impacts, estimates, collectionLoaded, rejectedCards, collectionMode, collectionOwnedByName, recommendationsEnabled, championName, spiritFilter, cardCatalog, recommendationRows, communityInclusionByName, identityElements, deckFormat, effectivePopulationSource]);
   const reviewSuggestions = useMemo(
     () => build.suggestions.filter((card) => !dismissedReviewCards.has(card.cardName)),
     [build.suggestions, dismissedReviewCards],
