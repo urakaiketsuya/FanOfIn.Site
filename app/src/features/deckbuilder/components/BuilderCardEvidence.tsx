@@ -117,17 +117,17 @@ export default function BuilderCardEvidence({ card, cardInfo, unitPrice, priceTr
         )}
         {simulatorEvidence && (
           <div className="text-ctp-mauve" title="Anonymous Clarent simulator telemetry; experimental and not Champion-scoped">
-            {simulatorEvidence.games} sim game{simulatorEvidence.games === 1 ? "" : "s"}
+            {simulatorEvidence.games} Clarent game{simulatorEvidence.games === 1 ? "" : "s"}
             {simulatorEvidence.winRate === null ? "" : ` · ${(simulatorEvidence.winRate * 100).toFixed(0)}% wins`}
           </div>
         )}
         {visibleFields.simulatorDetail && simulatorEvidence && (
           <div className="space-y-0.5 border-t border-dashed border-ctp-surface1 pt-1 text-[11px] text-ctp-subtext0">
-            <div className="flex justify-between"><span>Drawn</span><span>{Math.round(simulatorEvidence.avgDrawn * 100)}%</span></div>
-            <div className="flex justify-between"><span>Materialized</span><span>{Math.round(simulatorEvidence.avgMaterialized * 100)}%</span></div>
-            <div className="flex justify-between"><span>Discarded</span><span>{Math.round(simulatorEvidence.avgDiscarded * 100)}%</span></div>
+            <div className="flex justify-between"><span>Avg drawn</span><span>{simulatorEvidence.avgDrawn.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span>Avg materialized</span><span>{simulatorEvidence.avgMaterialized.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span>Avg discarded</span><span>{simulatorEvidence.avgDiscarded.toFixed(2)}</span></div>
             {simulatorEvidence.attackEvents > 0 && (
-              <div className="flex justify-between"><span>Avg damage</span><span>{simulatorEvidence.avgDamageDealt.toFixed(1)} / atk</span></div>
+              <div className="flex justify-between"><span>Avg damage</span><span>{simulatorEvidence.avgDamageDealt.toFixed(1)} / game</span></div>
             )}
             {simulatorEvidence.lethalHits > 0 && (
               <div className="flex justify-between"><span>Lethal hits</span><span>{simulatorEvidence.lethalHits}</span></div>

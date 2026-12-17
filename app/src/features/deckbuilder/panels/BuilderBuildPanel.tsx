@@ -1,3 +1,5 @@
+import { ClarentControls, ClarentSuggestion } from "../components/ClarentSuggestion";
+import type { Measure } from "../../simulator/deckEvidence";
 import { useMemo, useRef, useState } from "react";
 import CardBrowser from "../../../components/deck-editor/CardBrowser";
 import EditorDialog from "../../../components/deck-editor/EditorDialog";
@@ -18,6 +20,9 @@ export default function BuilderBuildPanel() {
   const total = Object.values(b.editor.deck).flat().reduce((sum, line) => sum + line.quantity, 0);
   const evidence = useMemo(()=>new Map(b.cardCategoryRecommendations.map(item=>[item.card.name, `${item.recommendedQuantity} copies suggested.`])),[b.cardCategoryRecommendations]);
   const suggestedNames = useMemo(()=>[...new Set(b.cardCategoryRecommendations.map(item=>item.card.name))],[b.cardCategoryRecommendations]);
+  const [metric, setMetric] = useState<Measure>("avgActivated");
+  const showClarent = b.recommendationsEnabled && b.deckFormat === "STANDARD" && !!b.championName && !!b.spiritFilter;
+  const clarent = b.simulatorResult.evidenceByName;
   const sourceSelect = useRef<HTMLSelectElement>(null);
   const collectionPending = b.collectionMode !== "all" && !b.collectionLoaded;
   const cardBrowser = <><label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" checked={b.previewEnabled} onChange={e => b.setPreviewEnabled(e.target.checked)} />Include spoiler cards</label>{b.previewEnabled && b.previewLoading && <p role="status" className="text-sm text-ctp-subtext1">Loading previews…</p>}{b.previewError && b.previewEnabled && <p role="alert">Preview cards unavailable. <Button onClick={b.retryPreviews}>Retry</Button></p>}          {b.recommendationsEnabled && <section aria-label="Suggestion context" className="identity-surface mb-3 rounded-2xl border border-ctp-surface1 p-3">
@@ -30,8 +35,11 @@ export default function BuilderBuildPanel() {
               </div>
             </div>}
             {(!b.championName || !b.spiritFilter) ? <p className="mb-3 text-sm text-ctp-subtext1">Add {!b.championName && !b.spiritFilter ? "Champion and Spirit cards" : !b.championName ? "a Champion card" : "a Spirit card"} to Material to focus suggestions. Search to find them.</p> : b.gateLoading ? <p role="status" className="mb-3 text-sm">Loading suggestions…</p> : null}
+            {showClarent && !b.gateLoading && !collectionPending && <ClarentControls
+              measure={metric} onChange={setMetric} loaded={!!b.simulatorSummary} />}
           </section>}
-          <CardBrowser format={b.deckFormat} sourceControl={<select ref={sourceSelect} aria-label="Card source" value={b.recommendationsEnabled ? "suggestions" : "all"} onChange={event=>b.setRecommendationsEnabled(event.target.value==="suggestions")} className="min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs"><option value="all">All cards</option><option value="suggestions">Suggestions</option></select>} suppressResults={b.recommendationsEnabled && (!b.championName || !b.spiritFilter || b.gateLoading || collectionPending)} query={b.cardInput} onQuery={b.setCardInput} destination={browserDestination} onDestination={setBrowserDestination} names={b.cardNames} catalog={b.catalogByName} deck={b.editor.deck} onEdit={b.editor.edit} owned={b.collectionLoaded ? b.collectionOwnedByName : undefined} collectionStatus={b.collectionError ?? "Loading collection…"} identityElements={b.identityElements} suggestedNames={b.recommendationsEnabled ? suggestedNames : undefined} evidence={b.recommendationsEnabled ? evidence : undefined} />
+          <CardBrowser defaultSort={b.recommendationsEnabled && b.championName && b.spiritFilter ? "recommended" : "win-rate"} renderStats={showClarent ? name => <ClarentSuggestion evidence={clarent.get(name)} measure={metric} /> : undefined}
+            format={b.deckFormat} sourceControl={<select ref={sourceSelect} aria-label="Card source" value={b.recommendationsEnabled ? "suggestions" : "all"} onChange={event=>b.setRecommendationsEnabled(event.target.value==="suggestions")} className="min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs"><option value="all">All cards</option><option value="suggestions">Suggestions</option></select>} suppressResults={b.recommendationsEnabled && (!b.championName || !b.spiritFilter || b.gateLoading || collectionPending)} query={b.cardInput} onQuery={b.setCardInput} destination={browserDestination} onDestination={setBrowserDestination} names={b.cardNames} catalog={b.catalogByName} deck={b.editor.deck} onEdit={b.editor.edit} owned={b.collectionLoaded ? b.collectionOwnedByName : undefined} collectionStatus={b.collectionError ?? "Loading collection…"} identityElements={b.identityElements} suggestedNames={b.recommendationsEnabled ? suggestedNames : undefined} evidence={b.recommendationsEnabled ? evidence : undefined} />
   </>;
   return <section aria-label="Edit deck" className="mt-5">
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ctp-surface1 pb-3">

@@ -17,7 +17,7 @@ export function applySimulatorEvidence(
   const evidenceByName = new Map<string, SimulatorCardEvidence>();
   for (const stat of summary?.cardStats ?? []) {
     const card = cardById.get(stat.cardId);
-    if (card) evidenceByName.set(card.name, stat);
+    if (card && stat.games >= 5) evidenceByName.set(card.name, stat);
   }
 
   const rank = (a: SuggestedCard, b: SuggestedCard) => {

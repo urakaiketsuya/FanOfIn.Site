@@ -25,9 +25,10 @@ import Button from "../ui/Button";
 import CardSearchResults from "./CardSearchResults";
 import { catalogSearchFilters, emptyCatalogFilters, filterCatalog, isFullCardName, sortCatalogNames, type CatalogSort, type CatalogFilters } from "./catalogFilters";
 
-export default function CardBrowser({ format = "UNKNOWN", query, onQuery, destination, onDestination, names, catalog, deck, onEdit, onAdded, owned, collectionStatus, identityElements, suggestedNames, evidence, suppressResults = false, sourceControl, renderStats, statsControls, suggestionStatus }: {
+export default function CardBrowser({ defaultSort = "win-rate", format = "UNKNOWN", query, onQuery, destination, onDestination, names, catalog, deck, onEdit, onAdded, owned, collectionStatus, identityElements, suggestedNames, evidence, suppressResults = false, sourceControl, renderStats, statsControls, suggestionStatus }: {
   format?: DeckFormat;
   suggestionStatus?: ReactNode;
+  defaultSort?: CatalogSort;
   renderStats?: (name: string) => ReactNode; statsControls?: ReactNode;
   query: string; onQuery: (query: string) => void;
   destination: "automatic" | "main" | "material" | "sideboard" | "maybeboard" | "song"; onDestination: (value: "automatic" | "main" | "material" | "sideboard" | "maybeboard" | "song") => void;
@@ -38,7 +39,8 @@ export default function CardBrowser({ format = "UNKNOWN", query, onQuery, destin
   const sync = useSyncProgress();
   const [filterDraft, setFilters] = useState(() => ({ ...emptyCatalogFilters(), availableElements: undefined as boolean | undefined }));
   const filters = useMemo(() => ({ ...filterDraft, availableElements: filterDraft.availableElements ?? Boolean(identityElements && [...identityElements].some(element => element !== "NORM")) }), [filterDraft, identityElements]);
-  const [sort, setSort] = useState<CatalogSort>("win-rate");
+  const [selectedSort, setSort] = useState<CatalogSort>();
+  const sort = selectedSort ?? defaultSort;
   const priceState = useDeckPriceByNameState(sort === "price" || sort === "price-desc");
   const prices = priceState.priceByName;
   const winRateState = useCardWinRates(sort === "win-rate");

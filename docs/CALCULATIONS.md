@@ -3109,21 +3109,19 @@ source where `pillarBias`, the community nudge, and the decay penalty combine in
 Not available for Pantheon (no Standard tournament dataset to rank against — Pantheon always
 resolves to Community, same as it always has).
 
-### Simulator source — experimental (`app/src/features/deckbuilder/useSimulatorSuggestedBuild.ts`)
+### Clarent evidence in Suggested cards
 
-Simulator telemetry is exposed as a third Standard deck-builder source, but deliberately does not
-pretend to be a complete deck population. The published summary currently contains anonymous,
-sample-gated per-card activity and win rate, not submitted decklists or Champion-to-card membership;
-its `cardId` may also remain a Clarent/TCGEngine-internal identifier. A simulator-only legal build
-therefore cannot be derived honestly from the available grain.
+In the Standard editor, request Suggested cards with a Champion and Spirit selected.
+The browser starts in recommendation order. The selected tournament or community
+source and collection settings determine the recommendations. Changing the Clarent
+metric changes only the displayed values. Searching also shows evidence on matching
+catalog results while Suggestions is selected.
 
-The experimental mode uses the selected Champion's blended-community build as its disclosed legal
-shell. Simulator card rows that resolve to a catalog UUID or slug reorder cards already supported by
-that shell; unresolved internal IDs are ignored. Ranking uses a neutral ten-game prior around 50%
-before game count and draw/activation activity break ties. It never fabricates Card Impact,
-with-versus-without removal advice, quantity optimization, or Champion-scoped simulator claims. The
-UI always shows total recorded games, the number of catalog-resolved qualifying cards, and a warning
-that an empty simulator sample leaves the community shell unchanged.
+Resolve Clarent IDs by catalog UUID or slug. Display a sample only for cards reported
+in at least five distinct games across all champions. Draws to hand, draws to memory,
+activations, materializations, discards and reserves are average counts per reporting
+player-card observation. Damage is per reporting game. Attacks and lethal hits are
+event totals. The editor omits unavailable evidence and keeps additions explicit.
 
 ## Guo Jia Material Fatestones (`app/src/features/deckbuilder/validateDeck.ts`)
 
