@@ -1,18 +1,13 @@
 import { useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
-import { shortHash } from "@gatcg/shared";
+import { tournamentDeckPath } from "./tournamentDeck";
 import PageLayout from "../../components/layout/PageLayout";
 import Button from "../../components/ui/Button";
 import { useSightingDecklist } from "../topdecks/useSightingDecklist";
-import { canonicalSignature } from "../popular/popularityAggregation";
 
 function ResolveEventDeck({ eventId, player, onRetry }: { eventId: number; player: number; onRetry: () => void }) {
   const { decklist, error } = useSightingDecklist(eventId, player, true);
-  if (decklist) {
-    const lines = (section: typeof decklist.main) => section.map(line => ({ name: line.card, quantity: line.quantity }));
-    const hash = shortHash(canonicalSignature(lines(decklist.main), lines(decklist.material)));
-    return <Navigate to={`/decks/${hash}`} replace />;
-  }
+  if (decklist) return <Navigate to={tournamentDeckPath(decklist)} replace />;
   return <>
     <p role={error ? "alert" : "status"}>{error ?? "Loading deck…"}</p>
     {error && <Button className="mt-4" onClick={onRetry}>Retry loading deck</Button>}

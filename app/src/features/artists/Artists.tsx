@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import CardRarityControls from "../../components/filters/CardRarityControls";
 import { applyRarity, DEFAULT_RARITY_CONTROLS, RARITY_SORT_LABELS } from "../cards/rarities";
 import CardQueryInput from "../../components/CardQueryInput";
@@ -150,7 +151,7 @@ export default function Artists() {
       {!loading && !artist && <p className="mt-5 text-ctp-subtext1">{identity ? 'No credited artwork is available in the current catalog.' : 'This artist is not in the current catalog.'} <Link className={linkClass} to="/artists">Browse artists</Link></p>}
     </> : <>
       <p className="mt-3 text-ctp-subtext1">Browse Grand Archive artists and studios, explore their credited card artwork, and find official accounts.</p>
-      <label className="mt-5 block max-w-lg text-sm">Search artists<input type="search" value={query} onChange={event => setSearch(event.target.value)} className="mt-2 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue" /></label>
+      <label className="mt-5 block max-w-lg text-sm">Search artists<AliceSearchArtwork reserveSpace><input type="search" value={query} onChange={event => setSearch(event.target.value)} className="min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue" /></AliceSearchArtwork></label>
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <label className="block w-full text-sm sm:w-64">Official account
           <span className="relative mt-2 block">

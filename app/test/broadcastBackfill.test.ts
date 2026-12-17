@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import type { BroadcastTimelines, BroadcastEventMaps } from '@gatcg/shared';
+import type { BroadcastTimelineBeat, BroadcastTimelines, BroadcastEventMaps } from '@gatcg/shared';
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
 const data: BroadcastTimelines = read('data/broadcast-timelines.json');
@@ -11,6 +11,7 @@ const resolutions = read('docs/BROADCAST_HELD_RESOLUTIONS_2026-10-31.json');
 const registry = read('docs/BROADCAST_VIDEO_SOURCES.json');
 const sequential = read('docs/BROADCAST_SEQUENTIAL_REVIEW_2026-10-31.json');
 const osaka = read('docs/broadcast-review/osaka-day1/review-summary.json');
+const dallas = read('docs/broadcast-review/dallas/review-summary.json');
 const osakaDay2 = read('docs/broadcast-review/osaka-day2/review-summary.json');
 const match = (id: string) => {
   const found = data.matches.find(m => m.id === id);
@@ -22,13 +23,50 @@ test('recovered coverage retains the baseline and accounts for every broadcast r
   assert.equal(review.baselineRecapIds.length, 110);
   assert.equal(review.newRecapIds.length, 86);
   assert.equal(review.updatedOffsetIds.length, 18);
-  assert.deepEqual([...review.baselineRecapIds, ...review.newRecapIds, ...resolutions.newRecapIds, ...osaka.newRecapIds, ...osakaDay2.newRecapIds].sort(), data.matches.filter(m => !m.sourceVideos).map(m => m.id).sort());
+  assert.deepEqual([...review.baselineRecapIds, ...review.newRecapIds, ...resolutions.newRecapIds, ...osaka.newRecapIds, ...osakaDay2.newRecapIds, ...dallas.newRecapIds].sort(), data.matches.filter(m => !m.sourceVideos).map(m => m.id).sort());
   assert.equal(new Set(review.sources.map((s: { videoId: string }) => s.videoId)).size, 14);
   for (const source of review.sources) {
     assert.equal(source.fullGameplayReviewed, false);
     assert.equal(source.sha256, registry.sources.find((s: { videoId: string }) => s.videoId === source.videoId).capture.sha256);
   }
   for (const held of review.held) if (held.matchId) assert.ok(!review.newRecapIds.includes(held.matchId));
+});
+
+test('Dallas featured matches retain official pairings and chronological turn groups', () => {
+  const event = maps.events.find(event => event.id === dallas.eventId)!;
+  assert.deepEqual(event.unlinkedRecapIds, []);
+  assert.deepEqual([...event.recapIds].sort(), [...dallas.newRecapIds].sort());
+  for (const record of dallas.matches) {
+    const timeline = match(record.id);
+    const pairing = event.stages.flatMap(stage => stage.matches).find(pair => pair.recapId === record.id)!;
+    assert.deepEqual(timeline.players.map(player => player.name).sort(), pairing.players.map(player => player.name).sort());
+    const [start, end] = record.transcriptRange.map((clock: string) =>
+      clock.split(':').reduce((seconds, part) => seconds * 60 + Number(part), 0));
+    assert.equal(timeline.video?.startSeconds, start);
+    let lastCue = start - 1;
+    for (const game of timeline.games) {
+      let group = 0;
+      let previousTurn: BroadcastTimelineBeat['turn'];
+      for (const play of game.beats) {
+        assert.equal(play.timestamp?.videoId, record.videoId);
+        assert.ok(play.timestamp && play.timestamp.seconds > lastCue && play.timestamp.seconds <= end, record.id);
+        lastCue = play.timestamp.seconds;
+        const turn = play.turn;
+        if (turn) {
+          assert.ok(timeline.players.some(player => player.id === turn.player), record.id);
+          if (previousTurn?.id === turn.id) assert.equal(previousTurn.player, turn.player);
+          else {
+            assert.ok(turn.id > group, record.id);
+            group = turn.id;
+          }
+        }
+        previousTurn = play.turn;
+      }
+    }
+  }
+  const cutaway = match('ascent-dallas-2026-round2-jofacha-froiboi');
+  assert.equal(cutaway.result, 'Jofacha wins 2–1');
+  assert.deepEqual(cutaway.games.map(game => game.winner), ['p1', 'p2']);
 });
 
 test('sequential caption review accounts for every recovered source and associated recap', () => {

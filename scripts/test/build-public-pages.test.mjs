@@ -8,6 +8,7 @@ import { renderCommunityDeckPage } from '../../account-bff/lib/deck-page.ts';
 import { canonicalSiteUrl } from '../../shared/src/seo.ts';
 import { PUBLIC_PAGE_ROUTES } from '../../shared/src/seo.ts';
 import { sitemapUrls, assertIndexableHtml, expectedPublicUrls } from '../check-indexing.mjs';
+import { blogPostImage, blogPostPath, blogPosts, renderBlogMarkdown } from '../../app/src/features/blog/blogContent.ts';
 const shell = await readFile(new URL('../../app/index.html', import.meta.url), 'utf8');
 test('every public app entry, season and primer uses its directly served directory canonical', async () => {
   const urls = await expectedPublicUrls();
@@ -33,6 +34,20 @@ test('build supplies readable content for every public URL, preserves detail ent
       assertIndexableHtml(html, url);
       assert.equal((html.match(/public-entry-start/g) ?? []).length, url === 'https://fanofin.site/' ? 0 : 1);
     }
+    const blog = await readFile(path.join(outDir, 'blog/index.html'), 'utf8');
+    for (const post of blogPosts) {
+      assert.ok(blog.includes(`href="${blogPostPath(post)}"`));
+      const html = await readFile(path.join(outDir, blogPostPath(post), 'index.html'), 'utf8');
+      assert.match(html, /<time datetime="\d{4}-\d{2}-\d{2}">/);
+      assert.ok(html.includes(`property="og:image" content="https://fanofin.site${blogPostImage(post)}"`));
+      const image = await readFile(path.join(outDir, blogPostImage(post)));
+      assert.deepEqual([...image.subarray(0, 3)], [255, 216, 255]);
+    }
+    const testArticle = await readFile(path.join(outDir, 'blog/plan-your-first-four-turns/index.html'), 'utf8');
+    assert.match(testArticle, /<aside class="result"><h3><a href="\/cards\/seething-intercession">Seething Intercession/);
+    assert.match(testArticle, /<aside class="result"><h3><a href="\/decks\/97t7r">Jin tournament deck/);
+    assert.match(testArticle, /Fortress RDO Store Championship/);
+    assert.match(testArticle, /card=seething-intercession&amp;turn=4/);
     const story = await readFile(path.join(outDir, 'story/index.html'), 'utf8');
     const homeworld = await readFile(path.join(outDir, 'story/homeworld/index.html'), 'utf8');
     const asphodel = await readFile(path.join(outDir, 'story/asphodel/index.html'), 'utf8');
@@ -61,4 +76,10 @@ test('editorial display text is escaped and missing primer sources fail before r
   const entry = publicEntries(data).find(entry => entry.route === '/archetypes/strategies');
   assert.match(entry.body, /&lt;script&gt;/); assert.doesNotMatch(entry.body, /<script>/);
   assert.throws(() => publicEntries({ ...data, primers: [{ deckId: 'missing' }] }), /Missing official deck/);
+});
+
+test('article Markdown preserves local links and blocks raw HTML and unsafe link protocols', () => {
+  const html = renderBlogMarkdown('<script>bad()</script>\n\n[card](/cards/example) [unsafe](javascript:alert%281%29)');
+  assert.match(html, /href="\/cards\/example"/);
+  assert.doesNotMatch(html, /<script>|href="javascript:/);
 });

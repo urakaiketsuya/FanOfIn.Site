@@ -1,11 +1,28 @@
 # Deck search and sharing rollout
 
-## Shipped sharing
+## Community deck sharing
 
-Published community decks have a live share endpoint on accounts.fanofin.site with
-champion spotlight artwork and X large-image metadata. Open Graph remains as a
-fallback. The image shows deck title and author, without separate champion name,
-format, or version labels. Actual rendering inside signed-in X remains unverified.
+Public and unlisted decks use a 1200 × 630 PNG for Open Graph and X. The image shows
+the deck title, author, format when known, champion and up to two distinct main-deck
+cards. The renderer rechecks publication on every request. A changed image URL
+helps crawlers refresh, although platforms may cache an earlier post.
+
+Owners can open **Details and sharing → Share preview** to pin either slot or
+restore automatic picks. The displayed image reflects the last save. The worker
+checks ownership, deck revision and main-deck membership. Removed cards are
+ignored while absent. Pins are per deck and apply again if the card returns.
+
+For Standard, the worker multiplies copy count by one plus the positive difference
+between inclusion rates for the champion and the other champions combined.
+Rates are rounded to percentage points and require at least 30 champion decks
+and five sightings of the card. Other formats and missing data use copy count.
+Deck order breaks ties. Run `node scripts/build-signature-weights.mjs` to refresh
+the account worker’s share-preview affinity snapshot from published tournament data.
+
+Apply account D1 migration `0044_deck_signature_cards.sql` before deploying the
+account worker, then release the account BFF and app. Check a published and an
+unlisted link, change one pin, verify the new image and withdraw the deck.
+Both old and current image URLs should become unavailable after withdrawal.
 
 ## Tournament entry pages
 
@@ -15,8 +32,7 @@ builds recorded for at least two distinct players. Repeat sightings by one playe
 do not qualify. Pages retain the built app entry and assets, with deck-specific
 title, description, canonical URL and X/Open Graph text. No author is inferred
 for these grouped builds. Social metadata uses the highest-level champion present in Material, selected from the
-published catalog. Missing or invalid art keeps the site's default image. Community
-sharing retains its existing title-and-author spotlight composition.
+published catalog. Missing or invalid art keeps the site's default image.
 
 This is an incremental rollout: 1,895 of 49,016 tournament builds qualified in the
 October 14, 2026 snapshot. The existing deployment already contains approximately

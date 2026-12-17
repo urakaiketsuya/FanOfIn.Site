@@ -1,6 +1,6 @@
 import DisclosureChevron from "../../../components/DisclosureChevron";
 import { useMemo } from "react";
-import type { Card, DeckFormat } from "@gatcg/shared";
+import { cardFormatLimit, type Card, type DeckFormat } from "@gatcg/shared";
 import type { SuggestedCard } from "../useSuggestedBuild";
 
 interface LineageLevel {
@@ -19,7 +19,7 @@ function printName(name: string): string {
 }
 
 function isLegalInFormat(card: Card, format: DeckFormat): boolean {
-  return card.legality?.[format]?.limit !== 0;
+  return cardFormatLimit(card, format) !== 0;
 }
 
 function deriveLineageLevels(

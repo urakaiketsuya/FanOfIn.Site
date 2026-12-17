@@ -68,7 +68,8 @@ export function computeBudgetDecks(bundles: OmnidexEventBundle[], ctx: AnalysisC
       }
       if (decklist.main.reduce((n, l) => n + l.quantity, 0) < 60 || !decklist.material.length || decklist.material.reduce((n, l) => n + l.quantity, 0) > 12 || sidePoints > 15) valid = false;
       if (!valid || !record || !championName) { data.audit.excludedLists++; continue; }
-      const entry: BudgetDeckEntry = { deckId: `${bundle.id}:${source.player}`, eventId: bundle.id, player: source.player, eventName: bundle.event.name, eventDate: bundle.event.date, championName, format: 'STANDARD', decklist, ...record,
+      const entry: BudgetDeckEntry = { deckId: `${bundle.id}:${source.player}`, eventId: bundle.id, player: source.player, eventName: bundle.event.name, eventDate: bundle.event.date,
+        seasonId: bundle.event.season?.id ?? null, seasonName: bundle.event.season?.name ?? null, championName, format: 'STANDARD', decklist, ...record,
         prices: { main: budgetSectionPrice(decklist.main, quotes), material: budgetSectionPrice(decklist.material, quotes), sideboard: budgetSectionPrice(decklist.sideboard, quotes) } };
       data.audit.eligibleLists++;
       if (Object.values(entry.prices).some(p => p.missingCards.length)) data.audit.incompletePrices++;

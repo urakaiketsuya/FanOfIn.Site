@@ -36,6 +36,16 @@ export function priceKey(setPrefix: string, collectorNumber: string): string {
   return `${setPrefix}-${collectorNumber}`;
 }
 
+// Catalog set labels and TCGCSV abbreviations differ. Name-check every joined product.
+const PRICE_SET_ALIASES: Record<string, string> = {
+  DTR: 'DTR1E', 'DTR 1st': 'DTR1E', 'DTR Alter': 'DTRAE', AMB: 'AMB1E', 'AMB 1st': 'AMB1E',
+  'PTM 1st': 'PTM', 'RDO 1st': 'RDO', 'PRD 1st': 'PRD', 'ALC 1st': 'ALC', 'MRC 1st': 'MRC', 'HVN 1st': 'HVN',
+  'MRC Alter': 'MH Alter', 'ReC-AUR': 'AURR', 'ReC-BRV': 'BRLVST', 'ReC-IDY': 'IDLCRS', 'ReC-HVF': 'HVNFV',
+};
+export function tcgcsvPriceKey(setPrefix: string, collectorNumber: string): string {
+  return priceKey(PRICE_SET_ALIASES[setPrefix] ?? setPrefix, collectorNumber);
+}
+
 /** ~1 year of weekly snapshots — pricing keeps its original once-a-week cadence (`GATCG_SKIP_PRICING`,
  * see .github/workflows/data-refresh.yml) even though the rest of the pipeline runs daily. Tunable,
  * not final. Bounds `PriceHistoryData` to a flat steady-state size instead of growing forever. */

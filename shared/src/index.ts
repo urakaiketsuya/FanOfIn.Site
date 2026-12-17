@@ -186,3 +186,8 @@ export * from "./casellaCombat.js";
 
 export * from './jinFuelReport.js';
 export * from "./deckIdentity.js";
+
+export * from "./secretChampions.js";
+
+export * from './cardResults.js';
+export * from "./signatureCards.js";

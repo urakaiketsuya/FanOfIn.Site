@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
-import { saveDeck, createDeckVersion, getDeck, listDecks } from "../../src/decks";
+import { saveDeck, createDeckVersion, getDeck, getPublicDeck, listDecks, saveDeckSignatures } from "../../src/decks";
 import { parseSaveInput } from "../../src/deck-input";
 import type { AuthUser, Env } from "../../src/auth";
 
@@ -32,6 +32,13 @@ try {
   const user = { id: "a" } as AuthUser;
   const input = parseSaveInput({ title: "Local D1 test", format: "STANDARD", decklist: { main: [{ card: "First", quantity: 4 }], material: [], sideboard: [] }, source: { provider: "manual", externalDeckId: "one", label: "Manual" } });
   const { id } = await saveDeck(env, user, input);
+  const initial = (await getDeck(env, user, id))!;
+  const pin = await saveDeckSignatures(env, user, id, { revision: initial.revision, overrides: [null, "First"] });
+  assert.equal((await getDeck(env, user, id))?.revision, pin.revision);
+  await assert.rejects(saveDeckSignatures(env, user, id, { revision: initial.revision, overrides: [null, null] }), /changed/);
+  const reset = await saveDeckSignatures(env, user, id, { revision: pin.revision, overrides: [null, null] });
+  assert.equal((await getDeck(env, user, id))?.revision, reset.revision);
+  assert.deepEqual((await getPublicDeck(env, initial.publicSlug!))?.signatureCards, ["First"]);
   const before = (await getDeck(env, user, id))!;
   const command = { decklist: { ...input.decklist, main: [{ card: "Second", quantity: 4 }] }, format: "STANDARD", expectedRevision: before.revision, requestId: crypto.randomUUID(), maybeboard: [{ card: "Maybe", quantity: 1 }] };
   await db.prepare("CREATE TRIGGER fail_save BEFORE UPDATE ON saved_decks BEGIN SELECT RAISE(ABORT, 'injected_failure'); END").run();

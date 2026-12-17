@@ -1,3 +1,4 @@
+import type { SignatureSlots } from "@gatcg/shared";
 import type { CollectionLocation } from "@gatcg/shared";
 import type { AdminUserRoles, AdminRoleInput } from "@gatcg/shared";
 import type { AdminSiteHealth, AdminOverview, EditorialPackage, EditorialPackageInput } from "@gatcg/shared";
@@ -178,6 +179,10 @@ export const accountApi = {
     accountRequest<{ id: string; created: boolean }>("/v1/me/decks", { method: "POST", body: JSON.stringify(input) }),
   updateDeckMetadata: (id: string, input: { title?: string; description?: string; primerMarkdown?: string; tags?: string[]; maybeboard?: { card: string; quantity: number }[] }) => accountRequest<{ success: true }>(`/v1/me/decks/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) }),
   renameDeck: (id: string, title: string) => accountRequest<{ success: true }>(`/v1/me/decks/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ title }) }),
+  saveDeckSignatures: (id: string, overrides: SignatureSlots, revision: number) =>
+    accountRequest<{ overrides: SignatureSlots; updatedAt: string; revision: number }>(`/v1/me/decks/${encodeURIComponent(id)}/signatures`, {
+      method: "PUT", body: JSON.stringify({ overrides, revision }),
+    }),
   publishDeck: (id: string, visibility: DeckVisibility) => accountRequest<{ publicSlug: string | null; visibility: DeckVisibility }>(`/v1/me/decks/${encodeURIComponent(id)}/publish`, { method: "POST", body: JSON.stringify({ visibility }) }),
   deleteDeck: (id: string) => accountRequest<{ success: true }>(`/v1/me/decks/${encodeURIComponent(id)}`, { method: "DELETE" }),
   previewDeckLink: (url: string, origin: "fractal" | "omnidex" = "fractal") => accountRequest<DeckLinkPreview>("/v1/me/imports/link", { method: "POST", body: JSON.stringify({ url, origin }) }),

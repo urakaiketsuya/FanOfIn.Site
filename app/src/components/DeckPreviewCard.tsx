@@ -1,6 +1,6 @@
 import { useId, useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import type { Card, DeckFormat, OmnidexDecklist } from "@gatcg/shared";
+import { SECRET_CHAMPIONS, secretChampionFromSlug, secretDeckChampion, type SecretChampion, type Card, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
 import ElementIcon from "./ElementIcon";
 import { deckPreviewElements } from "../lib/deckPreviewElements";
 import CardArtTile from "./CardArtTile";
@@ -22,8 +22,10 @@ export interface DeckPreviewModel {
   /** Null until a source's full list is loaded. Samples must never masquerade as full lists. */
   decklist: OmnidexDecklist | null;
   championName?: string | null;
+  secretChampion?: SecretChampion;
   format?: DeckFormat;
   source?: { kind: "official" | "event" | "community"; label: string };
+  eventRecord?: { wins: number; losses: number; ties: number };
   metadata?: ReactNode;
   actions?: ReactNode;
   primaryActions?: ReactNode;
@@ -48,19 +50,25 @@ export default function DeckPreviewCard({ model, cardsByName, championCard, view
   view: ListAction;
 }) {
   const contentId = useId();
-  const names = useMemo(() => cardsByName ? [] : [
+  const secret = model.decklist
+    ? secretDeckChampion(model.decklist)
+    : model.secretChampion ?? (model.championName ? secretChampionFromSlug(model.championName.replaceAll(" ", "-")) : undefined);
+  const secretCardName = secret ? SECRET_CHAMPIONS[secret] : undefined;
+  const names = useMemo(() => cardsByName ? (secretCardName && !cardsByName.has(secretCardName) ? [secretCardName] : []) : [
+    ...(secretCardName ? [secretCardName] : []),
     ...(model.championName ? [model.championName] : []),
     ...((model.decklist?.material ?? model.materialPreview)?.map(line => line.card) ?? []),
     ...(model.preview?.lines.map(line => line.name) ?? []),
-  ], [cardsByName, model.championName, model.decklist, model.materialPreview, model.preview]);
+  ], [cardsByName, secretCardName, model.championName, model.decklist, model.materialPreview, model.preview]);
   const resolvedCards = useCardsByNames(names);
   const cards = cardsByName ?? resolvedCards;
+  const secretCard = secretCardName ? cards.get(secretCardName) ?? resolvedCards.get(secretCardName) : undefined;
   const materialLines = model.decklist?.material ?? model.materialPreview;
   const matchingMaterialName = model.championName ? materialLines?.findLast(line => line.card === model.championName || line.card.startsWith(`${model.championName}, `))?.card : undefined;
-  const championName = (materialLines && findDeckChampionName(materialLines, cards)) ?? matchingMaterialName ?? model.championName;
-  const representativeCards = useChampionCardImages(championCard || !championName || cards.has(championName) ? [] : [championName]);
+  const championName = secretCardName ?? (materialLines && findDeckChampionName(materialLines, cards)) ?? matchingMaterialName ?? model.championName;
+  const representativeCards = useChampionCardImages(secretCardName || championCard || !championName || cards.has(championName) ? [] : [championName]);
   const leadName = championName ?? materialLines?.[0]?.card ?? model.preview?.lines[0]?.name ?? "Champion not specified";
-  const leadCard = cards.get(leadName) ?? championCard ?? representativeCards.get(leadName);
+  const leadCard = secretCardName ? secretCard : cards.get(leadName) ?? championCard ?? representativeCards.get(leadName);
   const label = leadCard?.name ?? leadName;
   const elements = deckPreviewElements(materialLines?.length ? materialLines.filter(line => line.quantity > 0).map(line => cards.get(line.card) ?? (leadCard?.name === line.card ? leadCard : undefined)) : [leadCard]);
   const elementIcons = elements.length > 0 && <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Spirit and champion elements">{elements.map(element => <span key={element} className="inline-flex rounded-full bg-ctp-crust/90 p-1"><ElementIcon element={element} size={24} /></span>)}</div>;
@@ -97,13 +105,17 @@ export default function DeckPreviewCard({ model, cardsByName, championCard, view
       {view.to === undefined && view.expanded && <div id={contentId} className="state-arrive min-w-0 border-t border-ctp-surface1 p-4">{view.content}</div>}
     </Panel>
   );
+  const record = model.eventRecord;
   if (presentation === "cover" && view.to !== undefined) return (
     <Panel as="article" padding="none" data-component="DeckPreviewCard" data-source={model.source?.kind} data-deck-id={model.id} className="identity-surface flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl">
-      <Link target={view.newTab ? "_blank" : undefined} rel={view.newTab ? "noreferrer" : undefined} to={view.to} aria-label={`Open deck: ${model.title}`} className="card-art-action group flex flex-col focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ctp-blue">
+      <Link target={view.newTab ? "_blank" : undefined} rel={view.newTab ? "noreferrer" : undefined} to={view.to} aria-label={record ? `Open deck: ${model.title}, ${model.source?.label ?? "Tournament"}, wins ${record.wins}, losses ${record.losses}, draws ${record.ties}` : `Open deck: ${model.title}`} className="card-art-action group flex flex-col focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ctp-blue">
         <div className="relative grid shrink-0 grid-cols-[minmax(0,1fr)] overflow-hidden">
           <div className="col-start-1 row-start-1 self-start"><CardArtTile card={leadCard} name={label} artworkOnly /></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent" />
-          <div className="relative col-start-1 row-start-1 min-w-0 self-end p-4 pt-12 text-white">
+          {record && <span className="absolute start-4 top-4 rounded-lg bg-ctp-green px-3 py-1 text-xl font-bold tabular-nums text-ctp-crust shadow-md">
+            {record.wins}–{record.losses}–{record.ties}
+          </span>}
+          <div className={`relative col-start-1 row-start-1 min-w-0 self-end p-4 ${record ? "pt-16" : "pt-12"} text-white`}>
             <p className="mb-1 break-words text-xs text-white/85">{model.archetypeLabel ?? <>{model.source?.label}{model.format && `${model.source ? " · " : ""}${model.format === "STANDARD" ? "Standard" : model.format === "PANTHEON" ? "Pantheon" : "Format unknown"}`}</>}</p>
             <h2 className="break-words text-2xl font-bold leading-tight">{model.title}</h2>
             {elementIcons}
@@ -135,6 +147,7 @@ export default function DeckPreviewCard({ model, cardsByName, championCard, view
     <footer className="border-t border-ctp-surface1 bg-ctp-base/40 p-3">
       <div className="flex flex-wrap items-center gap-2 [&>a]:min-h-12 [&>button]:min-h-12 [&>a]:min-w-12 [&>button]:min-w-12 [&>a]:max-w-full [&>button]:max-w-full">
         {view.to !== undefined ? <Link target={view.newTab ? "_blank" : undefined} rel={view.newTab ? "noreferrer" : undefined} to={view.to} aria-label={`View list: ${model.title}`} className={`${deckPreviewActionClass} bg-ctp-blue text-ctp-base`}>View list</Link> : <Button variant="primary" onClick={view.onToggle} aria-label={`${view.expanded ? "Hide" : "View"} list: ${model.title}`} aria-expanded={view.expanded} aria-controls={contentId} className={`${deckPreviewActionClass} bg-ctp-blue text-ctp-base`}><DisclosureChevron className={view.expanded ? "rotate-180" : ""} />{view.expanded ? "Hide list" : "View list"}</Button>}
+        {model.primaryActions}
         {model.actions}
       </div>
     </footer>

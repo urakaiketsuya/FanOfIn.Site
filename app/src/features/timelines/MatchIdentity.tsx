@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import "./MatchIdentity.css";
-import { Link } from "react-router-dom";
+import MatchCardPreview from "./MatchCardPreview";
 import type { BroadcastTimelineMatch, Card } from "@gatcg/shared";
 import { championsForDeck } from "./champions";
 import CardArtTile from "../../components/CardArtTile";
@@ -17,7 +17,7 @@ export default function MatchIdentity({ match, champions, linked = false, spirit
           <div className="match-clash-portraits flex flex-wrap justify-center gap-2 [&_[data-component=CardArtTile]]:aspect-square [&_[data-component=CardArtTile]]:w-12 [&_[data-component=CardArtTile]]:rounded-full [&_[data-component=CardArtTile]]:ring-2 [&_[data-component=CardArtTile]]:ring-ctp-surface2 sm:[&_[data-component=CardArtTile]]:w-16 [&_img]:!w-[160%] [&_img]:!left-[-30%] [&_img]:!top-[-25%]">
             {portraits.length ? portraits.map(({ card, name }) => {
               const artwork = <><CardArtTile card={card} name={name} artworkOnly /><span className="mt-1 block text-xs font-medium text-ctp-subtext1">{name}</span></>;
-              return linked && card ? <Link key={name} to={`/cards/${card.slug}`} className="flex min-h-control min-w-12 flex-col items-center rounded focus-visible:outline-2 focus-visible:outline-ctp-blue">{artwork}</Link> : <div key={name} className="flex min-w-12 flex-col items-center">{artwork}</div>;
+              return linked && card ? <MatchCardPreview key={name} card={card} className="flex min-h-control min-w-12 flex-col items-center rounded focus-visible:outline-2 focus-visible:outline-ctp-blue">{artwork}</MatchCardPreview> : <div key={name} className="flex min-w-12 flex-col items-center">{artwork}</div>;
             }) : <CardArtTile card={undefined} name="?" artworkOnly />}
           </div>
           <p className={`mt-2 break-words text-lg font-bold ${index === 0 ? "text-ctp-blue" : "text-ctp-mauve"}`}>{player.name}</p>

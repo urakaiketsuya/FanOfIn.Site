@@ -108,3 +108,74 @@ test('public gateway serves crawlers without cookies, signs reads, and rechecks 
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+test("Secret Champion share previews use the qualifying card and transformed Lu Bu artwork", async () => {
+  const luBu = {
+    ...deck, decklist: { ...deck.decklist, main: [{ card: "Lu Bu, Indomitable Titan", quantity: 1 }] },
+  };
+  const triskit = {
+    ...deck, championName: null, decklist: { ...deck.decklist, main: [{ card: "Triskit, Guidance Angel", quantity: 1 }] },
+  };
+  const conversions = [{
+    name: "Lu Bu, Indomitable Titan", types: ["ALLY"], editions: [{
+      uuid: "lu-bu", image: "/cards/images/lu-bu.jpg", other_orientations: [{
+        name: "Lu Bu, Wrath Incarnate", types: ["CHAMPION"], edition: { image: "/cards/images/wrath.jpg" },
+      }],
+    }],
+  }, {
+    name: "Triskit, Guidance Angel", types: ["ALLY"], editions: [{ uuid: "triskit", image: "/cards/images/triskit.jpg" }],
+  }] as unknown as Card[];
+  assert.equal(championEdition(luBu, conversions), "/cards/images/wrath.jpg");
+  assert.equal(championEdition(triskit, conversions), "/cards/images/triskit.jpg");
+  const urls: URL[] = [];
+  const fetcher = (async (input: string) => {
+    urls.push(new URL(input));
+    return urls.length === 1 ? Response.json({ data: conversions }) : new Response("art", { headers: { "Content-Type": "image/jpeg" } });
+  }) as typeof fetch;
+  assert.ok(await championArtwork(triskit, fetcher));
+  assert.equal(urls[0].searchParams.get("name"), "Triskit, Guidance Angel");
+  assert.equal(urls[0].searchParams.has("type"), false);
+  assert.equal(urls[1].pathname, "/cards/images/triskit.jpg");
+  for (const [secret, name] of [[luBu, "Lu Bu"], [triskit, "Triskit"]] as const) {
+    const html = spotlightHtml(secret, "https://fanofin.site", "https://accounts.fanofin.site");
+    assert.ok(html.includes(`· ${name} ·`));
+    assert.ok(html.includes(`${name} deck`));
+    assert.notEqual(spotlightRevision(secret), spotlightRevision(deck));
+  }
+  assert.equal(championEdition({ ...luBu, decklist: { ...luBu.decklist, material: [] } }, conversions), undefined);
+});
+
+test("signature art uses the assigned printing, validates main membership and changes preview revisions", async () => {
+  const { signatureArtwork, signatureNames } = await import("../lib/deck-spotlight.ts");
+  const input = { ...deck, decklist: { ...deck.decklist, main: [deck.decklist.material[1]] }, signatureCards: [cards[1].name, "Missing"] };
+  assert.deepEqual(signatureNames(input), [cards[1].name]);
+  assert.notEqual(spotlightRevision(input), spotlightRevision({ ...input, signatureCards: [] }));
+  const calls: string[] = [];
+  const fetcher: typeof fetch = async url => {
+    calls.push(String(url));
+    return calls.length === 1 ? Response.json({ data: cards }) : new Response("image", { headers: { "Content-Type": "image/jpeg" } });
+  };
+  assert.equal(await signatureArtwork(input, "Missing", fetcher), undefined);
+  assert.ok(await signatureArtwork(input, cards[1].name, fetcher));
+  assert.equal(calls[1], "https://api.gatcg.com/cards/images/chosen.jpg");
+  const art = await sharp({ create: { width: 250, height: 350, channels: 3, background: "#ff0000" } }).png().toBuffer();
+  const image = await renderSpotlight(input, undefined, [art]);
+  assert.deepEqual([...await sharp(image).extract({ left: 960, top: 520, width: 1, height: 1 }).removeAlpha().raw().toBuffer()], [255, 0, 0]);
+});
+
+test("site catalog artwork fills newly announced cards when the official search is empty", async () => {
+  const { loadChampion, signatureArtwork } = await import("../lib/deck-spotlight.ts");
+  const input = { ...deck, championName: "Casella", decklist: { material: [{ card: "Casella, Sky's Cantatrice", quantity: 1 }],
+    main: [{ card: "Final Refrain", quantity: 3 }], sideboard: [] } };
+  const urls: string[] = [];
+  const fetcher: typeof fetch = async url => {
+    if (String(url).startsWith("https://api.gatcg.com/cards/search?")) return Response.json({ data: [] });
+    urls.push(String(url));
+    return new Response("art", { headers: { "Content-Type": "image/webp" } });
+  };
+  const champion = await loadChampion(input, fetcher);
+  assert.equal(champion?.card?.element, "ARCANE");
+  assert.ok(champion?.artwork);
+  assert.ok(await signatureArtwork(input, "Final Refrain", fetcher));
+  assert.deepEqual(urls, ["https://fanofin.site/images/spoilers/casella-sky-s-cantatrice.webp", "https://fanofin.site/images/spoilers/final-refrain.webp"]);
+});

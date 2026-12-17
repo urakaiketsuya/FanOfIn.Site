@@ -35,7 +35,7 @@ export default function CollectionCardFilters({ cards, filters, onChange, childr
         <MultiSelectFilter label="Rarity" options={rarityOptions(cards)} selected={filters.rarities ?? new Set()} onToggle={value => toggle("rarities", value)} onClear={() => onChange({...filters, rarities: new Set()})} />
         <SearchSelectFilter label="Sets" options={sets} selected={filters.sets} onToggle={value => toggle("sets",value)} />
         <SearchSelectFilter label="Printing edition (optional)" options={printings} selected={filters.printingSets ?? new Set()} onToggle={value => toggle("printingSets",value)} />
-        <p className="text-xs text-ctp-subtext0">Rarity and edition filters match the same printing. Ownership still counts any physical printing; manage exact printings from a card’s copy controls.</p>
+        <p className="text-xs text-ctp-subtext0">Rarity and edition filters match the same printing. All printings tracks each edition separately. Unique cards counts any physical printing.</p>
       </div>
     </DialogSheet>}
     {(count > 0 || filters.name) && <button type="button" onClick={() => onChange(emptyFilterState())} className="min-h-12 px-3 text-sm text-ctp-blue">Clear card filters</button>}

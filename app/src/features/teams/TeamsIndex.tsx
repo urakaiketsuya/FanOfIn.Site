@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
 import { useEffect, useMemo, useState } from "react";
@@ -88,14 +89,16 @@ export default function TeamsIndex() {
       <PublishedSourceStatus label="Team registrations" status={teamsStatus} hasData={!!teamsData} />
       <PublishedSourceStatus label="Team reports" status={reportStatus} hasData={!!reports} />
 
-      <input
-        type="text"
-        aria-label="Search by team or player"
-        placeholder="Search by team or player…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="mt-4 min-h-control w-full max-w-sm rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-1.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none"
-      />
+      <AliceSearchArtwork reserveSpace className="mt-4 max-w-sm">
+        <input
+          type="text"
+          aria-label="Search by team or player"
+          placeholder="Search by team or player…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="min-h-control w-full rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-1.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none"
+        />
+      </AliceSearchArtwork>
 
       {(categoriesPresent.length > 1 || seasonsPresent.length > 1) && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
