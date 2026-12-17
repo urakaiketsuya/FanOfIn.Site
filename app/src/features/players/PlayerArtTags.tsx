@@ -15,7 +15,7 @@ export default function PlayerArtTags({ rows }: { rows: CardUsage[] }) {
   const result = useMemo(() => lookup && playerArtTags(rows, cards, lookup), [rows, cards, lookup]);
   return <section aria-label="Most used art tags" className="space-y-2">
     <h3 className="text-lg font-semibold">Most used art tags</h3>
-    <p className="text-sm text-ctp-subtext1">Estimated from silvie.gg community tags · Omnidex omits editions</p>
+    <p className="text-sm text-ctp-subtext1">Estimated from community tags · Omnidex omits editions</p>
     <PublishedSourceStatus label="Art tags" status={status} hasData={!!lookup} />
     {result && (!cards.size && phase !== 'done'
       ? <p role="status">{phase === 'error' ? 'Card catalog unavailable.' : 'Loading cards…'}</p>

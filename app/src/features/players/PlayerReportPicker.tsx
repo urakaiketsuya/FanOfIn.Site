@@ -1,25 +1,26 @@
+import Button from "../../components/ui/Button";
 import { useTabParam } from "../../lib/useTabParam";
 
 const reports = {
   cards: {
-    usage: "Most played cards",
+    usage: "Most played",
+    decks: "Decks & builds",
+    rankings: "Card rankings",
     art: "Art tags",
     unique: "Unique choices",
+    signatures: "Signature picks",
     first: "First appearances",
     trends: "Recent changes",
-    signatures: "Signature choices",
-    decks: "Recent decks & builds",
-    rankings: "Card rankings",
   },
   matchups: {
     players: "Rivals",
-    champions: "Against champions",
-    upsets: "Notable upsets",
+    champions: "Champions",
+    upsets: "Upsets",
   },
   comparison: {
     summary: "Summary",
     opponents: "Common opponents",
-    regions: "By opponent region",
+    regions: "By region",
   },
 };
 
@@ -30,12 +31,22 @@ export function usePlayerReport<T extends keyof typeof reports>(group: T) {
   const options = reports[group];
   const keys = Object.keys(options) as Key[];
   const [view, select] = useTabParam<Key>(group + "-view", keys, keys[0]);
-  const picker = <label className="mt-4 flex min-w-0 items-center gap-3 text-sm font-medium">
-    Report
-    <select aria-label={group + " report"} className="min-h-control min-w-0 flex-1 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue sm:max-w-xs"
-      value={view} onChange={event => select(event.target.value as Key)}>
-      {keys.map(key => <option key={key} value={key}>{String(options[key])}</option>)}
-    </select>
-  </label>;
+  const layout = group === "cards" ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3";
+  const picker = (
+    <div role="group" aria-label={group + " reports"} className={`mt-4 grid gap-2 ${layout}`}>
+      {keys.map(key => (
+        <Button
+          key={key}
+          size={group === "cards" ? "md" : "sm"}
+          variant={view === key ? "primary" : "secondary"}
+          aria-pressed={view === key}
+          className="leading-tight [overflow-wrap:anywhere] aria-pressed:underline aria-pressed:underline-offset-4"
+          onClick={() => select(key)}
+        >
+          {String(options[key])}
+        </Button>
+      ))}
+    </div>
+  );
   return [view, picker] as const;
 }

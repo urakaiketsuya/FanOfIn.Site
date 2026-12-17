@@ -1134,7 +1134,7 @@ deployment were not exercised.
 Use these rules when adding or reviewing player features.
 
 1. Lead with an overview. Put performance before supporting reports and raw evidence.
-2. Give each view one question. Overview summarizes form, Cards explores choices, Events shows history, Matchups shows opponents and Compare evaluates a shared selection.
+2. Give each view one question. Keep report choices visible in a wrapping grid with a clear selected state. Reserve dropdowns for filters. Overview summarizes form, Cards explores choices, Events shows history, Matchups shows opponents and Compare evaluates a shared selection.
 3. Use one filter context per report. Keep career totals outside filtered results. Apply identical filters to both sides of a comparison.
 4. Repeat visual conventions. Use a number and label for a metric, lines for history, ranked bars for shares, illustrated rows for cards and chronological rows for events. Align tabular numerals. Show ratings with grouping, records as W–L–T, percentages to one decimal and changes in percentage points.
 5. Pair percentages with a count and denominator or the record. Distinguish matches, events, known champions, public lists and copies. Missing data gets a dash or explicit status. Zero is a measured value.
