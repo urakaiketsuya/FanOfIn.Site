@@ -3109,19 +3109,29 @@ source where `pillarBias`, the community nudge, and the decay penalty combine in
 Not available for Pantheon (no Standard tournament dataset to rank against — Pantheon always
 resolves to Community, same as it always has).
 
-### Clarent evidence in Suggested cards
+### Card win estimates in Suggested cards
 
-In the Standard editor, request Suggested cards with a Champion and Spirit selected.
-The browser starts in recommendation order. The selected tournament or community
-source and collection settings determine the recommendations. Changing the Clarent
-metric changes only the displayed values. Searching also shows evidence on matching
-catalog results while Suggestions is selected.
+The Standard editor displays a single estimate across champions. Each card starts
+at 50%, equivalent to five wins and five losses. With no qualifying results the
+card shows only the baseline. For each qualifying source, multiply its observed
+rate by its sample size. Add those contributions to five and divide by ten plus
+the combined sample size. Apply the prior once. For example, 8 wins in 12 games
+gives 59.1%. Adding 3 wins in 10 matches brings that estimate back to 50%.
 
-Resolve Clarent IDs by catalog UUID or slug. Display a sample only for cards reported
-in at least five distinct games across all champions. Draws to hand, draws to memory,
-activations, materializations, discards and reserves are average counts per reporting
-player-card observation. Damage is per reporting game. Attacks and lethal hits are
-event totals. The editor omits unavailable evidence and keeps additions explicit.
+- Clarent contributes the published card win rate weighted by distinct games.
+  The updated Worker divides wins by reporting player appearances. Older snapshots
+  divide by games and can overstate the rate for cards reported by both seats.
+  Exclude Clarent match submissions because they may duplicate game telemetry.
+- GAO contributes wins divided by registered decks containing the card, weighted
+  by distinct matches. A mirror contributes two seats to the rate and one match
+  to the weight. Older snapshots without deckCards contribute no card evidence.
+- Require five distinct results per source, a valid rate, and a catalog ID or slug.
+  If aliases overlap, keep the largest qualifying sample from each source.
+
+The displayed change is in percentage points from 50%. This estimates outcomes
+associated with a card across different populations. It does not predict the win
+rate of the current deck or the effect of adding a copy. Tournament and community
+recommendation settings still control eligibility and the main suggestion order.
 
 ## Guo Jia Material Fatestones (`app/src/features/deckbuilder/validateDeck.ts`)
 

@@ -8,6 +8,7 @@ interface MatchupRow { champion_1: string; champion_1_name: string; champion_2: 
 interface CardStatsRow {
   card_id: string;
   games: number;
+  appearances: number;
   avg_drawn: number;
   avg_drawn_to_memory: number;
   avg_materialized: number;
@@ -77,6 +78,7 @@ export async function buildSimulatorSummary(env: Env): Promise<unknown> {
     env.MATCH_DB.prepare(
       `SELECT cs.card_id,
               COUNT(DISTINCT cs.submission_id) AS games,
+              COUNT(*) AS appearances,
               AVG(cs.drawn) AS avg_drawn,
               AVG(cs.drawn_to_memory) AS avg_drawn_to_memory,
               AVG(cs.materialized) AS avg_materialized,
@@ -226,7 +228,7 @@ export async function buildSimulatorSummary(env: Env): Promise<unknown> {
           avgReserved: Number(row.avg_reserved),
           avgDiscarded: Number(row.avg_discarded),
           avgActivated: Number(row.avg_activated),
-          winRate: Number(row.games) > 0 ? Number(row.wins) / Number(row.games) : null,
+          winRate: Number(row.appearances) > 0 ? Number(row.wins) / Number(row.appearances) : null,
           attackEvents: Number(combat?.attack_events ?? 0),
           avgDamageDealt: Number(row.games) > 0 ? Number(combat?.total_damage_dealt ?? 0) / Number(row.games) : 0,
           lethalHits: Number(combat?.lethal_hits ?? 0),

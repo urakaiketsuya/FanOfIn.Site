@@ -1,3 +1,4 @@
+import { cardWinEstimates } from "./cardWinEstimates";
 import { useMemo } from "react";
 import type { Card, SimulatorSummary } from "@gatcg/shared";
 import type { SuggestedBuild, SuggestedCard } from "./useSuggestedBuild";
@@ -8,7 +9,7 @@ export function applySimulatorEvidence(
   baseline: SuggestedBuild,
   summary: SimulatorSummary | undefined,
   catalog: Card[],
-): { build: SuggestedBuild; evidenceByName: Map<string, SimulatorCardEvidence>; matchedCards: number } {
+) {
   const cardById = new Map<string, Card>();
   for (const card of catalog) {
     cardById.set(card.uuid, card);
@@ -20,22 +21,16 @@ export function applySimulatorEvidence(
     if (card && stat.games >= 5) evidenceByName.set(card.name, stat);
   }
 
+  const estimates = cardWinEstimates(summary, catalog);
   const rank = (a: SuggestedCard, b: SuggestedCard) => {
     if (a.locked !== b.locked) return a.locked ? -1 : 1;
-    const left = evidenceByName.get(a.cardName);
-    const right = evidenceByName.get(b.cardName);
-    if (Boolean(left) !== Boolean(right)) return left ? -1 : 1;
-    if (!left || !right) return 0;
-    const leftScore = ((left.winRate ?? 0.5) * left.games + 5) / (left.games + 10);
-    const rightScore = ((right.winRate ?? 0.5) * right.games + 5) / (right.games + 10);
-    return rightScore - leftScore
-      || right.games - left.games
-      || (right.avgActivated + right.avgDrawn) - (left.avgActivated + left.avgDrawn);
+    return (estimates.get(b.cardName)?.rate ?? 0.5) - (estimates.get(a.cardName)?.rate ?? 0.5);
   };
 
   return {
+    estimates,
     evidenceByName,
-    matchedCards: evidenceByName.size,
+    matchedCards: estimates.size,
     build: {
       ...baseline,
       material: [...baseline.material].sort(rank),
@@ -51,17 +46,10 @@ export function applySimulatorEvidence(
   };
 }
 
-/**
- * Simulator telemetry does not currently carry complete submitted decklists or a Champion→card
- * population, so it cannot safely assemble a legal shell by itself. Community construction is the
- * disclosed baseline; qualifying simulator card rows only reorder cards already supported for the
- * selected Champion. IDs are resolved against both catalog UUID and slug so this starts working as
- * soon as Clarent publishes either public identifier. Unresolved TCGEngine-only IDs are ignored.
- */
 export function useSimulatorSuggestedBuild(
   baseline: SuggestedBuild,
   summary: SimulatorSummary | undefined,
   catalog: Card[],
-): { build: SuggestedBuild; evidenceByName: Map<string, SimulatorCardEvidence>; matchedCards: number } {
+) {
   return useMemo(() => applySimulatorEvidence(baseline, summary, catalog), [baseline, summary, catalog]);
 }

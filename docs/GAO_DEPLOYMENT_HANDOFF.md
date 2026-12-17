@@ -7,7 +7,7 @@ A network change was requested but never confirmed. Recheck access when resuming
 
 ## Resume deployment
 
-1. Use a checkout containing `6497c2c9f` and its ancestors. Confirm the target is
+1. Use a checkout containing `6497c2c9f` and the subsequent card win estimate changes. Confirm the target is
    `fanofin-match-ingestion-production` with D1 binding `fanofin-match-data-prod`.
    Use a scoped Cloudflare deployment credential from the secret store. Keep existing
    ingestion secrets intact. Check access to `api.cloudflare.com` and the Worker hostname below.
@@ -25,3 +25,11 @@ A network change was requested but never confirmed. Recheck access when resuming
    site's GAO selector, champion Matchups tab and separate Clarent results. See
    [Simulator sources](SIMULATOR_SOURCES.md). If verification fails, keep the last good
    snapshot, investigate the failed step and report the deployed version.
+
+## Builder verification after refresh
+
+The Standard builder now shows a single card win estimate. Confirm that GAO
+`deckCards` is present and that the deployed Worker divides Clarent card wins by
+reporting seats. A card reported by both players in every decisive game should
+have a 50% rate. Check one card shared by both sources against the formula in
+[Calculations](CALCULATIONS.md#card-win-estimates-in-suggested-cards).
