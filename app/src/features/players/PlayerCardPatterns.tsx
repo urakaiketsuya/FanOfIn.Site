@@ -71,7 +71,7 @@ export default function PlayerCardPatterns({ playerId, view }: { playerId: numbe
           </div>
           {limit < rows.length && <Button onClick={() => setLimit(n => n + 12)}>More frequently played cards</Button>}
         </section>}
-        {view === 'art' && (rows.length ? <PlayerArtTags rows={rows} /> : <p>No {section} cards recorded.</p>)}
+        {view === 'art' && (rows.length ? <PlayerArtTags key={`${playerId}:${format}:${report.champion}:${section}`} rows={rows} /> : <p>No {section} cards recorded.</p>)}
         {view === 'unique' && !report.champion && <p>Select a champion to see unique choices.</p>}
         {view === 'unique' && report.champion && <section className="space-y-3">
           <h3 className="text-lg font-semibold">Unique choices with {report.champion}</h3>

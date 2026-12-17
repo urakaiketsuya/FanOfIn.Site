@@ -1,3 +1,4 @@
+import { playerRankings } from './playerRankings';
 import { useUrlFilters } from '../../components/filters/useUrlFilters';
 import PlayerSearchResult from '../players/PlayerSearchResult';
 import { usePlayerDecksData } from '../players/data';
@@ -28,7 +29,8 @@ export default function BestPlayers({ cardName, playerId }: { cardName?: string;
   const selectedFormat = formats.includes(format) ? format : formats[0] ?? format;
   const seasons = [...new Map(relevant.filter(g => g.format === selectedFormat && g.seasonId !== null).map(g => [String(g.seasonId), g.seasonName])).entries()];
   const selectedSeason = season === 'all' || seasons.some(([id]) => id === season) ? season : 'all';
-  const rows = relevant.filter(g => g.format === selectedFormat && (selectedSeason === 'all' ? g.seasonId === null : String(g.seasonId) === selectedSeason));
+  const filtered = relevant.filter(g => g.format === selectedFormat && (selectedSeason === 'all' ? g.seasonId === null : String(g.seasonId) === selectedSeason));
+  const rows = playerId === undefined ? filtered : playerRankings(filtered, playerId).map(row => row.group);
   const cards = useCardsByNames(playerId === undefined ? [] : rows.slice(0, limit).map(g => g.card));
   const playerDecks = usePlayerDecksData();
   const champions = useMemo(() => new Map(playerDecks?.players.map(p => [p.playerId, p.topChampions[0]?.name]) ?? []), [playerDecks]);

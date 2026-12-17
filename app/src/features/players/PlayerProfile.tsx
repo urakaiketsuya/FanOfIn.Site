@@ -5,6 +5,7 @@ import BestPlayers from "../best-players/BestPlayers";
 import PlayerComparison from "./PlayerComparison";
 import { usePlayerRegions } from "./usePlayerRegions";
 import { REGION_LABELS } from "../../lib/regions";
+import PlayerHighlights from "./PlayerHighlights";
 import PlayerCompetitionReport from "../competition/PlayerCompetitionReport";
 import DeckSearchFilters from "../../components/deck-search/DeckSearchFilters";
 import { useDeckSearch } from "../../components/deck-search/useDeckSearch";
@@ -260,6 +261,7 @@ export default function PlayerProfile() {
 
       <TabPanel baseId="player-profile" tab="overview" active={tab}>
       <PlayerCompetitionReport playerId={playerId} view="overview" />
+      <PlayerHighlights playerId={playerId} />
       <div className="grid items-start gap-x-6 lg:grid-cols-2">
       <Section className="mt-6" heading="compact" title="Most played champions">
         <PublishedSourceStatus label="Champion records" status={resultStatus} hasData={!!popularityIndexData || !!player?.championEvents?.length} />

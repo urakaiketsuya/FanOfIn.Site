@@ -1,3 +1,5 @@
+import ArtTagIcon from "./ArtTagIcon";
+import { linkedArtTags } from "./artTagLinks";
 import CardRarityControls from "../../components/filters/CardRarityControls";
 import { applyRarity, DEFAULT_RARITY_CONTROLS } from "./rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
@@ -10,7 +12,7 @@ import CardResult from "../../components/CardResult";
 import PageLayout from "../../components/layout/PageLayout";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCardCatalog } from "./useCardCatalog";
-import { useCardTags } from "./cardTags";
+import { useArtTagImages, useCardTags } from "./cardTags";
 
 import { tagAction, tagControl, tagGalleryUrl } from "./tagUi";
 import { useSyncProgress } from "../../lib/sync/SyncProvider";
@@ -47,6 +49,10 @@ export default function TagGallery() {
     });
     return applyRarity(results, row => [row.edition.rarity], rarityControls);
   }, [cards, lookup, tag, search, set, rarityControls]);
+  const images = useArtTagImages(lookup);
+  const linked = useMemo(() => tag && cardTagCategory(tag) !== "Gameplay"
+    ? linkedArtTags(tag, matches, lookup) : [], [tag, matches, lookup]);
+  const [expandedTag, setExpandedTag] = useState<string>();
   const listed = useMemo(() => {
     if (!data) return [];
     const q = search.toLowerCase();
@@ -59,7 +65,9 @@ export default function TagGallery() {
   }, [data, search, view, recent]);
   const sets = useMemo(() => [...new Set(cards.flatMap(card => card.editions.map(edition => edition.set.prefix)))].sort(), [cards]);
   return <PageLayout width="full">
-    <PageHeader title={tag ?? "Community tag galleries"} actions={<div className="flex flex-wrap gap-2">
+    <PageHeader title={tag && cardTagCategory(tag) !== "Gameplay"
+      ? <span className="flex items-center gap-3"><ArtTagIcon tag={tag} image={images.get(tag)} /><span className="min-w-0">{tag}</span></span>
+      : tag ?? "Community tag galleries"} actions={<div className="flex flex-wrap gap-2">
       {tag && <Link to="/cards/tags" className={`${tagAction} flex items-center text-ctp-blue`}>All tag galleries</Link>}
       <Link to={tag ? `/cards/tagging?${new URLSearchParams({ tag })}` : "/cards/tagging"} className={`${tagAction} flex items-center text-ctp-blue`}>Contribute tags</Link>
     </div>} />
@@ -75,12 +83,27 @@ export default function TagGallery() {
         {(view === "recent" ? [null] : CARD_TAG_CATEGORIES).map(category => {
           const items = category ? listed.filter(item => cardTagCategory(item.name) === category) : listed;
           return items.length > 0 && <section key={category ?? "recent"} className="mt-6">{category && <h2 className="font-semibold">{category}</h2>}<div className="mt-2 flex flex-wrap gap-2">{items.map(item => <span key={item.name} className="inline-flex items-stretch gap-1">
-            <Link to={tagGalleryUrl(item.name)} className={`${tagControl} flex items-center gap-2 text-ctp-blue transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97]`}>{item.name} <span className="text-ctp-subtext0">{item.cardCount}</span></Link>
+            <Link to={tagGalleryUrl(item.name)} className={`${tagControl} flex items-center gap-2 text-ctp-blue transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97]`}>{cardTagCategory(item.name) !== "Gameplay" && <ArtTagIcon tag={item.name} image={images.get(item.name)} />}{item.name} <span className="text-ctp-subtext0">{item.cardCount}</span></Link>
             {view === "few" && <Link to={`/cards/tagging?${new URLSearchParams({ tag: item.name })}`} aria-label={`Suggest more cards for ${item.name}`} className={`${tagControl} flex items-center font-semibold text-ctp-blue transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97]`}>＋</Link>}
           </span>)}</div></section>;
         })}
         {listed.length === 0 && <p className="mt-4">{view === "recent" && !search ? "No site contributions have been approved yet." : view === "few" && !search ? `Every tag has more than ${FEW_CARDS} cards.` : "No tags match your search."}</p>}
       </> : <>
+        {linked.length > 0 && <section className="mt-5" aria-label="Linked art tags">
+          <h2 className="font-semibold">Linked art tags</h2>
+          <p className="text-xs text-ctp-subtext1">Shared printings in these results</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {linked.slice(0, expandedTag === tag ? undefined : 6).map(([name, count]) =>
+              <Link key={name} to={tagGalleryUrl(name)} className={`${tagControl} flex max-w-full items-center gap-2 text-ctp-blue`}>
+                <ArtTagIcon tag={name} image={images.get(name)} />
+                <span className="min-w-0 break-words">{name}</span>
+                <span className="text-ctp-subtext1">{count}</span>
+              </Link>)}
+            {linked.length > 6 && <Button aria-expanded={expandedTag === tag} onClick={() => setExpandedTag(expandedTag === tag ? undefined : tag)}>
+              {expandedTag === tag ? "Show fewer" : `All ${linked.length} linked tags`}
+            </Button>}
+          </div>
+        </section>}
         <p role="status" className="my-3 text-sm text-ctp-subtext0">{matches.length} matching {resultLabel}</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{matches.slice(0, limit).map(({ card, edition }) => <CardResult key={edition.uuid} card={{ ...card, editions: [edition] }} name={card.name}><p className="text-xs text-ctp-subtext0">{edition.set.prefix} · {edition.collector_number}</p></CardResult>)}</div>
         {catalogStatus.phase === "error" && <div role="alert" className="mt-4 flex flex-wrap items-center gap-2 text-sm">
