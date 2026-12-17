@@ -1,58 +1,73 @@
-import { computeCardImpactEntries, type CardImpactEntry, type GaoChampion } from "@gatcg/shared";
+import { validMatches, type SimulatorSummary, type TournamentMatches } from "@gatcg/shared";
 import type { DeckBuilderRow } from "./useDeckBuilderPopulation";
-import type { CardEstimate } from "./cardWinEstimates";
+import { adjusted, type CardEstimate } from "./cardWinEstimates";
 
-export type Impact = {
-  score: number;
-  tournament?: CardImpactEntry;
-  matches?: { withCount: number; withoutCount: number; withRate: number; withoutRate: number };
-};
+type Sample = { count: number; points: number };
+type Comparison = { withCard: Sample; withoutCard: Sample };
+export type Impact = { score: number; tournament?: Comparison; simulated?: Comparison };
 
-const weight = (a: number, b: number) => 2 * a * b / (a + b);
-const centered = (lift: number) => Math.max(0, Math.min(1, 0.5 + lift));
+const empty = (): Sample => ({ count: 0, points: 0 });
+function add(target: Sample, sample: Sample) {
+  target.count += sample.count;
+  target.points += sample.points;
+}
+function comparison(total: Sample, present: Sample): Comparison {
+  return { withCard: present, withoutCard: { count: total.count - present.count, points: total.points - present.points } };
+}
 
-/** Rows are already scoped to the selected champion and optional archetype. */
+/** Caller filters the tournament population by champion and optional archetype.
+ * Suppress simulator comparisons when an archetype is selected. */
 export function cardImpactScores(rows: DeckBuilderRow[], spirit: string | null,
-  champion?: Pick<GaoChampion, "standardBySpirit">, catalog: readonly { uuid: string; name: string }[] = []) {
+  omni?: TournamentMatches, summary?: SimulatorSummary, champion?: string | null,
+  catalog: readonly { uuid: string; name: string }[] = []) {
   const result = new Map<string, Impact>();
   if (!spirit) return result;
   const seen = new Set<string>();
-  const population = rows.flatMap(row => {
-    if (row.spiritName !== spirit || row.hasResults === false || seen.has(row.deckId)
-      || !Number.isFinite(row.winRate) || row.winRate < 0 || row.winRate > 1) return [];
+  const total = empty();
+  const present = new Map<string, Sample>();
+  for (const row of rows) {
+    if (row.spiritName !== spirit || seen.has(row.deckId)) continue;
+    const record = omni?.decks[row.deckId];
+    if (!record) continue;
+    const [matches, wins, draws] = record;
+    if (!validMatches({ matches, wins, draws })) continue;
     seen.add(row.deckId);
-    return [{
-      sections: { main: new Set(row.main.keys()), material: new Set(row.material.keys()), sideboard: new Set<string>() },
-      outcome: row.winRate,
-    }];
-  });
-  if (population.length >= 10) {
-    const baseline = population.reduce((sum, row) => sum + row.outcome, 0) / population.length;
-    for (const entry of computeCardImpactEntries(population, baseline, 10, 5)) {
-      result.set(entry.cardName, { tournament: entry, score: centered(entry.adjustedLift) });
+    const sample = { count: matches, points: wins + draws / 2 };
+    add(total, sample);
+    for (const name of new Set([...row.main.keys(), ...row.material.keys()])) {
+      const current = present.get(name) ?? empty();
+      add(current, sample);
+      present.set(name, current);
     }
   }
-
-  const cohort = champion?.standardBySpirit?.find(row => row.spirit === spirit);
-  if (!cohort) return result;
   const names = new Map(catalog.map(card => [card.uuid, card.name]));
-  const points = cohort.wins + cohort.draws / 2;
-  const prior = 10 * points / cohort.matches;
-  for (const card of cohort.cards) {
-    const name = names.get(card.cardId);
-    const withCount = card.matches, withoutCount = cohort.matches - withCount;
-    if (!name || withCount < 5 || withoutCount < 5) continue;
-    const withPoints = card.wins + card.draws / 2, withoutPoints = points - withPoints;
-    const lift = (withPoints + prior) / (withCount + 10) - (withoutPoints + prior) / (withoutCount + 10);
-    // Combine within-population differences so different baseline rates cannot drive the score.
-    const tournament = result.get(name)?.tournament;
-    const decks = tournament ? weight(tournament.deckCountWith, tournament.deckCountWithout) : 0;
-    const games = weight(withCount, withoutCount);
-    result.set(name, {
-      score: centered(((tournament?.adjustedLift ?? 0) * decks + lift * games) / (decks + games)),
-      tournament,
-      matches: { withCount, withoutCount, withRate: withPoints / withCount, withoutRate: withoutPoints / withoutCount },
-    });
+  const comparisons = new Map<string, Comparison>();
+  for (const source of summary?.matchSources ?? []) {
+    const cohort = source.championAnalysis?.champions.find(row => row.name === champion)
+      ?.standardBySpirit?.find(row => row.spirit === spirit);
+    if (!cohort || !validMatches(cohort) || cohort.matches > source.matches) continue;
+    for (const card of cohort.cards) {
+      const name = names.get(card.cardId);
+      const absent = { matches: cohort.matches - card.matches, wins: cohort.wins - card.wins, draws: cohort.draws - card.draws };
+      if (!name || !validMatches(card) || !validMatches(absent) || card.matches < 5 || absent.matches < 5) continue;
+      const pair = comparisons.get(name) ?? { withCard: empty(), withoutCard: empty() };
+      add(pair.withCard, { count: card.matches, points: card.wins + card.draws / 2 });
+      add(pair.withoutCard, { count: absent.matches, points: absent.wins + absent.draws / 2 });
+      comparisons.set(name, pair);
+    }
+  }
+  for (const name of new Set([...present.keys(), ...comparisons.keys()])) {
+    // Missing simulator buckets are suppressed or unknown, never evidence of absence.
+    const simulated = comparisons.get(name);
+    const tournament = total.count ? comparison(total, present.get(name) ?? empty()) : undefined;
+    const withCard = empty(), withoutCard = empty();
+    for (const pair of [tournament, simulated]) if (pair) {
+      add(withCard, pair.withCard);
+      add(withoutCard, pair.withoutCard);
+    }
+    if (withCard.count < 5 || withoutCard.count < 5) continue;
+    const lift = adjusted(withCard.points, withCard.count) - adjusted(withoutCard.points, withoutCard.count);
+    result.set(name, { score: Math.max(0, Math.min(1, 0.5 + lift)), tournament, simulated });
   }
   return result;
 }

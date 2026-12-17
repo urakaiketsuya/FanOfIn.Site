@@ -1,59 +1,42 @@
-import type { Card, SimulatorSummary } from "@gatcg/shared";
+import { validMatches, type Card, type CardMatches, type SimulatorSummary, type TournamentMatches } from "@gatcg/shared";
 
-export type TournamentRate = { adjustedWinRate: number; deckCount: number };
-export const priorWeight = 10;
-// results counts simulator observations only. Tournament appearances can lack outcomes.
-export type CardEstimate = { tournament?: TournamentRate; rate: number; results: number; games?: Sample; matches?: Sample };
-type Sample = { rate: number; count: number };
+export type CardEstimate = {
+  rate: number;
+  results: number;
+  tournament?: CardMatches;
+  simulated?: CardMatches;
+};
 
-// Two aliases might describe the same games. Keep one sample per source and card.
-export function cardWinEstimates(summary: SimulatorSummary | undefined, catalog: Card[],
-  tournaments: readonly (TournamentRate & { name: string })[] = []) {
+export function adjusted(points: number, matches: number) {
+  return (5 + points) / (10 + matches);
+}
+
+function points(record: CardMatches) {
+  return record.wins + (record.draws + record.mirrors) / 2;
+}
+
+// Both publishers resolve aliases before counting. Only use registered Standard
+// outcomes, never standings percentages, legacy game telemetry or the all-format table.
+export function cardWinEstimates(summary: SimulatorSummary | undefined, catalog: Card[], omni?: TournamentMatches) {
   const estimates = new Map<string, CardEstimate>();
-  const catalogNames = new Set(catalog.map(card => card.name));
-  for (const { name, adjustedWinRate, deckCount } of tournaments) {
-    if (!catalogNames.has(name) || !Number.isSafeInteger(deckCount) || deckCount < 1
-      || !Number.isFinite(adjustedWinRate) || adjustedWinRate < 0 || adjustedWinRate > 1) continue;
-    estimates.set(name, { rate: adjustedWinRate, results: 0, tournament: { adjustedWinRate, deckCount } });
-  }
-  if (!summary) return estimates;
-  const names = new Map<string, string>();
   for (const card of catalog) {
-    names.set(card.uuid, card.name);
-    names.set(card.slug, card.name);
-    for (const edition of card.editions ?? []) {
-      names.set(edition.uuid, card.name);
-      names.set(edition.slug, card.name);
+    const record = omni?.cards[card.name];
+    const tournament = record && validMatches(record, record.mirrors) && Number.isInteger(record.mirrors) ? record : undefined;
+    const simulated = { matches: 0, wins: 0, draws: 0, mirrors: 0 };
+    for (const source of summary?.matchSources ?? []) {
+      const sample = source.standardCards?.[card.uuid];
+      if (!sample || !validMatches(sample, sample.mirrors) || !Number.isInteger(sample.mirrors)
+        || sample.matches < 5 || sample.matches > source.matches) continue;
+      simulated.matches += sample.matches;
+      simulated.wins += sample.wins;
+      simulated.draws += sample.draws;
+      simulated.mirrors += sample.mirrors;
     }
-  }
-  function add(samples: Map<string, Sample>, id: string, count: number, rate: number | null) {
-    const name = names.get(id);
-    if (!name || !Number.isSafeInteger(count) || count < 5 || rate == null || !Number.isFinite(rate) || rate < 0 || rate > 1) return;
-    if ((samples.get(name)?.count ?? 0) < count) samples.set(name, { count, rate });
-  }
-
-  const games = new Map<string, Sample>();
-  const matches = new Map<string, Sample>();
-  for (const row of summary.cardStats) add(games, row.cardId, row.games, row.winRate);
-  // Clarent match submissions may overlap its game telemetry. Only use the latter.
-  const gao = summary.matchSources?.find(source => source.sourceId === "gao");
-  for (const row of gao?.deckCards ?? []) {
-    if (row.decks >= row.matches && row.decks <= 2 * row.matches && row.wins <= row.matches)
-      add(matches, row.cardId, row.matches, row.wins / row.decks);
-  }
-  for (const name of new Set([...games.keys(), ...matches.keys()])) {
-    let results = 0;
-    let wins = 0;
-    for (const sample of [games.get(name), matches.get(name)]) {
-      if (!sample) continue;
-      results += sample.count;
-      wins += sample.rate * sample.count;
-    }
-    // Replace the neutral prior with the already adjusted Omnidex rate when available.
-    const prior = estimates.get(name);
-    estimates.set(name, {
-      ...prior, rate: (priorWeight * (prior?.rate ?? 0.5) + wins) / (priorWeight + results),
-      results, games: games.get(name), matches: matches.get(name),
+    const results = (tournament?.matches ?? 0) + simulated.matches;
+    if (!results) continue;
+    estimates.set(card.name, {
+      rate: adjusted((tournament ? points(tournament) : 0) + points(simulated), results),
+      results, tournament, simulated: simulated.matches ? simulated : undefined,
     });
   }
   return estimates;

@@ -3111,73 +3111,53 @@ resolves to Community, same as it always has).
 
 ### Card win estimates in Suggested cards
 
-The Standard editor, decklists and card grids use one estimate across champions.
-Start with the card's adjusted Omnidex tournament rate from analysis/cards.json.
-This rate averages the event win rates of main or material registrations with
-reported outcomes, counting ties as half wins. The pipeline already shrinks
-small samples toward 50%. Appearance counts include decks without outcomes,
-so they are displayed for context and never used as win denominators.
+The Standard builder, decklists and card grids pool completed match outcomes
+from Omnidex, GAO and Clarent. Each eligible match counts once per card,
+regardless of copies or games in the series. Use main and material only.
 
-Let B be that adjusted rate, or 0.5 when unavailable. The estimate is
-(10 × B + sum of simulator rates × their respective counts) / (10 + total
-simulator count). The ten-result weight lets ten simulator observations have
-equal influence to the tournament starting point. It replaces the old neutral
-prior. With tournament evidence alone the adjusted rate is unchanged.
-With simulator evidence alone the calculation still adds five wins and five
-losses. For example, 8 wins in 12 games yields 59.1% without Omnidex.
-
-- Clarent contributes the published card win rate weighted by distinct games.
-  The updated Worker divides wins by reporting player appearances. Older snapshots
-  divide by games and can overstate the rate for cards reported by both seats.
-  Exclude Clarent match submissions because they may duplicate game telemetry.
-- GAO contributes wins divided by registered decks containing the card, weighted
-  by distinct matches. A mirror contributes two seats to the rate and one match
-  to the weight. Older snapshots without deckCards contribute no card evidence.
-- Require five distinct results per simulator source, a valid rate, and a catalog ID or slug.
-  If aliases overlap, keep the largest qualifying sample from each source.
+- Omnidex uses completed two-player round pairings linked to registered lists
+  by event and player. Skip byes, unavailable rounds, duplicate pairings, team
+  events and malformed results. Only known lists supply observations.
+- Each simulator uses source-scoped registered matches with unique submission
+  and match IDs. Resolve print IDs and slugs before counting. Publish a card
+  after five Standard matches per simulator. Never substitute all-format
+  deck totals, standings rates or game telemetry. Older summaries may lack
+  these records. Independent sources do not share a cross-service match ID.
 
 ### Card performance in decklists
 
-The Standard decklist display setting **Card impact and estimated win rate** applies
-to list, row and grid layouts. Impact uses the comparison below, with one champion
-line and one canonical Spirit resolved from Material. Unknown Material cards or
-ambiguous identities leave impact blank. Estimates still use all champions.
-When both datasets load without a qualifying sample, show a 50% baseline.
-When only one is available, use its evidence or show a dash if none qualifies.
+The **Card impact and estimated win rate** display setting applies to lists,
+rows and grids. Expand **How it’s calculated** or **Why this card?** to see the
+tournament and combined simulator counts. The all-champion estimate is
 
-Expand **How it’s calculated** or **Why this card?** for the samples. For example,
-Dungeon Guide has a 47.697% adjusted tournament rate in the December 17 snapshot.
-Five wins in nine simulator games move its estimate to (10 × 0.47697 + 5) / 19,
-or 51.4%. This is distinct from the raw simulator rate of 55.6%.
+    (5 + wins + 0.5 × (draws + shared-card matches)) / (10 + matches)
+
+A card registered on both sides earns one neutral half point, including when
+the match is drawn. The four outcome categories (win, loss, draw, shared) are
+disjoint. Pool counts before adding five wins and five losses once. With no
+evidence, show a 50% baseline after both datasets load. For example, the
+December 17 Omnidex snapshot for Dungeon Guide has 38,724 wins, 7,640 draws
+and 53,641 shared-card matches across 136,480 pairings, giving 50.8%.
 
 ### Card impact in Suggested cards
 
-The Standard builder compares tournament decks for the selected champion, Spirit
-and optional archetype. Each deck ID with recorded results contributes its event
-win rate once. A card counts as present in main or material, regardless of copies.
-Exclude sideboards. Require at least five decks with the card and five without it.
+Compare registrations for the same champion and canonical Spirit, excluding
+known champion mirrors. When filtering by archetype, include only Omnidex
+registrations in that build. The simulator exports have no matching build ID.
+For each card, the Worker publishes a comparison only when both groups have
+at least five matches. Missing buckets never count as evidence of absence.
 
-Use the shared Card Impact calculation. For each group, add ten observations at
-the whole comparison pool's average win rate before calculating its mean. Subtract
-the adjusted mean without the card from the adjusted mean with it. The score is
-50 plus 100 times this difference, bounded to 0–100. For example, with 40 decks
-on each side, a 60% versus 50% comparison scores 58. This is an association,
-not a predicted win probability or a causal effect.
-
-When no archetype is selected, also compute a separate adjusted difference for
-Standard non-mirror GAO matches with the same champion and canonical Spirit.
-Count a draw as half a win and require five matches per side. Apply the same
-prior of ten at that cohort’s mean. Average the available adjusted differences
-before bounding the score, weighting each by the harmonic mean of its two
-sample sizes, 2ab/(a+b). This limits the weight of lopsided comparisons.
-A single qualifying comparison gets full weight. Clarent contributes to the
-win estimate because its current telemetry lacks a matched absence group.
+Pool the matches with the card separately from those without it. Each group
+needs five matches. Compute (5 + wins + 0.5 × draws) / (10 + matches) once in
+each group. Impact is 50 plus the difference in percentage points (with minus
+without), bounded to 0–100. With 40 matches per group, 24 wins versus 20
+scores 58. This measures association and does not establish causation.
 
 Recommendation order respects legality, exclusions, selected candidate sources and
 collection preferences. Within an ownership tier, rank by impact, then estimated
 win rate, then the existing popularity ranking. A missing impact shows a dash
 and ranks at neutral 50. Missing win evidence ranks at the 50% baseline.
-The “Why this card?” comparison shows the unadjusted group means and sample sizes.
+The “Why this card?” comparison shows match points and sample sizes.
 Explicit catalog sorts remain available. Pantheon keeps its community ranking.
 
 ## Guo Jia Material Fatestones (`app/src/features/deckbuilder/validateDeck.ts`)

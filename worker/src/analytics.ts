@@ -1,4 +1,4 @@
-import { analyzeGao, type GaoRow } from "./gao";
+import { standardCards, analyzeGao, type GaoRow } from "./gao";
 import type { Env } from "./storage";
 
 interface CountRow { total: number }
@@ -162,20 +162,21 @@ export async function buildSimulatorSummary(env: Env): Promise<unknown> {
         SUM(CASE WHEN winner_seat = seat THEN 1 ELSE 0 END) AS wins
       FROM appearances GROUP BY cardId HAVING COUNT(DISTINCT match_id) >= ?
       ORDER BY decks DESC, cardId`).bind(sourceId, MIN_SAMPLE_GAMES),
-      ...(sourceId === "gao" ? [env.MATCH_DB.prepare(`SELECT m.format AS format, m.winner_seat AS winner,
+      env.MATCH_DB.prepare(`SELECT m.format AS format, m.winner_seat AS winner,
         a.sections_json AS leftDeck, b.sections_json AS rightDeck,
         (SELECT json_group_array(json_object('first', g.first_player_seat, 'winner', g.winner_seat, 'turns', g.turns))
          FROM submitted_match_games g WHERE g.match_id = m.id) AS games
         FROM submitted_matches m
         JOIN submitted_match_decks a ON a.match_id = m.id AND a.seat = 1
         JOIN submitted_match_decks b ON b.match_id = m.id AND b.seat = 2
-        WHERE m.source_id = 'gao' ORDER BY m.id`)] : []),
+        WHERE m.source_id = ? ORDER BY m.id`).bind(sourceId),
     ]);
     const m = matches.results[0] as Record<string, number>;
     const g = games.results[0] as Record<string, number | null>;
     const known = Number(g.first_games);
-    return { sourceId, championAnalysis: registrations
-        ? analyzeGao(registrations.results as unknown as GaoRow[], MIN_SAMPLE_GAMES) : undefined,
+    const rows = registrations.results as unknown as GaoRow[];
+    return { sourceId, standardCards: standardCards(rows, MIN_SAMPLE_GAMES),
+      championAnalysis: sourceId === "gao" || rows.length ? analyzeGao(rows, MIN_SAMPLE_GAMES) : undefined,
       deckCards: deckCards.results, matches: Number(m.matches), draws: Number(m.draws), decks: Number(m.decks),
       games: Number(g.games), gamesWithTurns: Number(g.games_with_turns), avgTurns: g.avg_turns,
       firstPlayer: { games: known, wins: Number(g.first_wins), winRate: known ? Number(g.first_wins) / known : null } };

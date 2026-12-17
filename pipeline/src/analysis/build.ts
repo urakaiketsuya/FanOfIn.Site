@@ -1,3 +1,4 @@
+import { standardMatches } from "./standardMatches.js";
 import { computeObservedMatchups } from "./observedMatchups.js";
 import { computeBestPlayers, withBestPlayerAchievements } from '@gatcg/shared';
 import { writeRegionalStrength } from "./regionalStrength.js";
@@ -307,6 +308,7 @@ export async function writeCardStats(completed: OmnidexEventBundle[], cardIndex:
   await writeJsonAtomic(path.join(DATA_DIR, "cards.json"), {
     generatedAt: new Date().toISOString(),
     cards: cardStats.cards,
+    standardMatches: standardMatches(completed, cardIndex),
     adoptionPeriods: cardStats.adoptionPeriods,
     adoptionPeriodsByCategory,
     byCategory: cardStatsByCategory,

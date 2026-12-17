@@ -191,3 +191,4 @@ export * from "./secretChampions.js";
 
 export * from './cardResults.js';
 export * from "./signatureCards.js";
+export * from "./matchEvidence.js";

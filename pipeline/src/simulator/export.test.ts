@@ -163,7 +163,7 @@ test("validates source aggregates while accepting older snapshots", () => {
   assert.throws(() => assertSummary({ ...summary, matchSources: [{ ...row, gamesWithTurns: 1 }, summary.matchSources[1]] }), /source aggregates/);
 });
 
-test("champion breakdowns reconcile to the correct source and enforce five-match samples", () => {
+test("champion breakdowns reconcile to either source and enforce five-match samples", () => {
   const zero = { games: 0, wins: 0, draws: 0 };
   const record = { matches: 5, wins: 2, draws: 1 };
   const champion = { ...record, name: "Rai", decks: 5, mirrors: 0, first: zero, second: zero,
@@ -177,7 +177,7 @@ test("champion breakdowns reconcile to the correct source and enforce five-match
     { ...source, sourceId: reverse ? "gao" : "clarent" },
   ] });
   check(analysis);
-  assert.throws(() => check(analysis, true), /source aggregates/);
+  check(analysis, true);
   assert.throws(() => check({ ...analysis, multiple: 1 }), /source aggregates/);
   champion.cards[0].quantities[0].matches = 4;
   assert.throws(() => check(analysis), /source aggregates/);
@@ -200,4 +200,16 @@ test("Standard Spirit card outcomes must fit the cohort and leave five compariso
   card.matches = 5;
   card.wins = 5;
   assert.ok(!check());
+});
+
+test("Standard card matches reconcile wins, draws and shared-card counts", () => {
+  const record = { matches: 5, wins: 3, draws: 1, mirrors: 1 };
+  const source = { matches: 5, decks: 10, draws: 1, games: 5, gamesWithTurns: 0,
+    avgTurns: null, firstPlayer: { games: 0, wins: 0, winRate: null }, standardCards: { id: record } };
+  const check = () => assertSummary({ ...validSummary(), matchSources: [
+    { ...source, sourceId: "gao" }, { ...source, sourceId: "clarent" },
+  ] });
+  check();
+  record.mirrors++;
+  assert.throws(check, /source aggregates/);
 });

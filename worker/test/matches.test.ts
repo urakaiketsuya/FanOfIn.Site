@@ -162,8 +162,8 @@ it("publishes isolated source aggregates with only known metric denominators", a
   const summary = await response.json() as any;
   expect(summary.games).toBe(0);
   expect(summary.matchSources).toEqual([
-    { sourceId: "gao", championAnalysis: { classified: 0, multiple: 0, unresolved: 4, champions: [] }, deckCards: [], matches: 2, draws: 0, decks: 4, games: 2, gamesWithTurns: 1, avgTurns: 8, firstPlayer: { games: 1, wins: 0, winRate: 0 } },
-    { sourceId: "clarent", deckCards: [], matches: 1, draws: 0, decks: 2, games: 1, gamesWithTurns: 1, avgTurns: 20, firstPlayer: { games: 1, wins: 1, winRate: 1 } },
+    { sourceId: "gao", standardCards: {}, championAnalysis: { classified: 0, multiple: 0, unresolved: 4, champions: [] }, deckCards: [], matches: 2, draws: 0, decks: 4, games: 2, gamesWithTurns: 1, avgTurns: 8, firstPlayer: { games: 1, wins: 0, winRate: 0 } },
+    { sourceId: "clarent", standardCards: {}, championAnalysis: { classified: 0, multiple: 0, unresolved: 2, champions: [] }, deckCards: [], matches: 1, draws: 0, decks: 2, games: 1, gamesWithTurns: 1, avgTurns: 20, firstPlayer: { games: 1, wins: 1, winRate: 1 } },
   ]);
   expect(JSON.stringify(summary)).not.toContain("source-summary-gao");
   expect(JSON.stringify(summary)).not.toContain("example-card");
@@ -185,4 +185,25 @@ it("counts each seat once across sections and gates cards by distinct source mat
   expect(matchSources[0].deckCards).toContainEqual({ cardId: "test-mirror", matches: 5, decks: 10, wins: 5 });
   expect(JSON.stringify(matchSources)).not.toMatch(/side-only|rare/);
   expect(matchSources[1].deckCards).toEqual([]);
+});
+
+it("publishes registered Standard match outcomes from both simulators", async () => {
+  const config = { MATCH_DB: db, INGESTION_API_KEY: "legacy", MATCH_INGESTION_KEYS: JSON.stringify({ gao: "a".repeat(32), clarent: "b".repeat(32) }) };
+  for (const key of ["a", "b"]) for (let i = 0; i < 10; i++) {
+    const m = payload("match-outcomes-" + i);
+    const line = (cardId: string) => ({ cardId, quantity: 1 });
+    m.players[0].deck.sections.main = [line(i < 5 ? "arcane-blast" : "arcane-sight")];
+    m.players[0].deck.sections.material = [line("tafqldAGRF"), line("zdIhSL5RhK"), line("rai-mana-weaver")];
+    m.players[1].deck.sections.main = [line("abiding-figures")];
+    m.players[1].deck.sections.material = [line("TJTeWcZnsQ")];
+    expect((await handler.fetch(request(m, key.repeat(32)), config)).status).toBe(201);
+  }
+  const response = await handler.fetch(new Request("https://worker.test/v1/grand-archive/analytics/summary"), config);
+  const summary = await response.json() as import("../../shared/src/simulator-types").SimulatorSummary;
+  expect(summary.matchSources).toHaveLength(2);
+  for (const source of summary.matchSources!) {
+    expect(source.standardCards?.pn9gQjV3Rb).toEqual({ matches: 5, wins: 5, draws: 0, mirrors: 0 });
+    expect(source.championAnalysis?.champions.find(row => row.name === "Rai")?.standardBySpirit?.[0])
+      .toMatchObject({ matches: 10, spirit: "Spirit of Water" });
+  }
 });

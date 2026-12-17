@@ -135,15 +135,14 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
 
   const build = useMemo(() => buildChosenDeck(lockedCards, lockedSections, spiritFilter, catalogByName),
     [lockedCards, lockedSections, spiritFilter, catalogByName]);
-  const impacts = useMemo(() => cardImpactScores(recommendationRows,
-    recommendationsEnabled && deckFormat === "STANDARD" ? spiritFilter : null,
-    selectedArchetype ? undefined : simulatorSummary?.matchSources?.find(source => source.sourceId === "gao")
-      ?.championAnalysis?.champions.find(row => row.name === championName), cardCatalog),
-    [recommendationRows, recommendationsEnabled, deckFormat, spiritFilter, selectedArchetype, simulatorSummary, championName, cardCatalog]);
   const blendEnabled = recommendationsEnabled && deckFormat === "STANDARD";
   const tournamentStats = useCardStatsData(blendEnabled);
-  const simulatorResult = useSimulatorSuggestedBuild(build, simulatorSummary, cardCatalog, impacts,
-    blendEnabled ? tournamentStats?.cards : undefined);
+  const omni = blendEnabled ? tournamentStats?.standardMatches : undefined;
+  const impacts = useMemo(() => cardImpactScores(recommendationRows,
+    blendEnabled ? spiritFilter : null, omni, selectedArchetype ? undefined : simulatorSummary,
+    championName, cardCatalog),
+    [recommendationRows, blendEnabled, spiritFilter, omni, selectedArchetype, simulatorSummary, championName, cardCatalog]);
+  const simulatorResult = useSimulatorSuggestedBuild(build, simulatorSummary, cardCatalog, impacts, omni);
   const { estimates } = simulatorResult;
   const effectivePopulationSource: PopulationSource = deckFormat === "PANTHEON" ? "community" : populationSource;
   const cardCategoryRecommendations = useMemo(() => recommendationsEnabled && championName && spiritFilter && (collectionMode === "all" || collectionLoaded) ? buildCardCategoryRecommendations({

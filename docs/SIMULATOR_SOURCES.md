@@ -35,6 +35,15 @@ keyboard focus, 48px selection control, and page overflow. Empty GAO, older snap
 and failed-load/retry states passed with isolated response fixtures. Native touch
 and production source-summary deployment were not exercised.
 
+## Match evidence for the Standard builder
+
+Both source rows publish standardCards keyed by canonical UUID and
+championAnalysis.champions[].standardBySpirit for supported comparisons.
+These totals derive from completed registered matches. A source with only game
+telemetry contributes no matches. Simulator reports remain source-specific.
+The builder combines match points with Omnidex pairing outcomes from
+analysis/cards.json under standardMatches. See [Calculations](CALCULATIONS.md#card-win-estimates-in-suggested-cards).
+
 ## GAO champion reporting
 
 The Worker reads registered decks from completed GAO submissions and publishes optional

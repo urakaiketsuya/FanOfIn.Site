@@ -28,17 +28,19 @@ A network change was requested but never confirmed. Recheck access when resuming
 
 ## Builder verification after refresh
 
-The Standard builder now shows a single card win estimate. Confirm that GAO
-`deckCards` is present and that the deployed Worker divides Clarent card wins by
-reporting seats. A card reported by both players in every decisive game should
-have a 50% rate. Check one card shared by both sources against the formula in
+Check both GAO and Clarent rows for standardCards. Verify the Worker resolves
+registered card identifiers against the catalog before counting Standard matches.
+A shared card earns half a point once, even in a drawn match. The published
+deckCards table spans formats and cannot substitute for standardCards.
+The legacy Clarent telemetry panel remains independent. Check one card shared by
+both sources against the formula in
 [Calculations](CALCULATIONS.md#card-win-estimates-in-suggested-cards).
 
 ### Verify builder impact after deployment
 
-Refresh the simulator summary and check GAO championAnalysis.champions[].standardBySpirit.
+Refresh the simulator summary and check each source’s championAnalysis.champions[].standardBySpirit.
 Each published card needs five Standard non-mirror matches with it and five without
 it for one champion and Spirit. Empty arrays are expected for sparse samples.
 In Suggested cards, select the matching champion and Spirit without an archetype
 filter. Check the match counts under “Why this card?” against the export.
-Older snapshots continue to use tournament impact and the pooled win estimate.
+Without registered simulator evidence the builder uses Omnidex pairings alone.

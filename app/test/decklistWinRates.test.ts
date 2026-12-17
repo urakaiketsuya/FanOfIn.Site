@@ -11,8 +11,8 @@ const cardsByName = new Map();
 const priceByName = new Map();
 const rates = new Map([['Recorded card', {
   loaded: true, impact: { score: 0 },
-  estimate: { rate: 9.8 / 19, results: 9, games: { count: 9, rate: 5 / 9 },
-    tournament: { adjustedWinRate: 0.48, deckCount: 200 } },
+  estimate: { rate: 13 / 25, results: 15, simulated: { matches: 5, wins: 3, draws: 0, mirrors: 0 },
+    tournament: { matches: 10, wins: 5, draws: 0, mirrors: 0 } },
 }], ['Unknown card', { loaded: true }]] as const);
 
 for (const layout of ['list', 'rows', 'grid'] as const) {
@@ -30,9 +30,9 @@ for (const layout of ['list', 'rows', 'grid'] as const) {
     const html = render(rates);
     assert.equal((html.match(/Card impact ·/g) ?? []).length, 2);
     assert.match(html, /Card impact · 0.0/);
-    assert.match(html, /Estimated win rate · 51.6%/);
-    assert.match(html, /<details[^>]*>.*Simulator games · 9 · 55.6%.*<\/details>/);
-    assert.match(html, /Adjusted tournament win rate · 48.0%/);
+    assert.match(html, /Estimated win rate · 52.0%/);
+    assert.match(html, /<details[^>]*>.*Simulators.*5 matches · 3 wins.*<\/details>/);
+    assert.match(html, /Omnidex.*10 matches · 5 wins/);
     assert.doesNotMatch(html, /Clarent|GAO/);
     assert.match(html, /Card impact · —/);
     assert.match(html, /50% baseline/);

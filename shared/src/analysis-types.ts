@@ -77,6 +77,7 @@ export interface CardAdoptionPeriods {
 }
 
 export interface CardStatsData {
+  standardMatches?: import("./matchEvidence.js").TournamentMatches;
   generatedAt: string;
   cards: CardStat[];
   /** Absent in historical artifacts; never infer population from card appearance counts. */

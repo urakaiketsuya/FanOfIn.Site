@@ -1,3 +1,4 @@
+import { validMatches } from "@gatcg/shared";
 import type { GaoRecord, SimulatorSummary } from "@gatcg/shared";
 
 const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
@@ -10,9 +11,14 @@ function unique<T>(rows: T[], key: (row: T) => string | number) {
 }
 
 export function validChampionAnalysis(source: NonNullable<SimulatorSummary["matchSources"]>[number]) {
+  const cards = source.standardCards;
+  if (cards !== undefined && (!cards || typeof cards !== "object" || Array.isArray(cards)
+    || Object.entries(cards).some(([id, row]) => !label(id) || !row || !count(row.mirrors)
+      || !validMatches(row, row.mirrors) || row.matches < 5 || row.matches > source.matches
+      || row.draws > source.draws))) return false;
   const data = source.championAnalysis;
   if (data === undefined) return true;
-  if (source.sourceId !== "gao" || !data || ![data.classified, data.unresolved, data.multiple].every(count)
+  if (!data || ![data.classified, data.unresolved, data.multiple].every(count)
     || data.classified + data.unresolved + data.multiple !== source.decks
     || !unique(data.champions, row => row.name)) return false;
   let decks = 0;

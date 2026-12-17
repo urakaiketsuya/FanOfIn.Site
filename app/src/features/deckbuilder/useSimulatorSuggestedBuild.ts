@@ -1,7 +1,7 @@
 import { comparePerformance, type Impact } from "./cardImpactScores";
-import { cardWinEstimates, type CardEstimate, type TournamentRate } from "./cardWinEstimates";
+import { cardWinEstimates, type CardEstimate } from "./cardWinEstimates";
 import { useMemo } from "react";
-import type { Card, SimulatorSummary } from "@gatcg/shared";
+import type { Card, SimulatorSummary, TournamentMatches } from "@gatcg/shared";
 import type { SuggestedBuild, SuggestedCard } from "./useSuggestedBuild";
 
 export type SimulatorCardEvidence = SimulatorSummary["cardStats"][number] & { estimate?: CardEstimate; impact?: Impact };
@@ -11,7 +11,7 @@ export function applySimulatorEvidence(
   summary: SimulatorSummary | undefined,
   catalog: Card[],
   impacts: ReadonlyMap<string, Impact> = new Map(),
-  tournaments?: readonly (TournamentRate & { name: string })[],
+  tournaments?: TournamentMatches,
 ) {
   const cardById = new Map<string, Card>();
   for (const card of catalog) {
@@ -35,7 +35,7 @@ export function applySimulatorEvidence(
     estimates,
     evidenceByName,
     estimatesLoaded: !!summary && !!tournaments,
-    matchedCards: [...estimates.values()].filter(estimate => estimate.results > 0).length,
+    matchedCards: [...estimates.values()].filter(estimate => estimate.simulated).length,
     build: {
       ...baseline,
       material: [...baseline.material].sort(rank),
@@ -56,7 +56,7 @@ export function useSimulatorSuggestedBuild(
   summary: SimulatorSummary | undefined,
   catalog: Card[],
   impacts: ReadonlyMap<string, Impact> = new Map(),
-  tournaments?: readonly (TournamentRate & { name: string })[],
+  tournaments?: TournamentMatches,
 ) {
   return useMemo(() => applySimulatorEvidence(baseline, summary, catalog, impacts, tournaments), [baseline, summary, catalog, impacts, tournaments]);
 }

@@ -32,10 +32,8 @@ export function useDeckPerformance(deck: OmnidexDecklist, catalog: Card[], enabl
   const stats = useCardStatsData(enabled);
   const performance = useMemo(() => {
     if (!enabled) return undefined;
-    const champion = summary?.matchSources?.find(source => source.sourceId === "gao")
-      ?.championAnalysis?.champions.find(row => row.name === identity?.champion);
-    const impacts = cardImpactScores(rows, identity?.spirit ?? null, champion, catalog);
-    const estimates = cardWinEstimates(summary, catalog, stats?.cards);
+    const impacts = cardImpactScores(rows, identity?.spirit ?? null, stats?.standardMatches, summary, identity?.champion, catalog);
+    const estimates = cardWinEstimates(summary, catalog, stats?.standardMatches);
     const result = new Map<string, Performance>();
     for (const { card } of [...deck.main, ...deck.material, ...deck.sideboard]) {
       result.set(card, { impact: impacts.get(card), estimate: estimates.get(card),

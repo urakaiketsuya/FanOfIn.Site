@@ -1,3 +1,4 @@
+import { countCardMatch, type CardMatches } from "../../shared/src/matchEvidence";
 import { championLine, deckElements } from "../../shared/src/deckIdentity";
 import { REVIEWED_ARCHETYPE_CORES } from "../../shared/src/reviewedArchetype";
 import type { GaoAnalysis, GaoChampion, GaoRecord } from "../../shared/src/simulator-types";
@@ -16,6 +17,23 @@ for (const card of catalog) {
   for (const key of [card.uuid, ...card.aliases]) {
     lookup.set(key, lookup.has(key) && lookup.get(key) !== card ? null : card);
   }
+}
+
+export function standardCards(rows: GaoRow[], minimum: number) {
+  const counts = new Map<string, CardMatches>();
+  function ids(json: string) {
+    const deck: Deck = JSON.parse(json);
+    const result = new Set<string>();
+    for (const line of [...deck.main, ...deck.material]) {
+      const card = lookup.get(line.cardId);
+      if (card) result.add(card.uuid);
+    }
+    return result;
+  }
+  for (const row of rows) {
+    if (row.format === "standard") countCardMatch(counts, ids(row.leftDeck), ids(row.rightDeck), row.winner);
+  }
+  return Object.fromEntries([...counts].filter(([, counts]) => counts.matches >= minimum));
 }
 
 function identify(deck: Deck) {

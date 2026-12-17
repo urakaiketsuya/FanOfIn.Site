@@ -3,7 +3,7 @@
  * (`GET /v1/grand-archive/analytics/summary`), published as `data/simulator/summary.json` by
  * `pipeline/src/simulator/export.ts`. This is anonymous simulator telemetry — a genuinely
  * different population from real tournament results (see the deck-sightings-derived datasets),
- * never blended into tournament win rates/Card Impact. `championId` is TCGEngine's stable card
+ * kept separate in reports and pooled by match in the builder. `championId` is TCGEngine's stable card
  * identifier; Clarent supplies the corresponding display name when available.
  */
 export interface SimulatorSummary {
@@ -13,6 +13,7 @@ export interface SimulatorSummary {
     matches: number;
     draws: number;
     championAnalysis?: GaoAnalysis;
+    standardCards?: Record<string, import("./matchEvidence.js").CardMatches>;
     deckCards?: Array<{ cardId: string; matches: number; decks: number; wins: number }>;
     decks: number;
     games: number;
