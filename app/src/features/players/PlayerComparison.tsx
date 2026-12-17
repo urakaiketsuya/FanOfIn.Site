@@ -1,3 +1,5 @@
+import { matchRecord, matchWinRate } from './playerStats';
+import { usePlayerReport } from './PlayerReportPicker';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { assignUSPlayerRegions, comparePlayerResults, ratingQuantile, regionalPercentile, recordSize, STRENGTH_REGIONS,
@@ -14,7 +16,7 @@ const number = (v: number | null) => v === null ? '—' : Math.round(v).toLocale
 const control = 'block mt-1 min-h-control w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3';
 function RecordBar({record}: {record: RecordCount}) {
   const n = recordSize(record);
-  return <div><p className="text-sm tabular-nums">{record.wins}W · {record.losses}L · {record.ties}D <span className="text-ctp-subtext0">· {n} matches{n > 0 && n < 30 ? ' · Small sample' : ''}</span></p>
+  return <div><p className="text-sm tabular-nums">{matchRecord(record)} W–L–T <span className="text-ctp-subtext0">· {matchWinRate(record)} wins · {n} matches{n > 0 && n < 30 ? ' · Small sample' : ''}</span></p>
     {n > 0 && <div className="mt-2 flex h-3 overflow-hidden rounded-full" aria-hidden="true"><div className="bg-ctp-blue" style={{width:`${100*record.wins/n}%`}}/><div className="bg-ctp-red" style={{width:`${100*record.losses/n}%`}}/><div className="bg-ctp-overlay1" style={{width:`${100*record.ties/n}%`}}/></div>}
   </div>;
 }
@@ -59,6 +61,7 @@ export default function PlayerComparison({playerId}: {playerId:number}) {
   const season = Number(params.get('compareSeason') ?? 0);
   const format = params.get('compareFormat') ?? 'standard';
   const report = strength?.seasons.find(s=>s.seasonId===season && s.format===format);
+  const [view, picker] = usePlayerReport('comparison');
   const target = params.get('compareTarget') ?? 'us-east';
   const opponentId = /^\d+$/.test(target) && Number(target)!==playerId ? Number(target) : null;
   const assignments = useMemo(()=>index && players && report ? assignUSPlayerRegions(players.players,index.events.filter(e=>Date.parse(e.date)<=Date.parse(report.asOf)),[],report.asOf) : undefined,[index,players,report]);
@@ -78,10 +81,10 @@ export default function PlayerComparison({playerId}: {playerId:number}) {
     <PublishedSourceStatus label="Rating history" status={historyStatus} hasData={!!history}/>
     <PublishedSourceStatus label="Regional ratings" status={strengthStatus} hasData={!!strength}/>
     <PublishedSourceStatus label="Events" status={indexStatus} hasData={!!index}/>
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <label className="text-sm">Period<select className={control} value={season} onChange={e=>change('compareSeason',e.target.value)}>{[...new Map(strength?.seasons.map(s=>[s.seasonId,s.name]) ?? []).entries()].map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></label>
       <label className="text-sm">Format<select className={control} value={format} onChange={e=>change('compareFormat',e.target.value)}>{[...new Set(strength?.seasons.map(s=>s.format))].map(f=><option key={f}>{f}</option>)}</select></label>
-      <label className="text-sm">Compare with<select className={control} value={opponentId || target==='player' ? 'player' : selectedRegion} onChange={e=>change('compareTarget',e.target.value)}><option value="player">Another player</option>{STRENGTH_REGIONS.map(r=><option key={r} value={r}>{regionName(r)} region</option>)}</select></label>
+      <label className="col-span-2 text-sm sm:col-span-1">Compare with<select className={control} value={opponentId || target==='player' ? 'player' : selectedRegion} onChange={e=>change('compareTarget',e.target.value)}><option value="player">Another player</option>{STRENGTH_REGIONS.map(r=><option key={r} value={r}>{regionName(r)} region</option>)}</select></label>
     </div>
     {(opponentId || target==='player') && <div><label className="text-sm">Find player<input className={control} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search player name" /></label>
       {query.trim() && <div className="mt-2 flex flex-wrap gap-2">{matches.map(p=><Button key={p.id} className="max-w-full break-words" onClick={()=>{change('compareTarget',String(p.id));setQuery('');}}>{p.username} · #{p.id} · {regionName(assignments?.get(p.id)?.region ?? 'unassigned')}</Button>)}{!matches.length && <p>No matching players</p>}</div>}
@@ -89,6 +92,8 @@ export default function PlayerComparison({playerId}: {playerId:number}) {
     {pending && <p role="status">Recalculating…</p>}
     {strength && !report && <p>No results for this period and format.</p>}
     {report && <p className="text-xs text-ctp-subtext0">{report.name} · {format} · through {report.asOf.slice(0,10)} · Overall Elo, 5+ matches in selection</p>}
+    {picker}
+    {view === 'summary' && <>
     <div className="grid gap-4 md:grid-cols-2">{rows.map(row=><Panel key={row.playerId} className="space-y-4">
       <div><Link className="inline-flex min-h-control items-center text-lg font-semibold text-ctp-blue" to={`/players/${row.playerId}`}>{name(row.playerId)}</Link><p className="text-sm text-ctp-subtext0">{regionName(assignments?.get(row.playerId)?.region ?? 'unassigned')}</p></div>
       <div className="flex flex-wrap items-baseline gap-3"><strong className="text-3xl">{number(row.rating)}</strong><span className="text-sm">Elo</span>{row.rating===null && <span className="text-xs text-ctp-subtext0">No eligible rating</span>}</div>
@@ -101,10 +106,13 @@ export default function PlayerComparison({playerId}: {playerId:number}) {
       </div><h4 className="text-sm font-medium">Direct results against this region</h4><RecordBar record={rows[0].regions.find(r=>r.region===selectedRegion)?.record ?? {wins:0,losses:0,ties:0}}/>
     </Panel>}
     {opponentId && rows.length===2 && <Panel className="space-y-4"><h3 className="font-semibold">Head to head · {name(playerId)}’s results</h3>{direct ? <RecordBar record={direct}/> : <p className="text-sm text-ctp-subtext0">No recorded meetings in this selection</p>}
+    </Panel>}
+    </>}
+    {view === 'opponents' && (!opponentId || rows.length !== 2 ? <p>Select another player to compare common opponents.</p> : <Panel>
       <h3 className="font-semibold">Common opponents · {common.length}</h3>{!common.length && <p className="text-sm text-ctp-subtext0">No common opponents in this selection</p>}
       {common.slice(0,10).map(c=><div key={c.id} className="border-t border-ctp-surface1 pt-3"><Link className="inline-flex min-h-control items-center text-sm text-ctp-blue" to={`/players/${c.id}`}>{name(c.id)}</Link><div className="grid gap-3 sm:grid-cols-2"><div><p className="mb-1 text-xs">{name(playerId)}</p><RecordBar record={c.a}/></div><div><p className="mb-1 text-xs">{name(opponentId)}</p><RecordBar record={c.b}/></div></div></div>)}
       {common.length>10 && <p className="text-xs text-ctp-subtext0">10 most-played common opponents shown</p>}
-    </Panel>}
-    {rows.map(row=><Panel key={row.playerId}><h3 className="mb-4 font-semibold">{name(row.playerId)} · by opponent region</h3><div className="grid gap-5 sm:grid-cols-2">{row.regions.map(r=><div key={r.region}><h4 className="mb-2 text-sm font-medium">{regionName(r.region)}</h4><RecordBar record={r.record}/><p className="mt-2 text-xs text-ctp-subtext0">Average pre-event opponent Elo {number(r.opponentRating)} · {r.ratedMatches}/{recordSize(r.record)} rated</p></div>)}</div>{!row.regions.length && <p className="text-sm text-ctp-subtext0">No recorded matches</p>}</Panel>)}
+    </Panel>)}
+    {view === 'regions' && rows.map(row=><Panel key={row.playerId}><h3 className="mb-4 font-semibold">{name(row.playerId)} · by opponent region</h3><div className="grid gap-5 sm:grid-cols-2">{row.regions.map(r=><div key={r.region}><h4 className="mb-2 text-sm font-medium">{regionName(r.region)}</h4><RecordBar record={r.record}/><p className="mt-2 text-xs text-ctp-subtext0">Average pre-event opponent Elo {number(r.opponentRating)} · {r.ratedMatches}/{recordSize(r.record)} rated</p></div>)}</div>{!row.regions.length && <p className="text-sm text-ctp-subtext0">No recorded matches</p>}</Panel>)}
   </section>;
 }

@@ -1,3 +1,4 @@
+import { useUrlFilters } from '../../components/filters/useUrlFilters';
 import PlayerSearchResult from '../players/PlayerSearchResult';
 import { usePlayerDecksData } from '../players/data';
 import { useChampionCardImages, useNamelessChampionCard } from '../players/useChampionCardImages';
@@ -12,13 +13,15 @@ import Button from '../../components/ui/Button';
 import { useCardsByNames } from '../events/useCardsByNames';
 import { usePlayerNameById } from '../tournaments/data';
 
+const defaults = () => ({ format: 'standard', season: 'all' });
+const fields = { format: 'format', season: 'season' };
+
 export default function BestPlayers({ cardName, playerId }: { cardName?: string; playerId?: number }) {
   const data = usePublishedData<BestPlayersData>('analysis-best-players', '/data/analysis/best-players.json');
   const status = usePublishedDataStatus('analysis-best-players', '/data/analysis/best-players.json');
   const playerName = usePlayerNameById();
-  const [format, setFormat] = useState('standard');
-  const [season, setSeason] = useState('all');
-  const [limit, setLimit] = useState(12);
+  const [{ format, season }, setFilters] = useUrlFilters(defaults, 'rank-', fields);
+  const [limit, setLimit] = useState(6);
   const [pending, startTransition] = useTransition();
   const relevant = useMemo(() => data?.rankings.filter(g => cardName ? g.card === cardName : g.players.some(p => p.playerId === playerId)) ?? [], [data, cardName, playerId]);
   const formats = [...new Set(relevant.map(g => g.format))].sort();
@@ -31,14 +34,14 @@ export default function BestPlayers({ cardName, playerId }: { cardName?: string;
   const champions = useMemo(() => new Map(playerDecks?.players.map(p => [p.playerId, p.topChampions[0]?.name]) ?? []), [playerDecks]);
   const championImages = useChampionCardImages(playerId === undefined ? [...new Set(rows.flatMap(g => g.players.map(p => champions.get(p.playerId)).filter((name): name is string => !!name)))] : []);
   const namelessCard = useNamelessChampionCard();
-  function change(action: () => void) { startTransition(() => { action(); setLimit(12); }); }
+  function change(action: () => void) { startTransition(() => { action(); setLimit(6); }); }
   return <Panel className="my-6 min-w-0">
-    <h2 className="text-xl font-semibold">Best Players</h2>
+    <h2 className="text-xl font-semibold">{playerId === undefined ? "Best Players" : "Card rankings"}</h2>
     <PublishedSourceStatus label="Best players" status={status} hasData={!!data} />
     {data && <>
       <div className="my-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="min-w-0 flex-1 text-sm">Format<select className="mt-1 block min-h-control w-full rounded border border-ctp-surface1 bg-ctp-base px-3" value={selectedFormat} onChange={e => change(() => setFormat(e.target.value))}>{(formats.length ? formats : [format]).map(f => <option key={f}>{f}</option>)}</select></label>
-        <label className="min-w-0 flex-1 text-sm">Season<select className="mt-1 block min-h-control w-full rounded border border-ctp-surface1 bg-ctp-base px-3" value={selectedSeason} onChange={e => change(() => setSeason(e.target.value))}><option value="all">All time</option>{seasons.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+        <label className="min-w-0 flex-1 text-sm">Format<select className="mt-1 block min-h-control w-full rounded border border-ctp-surface1 bg-ctp-base px-3" value={selectedFormat} onChange={e => change(() => setFilters({ format: e.target.value, season: 'all' }))}>{(formats.length ? formats : [format]).map(f => <option key={f}>{f}</option>)}</select></label>
+        <label className="min-w-0 flex-1 text-sm">Season<select className="mt-1 block min-h-control w-full rounded border border-ctp-surface1 bg-ctp-base px-3" value={selectedSeason} onChange={e => change(() => setFilters({ format: selectedFormat, season: e.target.value }))}><option value="all">All time</option>{seasons.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
       </div>
       {pending && <p role="status">Recalculating…</p>}
       {!rows.length && <p className="text-sm text-ctp-subtext1">No qualifying rankings yet.</p>}
@@ -57,7 +60,7 @@ export default function BestPlayers({ cardName, playerId }: { cardName?: string;
           </div>)}
         </div>)}
       </div>
-      {rows.length > limit && <Button className="mt-4" onClick={() => setLimit(n => n + 12)}>Show more cards</Button>}
+      {rows.length > limit && <Button className="mt-4" onClick={() => setLimit(n => n + 6)}>Show more cards</Button>}
     </>}
   </Panel>;
 }

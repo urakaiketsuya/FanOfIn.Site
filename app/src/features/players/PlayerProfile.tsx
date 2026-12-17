@@ -1,3 +1,5 @@
+import { matchRecord, matchWinRate } from './playerStats';
+import { usePlayerReport } from "./PlayerReportPicker";
 import { championEventCounts, playerChampionHistory } from "./playerDirectory";
 import BestPlayers from "../best-players/BestPlayers";
 import PlayerComparison from "./PlayerComparison";
@@ -10,7 +12,7 @@ import { useTournamentCardMatches } from "../../components/deck-search/useTourna
 import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { EVENT_CATEGORY_ORDER, type AchievementDefinition, type AchievementUnlock } from "@gatcg/shared";
+import { recordPercent, EVENT_CATEGORY_ORDER, type AchievementDefinition, type AchievementUnlock } from "@gatcg/shared";
 import { useOmnidexIndex, useOmnidexJudges, useOmnidexPlayers } from "../tournaments/data";
 import { useEloData, useEloHistoryData, useHipsterData, useRivalsData } from "./data";
 import HistoryChart from "../../components/HistoryChart";
@@ -24,6 +26,7 @@ import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
 import { Bar } from "../events/EventReportVisuals";
 import PlayerCardPatterns from "./PlayerCardPatterns";
+import { useBrowseParams } from "../../lib/useBrowseParams";
 import { useTabParam } from "../../lib/useTabParam";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
 import LoadMore from "../../components/LoadMore";
@@ -38,7 +41,7 @@ import { EmptyState } from "../../components/ui/ContentState";
 import PlayerEventFilters from "./PlayerEventFilters";
 
 type PlayerTab = "overview" | "cards" | "events" | "opponents" | "compare" | "judged";
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 10;
 
 export default function PlayerProfile() {
   const { id = "" } = useParams<{ id: string }>();
@@ -72,7 +75,7 @@ export default function PlayerProfile() {
     player?.username ?? judge?.username,
     (player || judge) && `Grand Archive TCG tournament history and stats for ${player?.username ?? judge?.username}.`,
   );
-  const rating = eloData?.ratings.find((r) => r.playerId === playerId);
+  const rating = eloData?.ratings.find((r) => r.playerId === playerId && r.matches > 0);
   const ratingHistory = eloHistoryData?.history[String(playerId)];
   const hipster = hipsterData?.playerScores.find((p) => p.playerId === playerId);
   const rivalsProfile = rivalsData?.players.find((p) => p.playerId === playerId);
@@ -102,10 +105,21 @@ export default function PlayerProfile() {
 
   const [deckFilter, setDeckFilter] = useDeckSearch();
   const cardMatches = useTournamentCardMatches(deckFilter.cards);
-  const [eventCategory, setEventCategory] = useState<string | null>(null);
+  const [params, setParams] = useBrowseParams();
+  const eventCategory = params.get("event-type");
+  const season = params.get("event-season");
+  const eventSeasonId = season && /^\d+$/.test(season) ? Number(season) : null;
+  function setEventFilter(key: string, value: string | number | null) {
+    setParams(next => {
+      if (value === null) next.delete(key);
+      else next.set(key, String(value));
+      return next;
+    }, { replace: true });
+  }
   const eventChampion = deckFilter.champion || null;
   const setEventChampion = (champion: string | null) => setDeckFilter(f => ({ ...f, champion: champion ?? "" }));
-  const [eventSeasonId, setEventSeasonId] = useState<number | null>(null);
+  const [showChampions, setShowChampions] = useState(false);
+  const [upsetCount, setUpsetCount] = useState(5);
   const [eventsVisibleCount, setEventsVisibleCount] = useState(PAGE_SIZE);
   const [judgedVisibleCount, setJudgedVisibleCount] = useState(PAGE_SIZE);
 
@@ -157,6 +171,8 @@ export default function PlayerProfile() {
   useEffect(() => {
     setEventsVisibleCount(PAGE_SIZE);
     setJudgedVisibleCount(PAGE_SIZE);
+    setShowChampions(false);
+    setUpsetCount(5);
   }, [playerId]);
 
   const visibleJudgedEvents = judgedEvents.slice(0, judgedVisibleCount);
@@ -164,22 +180,24 @@ export default function PlayerProfile() {
   const availableTabs = useMemo(() => {
     const list: { key: PlayerTab; label: string }[] = [];
     if (player) {
-      list.push({ key: "overview", label: "Results" });
+      list.push({ key: "overview", label: "Overview" });
       list.push({ key: "cards", label: "Cards" });
       list.push({ key: "events", label: `Events (${events.length})` });
-      list.push({ key: "opponents", label: "Opponents" });
-      list.push({ key: "compare", label: "Compare player" });
+      list.push({ key: "opponents", label: "Matchups" });
+      list.push({ key: "compare", label: "Compare" });
     }
     if (judge) list.push({ key: "judged", label: `Judged (${judgedEvents.length})` });
     return list;
   }, [player, judge, events.length, judgedEvents.length]);
   const [tab, setManualTab] = useTabParam<PlayerTab>("tab", availableTabs.map(t => t.key), availableTabs[0]?.key ?? "overview");
 
+  const [cardView, cardPicker] = usePlayerReport("cards");
+  const [matchup, matchupPicker] = usePlayerReport("matchups");
   const championImages = useChampionCardImages(topChampions.map((c) => c.name));
 
   if (playersData && judgesData && !player && !judge) {
     return (
-      <PageLayout data-component="PlayerProfile">
+      <PageLayout width="wide" data-component="PlayerProfile">
         <EmptyState
           title="Player not found"
           description={`Player ${playerId} isn't in the ingested roster yet.`}
@@ -190,17 +208,14 @@ export default function PlayerProfile() {
   }
 
   return (
-    <PageLayout data-component="PlayerProfile">
-      <Link to="/players" className="inline-flex min-h-control items-center rounded text-sm text-ctp-blue hover:underline focus-visible:outline-2">
-        &larr; All players
-      </Link>
+    <PageLayout width="wide" data-component="PlayerProfile">
 
       <PublishedSourceStatus label="Players" status={playersStatus} hasData={!!playersData} />
       {player?.country === "US" && <PublishedSourceStatus label="Region stores" status={regionStoresStatus} hasData={!!playerRegions} />}
       {!player && <PublishedSourceStatus label="Judges" status={judgesStatus} hasData={!!judgesData} />}
       {(player || judge) && (
         <>
-          <Panel elevation={1} className="mt-3 overflow-hidden border-t-4 border-t-ctp-blue">
+          <Panel elevation={1} className="mt-1 overflow-hidden border-t-4 border-t-ctp-blue">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1 basis-40">
                 <p className="mb-1 text-xs font-medium uppercase tracking-wide text-ctp-subtext0">{player ? "Player record" : "Judge record"}</p>
@@ -216,7 +231,7 @@ export default function PlayerProfile() {
                 })()}
                 {playRegion && <div className="text-sm text-ctp-subtext1">{playRegion.region ? <Link className="inline-flex min-h-control items-center hover:text-ctp-blue focus-visible:outline-2" to={`/regions?group=region&region=${playRegion.region}`}>{REGION_LABELS[playRegion.region]} · inferred play region</Link> : 'Play region unassigned'}</div>}
               </div>
-              {topChampions[0] && <Link to={`/champions/${championNameToSlug(topChampions[0].name)}`} className="w-20 shrink-0 rounded focus-visible:outline-2 focus-visible:outline-ctp-blue"><CardArtTile card={championImages.get(topChampions[0].name)} name={topChampions[0].name} artworkOnly /><span className="mt-1 block text-center text-xs">{topChampions[0].name}</span></Link>}
+              {topChampions[0] && <Link to={`/champions/${championNameToSlug(topChampions[0].name)}`} className="w-14 shrink-0 rounded focus-visible:outline-2 focus-visible:outline-ctp-blue"><CardArtTile card={championImages.get(topChampions[0].name)} name={topChampions[0].name} /><span className="mt-1 block text-center text-xs">{topChampions[0].name}</span></Link>}
 
             </div>
 
@@ -226,9 +241,9 @@ export default function PlayerProfile() {
                 </Link>
               )}
             {player && <PublishedSourceStatus label="Ratings" status={eloStatus} hasData={!!eloData} />}
-            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2">
+            <div className="mt-2 grid grid-cols-[1fr_1.6fr_1fr] gap-1 sm:flex sm:[&>*]:flex-1">
               {rating && <ProfileMetric label="Rating" value={Math.round(rating.rating).toLocaleString()} />}
-              {rating && <ProfileMetric label="All-time W–L–T" value={`${rating.wins}–${rating.losses}–${rating.ties}`} />}
+              {rating && <ProfileMetric label="All-time W–L–T" value={matchRecord(rating)} />}
               {player && <ProfileMetric label="Events" value={index ? allEvents.length.toLocaleString() : "—"} />}
               {judge && <ProfileMetric label="Judge level" value={judge.judgeLevel} />}
               {!player && judge && <><ProfileMetric label="Experience" value={judge.judgeExperience.toLocaleString()} /><ProfileMetric label="Judged events" value={judge.eventIds.length} /></>}
@@ -240,19 +255,43 @@ export default function PlayerProfile() {
       )}
 
       {availableTabs.length > 0 && (
-        <div className="mt-5"><Tabs tabs={availableTabs} active={tab} onChange={setManualTab} label="Player profile view" baseId="player-profile" variant="pill" wrap /></div>
+        <div className="mt-3"><Tabs tabs={availableTabs} active={tab} onChange={setManualTab} label="Player profile view" baseId="player-profile" variant="underline" wrap /></div>
       )}
 
       <TabPanel baseId="player-profile" tab="overview" active={tab}>
-      {tab === "overview" && <BestPlayers playerId={playerId} />}
-      {player && <PlayerCompetitionReport playerId={playerId} />}
+      <PlayerCompetitionReport playerId={playerId} view="overview" />
+      <div className="grid items-start gap-x-6 lg:grid-cols-2">
+      <Section className="mt-6" heading="compact" title="Most played champions">
+        <PublishedSourceStatus label="Champion records" status={resultStatus} hasData={!!popularityIndexData || !!player?.championEvents?.length} />
+        {topChampions.length > 0 && <p className="mb-4 text-xs text-ctp-subtext1">All-time · {championByEventId.size} {championByEventId.size === 1 ? "event" : "events"} with known champions</p>}
+        {popularityIndexData && !topChampions.length && <p className="text-sm text-ctp-subtext1">No champions recorded.</p>}
+        <ol className="space-y-1">
+          {topChampions.slice(0, showChampions ? undefined : 3).map(c => {
+            const share = 100 * c.eventCount / championByEventId.size;
+            return <li key={c.name}>
+              <Link to={`/champions/${championNameToSlug(c.name)}`} className="flex min-h-control items-center gap-3 rounded py-1 hover:text-ctp-blue focus-visible:outline-2">
+                <div className="w-9 shrink-0"><CardArtTile name={c.name} card={championImages.get(c.name)} /></div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm tabular-nums">
+                    <strong className="break-words">{c.name}</strong>
+                    <span>{c.eventCount}/{championByEventId.size} · {share.toFixed(1)}%</span>
+                  </div>
+                  <Bar value={share} label={`${c.name} event share`} blue />
+                </div>
+              </Link>
+            </li>;
+          })}
+        </ol>
+        {topChampions.length > 3 && <Button variant="ghost" aria-expanded={showChampions} onClick={() => setShowChampions(v => !v)}>{showChampions ? "Show fewer" : "All champions"}</Button>}
+      </Section>
       {recentEvents.length > 0 && (
-        <Section className="mt-6" heading="compact" title="Recent events" actions={allEvents.length > recentEvents.length ? <Button variant="ghost" size="sm" onClick={() => setManualTab("events")}>View all {allEvents.length}</Button> : undefined}>
+        <Section className="mt-6" heading="compact" title="Latest events · All formats" actions={ <Button variant="ghost" size="sm" onClick={() => setManualTab("events")}>Event history</Button>}>
           <PublishedSourceStatus label="Event results" status={resultStatus} hasData={!!popularityIndexData} />
-          <div className="space-y-2">{recentEvents.map((event) => <PlayerEventDecklistRow key={event.id} event={event} playerId={playerId} result={resultsByEvent.get(event.id)} resultsLoaded={!!popularityIndexData} championName={championByEventId.get(event.id)} />)}</div>
+          <div className="space-y-2">{recentEvents.map((event) => <PlayerEventDecklistRow preview key={event.id} event={event} playerId={playerId} result={resultsByEvent.get(event.id)} resultsLoaded={!!popularityIndexData} championName={championByEventId.get(event.id)} />)}</div>
         </Section>
       )}
 
+      </div>
       {((ratingHistory?.length ?? 0) >= 2 || hipster || playerAchievements.length > 0) && <Section className="mt-6" heading="compact" title="Rating & milestones">
             {ratingHistory && ratingHistory.length >= 2 && (
               <div className="mt-4 border-t border-ctp-surface1 pt-3">
@@ -262,50 +301,45 @@ export default function PlayerProfile() {
             )}
 
             {(hipster || judge || playerAchievements.length > 0) && <div className="mt-4 flex flex-wrap gap-2 border-t border-ctp-surface1 pt-3 text-xs text-ctp-subtext1">
-              {hipster && <span className="rounded-md bg-ctp-base/70 px-3 py-2">Build novelty {(hipster.avgScore * 100).toFixed(0)} · {hipster.deckCount} decks</span>}
-              {judge && <span className="rounded-md bg-ctp-base/70 px-3 py-2">{judge.judgeExperience.toLocaleString()} judge XP</span>}
+              {hipster && <span className="rounded-md bg-ctp-base/70 px-1 py-2 text-center">Build novelty {(hipster.avgScore * 100).toFixed(0)} · {hipster.deckCount} decks</span>}
+              {judge && <span className="rounded-md bg-ctp-base/70 px-1 py-2 text-center">{judge.judgeExperience.toLocaleString()} judge XP</span>}
               {playerAchievements.map(({ definition }) => <span key={definition.id} className="rounded-md bg-ctp-yellow/10 px-3 py-2 text-ctp-yellow">{definition.name}</span>)}
             </div>}
       </Section>}
       </TabPanel>
-      <TabPanel baseId="player-profile" tab="cards" active={tab} keepMounted>
-      <Section className="mt-6" heading="compact" title="Most played champions">
-        <PublishedSourceStatus label="Champion records" status={resultStatus} hasData={!!popularityIndexData || !!player?.championEvents?.length} />
-        {topChampions.length > 0 && <p className="mb-4 text-xs text-ctp-subtext1">All-time · {championByEventId.size} {championByEventId.size === 1 ? "event" : "events"} with known champions</p>}
-        {popularityIndexData && !topChampions.length && <p className="text-sm text-ctp-subtext1">No champions recorded.</p>}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{topChampions.slice(0, 5).map(c => {
-          const value = championByEventId.size ? c.eventCount / championByEventId.size * 100 : 0;
-          return <article key={c.name} className="min-w-0 space-y-2"><Link to={`/champions/${championNameToSlug(c.name)}`} className="block rounded focus-visible:outline-2 focus-visible:outline-ctp-blue"><CardArtTile name={c.name} card={championImages.get(c.name)} artworkOnly /><span className="mt-2 block text-sm font-semibold">{c.name}</span></Link><div className="flex flex-wrap justify-between gap-1 text-sm"><strong>{value.toFixed(0)}%</strong><span className="text-xs text-ctp-subtext1">{c.eventCount}/{championByEventId.size} events</span></div><Bar value={value} label={`${c.name} event share`} blue /></article>;
-        })}</div>
-      </Section>
-      <PlayerCardPatterns playerId={playerId} active={tab === "cards"} />
+      <TabPanel baseId="player-profile" tab="cards" active={tab}>
+      {cardPicker}
+      {cardView === "rankings" ? <BestPlayers playerId={playerId} />
+        : cardView === "decks" ? <PlayerCompetitionReport playerId={playerId} view="decks" />
+        : <PlayerCardPatterns playerId={playerId} view={cardView} />}
       </TabPanel>
       <TabPanel baseId="player-profile" tab="compare" active={tab}>{tab === "compare" && <PlayerComparison playerId={playerId} />}</TabPanel>
       <TabPanel baseId="player-profile" tab="opponents" active={tab}>
-      <PublishedSourceStatus label="Opponents" status={rivalsStatus} hasData={!!rivalsData} />
-      <PublishedSourceStatus label="Ratings" status={eloStatus} hasData={!!eloData} />
-      {rivalsData && eloData && upsets.length === 0 && !rivalsProfile?.rivals.length && <p className="mt-6 text-sm text-ctp-subtext1">No recorded opponents.</p>}
-      {(upsets.length > 0 || (rivalsProfile && rivalsProfile.rivals.length > 0)) && (
-        <Section className="mt-6" heading="compact" title="Head-to-head · All-time">
-          {upsets.length > 0 && (
-            <div className="space-y-1 text-sm">
-              <h3 className="mb-2 font-medium text-ctp-text">Notable upsets</h3>
-              {upsets.map((u, i) => <div key={i} className="text-ctp-subtext1"><span className={u.winnerId === playerId ? "text-ctp-green" : "text-ctp-red"}>{u.winnerId === playerId ? "Won" : "Lost"}</span>{" "}a {Math.abs(u.eloSwing).toFixed(0)}-point swing at <Link to={`/events/${u.eventId}`} className="text-ctp-blue hover:underline">{u.eventName}</Link></div>)}
-            </div>
-          )}
-          {rivalsProfile && rivalsProfile.rivals.length > 0 && (
-            <div className={upsets.length > 0 ? "mt-5 border-t border-ctp-surface1 pt-4" : ""}>
-              <h3 className="mb-2 text-sm font-medium text-ctp-text">Rivals</h3>
-              <div className="space-y-1">
-                {rivalsProfile.rivals.map((r) => {
-                  const opponent = playersData?.players.find((p) => p.id === r.opponentId);
-                  return <Link key={r.opponentId} to={`/players/${r.opponentId}`} className="flex min-h-control flex-wrap items-center gap-2 rounded border-b border-ctp-surface1 py-2 text-sm hover:text-ctp-blue focus-visible:outline-2"><span className="min-w-0 flex-1 break-words text-ctp-text">{opponent?.username ?? `Player #${r.opponentId}`}</span><span className="text-ctp-subtext0">{r.wins}-{r.losses}{r.ties > 0 ? `-${r.ties}` : ""}</span><span className={r.winRate < 0.5 ? "text-ctp-red" : r.winRate > 0.5 ? "text-ctp-green" : "text-ctp-subtext1"}>{(r.winRate * 100).toFixed(0)}%</span></Link>;
-                })}
-              </div>
-            </div>
-          )}
-        </Section>
-      )}
+      {matchupPicker}
+      {matchup === "champions" && <PlayerCompetitionReport playerId={playerId} view="champions" />}
+      {matchup === "players" && <Section className="mt-4" heading="compact" title="Rivals · All-time W–L–T and win rate">
+        <PublishedSourceStatus label="Opponents" status={rivalsStatus} hasData={!!rivalsData} />
+        {rivalsData && !rivalsProfile?.rivals.length && <p>No recorded rivals.</p>}
+        <div className="divide-y divide-ctp-surface1 text-sm tabular-nums">
+          {rivalsProfile?.rivals.slice().sort((a, b) => (recordPercent(a) ?? 0) - (recordPercent(b) ?? 0)).map(r => {
+            const opponent = playersData?.players.find(p => p.id === r.opponentId);
+            return <Link key={r.opponentId} to={`/players/${r.opponentId}`} className="flex min-h-control items-center gap-3 rounded py-2 hover:text-ctp-blue focus-visible:outline-2">
+              <span className="min-w-0 flex-1 break-words">{opponent?.username ?? `Player #${r.opponentId}`}</span>
+              <span className="text-ctp-subtext0">{matchRecord(r)}</span>
+              <strong className="w-16 text-right">{matchWinRate(r)}</strong>
+            </Link>;
+          })}
+        </div>
+      </Section>}
+      {matchup === "upsets" && <Section className="mt-4" heading="compact" title="Notable upsets · All time">
+        <PublishedSourceStatus label="Ratings" status={eloStatus} hasData={!!eloData} />
+        {eloData && !upsets.length && <p>No recorded upsets.</p>}
+        {upsets.slice(0, upsetCount).map((u, i) => <Link key={i} to={`/events/${u.eventId}?player=${playerId}`} className="flex min-h-control items-center justify-between gap-3 border-b border-ctp-surface1 py-2 text-sm hover:underline focus-visible:outline-2">
+          <span className="min-w-0 break-words">{u.eventName}</span>
+          <strong className={u.winnerId === playerId ? "text-ctp-green" : "text-ctp-red"}>{u.winnerId === playerId ? "+" : "−"}{Math.abs(u.eloSwing).toFixed(0)} Elo</strong>
+        </Link>)}
+        <LoadMore remaining={upsets.length - upsetCount} onLoadMore={() => setUpsetCount(n => n + 5)} />
+      </Section>}
       </TabPanel>
 
       <TabPanel baseId="player-profile" tab="events" active={tab} keepMounted>
@@ -319,7 +353,7 @@ export default function PlayerProfile() {
           <PublishedSourceStatus label="Events" status={eventsStatus} hasData={!!index} />
           <DeckSearchFilters cards={deckFilter.cards} onCardsChange={cards => setDeckFilter(f => ({ ...f, cards }))} />
           {!!deckFilter.cards.length && <PublishedSourceStatus label="Deck cards" status={cardMatches.status} hasData={cardMatches.hasData} />}
-          <PlayerEventFilters categories={categoriesPresent} champions={championsPresent} seasons={seasonsPresent} category={eventCategory} champion={eventChampion} seasonId={eventSeasonId} onCategoryChange={setEventCategory} onChampionChange={setEventChampion} onSeasonChange={setEventSeasonId} />
+          <PlayerEventFilters categories={categoriesPresent} champions={championsPresent} seasons={seasonsPresent} category={eventCategory} champion={eventChampion} seasonId={eventSeasonId} onCategoryChange={value => setEventFilter("event-type", value)} onChampionChange={setEventChampion} onSeasonChange={value => setEventFilter("event-season", value)} />
 
           <div className="mt-2 space-y-2">
             {index && events.length === 0 && <p className="py-4 text-sm text-ctp-subtext1">No events match these filters.</p>}
@@ -354,5 +388,5 @@ export default function PlayerProfile() {
 }
 
 function ProfileMetric({ label, value }: { label: string; value: string | number }) {
-  return <div className="min-w-0 rounded-lg bg-ctp-base/70 px-3 py-2"><div className="break-words text-lg font-semibold tabular-nums sm:text-2xl text-ctp-text">{value}</div><div className="text-xs text-ctp-subtext0">{label}</div></div>;
+  return <div className="min-w-0 rounded-lg bg-ctp-base/70 px-1 py-2 text-center"><div className="break-words text-sm font-semibold tabular-nums sm:text-2xl text-ctp-text">{value}</div><div className="text-xs text-ctp-subtext0">{label}</div></div>;
 }

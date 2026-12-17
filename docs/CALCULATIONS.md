@@ -94,6 +94,8 @@ cases Elo does: pairings with no second side (byes), and team-format pairings (`
 team-name string, not a numeric player id, for those formats — no individual identity to attach a
 rivalry to).
 
+On player pages, win percentage is wins divided by all recorded matches, including ties in the denominator. Rivals use that percentage for display and sorting. The published rivals field `winRate` gives half credit for ties and remains unchanged for other consumers.
+
 ## Meta-wide per-card and per-keyword win-rate stats (`cardStats.ts`, `cardQuantityStats.ts`, `deckCompositionStats.ts`, `keywordStats.ts`)
 
 Four analysis modules sharing one shape: walk every event's decklists + standings, bucket by some

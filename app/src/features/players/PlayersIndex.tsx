@@ -1,3 +1,4 @@
+import { matchRecord, matchWinRate } from './playerStats';
 import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { useBrowseState } from "../../lib/useBrowseState";
 import PlayerSearchResult, { PersonAvatar } from "./PlayerSearchResult";
@@ -5,7 +6,7 @@ import { championEventCounts, matchesPlayerSearch, playerDirectoryRows } from ".
 import { usePlayerRegions } from "./usePlayerRegions";
 import { REGION_LABELS } from "../../lib/regions";
 import { useCompetition } from "../competition/data";
-import { recordPercent, recordSize, type CompetitionPlayer } from "@gatcg/shared";
+import { recordSize, type CompetitionPlayer } from "@gatcg/shared";
 import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Link } from "react-router-dom";
@@ -22,7 +23,7 @@ import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
 import { InlineState } from "../../components/ui/ContentState";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 20;
 
 type TabMode = "players" | "judges";
 const TABS: readonly TabMode[] = ["players", "judges"];
@@ -47,7 +48,7 @@ export default function PlayersIndex() {
   }, [playerDecksData]);
 
   return (
-    <PageLayout data-component="PlayersIndex">
+    <PageLayout width="wide" data-component="PlayersIndex">
       <PageHeader
         title="Players"
         description={
@@ -128,22 +129,22 @@ function PlayerRankingView({ topChampionById }: { topChampionById: Map<number, s
       )}
       {playersData && rows.length > 0 && (
         <p className="mt-4 text-xs text-ctp-subtext0">
-          {rows.length} player{rows.length === 1 ? "" : "s"}
+          {rows.length.toLocaleString()} player{rows.length === 1 ? "" : "s"}
 
         </p>
       )}
 
       <PublishedSourceStatus label="Recent records" status={recentStatus} hasData={!!recent} />
       {recent && <p className="mt-4 text-xs text-ctp-subtext1">Recent record · Standard · {recent.from} – {recent.to} · Individual events · All tiers · Ranked + unranked</p>}
-      <ol aria-label="Player directory" className="mt-4 space-y-3">
+      <ol aria-label="Player directory" className="mt-3 space-y-1">
         {visible.map(({ player, rating, rank }) => {
           const topChampion = topChampionById.get(player.id) ?? championEventCounts(player.championEvents ?? [])[0]?.name;
           const card = topChampion ? championImages.get(topChampion) : namelessCard;
           const recentRow = recentById.get(player.id);
           return <li key={player.id}><PlayerSearchResult playerId={player.id} name={player.username} rank={rank ?? undefined} championName={topChampion} card={card} region={regions?.get(player.id)?.region ? REGION_LABELS[regions.get(player.id)!.region!] : undefined}>
-              <div><strong className="text-lg tabular-nums">{rating ? Math.round(rating.rating) : "—"}</strong><span className="block text-xs text-ctp-subtext1">{rating ? "Rating" : eloData ? "Not yet rated" : eloStatus.phase === "error" ? "Unavailable" : "Loading"}</span>{rating && isProvisionalRating(rating.matches) && <span className="block text-xs text-ctp-yellow">Provisional</span>}</div>
-              <div><strong className="break-words text-sm tabular-nums">{rating ? `${rating.wins}–${rating.losses}–${rating.ties}` : "—"}</strong><span className="block text-xs text-ctp-subtext1">All-time W–L–T</span></div>
-              <div><strong className="text-lg tabular-nums">{recentRow && recordSize(recentRow.record) ? `${recordPercent(recentRow.record)!.toFixed(0)}%` : '—'}</strong><span className="block text-xs text-ctp-subtext1">Recent wins</span><span className="block text-xs text-ctp-subtext1">{recentRow ? `${recordSize(recentRow.record)} matches` : recent ? 'No recent record' : 'Unavailable'}</span></div>
+              <div><strong className="text-lg tabular-nums">{rating ? Math.round(rating.rating).toLocaleString() : "—"}</strong><span className="block text-xs text-ctp-subtext1">{rating ? "Rating" : eloData ? "Not yet rated" : eloStatus.phase === "error" ? "Unavailable" : "Loading"}</span>{rating && isProvisionalRating(rating.matches) && <span className="block text-xs text-ctp-yellow">Provisional</span>}</div>
+              <div><strong className="break-words text-sm tabular-nums">{rating ? matchRecord(rating) : "—"}</strong><span className="block text-xs text-ctp-subtext1">All-time W–L–T</span></div>
+              <div><strong className="text-lg tabular-nums">{recentRow ? matchWinRate(recentRow.record) : '—'}</strong><span className="block text-xs text-ctp-subtext1">Recent wins</span><span className="block text-xs text-ctp-subtext1">{recentRow ? `${recordSize(recentRow.record)} matches` : recent ? 'No recent record' : 'Unavailable'}</span></div>
           </PlayerSearchResult></li>;
         })}
       </ol>
@@ -193,7 +194,7 @@ function JudgesView({ topChampionById }: { topChampionById: Map<number, string> 
       <PublishedSourceStatus label="Judges" status={judgesStatus} hasData={!!judgesData} />
       {judgesData && judges.length === 0 && <InlineState className="mt-6">No judges match "{search}".</InlineState>}
 
-      <ul aria-label="Judges" className="mt-4 space-y-3">{visibleJudges.map(judge => {
+      <ul aria-label="Judges" className="mt-3 space-y-1">{visibleJudges.map(judge => {
         const topChampion = topChampionById.get(judge.id);
         return <li key={judge.id}><Link to={`/players/${judge.id}`} className="grid min-w-0 gap-3 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-4 hover:border-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue sm:grid-cols-2"><div className="flex min-w-0 items-center gap-3"><PersonAvatar championName={topChampion ?? 'Nameless Champion'} card={topChampion ? championImages.get(topChampion) : namelessCard} /><span className="break-words font-semibold">{judge.username}</span></div><div className="grid grid-cols-3 gap-2 text-sm"><div><strong>{judge.judgeLevel}</strong><span className="block text-xs text-ctp-subtext1">Level</span></div><div><strong>{judge.judgeExperience.toLocaleString()}</strong><span className="block text-xs text-ctp-subtext1">Experience</span></div><div><strong>{judge.eventIds.length}</strong><span className="block text-xs text-ctp-subtext1">Events judged</span></div></div></Link></li>;
       })}</ul>
