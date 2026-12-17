@@ -33,3 +33,12 @@ The Standard builder now shows a single card win estimate. Confirm that GAO
 reporting seats. A card reported by both players in every decisive game should
 have a 50% rate. Check one card shared by both sources against the formula in
 [Calculations](CALCULATIONS.md#card-win-estimates-in-suggested-cards).
+
+### Verify builder impact after deployment
+
+Refresh the simulator summary and check GAO championAnalysis.champions[].standardBySpirit.
+Each published card needs five Standard non-mirror matches with it and five without
+it for one champion and Spirit. Empty arrays are expected for sparse samples.
+In Suggested cards, select the matching champion and Spirit without an archetype
+filter. Check the match counts under “Why this card?” against the export.
+Older snapshots continue to use tournament impact and the pooled win estimate.

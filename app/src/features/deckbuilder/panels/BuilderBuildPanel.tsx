@@ -21,10 +21,15 @@ export default function BuilderBuildPanel() {
   const evidence = useMemo(() => new Map(b.cardCategoryRecommendations.map(item => {
     const impact = impacts.get(item.card.name);
     const quantity = `${item.recommendedQuantity} ${item.recommendedQuantity === 1 ? "copy" : "copies"} suggested.`;
-    const comparison = impact
-      ? ` Comparable tournament decks averaged ${(impact.avgWinRateWith * 100).toFixed(1)}% wins with this card (${impact.deckCountWith} decks) and ${(impact.avgWinRateWithout * 100).toFixed(1)}% without it (${impact.deckCountWithout} decks).`
+    const decks = impact?.tournament;
+    const matches = impact?.matches;
+    const comparison = decks
+      ? ` Comparable tournament decks averaged ${(decks.avgWinRateWith * 100).toFixed(1)}% wins with this card (${decks.deckCountWith} decks) and ${(decks.avgWinRateWithout * 100).toFixed(1)}% without it (${decks.deckCountWithout} decks).`
       : "";
-    return [item.card.name, quantity + comparison];
+    const simulated = matches
+      ? ` Simulated results averaged ${(matches.withRate * 100).toFixed(1)}% with this card (${matches.withCount} matches) and ${(matches.withoutRate * 100).toFixed(1)}% without it (${matches.withoutCount} matches). Draws count as half a win.`
+      : "";
+    return [item.card.name, quantity + comparison + simulated];
   })), [b.cardCategoryRecommendations, impacts]);
   const suggestedNames = useMemo(()=>[...new Set(b.cardCategoryRecommendations.map(item=>item.card.name))],[b.cardCategoryRecommendations]);
   const showEstimates = b.recommendationsEnabled && b.deckFormat === "STANDARD" && !!b.championName && !!b.spiritFilter;

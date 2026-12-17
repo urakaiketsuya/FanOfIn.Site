@@ -135,8 +135,10 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
   const build = useMemo(() => buildChosenDeck(lockedCards, lockedSections, spiritFilter, catalogByName),
     [lockedCards, lockedSections, spiritFilter, catalogByName]);
   const impacts = useMemo(() => cardImpactScores(recommendationRows,
-    recommendationsEnabled && deckFormat === "STANDARD" ? spiritFilter : null),
-    [recommendationRows, recommendationsEnabled, deckFormat, spiritFilter]);
+    recommendationsEnabled && deckFormat === "STANDARD" ? spiritFilter : null,
+    selectedArchetype ? undefined : simulatorSummary?.matchSources?.find(source => source.sourceId === "gao")
+      ?.championAnalysis?.champions.find(row => row.name === championName), cardCatalog),
+    [recommendationRows, recommendationsEnabled, deckFormat, spiritFilter, selectedArchetype, simulatorSummary, championName, cardCatalog]);
   const simulatorResult = useSimulatorSuggestedBuild(build, simulatorSummary, cardCatalog, impacts);
   const { estimates } = simulatorResult;
   const effectivePopulationSource: PopulationSource = deckFormat === "PANTHEON" ? "community" : populationSource;

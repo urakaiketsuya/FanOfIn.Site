@@ -1,14 +1,16 @@
 import { championLine, deckElements } from "../../shared/src/deckIdentity";
 import { REVIEWED_ARCHETYPE_CORES } from "../../shared/src/reviewedArchetype";
 import type { GaoAnalysis, GaoChampion, GaoRecord } from "../../shared/src/simulator-types";
+import { buildSpiritCanonicalNames } from "../../shared/src/spiritNames";
 import catalog from "./gao-catalog.json";
 
 type Card = { uuid: string; name: string; elements: string[]; types: string[]; subtypes: string[] };
 type Line = { cardId: string; quantity: number };
 type Deck = { main: Line[]; material: Line[] };
 type Game = { first: number | null; winner: number | null; turns: number | null };
-export type GaoRow = { winner: number | null; leftDeck: string; rightDeck: string; games: string };
+export type GaoRow = { format?: string; winner: number | null; leftDeck: string; rightDeck: string; games: string };
 
+const canonical = buildSpiritCanonicalNames(catalog);
 const lookup = new Map<string, Card | null>();
 for (const card of catalog) {
   for (const key of [card.uuid, ...card.aliases]) {
@@ -17,6 +19,7 @@ for (const card of catalog) {
 }
 
 function identify(deck: Deck) {
+  const spirits = new Set<string>();
   const champions = new Set<string>();
   const quantities = new Map<Card, number>();
   const elements = new Map<string, number>();
@@ -26,6 +29,9 @@ function identify(deck: Deck) {
       if (!card) return { kind: "unresolved" as const };
       const name = section === "material" && championLine(card);
       if (name) champions.add(name);
+      if (section === "material" && card.types.includes("CHAMPION") && card.subtypes.includes("SPIRIT")) {
+        spirits.add(canonical.get(card.name) ?? card.name);
+      }
       quantities.set(card, (quantities.get(card) ?? 0) + line.quantity);
       for (const element of card.elements) elements.set(element, (elements.get(element) ?? 0) + line.quantity);
     }
@@ -36,7 +42,7 @@ function identify(deck: Deck) {
   const names = new Set([...quantities.keys()].map(card => card.name));
   const cores = REVIEWED_ARCHETYPE_CORES.filter(rule => rule.champion === name &&
     [rule.core, ...rule.alternateCores ?? []].some(core => core.length && core.every(card => names.has(card))));
-  return { kind: "classified" as const, name, quantities, cores, elements: deckElements(elements).sort().join(" + ") || "NORM" };
+  return { kind: "classified" as const, spirit: spirits.size === 1 ? [...spirits][0] : undefined, name, quantities, cores, elements: deckElements(elements).sort().join(" + ") || "NORM" };
 }
 
 const record = () => ({ matches: 0, wins: 0, draws: 0 });
@@ -53,6 +59,7 @@ function champion() {
   return { ...record(), decks: 0, mirrors: 0, first: gameRecord(), second: gameRecord(),
     firstMatches: 0, secondMatches: 0, turnMatches: 0, turns: 0, gamesWithTurns: 0,
     opponents: new Map<string, GaoRecord>(), elements: new Map<string, GaoRecord>(),
+    standardBySpirit: new Map<string, GaoRecord & { cards: Map<string, GaoRecord> }>(),
     cores: new Map<string, GaoRecord>(), cards: new Map<string, GaoRecord & { quantities: Map<string, GaoRecord> }>() };
 }
 
@@ -80,6 +87,11 @@ export function analyzeGao(rows: GaoRow[], minimum: number): GaoAnalysis {
         if (row.winner === null) target.draws++;
       }
       add(group);
+      if (row.format === "standard" && deck.spirit) {
+        const cohort = bucket(group.standardBySpirit, deck.spirit, () => ({ ...record(), cards: new Map<string, GaoRecord>() }));
+        add(cohort);
+        for (const card of deck.quantities.keys()) add(bucket(cohort.cards, card.uuid, record));
+      }
       if (rival.name) add(bucket(group.opponents, rival.name, record));
       add(bucket(group.elements, deck.elements, record));
       for (const core of deck.cores) add(bucket(group.cores, core.name, record));
@@ -116,6 +128,12 @@ export function analyzeGao(rows: GaoRow[], minimum: number): GaoAnalysis {
       second: secondMatches >= minimum ? group.second : gameRecord(),
       gamesWithTurns: turnMatches >= minimum ? group.gamesWithTurns : 0,
       turns: turnMatches >= minimum ? group.turns : 0,
+      standardBySpirit: publish(group.standardBySpirit).map(({ name: spirit, ...counts }) => ({
+        spirit, ...counts,
+        cards: publish(group.standardBySpirit.get(spirit)!.cards)
+          .filter(card => counts.matches - card.matches >= minimum)
+          .map(({ name: cardId, ...card }) => ({ cardId, ...card })),
+      })).filter(cohort => cohort.cards.length),
       opponents: publish(group.opponents), elements: publish(group.elements), cores: publish(group.cores),
       cards: publish(group.cards).map(({ name: cardId, ...counts }) => ({
         cardId, ...counts, quantities: publish(group.cards.get(cardId)!.quantities)

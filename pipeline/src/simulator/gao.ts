@@ -21,6 +21,22 @@ export function validChampionAnalysis(source: NonNullable<SimulatorSummary["matc
       || row.decks !== row.matches + row.mirrors * 2 || row.matches + row.mirrors > source.matches
       || !count(row.turns) || !count(row.gamesWithTurns) || row.gamesWithTurns > source.gamesWithTurns
       || (row.gamesWithTurns ? row.gamesWithTurns < 5 : row.turns !== 0)) return false;
+    if (row.standardBySpirit !== undefined) {
+      if (!unique(row.standardBySpirit, cohort => cohort.spirit)) return false;
+      let wins = row.wins, draws = row.draws, losses = row.matches - wins - draws;
+      for (const cohort of row.standardBySpirit) {
+        if (!label(cohort.spirit) || !valid(cohort, row.matches) || !unique(cohort.cards, card => card.cardId)) return false;
+        wins -= cohort.wins;
+        draws -= cohort.draws;
+        losses -= cohort.matches - cohort.wins - cohort.draws;
+        for (const card of cohort.cards) {
+          if (!label(card.cardId) || !valid(card, cohort.matches) || !valid({
+            matches: cohort.matches - card.matches, wins: cohort.wins - card.wins, draws: cohort.draws - card.draws,
+          }, cohort.matches)) return false;
+        }
+      }
+      if (Math.min(wins, draws, losses) < 0) return false;
+    }
     decks += row.decks;
     for (const result of [row.first, row.second]) {
       if (!result || ![result.games, result.wins, result.draws].every(count)

@@ -3142,6 +3142,15 @@ the adjusted mean without the card from the adjusted mean with it. The score is
 on each side, a 60% versus 50% comparison scores 58. This is an association,
 not a predicted win probability or a causal effect.
 
+When no archetype is selected, also compute a separate adjusted difference for
+Standard non-mirror GAO matches with the same champion and canonical Spirit.
+Count a draw as half a win and require five matches per side. Apply the same
+prior of ten at that cohort’s mean. Average the available adjusted differences
+before bounding the score, weighting each by the harmonic mean of its two
+sample sizes, 2ab/(a+b). This limits the weight of lopsided comparisons.
+A single qualifying comparison gets full weight. Clarent contributes to the
+win estimate because its current telemetry lacks a matched absence group.
+
 Recommendation order respects legality, exclusions, selected candidate sources and
 collection preferences. Within an ownership tier, rank by impact, then estimated
 win rate, then the existing popularity ranking. A missing impact shows a dash

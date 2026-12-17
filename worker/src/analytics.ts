@@ -162,7 +162,7 @@ export async function buildSimulatorSummary(env: Env): Promise<unknown> {
         SUM(CASE WHEN winner_seat = seat THEN 1 ELSE 0 END) AS wins
       FROM appearances GROUP BY cardId HAVING COUNT(DISTINCT match_id) >= ?
       ORDER BY decks DESC, cardId`).bind(sourceId, MIN_SAMPLE_GAMES),
-      ...(sourceId === "gao" ? [env.MATCH_DB.prepare(`SELECT m.winner_seat AS winner,
+      ...(sourceId === "gao" ? [env.MATCH_DB.prepare(`SELECT m.format AS format, m.winner_seat AS winner,
         a.sections_json AS leftDeck, b.sections_json AS rightDeck,
         (SELECT json_group_array(json_object('first', g.first_player_seat, 'winner', g.winner_seat, 'turns', g.turns))
          FROM submitted_match_games g WHERE g.match_id = m.id) AS games

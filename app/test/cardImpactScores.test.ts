@@ -16,8 +16,8 @@ test("impact is centered on 50 and adjusts a 10-point gap to 8 for 40 decks on e
   const rows = Array.from({ length: 80 }, (_, i) => deck(i, i < 40));
   const scores = cardImpactScores([...rows, rows[0], { ...deck(81, true), spiritName: "Fire" },
     { ...deck(82, false), hasResults: false }], "Water");
-  assert.equal(scores.get("A")?.deckCountWith, 40);
-  assert.equal(scores.get("A")?.deckCountWithout, 40);
+  assert.equal(scores.get("A")?.tournament?.deckCountWith, 40);
+  assert.equal(scores.get("A")?.tournament?.deckCountWithout, 40);
   assert.equal(scores.get("A")?.score.toFixed(2), "0.58");
   assert.equal(scores.get("B")?.score.toFixed(2), "0.42");
   assert.equal(scores.has("C"), false);
@@ -36,4 +36,16 @@ test("impact outranks a conflicting estimate, with estimates breaking neutral ti
   const estimates = new Map([["A", { rate: 0.4, results: 20 }], ["B", { rate: 0.8, results: 30 }],
     ["D", { rate: 0.7, results: 10 }]]);
   assert.deepEqual(["B", "C", "A", "D"].sort((a,b) => comparePerformance(a,b,scores,estimates)), ["A","D","C","B"]);
+});
+
+test("matched results count draws, blend opposite lifts and preserve sparse fallback", () => {
+  const catalog = [{ uuid: "id", name: "A" }];
+  const card = { cardId: "id", matches: 40, wins: 18, draws: 4 };
+  const champion = { standardBySpirit: [{ spirit: "Water", matches: 80, wins: 42, draws: 4, cards: [card] }] };
+  const rows = Array.from({ length: 80 }, (_, i) => deck(i, i < 40));
+  assert.equal(cardImpactScores([], "Water", champion, catalog).get("A")?.score.toFixed(2), "0.42");
+  assert.equal(cardImpactScores([], "Fire", champion, catalog).size, 0);
+  assert.equal(cardImpactScores(rows, "Water", champion, catalog).get("A")?.score.toFixed(2), "0.50");
+  card.matches = 76;
+  assert.deepEqual(cardImpactScores(rows, "Water", champion, catalog), cardImpactScores(rows, "Water"));
 });

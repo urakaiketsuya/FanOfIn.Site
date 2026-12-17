@@ -95,6 +95,10 @@ export interface GaoRecord {
 }
 
 export interface GaoChampion extends GaoRecord {
+  standardBySpirit?: Array<GaoRecord & {
+    spirit: string;
+    cards: Array<GaoRecord & { cardId: string }>;
+  }>;
   name: string;
   decks: number;
   mirrors: number;

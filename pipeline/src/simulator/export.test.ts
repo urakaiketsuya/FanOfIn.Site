@@ -182,3 +182,22 @@ test("champion breakdowns reconcile to the correct source and enforce five-match
   champion.cards[0].quantities[0].matches = 4;
   assert.throws(() => check(analysis), /source aggregates/);
 });
+
+test("Standard Spirit card outcomes must fit the cohort and leave five comparisons", async () => {
+  const { validChampionAnalysis } = await import("./gao");
+  const zero = { games: 0, wins: 0, draws: 0 };
+  const results = { matches: 10, wins: 4, draws: 1 };
+  const card = { cardId: "id", matches: 5, wins: 4, draws: 0 };
+  const champion = { ...results, name: "Rai", decks: 10, mirrors: 0, first: zero, second: zero,
+    turns: 0, gamesWithTurns: 0, opponents: [], cores: [], elements: [], cards: [],
+    standardBySpirit: [{ ...results, spirit: "Water", cards: [card] }] };
+  const check = () => validChampionAnalysis({ sourceId: "gao", matches: 10, decks: 20, draws: 1,
+    games: 10, gamesWithTurns: 0, avgTurns: null, firstPlayer: { games: 0, wins: 0, winRate: null },
+    championAnalysis: { classified: 10, multiple: 0, unresolved: 10, champions: [champion] } });
+  assert.ok(check());
+  card.matches = 6;
+  assert.ok(!check());
+  card.matches = 5;
+  card.wins = 5;
+  assert.ok(!check());
+});
