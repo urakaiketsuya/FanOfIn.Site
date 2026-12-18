@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { encounters } from './encounters';
 import { Link } from 'react-router-dom';
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_ORDER, type metaFreshness } from '@gatcg/shared';
 import DisclosureChevron from '../../components/DisclosureChevron';
@@ -54,7 +55,8 @@ function TierMinimum({ tier, minimum, onChange }: {
   );
 }
 
-export default function TournamentPrep({ prep, format, eventTiers, onEventTiersChange, sortTier, onSortTierChange, tierMinMatches, onTierMinimumChange }: {
+export default function TournamentPrep({ champion, prep, format, eventTiers, onEventTiersChange, sortTier, onSortTierChange, tierMinMatches, onTierMinimumChange }: {
+  champion?: string;
   prep: Prep;
   format: string;
   eventTiers: string[];
@@ -64,6 +66,7 @@ export default function TournamentPrep({ prep, format, eventTiers, onEventTiersC
   tierMinMatches: number;
   onTierMinimumChange: (matches: number) => void;
 }) {
+  const [rounds, setRounds] = useState(6);
   const tierSummary = eventTiers.length
     ? eventTiers.map(tier => EVENT_CATEGORY_LABELS[tier]).join(', ')
     : 'All event tiers';
@@ -72,7 +75,7 @@ export default function TournamentPrep({ prep, format, eventTiers, onEventTiersC
   const { likelyOpponents, worthTesting } = prep;
   const images = useChampionCardImages([...likelyOpponents, ...worthTesting].map(build => build.champion));
   const groups: PrepGroup[] = [
-    { title: 'Likely opponents', builds: likelyOpponents, empty: 'No classified decks in this scope.', testing: false },
+    { title: 'Expected matchups', builds: likelyOpponents, empty: 'No classified decks in this scope.', testing: false },
     { title: 'Worth testing', builds: worthTesting, empty: tierMinMatches
       ? `No eligible decks have at least ${tierMinMatches.toLocaleString()} matches in ${sortLabel}.`
       : 'No build scored above 50% with at least 20 recorded matches.', testing: true },
@@ -125,6 +128,19 @@ export default function TournamentPrep({ prep, format, eventTiers, onEventTiersC
         {groups.map(({ title, builds, empty, testing }) => (
           <div key={title} className="min-w-0 space-y-2">
             <h3 className="font-semibold">{title}</h3>
+            {!testing && builds.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <p className="min-w-0 flex-1 basis-44 text-ctp-subtext1">
+                  Top {builds.length} by public list share · Random pairings{champion ? ` against ${champion} only` : ''}
+                </p>
+                <label>Rounds
+                  <select className="ml-2 min-h-control rounded border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue"
+                    value={rounds} onChange={event => setRounds(Number(event.target.value))}>
+                    {Array.from({ length: 15 }, (_, i) => <option key={i + 1}>{i + 1}</option>)}
+                  </select>
+                </label>
+              </div>
+            )}
             {testing && (
               <label className="block text-sm sm:max-w-80">
                 Sort by adjusted match score
@@ -157,6 +173,7 @@ export default function TournamentPrep({ prep, format, eventTiers, onEventTiersC
                         <p className="text-sm text-ctp-subtext1">
                           {testing ? `${percent(build.adjustedScore * 100)} combined adjusted match score · ${build.matches.toLocaleString()} matches` : `${percent(build.share)} of public lists · ${build.count.toLocaleString()} decks`}
                         </p>
+                        {!testing && <EncounterOdds share={build.share} rounds={rounds} />}
                         {sortTier && 'tierAdjustedScore' in build && (
                           <p className="text-sm font-medium text-ctp-text">
                             {build.tierAdjustedScore === null
@@ -193,5 +210,20 @@ export default function TournamentPrep({ prep, format, eventTiers, onEventTiersC
         ))}
       </div>
     </section>
+  );
+}
+
+function EncounterOdds({ share, rounds }: { share: number; rounds: number }) {
+  const { expected, atLeastOnce } = encounters(share, rounds);
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap justify-between gap-1 text-sm tabular-nums">
+        <span><strong className="text-ctp-blue">{percent(atLeastOnce)}</strong> to face at least once</span>
+        <span>{expected.toFixed(2)} expected matches</span>
+      </div>
+      <div aria-hidden="true" className="h-2 rounded-full bg-ctp-surface0">
+        <div className="h-full rounded-full bg-ctp-blue" style={{ width: `${atLeastOnce}%` }} />
+      </div>
+    </div>
   );
 }
