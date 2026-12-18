@@ -77,6 +77,7 @@ export default function PlayerComparison({playerId}: {playerId:number}) {
   const ratings = rows.flatMap(r=>r.matches.flatMap(m=>m.opponentRating===null ? [] : [m.opponentRating]));
   const min = ratings.length ? Math.floor(Math.min(...ratings)/100)*100 : 1000, max = ratings.length ? Math.max(min+100,Math.ceil(Math.max(...ratings)/100)*100) : 2000;
   return <section className="my-6 space-y-5" aria-label="Compare player" aria-busy={pending}>
+    {picker}
     <PublishedSourceStatus label="Comparison matches" status={status} hasData={!!data}/>
     <PublishedSourceStatus label="Rating history" status={historyStatus} hasData={!!history}/>
     <PublishedSourceStatus label="Regional ratings" status={strengthStatus} hasData={!!strength}/>
@@ -92,7 +93,6 @@ export default function PlayerComparison({playerId}: {playerId:number}) {
     {pending && <p role="status">Recalculating…</p>}
     {strength && !report && <p>No results for this period and format.</p>}
     {report && <p className="text-xs text-ctp-subtext0">{report.name} · {format} · through {report.asOf.slice(0,10)} · Overall Elo, 5+ matches in selection</p>}
-    {picker}
     {view === 'summary' && <>
     <div className="grid gap-4 md:grid-cols-2">{rows.map(row=><Panel key={row.playerId} className="space-y-4">
       <div><Link className="inline-flex min-h-control items-center text-lg font-semibold text-ctp-blue" to={`/players/${row.playerId}`}>{name(row.playerId)}</Link><p className="text-sm text-ctp-subtext0">{regionName(assignments?.get(row.playerId)?.region ?? 'unassigned')}</p></div>

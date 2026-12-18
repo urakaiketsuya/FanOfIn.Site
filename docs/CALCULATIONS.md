@@ -7644,3 +7644,9 @@ and does not optimize which turn to materialize a Regalia.
 ### Player art tags
 
 The Cards tab ranks the six most frequent community tags outside the Gameplay category by copies across the filtered public lists in the selected section. Omnidex omits editions, so each card uses its lowest-rarity printing with eligible tags, breaking ties in catalog order. This can favor tagged variants and cannot establish which artwork a player chose. Each tag gets the full copy count once per card. Bars show shares of tagged copies and can sum above 100%. Coverage includes unmatched and untagged copies in the denominator.
+
+### Player overview highlights and linked art
+
+Highlights use Standard across all champions. Signature cards show the three largest qualifying main-deck inclusion differences in percentage points against other players over the latest 90 days. Art tags cover all recorded Standard main-deck copies with the same estimated edition selection as the full report. All-time card rankings sort by lowest rank, highest score, then card name.
+
+Linked art tags count matching printings carrying both tags after gallery filters. Gameplay labels are excluded. A circular thumbnail represents a tagged printing from the catalog, preferring a card named for the subject and fewer competing tags. The thumbnail is independent of the player's estimated printing.
