@@ -126,6 +126,8 @@ test('event tiers pool matches before ranking and leave trends independent', () 
   const regional = report('regionals');
   assert.equal(regional.tournamentPrep.events, 1);
   assert.equal(regional.tournamentPrep.decks, 1);
+  assert.deepEqual(regional.tournamentPrep.field.decks, [index.decks[0]]);
+  assert.deepEqual(report().tournamentPrep.field.decks, index.decks.slice(0, 3));
   assert.equal(regional.tournamentPrep.likelyOpponents[0].share, 100);
   assert.equal(regional.tournamentPrep.likelyOpponents[0].deckHash, 'regional');
   assert.deepEqual(regional.tournamentPrep.worthTesting, []);
@@ -153,7 +155,7 @@ test('event tiers pool matches before ranking and leave trends independent', () 
     ...breakdown,
   ]);
   assert.equal(report().tournamentPrep.likelyOpponents[0].count, 2);
-  assert.deepEqual(report('worlds').tournamentPrep, { decks: 0, events: 0, likelyOpponents: [], worthTesting: [] });
+  assert.deepEqual(report('worlds').tournamentPrep, { field: { cardNames: index.cardNames, decks: [] }, decks: 0, events: 0, likelyOpponents: [], worthTesting: [] });
   assert.deepEqual(regional.current, report().current);
   assert.deepEqual(regional.cardChanges, report().cardChanges);
 });

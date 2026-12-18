@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { strategyReport } from './strategies';
+import { useCardCatalog } from '../cards/useCardCatalog';
+import { useSyncProgress } from '../../lib/sync/SyncProvider';
 import { encounters } from './encounters';
 import { Link } from 'react-router-dom';
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_ORDER, type metaFreshness } from '@gatcg/shared';
@@ -75,7 +78,7 @@ export default function TournamentPrep({ champion, prep, format, eventTiers, onE
   const { likelyOpponents, worthTesting } = prep;
   const images = useChampionCardImages([...likelyOpponents, ...worthTesting].map(build => build.champion));
   const groups: PrepGroup[] = [
-    { title: 'Expected matchups', builds: likelyOpponents, empty: 'No classified decks in this scope.', testing: false },
+    { title: 'Expected matchups by build', builds: likelyOpponents, empty: 'No classified decks in this scope.', testing: false },
     { title: 'Worth testing', builds: worthTesting, empty: tierMinMatches
       ? `No eligible decks have at least ${tierMinMatches.toLocaleString()} matches in ${sortLabel}.`
       : 'No build scored above 50% with at least 20 recorded matches.', testing: true },
@@ -124,23 +127,24 @@ export default function TournamentPrep({ champion, prep, format, eventTiers, onE
           </div>
         </details>
       </div>
+      {prep.decks > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <p className="min-w-0 flex-1 basis-44 text-ctp-subtext1">
+            Random pairings{champion ? ` against ${champion} only` : ''}
+          </p>
+          <label>Rounds
+            <select className="ml-2 min-h-control rounded border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue"
+              value={rounds} onChange={event => setRounds(Number(event.target.value))}>
+              {Array.from({ length: 15 }, (_, i) => <option key={i + 1}>{i + 1}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
+      {prep.decks > 0 && <StrategyMatchups field={prep.field} rounds={rounds} />}
       <div className="grid gap-5 lg:grid-cols-2">
         {groups.map(({ title, builds, empty, testing }) => (
           <div key={title} className="min-w-0 space-y-2">
             <h3 className="font-semibold">{title}</h3>
-            {!testing && builds.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <p className="min-w-0 flex-1 basis-44 text-ctp-subtext1">
-                  Top {builds.length} by public list share · Random pairings{champion ? ` against ${champion} only` : ''}
-                </p>
-                <label>Rounds
-                  <select className="ml-2 min-h-control rounded border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue"
-                    value={rounds} onChange={event => setRounds(Number(event.target.value))}>
-                    {Array.from({ length: 15 }, (_, i) => <option key={i + 1}>{i + 1}</option>)}
-                  </select>
-                </label>
-              </div>
-            )}
             {testing && (
               <label className="block text-sm sm:max-w-80">
                 Sort by adjusted match score
@@ -225,5 +229,34 @@ function EncounterOdds({ share, rounds }: { share: number; rounds: number }) {
         <div className="h-full rounded-full bg-ctp-blue" style={{ width: `${atLeastOnce}%` }} />
       </div>
     </div>
+  );
+}
+
+function StrategyMatchups({ field, rounds }: { field: Prep['field']; rounds: number }) {
+  const cards = useCardCatalog();
+  const { phase } = useSyncProgress();
+  const { analyzed, rows } = useMemo(() => strategyReport(field, cards), [field, cards]);
+  if (!analyzed) return <p role="status" className="text-sm">
+    {!cards.length && (phase === 'idle' || phase === 'syncing')
+      ? 'Loading card rules…' : 'Strategy estimates unavailable for these lists.'}
+  </p>;
+  return (
+    <section aria-label="Expected matchups by strategy" className="space-y-2">
+      <h3 className="font-semibold">Expected matchups by strategy</h3>
+      <p className="text-sm text-ctp-subtext1">
+        Estimated from {analyzed.toLocaleString()} of {field.decks.length.toLocaleString()} public lists · Strategies can overlap
+      </p>
+      <div className="grid gap-3 lg:grid-cols-3">
+        {rows.map(row => (
+          <article key={row.name} className="min-w-0 space-y-2 rounded-xl bg-ctp-mantle p-3">
+            <h4 className="font-semibold">{row.name}</h4>
+            <p className="text-sm text-ctp-subtext1">{row.signal}</p>
+            <EncounterOdds share={row.share} rounds={rounds} />
+            <p className="text-sm">{percent(row.share)} of analyzed lists · {row.count.toLocaleString()} decks</p>
+            {row.example && <CardIdentity name={row.example} card={cards.find(card => card.name === row.example)} />}
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
