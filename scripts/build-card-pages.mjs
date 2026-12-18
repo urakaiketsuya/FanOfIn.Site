@@ -1,3 +1,4 @@
+import { populationLabels } from '../shared/src/cardPopulation.ts';
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +53,7 @@ export function renderCardPage(shell, card, catalog = new Map()) {
     ${meta.keywords.length ? `<p>Keywords: ${meta.keywords.map(escape).join(', ')}</p>` : ''}
     ${card.effect_raw ? `<section><h2>Effect</h2><p>${escape(card.effect_raw)}</p></section>` : ''}
     ${card.flavor ? `<blockquote>${escape(card.flavor)}</blockquote>` : ''}
-    ${printings.length ? `<section><h2>Printings</h2><ul>${printings.map(edition => `<li><a href="${cardPagePath(card.slug)}?edition=${encodeURIComponent(edition.uuid)}">${escape(edition.set.name)} #${escape(edition.collector_number)}</a>${edition.illustrator ? ` · Art by ${escape(edition.illustrator)}` : ''}</li>`).join('')}</ul></section>` : ''}
+    ${printings.length ? `<section><h2>Printings</h2><ul>${printings.map(edition => `<li><a href="${cardPagePath(card.slug)}?edition=${encodeURIComponent(edition.uuid)}">${escape(edition.set.name)} #${escape(edition.collector_number)}</a>${edition.illustrator ? ` · Art by ${escape(edition.illustrator)}` : ''} · Population ${escape(populationLabels(edition).join(' · ') || 'unavailable')}</li>`).join('')}</ul></section>` : ''}
     ${related.length ? `<section><h2>Related cards</h2><ul>${related.map(other => `<li><a href="${cardPagePath(other.slug)}">${escape(other.name)}</a></li>`).join('')}</ul></section>` : ''}`;
   if (!/<div id="root"><\/div>/.test(html)) throw new Error('Build shell is missing empty root');
   return html.replace('<div id="root"></div>', () => `<div id="root"><style>.card-entry{max-width:64rem;margin:auto;padding:1rem;font-family:system-ui;overflow-wrap:anywhere}.card-entry h1{font-size:2rem;font-weight:700}.card-entry h2{font-size:1.25rem;font-weight:600;margin-top:1.5rem}.card-entry img{max-width:250px;height:auto}.card-entry dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1rem}.card-entry dd{margin:0}.card-entry ul{list-style:none;padding:0}.card-entry a{display:inline-flex;align-items:center;min-height:48px;text-decoration:underline}.card-entry a:focus-visible{outline:2px solid currentColor;outline-offset:2px}</style><main class="card-entry">${content}</main></div>`);

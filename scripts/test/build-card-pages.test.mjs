@@ -75,3 +75,28 @@ test('build writes card pages and replaces card sitemap URLs with canonical ones
     await assert.rejects(access(path.join(outDir, 'cards', 'stale')));
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test('printing populations prefer direct records per finish and preserve precision', () => {
+  const foil = { kind: 'FOIL', population: 70, population_operator: '=' };
+  const edition = {
+    ...card.editions[0],
+    circulations: [foil, foil],
+    circulationTemplates: [
+      { ...foil, population: 999 },
+      { kind: 'NONFOIL', population: 12500, population_operator: '≈' },
+    ],
+  };
+  const html = renderCardPage(shell, { ...card, editions: [edition, ...card.editions] }, new Map());
+  assert.match(html, /Population Nonfoil 12,500 \(estimated\) · Foil 70 \(exact\)/);
+  assert.equal(html.match(/Foil 70/g)?.length, 1);
+  assert.doesNotMatch(html, /Foil 999/);
+  assert.match(html, /Population unavailable/);
+});
+
+test('unknown precision and missing counts are never shown as exact or zero', () => {
+  const edition = { ...card.editions[0], circulationTemplates: [
+    { kind: 'FOIL', population: null, population_operator: '=' },
+    { kind: 'NONFOIL', population: 100, population_operator: '?' },
+  ] };
+  assert.match(renderCardPage(shell, { ...card, editions: [edition] }, new Map()), /Population unavailable/);
+});

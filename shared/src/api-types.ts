@@ -20,7 +20,15 @@ export interface CardSet {
   last_update: string;
 }
 
+export interface CardCirculation {
+  kind: "FOIL" | "NONFOIL";
+  population: number | null;
+  population_operator: string | null;
+}
+
 export interface CardEdition {
+  circulations?: CardCirculation[];
+  circulationTemplates?: CardCirculation[];
   uuid: string;
   card_id: string;
   slug: string;
