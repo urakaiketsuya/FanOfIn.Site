@@ -16,6 +16,7 @@ function fixture(t, mode) {
   git(runner, 'config', 'user.name', 'Test'); git(runner, 'config', 'user.email', 'test@example.com');
   mkdirSync(join(runner, 'data/simulator'), { recursive: true });
   writeFileSync(join(runner, 'data/simulator/summary.json'), 'old');
+  writeFileSync(join(runner, 'data/simulator/gao-history.json'), 'old');
   writeFileSync(join(runner, 'data/manifest.json'), 'old');
   writeFileSync(join(runner, 'data/other.json'), 'old-other');
   git(runner, 'add', '.'); git(runner, 'commit', '-m', 'initial'); git(runner, 'push', 'origin', 'main');
@@ -39,6 +40,7 @@ if (mode === 'race' && n === 1 || mode === 'exhaust') {
 }
 if(mode === 'noop') process.exit(0);
 fs.writeFileSync('data/simulator/summary.json','fresh');
+fs.writeFileSync('data/simulator/gao-history.json','new-history');
 fs.writeFileSync('data/manifest.json',JSON.stringify({simulator:'fresh',other:fs.readFileSync('data/other.json','utf8')}));
 `, { mode: 0o755 });
   if (mode === 'denied') writeFileSync(join(remote, 'hooks/pre-receive'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
@@ -50,6 +52,7 @@ test('rebuilds a conflicting manifest after a competing data push', t => {
   const f = fixture(t, 'race');
   assert.equal(f.result.status, 0, f.result.stderr);
   assert.equal(readFileSync(join(f.root, 'attempts'), 'utf8'), '2');
+  assert.equal(f.git(f.remote, 'show', 'main:data/simulator/gao-history.json'), 'new-history');
   assert.deepEqual(JSON.parse(f.git(f.remote, 'show', 'main:data/manifest.json')), {simulator:'fresh',other:'new-other-1'});
   assert.equal(f.git(f.runner, 'status', '--porcelain'), '');
 });

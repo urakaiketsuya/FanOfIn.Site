@@ -18,12 +18,12 @@ for attempt in 1 2 3 4 5; do
   base=$(git rev-parse HEAD)
   npm run pipeline:simulator
   # Never discard unrelated tracked changes if the generator's output scope changes.
-  unexpected=$(git diff --name-only -- . ':!data/simulator/summary.json' ':!data/manifest.json')
+  unexpected=$(git diff --name-only -- . ':!data/simulator/summary.json' ':!data/simulator/gao-history.json' ':!data/manifest.json')
   if [[ -n "$unexpected" ]]; then
     echo "Unexpected generated changes; refusing to publish or reset: $unexpected" >&2
     exit 1
   fi
-  git add data/simulator/summary.json data/manifest.json
+  git add data/simulator/summary.json data/simulator/gao-history.json data/manifest.json
   if git diff --cached --quiet; then
     echo "No simulator analytics changes this run"
     exit 0

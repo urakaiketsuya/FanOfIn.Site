@@ -2,7 +2,7 @@ import { validChampionAnalysis } from "./gao.js";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { enrichSimulatorNames, type SimulatorSummary } from "@gatcg/shared";
+import { appendGaoSnapshot, type GaoHistory, enrichSimulatorNames, type SimulatorSummary } from "@gatcg/shared";
 import { writeJsonAtomic } from "../lib/atomicWrite.js";
 
 function isFiniteNonNegative(value: unknown): value is number {
@@ -163,6 +163,14 @@ export async function exportSimulatorSummary(): Promise<void> {
   const outputDirectory = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../data/simulator");
   await mkdir(outputDirectory, { recursive: true });
   const catalog = JSON.parse(await readFile(path.join(outputDirectory, "../card-catalog.json"), "utf8")) as { cards: { uuid: string; name: string }[] };
+  const historyPath = path.join(outputDirectory, "gao-history.json");
+  const previous = await readFile(historyPath, "utf8").then(text => JSON.parse(text) as GaoHistory)
+    .catch(error => {
+      if (error.code !== "ENOENT") throw error;
+      return undefined;
+    });
+  const history = appendGaoSnapshot(previous, summary);
+  if (history && history !== previous) await writeJsonAtomic(historyPath, history);
   await writeJsonAtomic(path.join(outputDirectory, "summary.json"), enrichSimulatorNames(summary, catalog.cards));
   console.log(`simulator: published summary for ${summary.games} games`);
 }

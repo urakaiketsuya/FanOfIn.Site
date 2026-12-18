@@ -83,3 +83,19 @@ counts once toward coverage. Copies combine across both sections. Sideboard, son
 maybeboard cards are excluded. The browser matches catalog UUIDs first and slugs second.
 The selected measure ranks published Clarent observations across all decks. Copy counts
 do not weight the results. The panel does not estimate a deck win rate or upload the list.
+
+## GAO activity history
+
+Open /simulator?source=gao and choose **Compare since** to compare a published
+snapshot against the newest one. The history starts with 22 GAO summaries
+recovered from the repository between November 25 and December 17, 2026.
+The simulator export appends cumulative GAO counters to gao-history.json and
+keeps the last 366 snapshots. Repeated or older timestamps are skipped.
+
+The interval counts newly reported submissions, which can include earlier games.
+The chart connects published observations by UTC timestamp. First-player results
+use the change in wins divided by the change in reported games. Game length uses
+the change in total turns divided by the change in games with known turns.
+Missing denominators display a dash. Comparisons restart after a counter decrease
+or an inconsistent increment. A correction within a plausible increment cannot
+be distinguished from new reports. History contains no decklists or player IDs.

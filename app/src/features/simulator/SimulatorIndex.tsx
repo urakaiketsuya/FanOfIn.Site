@@ -1,3 +1,4 @@
+import { GaoActivity } from "./GaoActivity";
 import { ClarentTurns } from "./ClarentEvidence";
 import { GaoChampions } from "./GaoChampions";
 import FirstPlayerComparison from "./FirstPlayerComparison";
@@ -159,28 +160,38 @@ export default function SimulatorIndex() {
   return (
     <PageLayout data-component="SimulatorIndex">
       <PageHeader title="Simulator Data" />
-      <label className="mt-4 flex max-w-xs flex-col gap-1 text-sm text-ctp-text">
-        Source
-        <select aria-label="Source" value={source}
-          className="min-h-12 rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue"
-          onChange={event => { const next = new URLSearchParams(params); next.set("source", event.target.value); setParams(next); }}>
-          <option value="clarent">Clarent</option>
-          <option value="gao">GAO</option>
-        </select>
-      </label>
+      <div role="group" aria-label="Simulator source" className="mt-4 grid max-w-lg grid-cols-2 gap-2">
+        {(["gao", "clarent"] as const).map(id => {
+          const matches = data?.matchSources?.find(row => row.sourceId === id)?.matches;
+          return <button type="button" key={id} aria-pressed={source === id}
+            className="min-h-12 rounded-xl border border-ctp-surface1 px-4 py-2 text-left focus-visible:outline-2 focus-visible:outline-ctp-blue aria-pressed:border-ctp-blue aria-pressed:bg-ctp-blue/10"
+            onClick={() => {
+              if (source === id) return;
+              const next = new URLSearchParams(params);
+              next.set("source", id);
+              setParams(next);
+            }}>
+            <span className="block font-semibold">{id === "gao" ? "GAO" : "Clarent"}</span>
+            <span className="block text-xs text-ctp-subtext1">{id === "gao"
+              ? matches === undefined ? "Match history" : matches.toLocaleString() + " matches"
+              : "Cards and turns"}</span>
+          </button>;
+        })}
+      </div>
 
       <p className="mt-3 text-sm text-ctp-subtext1">Experimental data · <Link to="/methodology#simulator-data" className="inline-flex min-h-control items-center text-ctp-blue hover:underline">Data coverage</Link></p>
 
       {status.phase === "error" && <div role="alert" className="mt-6 text-sm text-ctp-red"><p>{data ? "Showing saved data. " : ""}{status.error}</p><Button className="mt-2" onClick={status.retry}>Retry loading</Button></div>}
       {!data && status.phase !== "error" && <InlineState className="mt-6">Loading…</InlineState>}
 
+      {source === "gao" && data && <GaoActivity data={data} />}
       {source === "gao" && submitted && <GaoChampions source={submitted} />}
 
       {data && (source === "gao" || view === "overview") && <FirstPlayerComparison data={data} />}
 
       {source === "gao" && submitted?.deckCards && submitted.matches > 0 && <DeckCardResults source={submitted} cards={cards} />}
 
-      {data && (source === "gao" || (submitted?.matches ?? 0) > 0) && (
+      {data && (source === "gao" ? !submitted?.matches : (submitted?.matches ?? 0) > 0) && (
         <Section className="mt-6" heading="dense" title={`${sourceLabel} match submissions`}>
           {!submitted ? <InlineState>Source statistics are not available in this published snapshot yet.</InlineState>
             : submitted.matches === 0 ? <InlineState>No {sourceLabel} matches submitted yet.</InlineState>

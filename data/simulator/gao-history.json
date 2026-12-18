@@ -1,0 +1,247 @@
+{
+  "generatedAt": "2026-12-17T12:24:55.885Z",
+  "snapshots": [
+    {
+      "at": "2026-11-25T16:48:52.664Z",
+      "matches": 448,
+      "decks": 896,
+      "games": 448,
+      "draws": 0,
+      "firstGames": 448,
+      "firstWins": 244,
+      "timedGames": 448,
+      "turns": 4624
+    },
+    {
+      "at": "2026-11-26T16:26:00.989Z",
+      "matches": 448,
+      "decks": 896,
+      "games": 448,
+      "draws": 0,
+      "firstGames": 448,
+      "firstWins": 244,
+      "timedGames": 448,
+      "turns": 4624
+    },
+    {
+      "at": "2026-11-27T16:10:59.958Z",
+      "matches": 462,
+      "decks": 924,
+      "games": 462,
+      "draws": 0,
+      "firstGames": 462,
+      "firstWins": 253,
+      "timedGames": 462,
+      "turns": 4747
+    },
+    {
+      "at": "2026-11-28T15:05:22.892Z",
+      "matches": 470,
+      "decks": 940,
+      "games": 470,
+      "draws": 0,
+      "firstGames": 470,
+      "firstWins": 258,
+      "timedGames": 470,
+      "turns": 4810
+    },
+    {
+      "at": "2026-11-29T15:05:16.089Z",
+      "matches": 475,
+      "decks": 950,
+      "games": 475,
+      "draws": 0,
+      "firstGames": 475,
+      "firstWins": 261,
+      "timedGames": 475,
+      "turns": 4871
+    },
+    {
+      "at": "2026-11-30T18:24:36.885Z",
+      "matches": 477,
+      "decks": 954,
+      "games": 477,
+      "draws": 0,
+      "firstGames": 477,
+      "firstWins": 263,
+      "timedGames": 477,
+      "turns": 4882
+    },
+    {
+      "at": "2026-12-02T01:15:42.306Z",
+      "matches": 482,
+      "decks": 964,
+      "games": 482,
+      "draws": 0,
+      "firstGames": 482,
+      "firstWins": 266,
+      "timedGames": 482,
+      "turns": 4921
+    },
+    {
+      "at": "2026-12-03T06:18:12.403Z",
+      "matches": 492,
+      "decks": 984,
+      "games": 492,
+      "draws": 0,
+      "firstGames": 492,
+      "firstWins": 270,
+      "timedGames": 492,
+      "turns": 5021
+    },
+    {
+      "at": "2026-12-04T14:21:22.134Z",
+      "matches": 504,
+      "decks": 1008,
+      "games": 504,
+      "draws": 0,
+      "firstGames": 504,
+      "firstWins": 274,
+      "timedGames": 504,
+      "turns": 5125
+    },
+    {
+      "at": "2026-12-05T15:15:32.305Z",
+      "matches": 507,
+      "decks": 1014,
+      "games": 507,
+      "draws": 0,
+      "firstGames": 507,
+      "firstWins": 276,
+      "timedGames": 507,
+      "turns": 5166
+    },
+    {
+      "at": "2026-12-06T15:17:14.177Z",
+      "matches": 515,
+      "decks": 1030,
+      "games": 515,
+      "draws": 0,
+      "firstGames": 515,
+      "firstWins": 279,
+      "timedGames": 515,
+      "turns": 5243
+    },
+    {
+      "at": "2026-12-07T18:31:18.222Z",
+      "matches": 522,
+      "decks": 1044,
+      "games": 522,
+      "draws": 0,
+      "firstGames": 522,
+      "firstWins": 282,
+      "timedGames": 522,
+      "turns": 5315
+    },
+    {
+      "at": "2026-12-08T17:42:24.851Z",
+      "matches": 525,
+      "decks": 1050,
+      "games": 525,
+      "draws": 0,
+      "firstGames": 525,
+      "firstWins": 285,
+      "timedGames": 525,
+      "turns": 5359
+    },
+    {
+      "at": "2026-12-09T20:00:20.572Z",
+      "matches": 532,
+      "decks": 1064,
+      "games": 532,
+      "draws": 0,
+      "firstGames": 532,
+      "firstWins": 288,
+      "timedGames": 532,
+      "turns": 5425
+    },
+    {
+      "at": "2026-12-10T21:58:53.081Z",
+      "matches": 539,
+      "decks": 1078,
+      "games": 539,
+      "draws": 0,
+      "firstGames": 539,
+      "firstWins": 292,
+      "timedGames": 539,
+      "turns": 5496
+    },
+    {
+      "at": "2026-12-11T22:54:38.136Z",
+      "matches": 549,
+      "decks": 1098,
+      "games": 549,
+      "draws": 0,
+      "firstGames": 549,
+      "firstWins": 298,
+      "timedGames": 549,
+      "turns": 5604
+    },
+    {
+      "at": "2026-12-12T21:36:44.755Z",
+      "matches": 554,
+      "decks": 1108,
+      "games": 554,
+      "draws": 0,
+      "firstGames": 554,
+      "firstWins": 301,
+      "timedGames": 554,
+      "turns": 5663
+    },
+    {
+      "at": "2026-12-13T20:56:22.506Z",
+      "matches": 566,
+      "decks": 1132,
+      "games": 566,
+      "draws": 0,
+      "firstGames": 566,
+      "firstWins": 305,
+      "timedGames": 566,
+      "turns": 5758
+    },
+    {
+      "at": "2026-12-15T00:36:18.240Z",
+      "matches": 581,
+      "decks": 1162,
+      "games": 581,
+      "draws": 0,
+      "firstGames": 581,
+      "firstWins": 311,
+      "timedGames": 581,
+      "turns": 5896
+    },
+    {
+      "at": "2026-12-16T01:56:57.165Z",
+      "matches": 603,
+      "decks": 1206,
+      "games": 603,
+      "draws": 0,
+      "firstGames": 603,
+      "firstWins": 321,
+      "timedGames": 603,
+      "turns": 6093
+    },
+    {
+      "at": "2026-12-16T16:43:55.670Z",
+      "matches": 607,
+      "decks": 1214,
+      "games": 607,
+      "draws": 0,
+      "firstGames": 607,
+      "firstWins": 321,
+      "timedGames": 607,
+      "turns": 6150
+    },
+    {
+      "at": "2026-12-17T12:24:55.885Z",
+      "matches": 639,
+      "decks": 1278,
+      "games": 639,
+      "draws": 0,
+      "firstGames": 639,
+      "firstWins": 335,
+      "timedGames": 639,
+      "turns": 6423
+    }
+  ]
+}
