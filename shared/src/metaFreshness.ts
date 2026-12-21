@@ -32,7 +32,7 @@ export function metaFreshness(index: DeckCardIndexData, entries: DeckPopularityE
     row.entries += event.playerCount ?? 0;
     coverage.set(tier, row);
   }
-  let prepDecks = 0;
+  const prepLists: DeckCardIndexData["decks"] = [];
   const prepEvents = new Set<number>();
   const prepEvidence = new Map<string, {
     count: number;
@@ -54,7 +54,7 @@ export function metaFreshness(index: DeckCardIndexData, entries: DeckPopularityE
     coverage.listCount++;
     const inPrepScope = scope.tournamentPrep && bucket === current;
     if (inPrepScope) {
-      prepDecks++;
+      prepLists.push(deck);
       prepEvents.add(entry.eventId);
     }
     const build = membership(entry.deckId);
@@ -103,7 +103,7 @@ export function metaFreshness(index: DeckCardIndexData, entries: DeckPopularityE
     return {
       id, name: build.name, champion: build.championName,
       count: evidence.count,
-      share: 100 * evidence.count / prepDecks,
+      share: 100 * evidence.count / prepLists.length,
       deckHash,
       matches: evidence.matches,
       adjustedScore: shrinkWinRate(evidence.points, evidence.matches, 10).adjustedWinRate,
@@ -112,7 +112,8 @@ export function metaFreshness(index: DeckCardIndexData, entries: DeckPopularityE
   const sortTier = scope.prepSortTier;
   const tierMinMatches = sortTier ? (scope.prepTierMinMatches ?? 0) : 0;
   const tournamentPrep = {
-    decks: prepDecks,
+    decks: prepLists.length,
+    field: { cardNames: index.cardNames, decks: prepLists },
     events: prepEvents.size,
     likelyOpponents: prepBuilds.slice(0, 3),
     worthTesting: prepBuilds.filter(build => build.matches >= 20 && build.adjustedScore > 0.5)
