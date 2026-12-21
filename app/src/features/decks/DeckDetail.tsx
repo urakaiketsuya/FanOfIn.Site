@@ -198,7 +198,7 @@ export default function DeckDetail() {
   // gating deck pages behind Popular Decks' 2+-player bar) have no cluster match. `UserDeckStats`
   // below already covers the broader Champion-wide fallback via its own `useChampionCardImpact`
   // call, so this page only needs to add the matchup-scoped case on top, never both.
-  const cardImpactData = useCardImpactData(historyOpened);
+  const cardImpactData = useCardImpactData(historyOpened || active === "performance");
   const myClusterId = deck ? cardImpactData?.deckClusterIndex[deck.deckIds[0]] : undefined;
   const hasClusterMatch = !!myClusterId;
 
@@ -507,7 +507,7 @@ export default function DeckDetail() {
         </p>}
       </TabPanel>
       <TabPanel baseId="deck-detail" tab="performance" active={active} keepMounted className="space-y-6">
-        {active === "performance" && tab !== "related" && <DeckStats decklist={decklist} cardsByName={cardsByName} format="STANDARD" championName={deck.championName} />}
+        {active === "performance" && tab !== "related" && <DeckStats buildId={myClusterId} decklist={decklist} cardsByName={cardsByName} format="STANDARD" championName={deck.championName} />}
         {active === "performance" && <details className="group rounded-xl border border-ctp-surface1 px-4" open={needsRelated} onToggle={event => {
           const open = event.currentTarget.open;
           setRelatedOpen(open);
@@ -516,7 +516,7 @@ export default function DeckDetail() {
           <summary className="flex min-h-control cursor-pointer list-none items-center justify-between font-semibold text-ctp-text [&::-webkit-details-marker]:hidden">Tournament sightings and similar decks<DisclosureChevron className="group-open:rotate-180" /></summary>
           {needsRelated && <div className="space-y-8 pb-4"><DeckSightingHistory sightingsByMonth={sightingsByMonth} instances={instancesForList} playerName={playerName} />{fullUniverseError ? <div role="alert"><p>{fullUniverseError}</p><Button onClick={retryFullUniverse}>Retry similar decks</Button></div> : similarityStatus.phase === "error" ? <div role="alert"><p>Similar decks could not load.</p><button type="button" className="min-h-12 px-3 text-ctp-blue" onClick={similarityStatus.retry}>Retry similar decks</button></div> : fullUniverseLoading || !similarityData ? <InlineState>Loading similar decks…</InlineState> : <SimilarDecksSection decks={similarDecks} />}</div>}
         </details>}
-        {tab === "related" && <DeckStats decklist={decklist} cardsByName={cardsByName} format="STANDARD" championName={deck.championName} />}
+        {tab === "related" && <DeckStats buildId={myClusterId} decklist={decklist} cardsByName={cardsByName} format="STANDARD" championName={deck.championName} />}
         <UserDeckStats decklist={decklist} championName={deck.championName} format="STANDARD" title={deck.championName ?? "Deck"} extraTabs={deckStatsExtraTabs} />
       </TabPanel>
       <TabPanel baseId="deck-detail" tab="discussion" active={active} keepMounted><DeckComments target={{ kind: "tournament", id: hash }} /></TabPanel>

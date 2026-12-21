@@ -1,4 +1,5 @@
 import { standardMatches } from "./standardMatches.js";
+import { computeDecayData } from "./cardDecay.js";
 import { computeObservedMatchups } from "./observedMatchups.js";
 import { computeBestPlayers, withBestPlayerAchievements } from '@gatcg/shared';
 import { writeRegionalStrength } from "./regionalStrength.js";
@@ -255,6 +256,7 @@ export async function buildAnalysis(allBundles: OmnidexEventBundle[]): Promise<v
 
   await writeReferenceArchetypes(path.dirname(DATA_DIR), { generatedAt: new Date().toISOString(), cardNames: deckCardIndexNames, decks: deckCardIndex }, catalog, deckSightings, archetypeTaxonomy.clusters);
 
+  await writeJsonAtomic(path.join(DATA_DIR, "card-decay.json"), computeDecayData(deckSightings, deckCardIndex, deckCardIndexNames, archetypeTaxonomy.clusters, catalog, new Date().toISOString()), 0);
   const cardImpact = computeCardImpact(archetypeTaxonomy.clusters, { cardNames: deckCardIndexNames, entries: deckCardIndex }, deckSightings);
   await writeFile(path.join(DATA_DIR, "card-impact.json"), JSON.stringify(cardImpact), "utf-8");
 

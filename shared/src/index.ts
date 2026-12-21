@@ -195,3 +195,5 @@ export * from "./matchEvidence.js";
 export * from "./gaoHistory.js";
 export * from "./personalTags.js";
 export * from "./tagDirectory.js";
+export * from "./cardDecay.js";
+export * from "./effectTemplate.js";

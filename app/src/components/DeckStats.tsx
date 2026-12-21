@@ -1,4 +1,5 @@
 import ClarentDeck from "../features/simulator/ClarentDeck";
+import DecayPanel from "../features/cards/DecayPanel";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { basicDeckStats, type BasicStatRow, type Card, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
 import DeckQuantityEvidence from "../features/decks/DeckQuantityEvidence";
@@ -27,7 +28,7 @@ function StatChart({ title, rows, onInspect, curve = false, control }: { control
   </section>;
 }
 
-export default function DeckStats({ decklist, cardsByName, format, championName, onExplore, showBuildComparison = true, showClarent = false }: { showClarent?: boolean; showBuildComparison?: boolean; format?: DeckFormat; championName?: string | null; onExplore?: (name: string) => void; decklist: Pick<OmnidexDecklist, "main" | "material"> & Partial<Pick<OmnidexDecklist, "sideboard">>; cardsByName: Map<string, Card> }) {
+export default function DeckStats({ buildId, decklist, cardsByName, format, championName, onExplore, showBuildComparison = true, showClarent = false }: { buildId?: string; showClarent?: boolean; showBuildComparison?: boolean; format?: DeckFormat; championName?: string | null; onExplore?: (name: string) => void; decklist: Pick<OmnidexDecklist, "main" | "material"> & Partial<Pick<OmnidexDecklist, "sideboard">>; cardsByName: Map<string, Card> }) {
   const id = useId();
   const [section, setSection] = useState<Section>("main");
   const [breakdown, setBreakdown] = useState<Breakdown>("types");
@@ -64,6 +65,7 @@ export default function DeckStats({ decklist, cardsByName, format, championName,
     </TabPanel>
     {showBuildComparison && <TabPanel baseId={`${id}-view`} tab="compare" active={activeView}>
       <DeckQuantityEvidence compact decklist={decklist} format={format} championName={championName} cardsByName={cardsByName} />
+      {activeView === "compare" && format !== "PANTHEON" && <DecayPanel cards={cardsByName} deck={decklist} champion={championName} build={buildId} />}
     </TabPanel>}
     {showClarent && <TabPanel baseId={`${id}-view`} tab="clarent" active={activeView}>
       <ClarentDeck decklist={decklist} cardsByName={cardsByName} />
