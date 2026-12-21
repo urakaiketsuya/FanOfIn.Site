@@ -15,7 +15,7 @@ import { attachPackageApprovalEvidence } from "./packageApprovalAudit.js";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { EVENT_CATEGORY_ORDER, estimatedFinishPrice, priceKey, type CardAdoptionPeriods, type CardStat, type DeckPopularityEntry, type DeckSimilarityEntry, type PriceData } from "@gatcg/shared";
+import { EVENT_CATEGORY_ORDER, estimatedFinishPrice, priceKey, tcgcsvPriceKey, type CardAdoptionPeriods, type CardStat, type DeckPopularityEntry, type DeckSimilarityEntry, type PriceData } from "@gatcg/shared";
 import type { OmnidexEventBundle } from "../omnidex/cache.js";
 import { loadCardCatalog, buildCardIndex, type CardSignature } from "../cards/catalog.js";
 import { computeEloRatings } from "./elo.js";
@@ -63,7 +63,9 @@ export async function loadPriceByName(cardIndex: Map<string, CardSignature>): Pr
       // `?? []` guards a stale on-disk card-catalog cache from before `editions` shipped.
       for (const ed of card.editions ?? []) {
         const entry = data.prices[priceKey(ed.setPrefix, ed.collectorNumber)];
-        const market = estimatedFinishPrice(entry, "normal") ?? estimatedFinishPrice(entry, "foil");
+        const alias = data.prices[tcgcsvPriceKey(ed.setPrefix, ed.collectorNumber)];
+        const market = estimatedFinishPrice(entry, "normal")
+          ?? (alias && (alias.cardName === card.name || alias.cardName.startsWith(`${card.name} (`)) ? estimatedFinishPrice(alias, "normal") : null);
         if (market !== null && (best === null || market > best)) best = market;
       }
       if (best !== null) priceByName.set(card.name, best);

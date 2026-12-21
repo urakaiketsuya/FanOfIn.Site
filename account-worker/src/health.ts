@@ -1,7 +1,7 @@
 import { databaseBatch } from "./database";
 import type { Env } from "./auth";
 
-export const REQUIRED_SCHEMA_VERSION = "0041";
+export const REQUIRED_SCHEMA_VERSION = "0043";
 
 export interface ServiceHealth {
   success: boolean;
@@ -32,6 +32,7 @@ export async function serviceHealth(env: Env): Promise<ServiceHealth> {
       env.ACCOUNT_DB.prepare("SELECT user_id, card_uuid, edition_uuid, finish, owned_quantity, proxy_quantity FROM collection_printing_entries LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, card_uuid, card_name FROM shared_card_watches LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, card_uuid, might_own, loans_json, assignments_json, revision FROM collection_card_tracking LIMIT 0"),
+      env.ACCOUNT_DB.prepare("SELECT user_id, id, name, kind FROM collection_locations LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, provider, provider_subject FROM auth_identities LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, normalized_email, email_verified FROM password_credentials LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT credential_id, purpose, expires_at FROM password_auth_tokens LIMIT 0"),
@@ -55,7 +56,7 @@ export async function serviceHealth(env: Env): Promise<ServiceHealth> {
       env.ACCOUNT_DB.prepare("SELECT card_uuid, edition_uuid, tag, action FROM card_tag_overrides LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, request_id, expected_revision, result_json FROM deck_save_receipts LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, payload, revision FROM profile_showcases LIMIT 0"),
-      env.ACCOUNT_DB.prepare("SELECT id, printings_json FROM deck_versions LIMIT 0"),
+      env.ACCOUNT_DB.prepare("SELECT id, printings_json, card_order_json FROM deck_versions LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, goal_key, goal_json FROM collection_progress_goals LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, revision, quantities_json, request_id, expected_revision FROM merchandise_collections LIMIT 0"),
     ]);
