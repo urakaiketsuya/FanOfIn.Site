@@ -52,6 +52,7 @@ export const MANIFEST_ENTRIES: { key: string; file: string }[] = [
   { key: "analysis-deck-popularity-index", file: "analysis/deck-popularity-index.json" },
   { key: "analysis-deck-card-index", file: "analysis/deck-card-index.json" },
   { key: "analysis-card-impact", file: "analysis/card-impact.json" },
+  { key: "analysis-card-decay", file: "analysis/card-decay.json" },
   { key: "analysis-win-rate-packages", file: "analysis/win-rate-packages.json" },
   { key: "analysis-package-candidates", file: "analysis/package-candidates.json" },
   { key: "analysis-observed-matchups", file: "analysis/observed-matchups.json" },

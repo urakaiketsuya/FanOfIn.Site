@@ -1,3 +1,4 @@
+import DecayPanel from "./DecayPanel";
 import BestPlayers from "../best-players/BestPlayers";
 import AddCardToDeck from "./AddCardToDeck";
 import { useEffect, useMemo, useState } from "react";
@@ -386,6 +387,7 @@ export default function CardDetail() {
         </TabPanel>
       </TabPanel>
       <TabPanel baseId="card-data" tab="decks" active={surface}>
+          {surface === "decks" && <DecayPanel key={card.name} cards={new Map(cardCatalog.map(c => [c.name,c]))} name={card.name} />}
           <CardBuildCopies key={card.name} name={card.name} />
           <ObservedCardChoices key={`choices-${card.name}`} name={card.name} />
         {tab === "decks" && !tabFailure && <CardDecksPanel cardName={card.name} archetypes={playedByArchetypes} recentDecks={recentDecks} topDecks={topDecks} uniqueDecks={uniqueDecks} communityDecks={communityDeckRefs} playerName={playerName} loading={!archetypeTaxonomyData || !popularityIndexData || !hipsterData || !cardDeckReferences || combination.deckCount === undefined} />}

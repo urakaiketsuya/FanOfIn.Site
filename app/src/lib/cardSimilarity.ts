@@ -1,27 +1,6 @@
 import type { Card, CardCost } from "@gatcg/shared";
 
-/** Below this length, a normalized template is too close to blank (a vanilla stat-stick with
- * little/no effect text) to mean anything as a "same effect shape" match – without this floor,
- * every blank-effect card in the catalog would collapse into one meaningless giant group. */
-const MIN_TEMPLATE_LENGTH = 15;
-const NUMBER_WORD_RE = /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)\b/gi;
-
-function normalizeEffectTemplate(effectRaw: string | null): string {
-  if (!effectRaw) return "";
-  return effectRaw
-    .replace(/\*\*/g, "")
-    .replace(/\d+/g, "#")
-    .replace(NUMBER_WORD_RE, "#")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
-function templateKey(card: Card): string | null {
-  const template = normalizeEffectTemplate(card.effect_raw ?? card.effect);
-  if (template.length < MIN_TEMPLATE_LENGTH) return null;
-  return `${[...card.types].sort().join(",")}|${[...card.subtypes].sort().join(",")}|${template}`;
-}
+import { templateKey, MIN_TEMPLATE_LENGTH, NUMBER_WORD_RE } from "@gatcg/shared";
 
 /**
  * Cards sharing the same type/subtype set and the same effect text once numbers are normalized

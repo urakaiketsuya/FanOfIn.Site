@@ -7454,3 +7454,73 @@ not a confidence interval. The dot is still the pooled, match-weighted score rat
 not the event median. Thin lines retain the actual minimum and maximum, not Tukey
 whiskers. Identical quartiles render a narrow band. If quartiles themselves span
 0–100%, that spread remains visible; no observations are trimmed or suppressed.
+
+## Card usage decay and performance
+
+Card Stats → Decay, the Decks tab of a card, Deck Stats → Compare and the editor's Card decay
+action read `analysis/card-decay.json`. This report is independent of the older "Potential meta
+gaps" heuristic and its balanced-build ranking adjustment. No new decay score changes projected
+win rates or edits a deck.
+
+### Population and time
+
+Use the latest UTC Standard event day with a recorded result as day 0. Compare days 179–90
+before that date against days 89–0, inclusive. The six chart points cover non-overlapping
+30-day blocks on this same calendar. Season and set labels indicate boundaries within each
+block. There is no imputation for periods with no decks.
+
+Join published, nonempty main decks to Standard results by deck ID. Require a recorded match.
+Each deck contributes once per group, including when its sideboard is empty. The same named
+card in two sections yields separate comparisons. Sum duplicate quantities within a section.
+Exclude Champion cards, unknown cards, current Standard bans and cards whose known earliest
+release falls after the start of the baseline. A newly released alternative can appear in a
+swap comparison. Current legality cannot reconstruct all historic ban intervals.
+
+Groups cover all Champions, individual Champions, Champion with canonical Spirit, and named
+archetype membership. The default deck view prefers a known build, then Champion with Spirit,
+then Champion, then all. The selector names the active group. At least 30 decks in each window
+and five prior appearances are required. Usage is deck inclusion, regardless of copy count.
+Copies are the average among lists that include the card. These records cannot establish
+whether a player drew, played or boarded in a card.
+
+### Calculations and interpretation
+
+- Absolute decline is prior usage minus recent usage. The UI displays signed usage change
+  in percentage points. Relative decay is one minus recent usage divided by prior usage.
+  Negative values indicate growth. The decline bands begin at 10%, 25%, 50% and 75%.
+  Short-term velocity is the change in inclusion across the final two 30-day blocks.
+- Each deck's event win rate counts ties as half wins. Shrink each group's mean toward 50%
+  using ten prior decks. Impact is adjusted mean with minus adjusted mean without. Each group
+  needs ten observations. Change is recent minus prior impact if both exist.
+- For sample size n, win-rate sum S and sum of squares Q, estimate mean variance as
+  `(Q + 1 − (S + 1)² / (n + 2)) / (n × (n + 1))`. Adding one zero and one one regularizes
+  constant samples. The displayed margin is 1.96 times the square root of the sum of the
+  two mean variances. This is an approximate screening margin. It assumes independent decks
+  and does not correct for multiple comparisons, repeat pilots, card packages or matchups.
+- Directional labels require absolute current impact above the margin. Improving means a
+  positive impact change. Rank declining cards by relative decay × absolute impact in points
+  × max(0, 1 − margin / absolute impact), with zero weight for unavailable or zero impact.
+  Review prioritizes negative signals and hidden gems prioritize positive signals.
+- Consider alternatives rising at least five points with ten recent decks in the same section.
+  Prefer the largest rise among matching effect templates, then among identical type, element
+  and cost profiles. Compare neither, original only, alternative only and both separately,
+  suppressing adjusted rates below ten decks. Profile matches do not establish strategic
+  equivalence, legal fit in an individual list or an actual swap.
+
+### Forecast audit
+
+Run `npm run audit:card-decay --workspace=pipeline` against published data. Six consecutive
+90-day target periods each use the preceding 180 days for features. Fit on earlier target
+periods and evaluate the final three in sequence. The baseline uses historical Champion and
+pilot performance and mean within-Champion lift of main and material cards. The second
+logistic regression adds decay, its interaction with lift, impact change, short-term velocity
+and copy change. Current taxonomy and legality are omitted to avoid future information.
+Metrics weight matches, split ties equally and measure calibration in ten probability bins.
+
+| Period ending | Decks | Brier, baseline → decay | Log loss | Calibration error |
+| --- | ---: | --- | --- | --- |
+| 2026-06-08 | 9,112 | .242911 → .243046 | .678930 → .679218 | .019847 → .019293 |
+| 2026-09-06 | 4,238 | .243054 → .242977 | .679336 → .679175 | .016290 → .017525 |
+| 2026-12-05 | 4,978 | .243368 → .243225 | .679751 → .679461 | .011654 → .012671 |
+
+Lower is better. Results are mixed. Reassess on future held-out periods before changing forecasts.

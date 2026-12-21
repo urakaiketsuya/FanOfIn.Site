@@ -208,7 +208,7 @@ export default function DeckDetail() {
   // gating deck pages behind Popular Decks' 2+-player bar) have no cluster match. `UserDeckStats`
   // below already covers the broader Champion-wide fallback via its own `useChampionCardImpact`
   // call, so this page only needs to add the matchup-scoped case on top, never both.
-  const cardImpactData = useCardImpactData(historyOpened);
+  const cardImpactData = useCardImpactData(historyOpened || tab === "stats");
   const myClusterId = deck ? cardImpactData?.deckClusterIndex[deck.deckIds[0]] : undefined;
   const hasClusterMatch = !!myClusterId;
 
@@ -518,7 +518,7 @@ export default function DeckDetail() {
       </div></details>
       <UserDecklistPanel showCollectionSummary showActions={false} showStats={false} deckTitle={deck.championName ?? "Decklist"} decklist={decklist} format="STANDARD" collectionSource={`Tournament build: ${deck.championName ?? "Unknown Champion"}`} />
       </TabPanel>
-      <TabPanel baseId="deck-detail" tab="stats" active={tab}><DeckStats decklist={decklist} cardsByName={cardsByName} format="STANDARD" championName={deck.championName} /></TabPanel>
+      <TabPanel baseId="deck-detail" tab="stats" active={tab}><DeckStats buildId={myClusterId} decklist={decklist} cardsByName={cardsByName} format="STANDARD" championName={deck.championName} /></TabPanel>
       <TabPanel baseId="deck-detail" tab="performance" active={tab} keepMounted>
         <UserDeckStats decklist={decklist} championName={deck.championName} format="STANDARD" title={deck.championName ?? "Deck"} extraTabs={deckStatsExtraTabs} />
       </TabPanel>

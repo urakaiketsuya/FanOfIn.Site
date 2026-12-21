@@ -1,3 +1,4 @@
+import DecayPanel from "../../cards/DecayPanel";
 import { useMemo, useRef, useState } from "react";
 import CardBrowser from "../../../components/deck-editor/CardBrowser";
 import EditorDialog from "../../../components/deck-editor/EditorDialog";
@@ -11,6 +12,7 @@ import Button from "../../../components/ui/Button";
 
 export default function BuilderBuildPanel() {
   const b = useDeckBuilder();
+  const [decayOpen, setDecayOpen] = useState(false);
   const [textOpen, setTextOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [browserOpen, setBrowserOpen] = useState(false);
@@ -47,11 +49,13 @@ export default function BuilderBuildPanel() {
       <PackagePicker deck={b.editor.deck} catalog={b.catalogByName} onEdit={b.editor.edit} />
       <Button onClick={() => { b.setRecommendationsEnabled(true); setBrowserDestination("automatic"); b.setCardInput(""); setBrowserOpen(true); }}>Suggested cards</Button>
       <Button onClick={() => setBudgetOpen(true)}>Cheaper replacements</Button>
+      {total > 0 && b.deckFormat === "STANDARD" && <Button onClick={() => setDecayOpen(true)}>Card decay</Button>}
     </div>
     {!total && <div className="flex flex-wrap items-start gap-2"><DecklistPaste /><BuilderStartActions /></div>}
     <DeckEditor format={b.deckFormat} deck={b.editor.deck} catalog={b.catalogByName} onEdit={b.editor.edit} onReplace={b.editor.replace}
       onAdd={section => { setBrowserDestination(section); b.setRecommendationsEnabled(false); b.setCardInput(""); setBrowserOpen(true); }} />
     {textOpen && <DeckTextSheet deck={b.editor.deck} onDismiss={() => setTextOpen(false)} onApply={next => { b.editor.replace(next); setTextOpen(false); }} />}
+    {decayOpen && <EditorDialog title="Card decay" onDismiss={() => setDecayOpen(false)}><DecayPanel cards={b.catalogByName} deck={b.editor.deck} champion={b.championName} build={b.archetypeId} /></EditorDialog>}
     {budgetOpen && <EditorDialog title="Cheaper alternatives" onDismiss={() => setBudgetOpen(false)}><BudgetReplacementPanel /></EditorDialog>}
     {browserOpen && <EditorDialog count={total} onDismiss={() => setBrowserOpen(false)}>{cardBrowser}</EditorDialog>}
   </section>;

@@ -1,3 +1,4 @@
+import DecayPanel from "../features/cards/DecayPanel";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { basicDeckStats, type BasicStatRow, type Card, type DeckFormat, type OmnidexDecklist } from "@gatcg/shared";
 import DeckQuantityEvidence from "../features/decks/DeckQuantityEvidence";
@@ -26,7 +27,7 @@ function StatChart({ title, rows, onInspect, curve = false, control }: { control
   </section>;
 }
 
-export default function DeckStats({ decklist, cardsByName, format, championName, onExplore, showBuildComparison = true }: { showBuildComparison?: boolean; format?: DeckFormat; championName?: string | null; onExplore?: (name: string) => void; decklist: Pick<OmnidexDecklist, "main" | "material"> & Partial<Pick<OmnidexDecklist, "sideboard">>; cardsByName: Map<string, Card> }) {
+export default function DeckStats({ buildId, decklist, cardsByName, format, championName, onExplore, showBuildComparison = true }: { buildId?: string; showBuildComparison?: boolean; format?: DeckFormat; championName?: string | null; onExplore?: (name: string) => void; decklist: Pick<OmnidexDecklist, "main" | "material"> & Partial<Pick<OmnidexDecklist, "sideboard">>; cardsByName: Map<string, Card> }) {
   const id = useId();
   const [section, setSection] = useState<Section>("main");
   const [breakdown, setBreakdown] = useState<Breakdown>("types");
@@ -63,6 +64,7 @@ export default function DeckStats({ decklist, cardsByName, format, championName,
     </TabPanel>
     {showBuildComparison && <TabPanel baseId={`${id}-view`} tab="compare" active={activeView}>
       <DeckQuantityEvidence compact decklist={decklist} format={format} championName={championName} cardsByName={cardsByName} />
+      {activeView === "compare" && format !== "PANTHEON" && <DecayPanel cards={cardsByName} deck={decklist} champion={championName} build={buildId} />}
     </TabPanel>}
     {inspection && inspected && <DialogSheet title={`${inspection.title} · ${inspected.label}`} onDismiss={() => setInspection(null)} footer={<p className="text-sm text-ctp-subtext1">{inspected.count} copies · {inspected.percent.toFixed(1)}% of {section}</p>}>
       <div className="grid grid-cols-2 gap-3">{inspected.lines.map(line => <CardResult key={line.name} card={cardsByName.get(line.name)} name={line.name}><p className="text-sm text-ctp-subtext1">{line.quantity} copies</p></CardResult>)}</div>
