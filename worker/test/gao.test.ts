@@ -1,17 +1,17 @@
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import type { SimulatorSummary } from "../../shared/src/simulator-types";
-import { analyzeGao } from "../src/gao";
+import { analyzeGao, gaoDeckCards, standardCards } from "../src/gao";
 import fixture from "./fixtures/match-submission-v1.json";
 
 const worker = (exports as unknown as { default: Fetcher }).default;
 const line = (cardId: string, quantity = 1) => ({ cardId, quantity });
 const rai = {
-  main: [line("arcane-blast", 3), line("arcane-sight"), line("spellshield-arcane")],
-  material: [line("tafqldAGRF"), line("zdIhSL5RhK"), line("rai-mana-weaver")],
+  main: [line("pn9gQjV3Rb", 3), line("XLrHaYV9VB"), line("RUqtU0Lczf")],
+  material: [line("tafqldAGRF"), line("zdIhSL5RhK"), line("6ILtLfjQEe")],
   sideboard: [line("lorraine-blademaster")], song: [],
 };
-const lorraine = { ...rai, main: [line("abiding-figures", 4)], material: [line("TJTeWcZnsQ")] };
+const lorraine = { ...rai, main: [line("XigkNI4cqd", 4)], material: [line("TJTeWcZnsQ")] };
 
 it("publishes anonymous GAO champion results with match and game denominators", async () => {
   for (let i = 0; i < 6; i++) {
@@ -110,4 +110,22 @@ it("excludes recovered champion mirrors from both players' results", () => {
   const other = { ...row, leftDeck: JSON.stringify(rai), rightDeck: JSON.stringify(lorraine) };
   expect(analyzeGao([row, other], 1, conditions).champions.find(champion => champion.name === "Rai"))
     .toMatchObject({ decks: 3, matches: 1, mirrors: 1, opponents: [{ name: "Lorraine", matches: 1 }] });
+});
+
+it("uses the declared card UUID namespace and never falls back to a printing alias", () => {
+  const collision = { ...rai, main: [line("1k2jb8mau1"), line("dPtl3qCIug")] };
+  const leftDeck = JSON.stringify(collision);
+  const rightDeck = JSON.stringify(lorraine);
+  const historical = { winner: 1, format: "standard", games: "[]", leftDeck, rightDeck };
+  const typed = { ...historical, cardIdNamespace: "card-uuid" as const };
+  expect(gaoDeckCards([historical, typed], 1)).toContainEqual({ cardId: "1k2jb8mau1", decks: 1, matches: 1, wins: 1 });
+  const cards = standardCards([historical, typed], 1);
+  expect(cards["1k2jb8mau1"]).toEqual({ matches: 1, wins: 1, draws: 0, mirrors: 0 });
+  expect(cards.i59eamoov0).toBeUndefined();
+  expect(standardCards([typed], 1)).not.toHaveProperty("DpHDGaX2Pn");
+
+  // A known Baihua on one side cannot be treated as a definite non-mirror
+  // when the other side's untyped ID might also be Baihua.
+  const opposite = { ...historical, rightDeck: JSON.stringify({ ...lorraine, main: [line("i59eamoov0")] }) };
+  expect(standardCards([opposite], 1).i59eamoov0).toBeUndefined();
 });

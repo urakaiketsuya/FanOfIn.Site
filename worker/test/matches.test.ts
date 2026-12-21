@@ -20,8 +20,8 @@ describe("match and deck ingestion", () => {
       expect(await response.json()).toMatchObject({ sourceId, outcome: "created" });
       expect((await handler.fetch(request(payload("source-attribution"), key.repeat(32)), config)).status).toBe(200);
     }
-    const rows = await db.prepare("SELECT source_id FROM submitted_matches WHERE submission_id = 'source-attribution' ORDER BY source_id").all();
-    expect(rows.results).toEqual([{ source_id: "clarent" }, { source_id: "gao" }]);
+    const rows = await db.prepare("SELECT source_id, card_id_namespace FROM submitted_matches WHERE submission_id = 'source-attribution' ORDER BY source_id").all();
+    expect(rows.results).toEqual([{ source_id: "clarent", card_id_namespace: null }, { source_id: "gao", card_id_namespace: "card-uuid" }]);
     const spoof = { ...payload("spoof"), source: { id: "clarent", matchId: "spoof" } };
     expect((await handler.fetch(request(spoof), config)).status).toBe(422);
     expect(await db.prepare("SELECT id FROM submitted_matches WHERE submission_id='spoof'").first()).toBeNull();
@@ -82,9 +82,10 @@ describe("match and deck ingestion", () => {
     expect(responses.map(response => response.status).sort()).toEqual([200, 201]);
     const bodies = await Promise.all(responses.map(response => response.json() as Promise<{ submissionId: string }>));
     expect(bodies[0].submissionId).toBe(bodies[1].submissionId);
-    const stored = await db.prepare("SELECT payload_json FROM partial_match_submissions WHERE submission_id = ?")
+    const stored = await db.prepare("SELECT payload_json, card_id_namespace FROM partial_match_submissions WHERE submission_id = ?")
       .bind(bodies[0].submissionId).first();
     expect(JSON.parse(String(stored?.payload_json))).toEqual(body);
+    expect(stored?.card_id_namespace).toBe("card-uuid");
   });
 
   it("stores supplied GAO fields, validates them, and keeps match IDs unique across both storage paths", async () => {
@@ -172,9 +173,9 @@ it("publishes isolated source aggregates with only known metric denominators", a
 it("counts each seat once across sections and gates cards by distinct source matches", async () => {
   for (let i = 0; i < 5; i++) {
     const match = payload(`cards-${i}`);
-    match.players[0].deck.sections.main.push({ cardId: "test-mirror", quantity: 2 });
+    match.players[0].deck.sections.main.push({ cardId: "XigkNI4cqd", quantity: 2 });
     for (const player of match.players) {
-      player.deck.sections.material.push({ cardId: "test-mirror", quantity: 1 });
+      player.deck.sections.material.push({ cardId: "XigkNI4cqd", quantity: 1 });
       player.deck.sections.sideboard.push({ cardId: "side-only", quantity: 1 } as never);
       if (i < 4) player.deck.sections.main.push({ cardId: "rare", quantity: 1 });
     }
@@ -182,7 +183,7 @@ it("counts each seat once across sections and gates cards by distinct source mat
   }
   const response = await worker.fetch("https://worker.test/v1/grand-archive/analytics/summary");
   const { matchSources } = await response.json() as any;
-  expect(matchSources[0].deckCards).toContainEqual({ cardId: "test-mirror", matches: 5, decks: 10, wins: 5 });
+  expect(matchSources[0].deckCards).toContainEqual({ cardId: "XigkNI4cqd", matches: 5, decks: 10, wins: 5 });
   expect(JSON.stringify(matchSources)).not.toMatch(/side-only|rare/);
   expect(matchSources[1].deckCards).toEqual([]);
 });
@@ -192,9 +193,9 @@ it("publishes registered Standard match outcomes from both simulators", async ()
   for (const key of ["a", "b"]) for (let i = 0; i < 10; i++) {
     const m = payload("match-outcomes-" + i);
     const line = (cardId: string) => ({ cardId, quantity: 1 });
-    m.players[0].deck.sections.main = [line(i < 5 ? "arcane-blast" : "arcane-sight")];
-    m.players[0].deck.sections.material = [line("tafqldAGRF"), line("zdIhSL5RhK"), line("rai-mana-weaver")];
-    m.players[1].deck.sections.main = [line("abiding-figures")];
+    m.players[0].deck.sections.main = [line(i < 5 ? "pn9gQjV3Rb" : "XLrHaYV9VB")];
+    m.players[0].deck.sections.material = [line("tafqldAGRF"), line("zdIhSL5RhK"), line("6ILtLfjQEe")];
+    m.players[1].deck.sections.main = [line("XigkNI4cqd")];
     m.players[1].deck.sections.material = [line("TJTeWcZnsQ")];
     expect((await handler.fetch(request(m, key.repeat(32)), config)).status).toBe(201);
   }
@@ -206,4 +207,34 @@ it("publishes registered Standard match outcomes from both simulators", async ()
     expect(source.championAnalysis?.champions.find(row => row.name === "Rai")?.standardBySpirit?.[0])
       .toMatchObject({ matches: 10, spirit: "Spirit of Water" });
   }
+});
+
+it("keeps historical retries untyped and publishes only new GAO evidence for a colliding ID", async () => {
+  await db.prepare("DELETE FROM submitted_matches").run();
+  for (const kind of ["historical", "typed"]) for (let i = 0; i < 5; i++) {
+    const m = payload(`namespace-${kind}-${i}`);
+    const line = (cardId: string) => ({ cardId, quantity: 1 });
+    m.players[0].deck.sections.main = [line("1k2jb8mau1")];
+    m.players[0].deck.sections.material = [line("tafqldAGRF"), line("zdIhSL5RhK")];
+    m.players[1].deck.sections.main = [line("XigkNI4cqd")];
+    m.players[1].deck.sections.material = [line("TJTeWcZnsQ")];
+    expect((await worker.fetch(request(m))).status).toBe(201);
+    if (kind === "historical") {
+      await db.prepare("UPDATE submitted_matches SET card_id_namespace = NULL WHERE submission_id = ?").bind(m.submissionId).run();
+    }
+    expect((await worker.fetch(request(m))).status).toBe(200);
+    const stored = await db.prepare("SELECT card_id_namespace FROM submitted_matches WHERE submission_id = ?").bind(m.submissionId).first();
+    expect(stored?.card_id_namespace).toBe(kind === "typed" ? "card-uuid" : null);
+  }
+  const response = await worker.fetch("https://worker.test/v1/grand-archive/analytics/summary");
+  const summary = await response.json() as import("../../shared/src/simulator-types").SimulatorSummary;
+  const source = summary.matchSources?.find(entry => entry.sourceId === "gao");
+  expect(source?.deckCards?.find(row => row.cardId === "1k2jb8mau1")).toEqual({
+    cardId: "1k2jb8mau1", decks: 5, matches: 5, wins: 5,
+  });
+  expect(source?.standardCards?.["1k2jb8mau1"]).toEqual({ matches: 5, wins: 5, draws: 0, mirrors: 0 });
+  expect(source?.standardCards?.i59eamoov0).toBeUndefined();
+  expect(source?.championAnalysis).toMatchObject({ classified: 20, multiple: 0, unresolved: 0 });
+  expect(source?.championAnalysis?.champions.find(champion => champion.name === "Rai"))
+    .toMatchObject({ matches: 10, cards: expect.arrayContaining([{ cardId: "1k2jb8mau1", matches: 5, wins: 5, draws: 0, quantities: [{ copies: 1, matches: 5, wins: 5, draws: 0 }] }]) });
 });
