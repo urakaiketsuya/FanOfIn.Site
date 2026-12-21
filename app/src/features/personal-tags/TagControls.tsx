@@ -45,7 +45,7 @@ export function TagAction({card, detail = false}: {card: Card; detail?: boolean}
   </div>;
 }
 
-export function PersonalFilter({filters, onChange}: {filters: CardFilterState; onChange: (filters: CardFilterState) => void}) {
+export function PersonalFilter({filters, onChange, available}: {available?: ReadonlySet<string>; filters: CardFilterState; onChange: (filters: CardFilterState) => void}) {
   const ctx = useContext(PersonalContext);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -70,13 +70,14 @@ export function PersonalFilter({filters, onChange}: {filters: CardFilterState; o
           </Select>
         </div>
         <TextInput className="mb-2 w-full" placeholder="Find a tag" aria-label="Find a tag" value={query} onChange={e => setQuery(e.target.value)}/>
-        {!store.tags.length && <p>Use the tag icon on a card to create your first tag.</p>}
+        {!store.tags.length && <p>Create your first tag on a card in Index or Collection.</p>}
         {!!store.tags.length && !matching.length && <p role="status">No matching tags.</p>}
+        {available && !!matching.length && <p className="text-xs text-ctp-subtext1">Matching cards / total tagged</p>}
         {matching.map(tag => {
           const key = includeFilterValue(personalTagKey(tag.name));
           return <Button variant="ghost" className="flex w-full items-center gap-3 text-left" key={tag.id} aria-pressed={selected.has(key)}
             onClick={() => onChange({...filters, myTags: toggleFilterValue(selected, key)})}>
-            <Dot color={tag.color}/><span className="min-w-0 flex-1 break-words">{tag.name}</span>{tag.cards.length} {selected.has(key) && "✓"}
+            <Dot color={tag.color}/><span className="min-w-0 flex-1 break-words">{tag.name}</span>{available && `${tag.cards.filter(uuid=>available.has(uuid)).length} / `}{tag.cards.length} {selected.has(key) && "✓"}
           </Button>;
         })}
       </>}

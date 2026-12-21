@@ -6,7 +6,9 @@ import FilterGroup from "../filters/FilterGroup";
 import { catalogSetOptions } from "../../lib/previewCards";
 import FilterQuery from "../filters/FilterQuery";
 import SearchSelectFilter from "../filters/SearchSelectFilter";
-import { parseFilterQuery, toggleFilterValue, type SearchFacet } from "@gatcg/shared";
+import { PersonalContext, usePersonalTags } from "../../features/personal-tags/usePersonalTags";
+import { PersonalFilter } from "../../features/personal-tags/TagControls";
+import { usesPersonalTags, parseFilterQuery, toggleFilterValue, type SearchFacet } from "@gatcg/shared";
 import { formatUsd } from "../../lib/format";
 import PriceSortStatus from "../PriceSortStatus";
 import { useDeckPriceByNameState } from "../../features/pricing/useDeckPriceByName";
@@ -23,9 +25,9 @@ import MultiSelectFilter from "../filters/MultiSelectFilter";
 import DisclosureChevron from "../DisclosureChevron";
 import Button from "../ui/Button";
 import CardSearchResults from "./CardSearchResults";
-import { catalogSearchFilters, emptyCatalogFilters, filterCatalog, isFullCardName, sortCatalogNames, type CatalogSort, type CatalogFilters } from "./catalogFilters";
+import { catalogSearchFilters, emptyCatalogFilters, filterCatalog, isFullCardName, sortCatalogNames, type CatalogTags, type CatalogSort, type CatalogFilters } from "./catalogFilters";
 
-export default function CardBrowser({ defaultSort = "win-rate", format = "UNKNOWN", query, onQuery, destination, onDestination, names, catalog, deck, onEdit, onAdded, owned, collectionStatus, identityElements, suggestedNames, evidence, suppressResults = false, sourceControl, renderStats, statsControls, suggestionStatus }: {
+export default function CardBrowser({ defaultSort = "win-rate", format = "UNKNOWN", query: publicQuery, onQuery, destination, onDestination, names, catalog, deck, onEdit, onAdded, owned, collectionStatus, identityElements, suggestedNames, evidence, suppressResults = false, sourceControl, renderStats, statsControls, suggestionStatus }: {
   format?: DeckFormat;
   suggestionStatus?: ReactNode;
   defaultSort?: CatalogSort;
@@ -36,6 +38,16 @@ export default function CardBrowser({ defaultSort = "win-rate", format = "UNKNOW
   owned?: ReadonlyMap<string, number>; collectionStatus?: string; identityElements?: ReadonlySet<string>;
   sourceControl?: ReactNode; suppressResults?: boolean; suggestedNames?: string[]; evidence?: ReadonlyMap<string, string>;
 }) {
+  const store = usePersonalTags();
+  const [local, setLocal] = useState<CatalogTags & { owner?: string; expression?: string }>({});
+  const query = local.owner === store.userId ? local.expression ?? publicQuery : publicQuery;
+  const personal = useMemo(() => ({
+    myTags: local.owner === store.userId ? local.myTags : undefined,
+    tagStatus: local.owner === store.userId ? local.tagStatus : undefined,
+    tagMatchAny: local.owner === store.userId && local.tagMatchAny,
+    personalLookup: store.lookup,
+  }), [local, store.userId, store.lookup]);
+  const privateSearch = Boolean(personal.myTags?.size || personal.tagStatus?.size || usesPersonalTags(parseFilterQuery(query)));
   const sync = useSyncProgress();
   const [filterDraft, setFilters] = useState(() => ({ ...emptyCatalogFilters(), availableElements: undefined as boolean | undefined }));
   const filters = useMemo(() => ({ ...filterDraft, availableElements: filterDraft.availableElements ?? Boolean(identityElements && [...identityElements].some(element => element !== "NORM")) }), [filterDraft, identityElements]);
@@ -48,12 +60,12 @@ export default function CardBrowser({ defaultSort = "win-rate", format = "UNKNOW
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkMode, setBulkMode] = useState(false);
   const [addError, setAddError] = useState<{ message: string; card?: string }>();
-  const searching = sort !== "recommended" || Boolean(query.trim()) || Object.entries(filters).some(([key, value]) => key !== "availableElements" && Boolean(value));
+  const searching = privateSearch || sort !== "recommended" || Boolean(query.trim()) || Object.entries(filters).some(([key, value]) => key !== "availableElements" && Boolean(value));
   const activeSuggestions = searching ? undefined : suggestedNames;
   const cards = useMemo(() => [...new Set(catalog.values())], [catalog]);
   const options = (key: "classes" | "elements" | "types" | "subtypes") => [...new Set(cards.flatMap(card => card[key]))].sort();
   const matches = useMemo(() => {
-    const allowed = new Set(filterCatalog(cards, query, filters, owned, identityElements).map(card => card.name));
+    const allowed = new Set(filterCatalog(cards, query, filters, owned, identityElements, personal).map(card => card.name));
     const canonicalName = (name: string) => {
       const card = catalog.get(name);
       return card && catalog.has(card.name) ? card.name : name;
@@ -64,10 +76,14 @@ export default function CardBrowser({ defaultSort = "win-rate", format = "UNKNOW
       deckDestinationEligibility(catalog.get(name), destination === "automatic" ? automaticDeckSection(catalog.get(name)) : destination).allowed
     );
     const missing = new Set(filterCardNames(pool.filter(name => !catalog.has(name)), new Map(), query));
-    const searchFilters = catalogSearchFilters(cards, query, filters);
+    const searchFilters = catalogSearchFilters(cards, query, filters, personal);
     const parsed = parseFilterQuery(searchFilters.name);
-    return sortCatalogNames(pool.filter(name => allowed.has(catalog.get(name)?.name ?? name) || (!catalog.has(name) && !Object.values(filters).some(Boolean) && missing.has(name))), catalog, sort === "recommended" && activeSuggestions === undefined ? "name" : sort, prices, winRates, card => eligibleRarities(card, searchFilters, undefined, parsed));
-  }, [cards, query, filters, owned, identityElements, activeSuggestions, names, catalog, sort, prices, winRates, deck, destination]);
+    return sortCatalogNames(pool.filter(name => allowed.has(catalog.get(name)?.name ?? name) || (!privateSearch && !catalog.has(name) && !Object.values(filters).some(Boolean) && missing.has(name))), catalog, sort === "recommended" && activeSuggestions === undefined ? "name" : sort, prices, winRates, card => eligibleRarities(card, searchFilters, undefined, parsed));
+  }, [cards, query, personal, privateSearch, filters, owned, identityElements, activeSuggestions, names, catalog, sort, prices, winRates, deck, destination]);
+  const matchingIds = useMemo(() => new Set(matches.flatMap(name => {
+    const card = catalog.get(name);
+    return card ? [card.uuid] : [];
+  })), [matches, catalog]);
   const active = Object.entries(filters).filter(([key, value]) => !["class", "set", "edition", "element", "type", "subtype", "rarity"].includes(key) && Boolean(value)) as [keyof CatalogFilters, string | boolean][];
   const labels: Record<keyof CatalogFilters, string> = { class: "Class", set: "Set", edition: "Printing set", rarity: "Rarity", element: "Element", type: "Type", subtype: "Subtype", costType: "Cost", maxCost: "Maximum cost", ownedOnly: "Owned only", availableElements: "Available elements" };
   const sectionFor = (name: string) => destination === "automatic" ? automaticDeckSection(catalog.get(name)) : destination;
@@ -93,7 +109,16 @@ export default function CardBrowser({ defaultSort = "win-rate", format = "UNKNOW
   const facetKeys = { class: "classes", set: "sets", edition: "printingSets", element: "elements", type: "types", subtype: "subtypes", rarity: "rarities" } as const;
   const facets = Object.fromEntries(Object.entries(facetKeys).map(([key, facet]) => [facet, new Set(filters[key as keyof typeof facetKeys] ? filters[key as keyof typeof facetKeys]!.split("|") : [])]));
   return <>
-    <FilterQuery text={query} facets={facets} isLiteralName={value => isFullCardName(cards, value)} allowed={Object.values(facetKeys) as SearchFacet[]} onChange={(text, next) => { onQuery(text); setFilters(f => ({...f, ...Object.fromEntries(Object.entries(facetKeys).map(([key, facet]) => [key, [...next[facet] ?? []].join("|")]))})); }} />
+    <FilterQuery key={store.userId ?? "anonymous"} personalTags={store.status === "ready" ? store.tags : undefined}
+      actions={<PersonalContext.Provider value={{store}}>
+        <PersonalFilter available={matchingIds} filters={catalogSearchFilters(cards, query, filters, personal)}
+          onChange={({myTags, tagStatus, tagMatchAny}) => setLocal({owner:store.userId, myTags, tagStatus, tagMatchAny,
+            expression:local.owner === store.userId ? local.expression : undefined})}/>
+      </PersonalContext.Provider>}
+      text={query} facets={{...facets, myTags:personal.myTags, tagStatus:personal.tagStatus, tagMatchAny:personal.tagMatchAny}} isLiteralName={value => isFullCardName(cards, value)} allowed={[...Object.values(facetKeys), "myTags", "tagStatus"] as SearchFacet[]} onChange={(text, next) => {
+        const expression = usesPersonalTags(parseFilterQuery(text)) ? text : undefined;
+        setLocal({owner:store.userId, expression, myTags:next.myTags, tagStatus:next.tagStatus, tagMatchAny:(next as CatalogTags).tagMatchAny});
+        onQuery(expression ? "" : text); setFilters(f => ({...f, ...Object.fromEntries(Object.entries(facetKeys).map(([key, facet]) => [key, [...next[facet] ?? []].join("|")]))})); }} />
     <div className={`grid w-full items-center gap-2 ${sourceControl ? "grid-cols-2" : "grid-cols-1"}`}>
       {sourceControl}
       <label className="flex min-w-0 items-center gap-1 text-sm text-ctp-subtext1"><span className="sr-only">Add to</span><select aria-label="Add to" value={destination} onChange={event => { onDestination(event.target.value as typeof destination); setAddError(undefined); }} className="min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs"><option value="automatic">Deck (automatic)</option><option value="main">Main</option><option value="material">Material</option><option value="sideboard">Sideboard</option>{deck.song !== undefined && <option value="song">Song</option>}<option value="maybeboard">Maybeboard</option></select></label>
@@ -128,7 +153,12 @@ export default function CardBrowser({ defaultSort = "win-rate", format = "UNKNOW
     {(sort === "price" || sort === "price-desc") && <p className="mt-2 text-xs text-ctp-subtext1">Card estimates across printings, in USD. Unpriced cards appear last.</p>}
     {suggestedNames !== undefined && <h3 className="mt-3 text-sm font-semibold">{searching ? "Search results" : "Suggested cards"}</h3>}
     {!searching && suggestionStatus}
-    {!searching && suppressResults ? null : !names.length ? <p role={sync.phase === "error" ? "alert" : "status"} className="py-4 text-sm">{sync.phase === "error" ? "Card catalog could not load. Check your connection and reload to try again." : sync.phase === "done" ? "No cards are available in the catalog yet." : "Loading card catalog…"}</p> : <CardSearchResults format={format} query={query} names={matches} catalog={catalog} renderStats={sort === "price" || sort === "price-desc" ? name => <>{renderStats?.(name)}<p className="text-xs text-ctp-subtext1">{prices.has(name) ? `From ${formatUsd(prices.get(name)!)}` : "Price unavailable"}</p></> : sort === "win-rate" && !renderStats ? name => <>{winRates.has(name) && <p className="text-xs text-ctp-subtext1">{(winRates.get(name)! * 100).toFixed(1)}% adjusted win rate</p>}</> : renderStats} evidence={searching ? undefined : evidence} owned={owned} quantityFor={quantityFor} selected={selected} onToggleSelection={bulkMode ? toggleSelection : undefined} onAdd={name => addCards([name], 1, name)} addError={addError} resultActions={<Button variant="ghost" className="aria-pressed:border-ctp-blue aria-pressed:bg-ctp-blue/15 aria-pressed:text-ctp-text" aria-pressed={bulkMode} onClick={() => { setBulkMode(!bulkMode); setSelected(new Set()); setAddError(undefined); }}>Select multiple</Button>} />}
+    {!searching && suppressResults ? null : !names.length ? <p role={sync.phase === "error" ? "alert" : "status"} className="py-4 text-sm">{sync.phase === "error" ? "Card catalog could not load. Check your connection and reload to try again." : sync.phase === "done" ? "No cards are available in the catalog yet." : "Loading card catalog…"}</p> : <CardSearchResults format={format} query={query} names={matches} catalog={catalog} renderStats={sort === "price" || sort === "price-desc" ? name => <>{renderStats?.(name)}<p className="text-xs text-ctp-subtext1">{prices.has(name) ? `From ${formatUsd(prices.get(name)!)}` : "Price unavailable"}</p></> : sort === "win-rate" && !renderStats ? name => <>{winRates.has(name) && <p className="text-xs text-ctp-subtext1">{(winRates.get(name)! * 100).toFixed(1)}% adjusted win rate</p>}</> : renderStats} evidence={searching ? undefined : evidence} owned={owned} quantityFor={quantityFor} selected={selected} onToggleSelection={bulkMode ? toggleSelection : undefined} onAdd={name => addCards([name], 1, name)} addError={addError} resultActions={<div className="flex flex-wrap gap-2">
+        {bulkMode && !!matches.length && <Button onClick={() => {
+          setSelected(current => new Set([...current, ...matches]));
+          setAddError(undefined);
+        }}>Select all ({matches.length})</Button>}
+        <Button variant="ghost" className="aria-pressed:border-ctp-blue aria-pressed:bg-ctp-blue/15 aria-pressed:text-ctp-text" aria-pressed={bulkMode} onClick={() => { setBulkMode(!bulkMode); setSelected(new Set()); setAddError(undefined); }}>Select multiple</Button></div>} />}
     {!!selected.size && <div className="sticky bottom-0 z-10 mt-3 rounded-xl border border-ctp-blue bg-ctp-base p-3 shadow-lg">
       <details><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm">{selected.size} selected<DisclosureChevron /></summary><div className="max-h-40 overflow-y-auto">{[...selected].map(name=><button key={name} type="button" onClick={()=>toggleSelection(name)} aria-label={`Deselect ${name}`} className="flex min-h-12 w-full items-center justify-between gap-2 text-left text-sm">{name}<span aria-hidden="true">×</span></button>)}</div></details>
       {[...selected].some(name=>!matches.includes(name)) && <p className="mb-2 text-xs text-ctp-subtext1">{[...selected].filter(name=>!matches.includes(name)).length} selected outside these results.</p>}

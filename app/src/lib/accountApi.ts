@@ -1,5 +1,5 @@
 import type { SignatureSlots } from "@gatcg/shared";
-import type { PersonalTagLibrary, PersonalTagInput } from "@gatcg/shared";
+import type { PersonalTagBatch, PersonalTagLibrary, PersonalTagInput } from "@gatcg/shared";
 import type { CollectionLocation } from "@gatcg/shared";
 import type { AdminUserRoles, AdminRoleInput } from "@gatcg/shared";
 import type { AdminSiteHealth, AdminOverview, EditorialPackage, EditorialPackageInput } from "@gatcg/shared";
@@ -81,6 +81,7 @@ export const accountApi = {
   saveCollectionProgressGoals: (expectedUserId: string, goals: CollectionProgressGoal[], pinned: boolean) => accountRequest<{ userId: string; goals: CollectionProgressGoal[] }>("/v1/me/collection/goals", { method: "POST", body: JSON.stringify({ expectedUserId, goals, pinned }) }),
 
   personalTags: () => accountRequest<PersonalTagLibrary>("/v1/me/card-tags"),
+  batchPersonalTags: (input: PersonalTagBatch) => accountRequest<{id:string}>("/v1/me/card-tags/batch", {method:"POST", body:JSON.stringify(input)}),
   createPersonalTag: (input: PersonalTagInput, cardUuid?: string) => accountRequest<{id: string}>("/v1/me/card-tags", { method: "POST", body: JSON.stringify({ ...input, cardUuid }) }),
   editPersonalTag: (id: string, input: PersonalTagInput) => accountRequest(`/v1/me/card-tags/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
   deletePersonalTag: (id: string) => accountRequest(`/v1/me/card-tags/${id}`, { method: "DELETE" }),

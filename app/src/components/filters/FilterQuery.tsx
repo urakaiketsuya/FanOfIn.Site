@@ -39,7 +39,7 @@ export default function FilterQuery({ personalTags, text, facets, onChange, allo
     }
     const parsed = parseFilterQuery(draft);
     if (usesPersonalTags(parsed) && !personalTags) {
-      setError("Personal tag search requires a signed-in account in Index or Collection.");
+      setError("Personal tag search requires a signed-in account with tags loaded.");
       return;
     }
     if (!allowText && parsed.text.trim()) { setError("Use a field such as subtype:harmony, or choose cards below."); return; }

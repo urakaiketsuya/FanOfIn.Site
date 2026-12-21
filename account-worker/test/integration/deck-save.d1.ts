@@ -1,3 +1,4 @@
+import { batchPersonalTags } from "../../src/tag-batches";
 import { listPersonalTags, writePersonalTag } from "../../src/personal-tags";
 import { artworkTagChecks } from "./artwork-tag-checks";
 import { adminSiteHealth } from '../../src/admin-site-health';
@@ -35,6 +36,14 @@ try {
   const tag = await writePersonalTag(env, user.id, "POST", {name:"Staples",color:"blue",cardUuid:"sample"});
   await writePersonalTag(env, user.id, "PUT", null, tag.id, "sample");
   assert.deepEqual((await listPersonalTags(env, user.id))[0].cards, ["sample"]);
+  const batch = {requestId:crypto.randomUUID(),cardUuids:Array.from({length:5000},(_,i)=>"card"+i),addTagIds:[tag.id],removeTagIds:[]};
+  const start = Date.now();
+  await batchPersonalTags(env,user.id,batch);
+  console.log("Local D1 5000 assignments (ms)", Date.now()-start);
+  await batchPersonalTags(env,user.id,batch);
+  assert.equal((await listPersonalTags(env,user.id))[0].cards.length,5001);
+  await batchPersonalTags(env,user.id,{requestId:batch.requestId,undo:true});
+  assert.deepEqual((await listPersonalTags(env,user.id))[0].cards,["sample"]);
   await writePersonalTag(env, user.id, "DELETE", null, tag.id);
   assert.equal((await db.prepare("SELECT COUNT(*) AS count FROM personal_card_tag_assignments").first<{count:number}>())!.count, 0);
   await artworkTagChecks(env, user);
