@@ -1,5 +1,6 @@
 import { ClarentCardEvidence } from "../simulator/ClarentEvidence";
 import CardPersonalTags from "../personal-tags/CardPersonalTags";
+import DecayPanel from "./DecayPanel";
 import BestPlayers from "../best-players/BestPlayers";
 import AddCardToDeck from "./AddCardToDeck";
 import { useEffect, useMemo, useState } from "react";
@@ -130,6 +131,7 @@ export default function CardDetail() {
   const quantityBuckets = cardQuantityStat?.quantities ?? [];
 
   const cardCatalog = useCardCatalog();
+  const catalogByName = useMemo(() => new Map(cardCatalog.map(card => [card.name, card])), [cardCatalog]);
   // Same slug-first, name-fallback resolution DecklistView.tsx's own Tokens section already uses –
   // a CardReference only carries {kind, name, slug, direction}, no image, so References/Referenced
   // by need this to show a thumbnail/hover-preview instead of plain text links.
@@ -409,6 +411,7 @@ export default function CardDetail() {
         </TabPanel>
       </TabPanel>
       <TabPanel baseId="card-data" tab="decks" active={surface}>
+        {surface === "decks" && <DecayPanel key={card.name} cards={catalogByName} name={card.name} />}
         {!tabFailure && <>
           <CardTournamentResults loading={!cardStatsData || !cardQuantityStatsData} cardStat={cardStat} metaShare={metaShare} />
           <CardDecksPanel key={card.uuid} cardName={card.name} archetypes={playedByArchetypes} recentDecks={recentDecks} topDecks={topDecks} uniqueDecks={uniqueDecks} communityDecks={communityDeckRefs} playerName={playerName} decklists={tournamentPreviews} loading={!archetypeTaxonomyData || !popularityIndexData || !hipsterData || !cardDeckReferences || combination.deckCount === undefined} />
