@@ -61,6 +61,7 @@ All new or revised user interfaces must be mobile-first, follow Material Design 
 
 - Follow [docs/UX_PATTERNS.md](docs/UX_PATTERNS.md) for interaction selection, shared defaults, collection status language, and cross-feature journey acceptance checks.
 - Apply the [player directory and profile rules](docs/UX_PATTERNS.md#player-directory-and-profiles) to player-facing statistics and navigation.
+- Follow the [art tagging rules](docs/UX_PATTERNS.md#art-tagging) when changing contributions or review.
 
 ## Architecture and refactoring
 

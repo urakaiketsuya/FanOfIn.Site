@@ -1,3 +1,7 @@
+import ArtTagIcon from "./ArtTagIcon";
+import ArtworkTagging, { UntaggedQueue } from "./ArtworkTagging";
+import Tabs, { TabPanel } from "../../components/ui/Tabs";
+import { useTabParam } from "../../lib/useTabParam";
 import CardRarityControls from "../../components/filters/CardRarityControls";
 import { applyRarity, cardRarities, DEFAULT_RARITY_CONTROLS } from "./rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
@@ -7,7 +11,7 @@ import { isPreviewCard, previewCardSet } from "../../lib/previewCards";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { canonicalCardTag, cardTagKey, cardTagCategory, type Card, type CardTagLookup, type TagProposalInput, type TagTarget } from "@gatcg/shared";
+import { resolveTag, canonicalCardTag, cardTagKey, cardTagCategory, type Card, type CardTagLookup, type TagProposalInput, type TagTarget } from "@gatcg/shared";
 import CardResult from "../../components/CardResult";
 import DialogSheet from "../../components/ui/DialogSheet";
 import Button from "../../components/ui/Button";
@@ -16,18 +20,24 @@ import PageHeader from "../../components/ui/PageHeader";
 import { accountApi } from "../../lib/accountApi";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCardCatalog } from "./useCardCatalog";
-import { useCardTags } from "./cardTags";
+import { useArtTagImages, useCardTags } from "./cardTags";
 import { tagAction, tagChoice, tagControl, tagGalleryUrl } from "./tagUi";
-import TagCombobox, { nearDuplicateTag } from "./TagCombobox";
+import TagCombobox from "./TagCombobox";
+import { nearDuplicateTag } from "./tagNames";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import TagProposalHistory from "./TagProposalHistory";
 
 type Draft = TagProposalInput;
-const draftKey = "community-tag-draft-v1";
+function batchDraftKey(params: URLSearchParams) {
+  const tag = params.get("tag");
+  const card = params.get("card");
+  if (!tag && !card && !params.has("action")) return "community-tag-draft-v1";
+  return "community-tag-draft-v1:" + JSON.stringify([tag, card, params.get("edition"), params.get("action")]);
+}
 const targetKey = (target: TagTarget) => `${target.cardUuid}:${target.editionUuid ?? ""}`;
 function initialDraft(params: URLSearchParams): Draft {
   try {
-    const raw = JSON.parse(sessionStorage.getItem(draftKey) ?? "null") as Draft | null;
+    const raw = JSON.parse(sessionStorage.getItem(batchDraftKey(params)) ?? "null") as Draft | null;
     if (raw && typeof raw.tag === "string" && typeof raw.reason === "string" && (raw.action === "add" || raw.action === "remove") && Array.isArray(raw.targets) && raw.targets.length <= 50 && raw.targets.every(target => typeof target?.cardUuid === "string" && (typeof target.editionUuid === "string" || target.editionUuid === null))) return { ...raw, id: typeof raw.id === "string" ? raw.id : crypto.randomUUID() };
   } catch { /* Storage may be unavailable; manual tagging still works. */ }
   return { id: crypto.randomUUID(), tag: canonicalCardTag(params.get("tag") ?? ""), action: params.get("action") === "remove" ? "remove" : "add", reason: "", targets: params.get("card") && (params.get("edition") || params.get("card")!.startsWith("preview:")) ? [{ cardUuid: params.get("card")!, editionUuid: params.get("edition") }] : [] };
@@ -53,8 +63,24 @@ function CurrentTags({ target, lookup, failed, highlight }: { target: TagTarget;
 }
 
 export default function CardTagging() {
-  useDocumentTitle("Contribute card tags");
+  useDocumentTitle("Card tagging");
   const [params] = useSearchParams();
+  const batchLink = params.has("tag") || params.has("action") || params.get("card")?.startsWith("preview:");
+  const [mode, select] = useTabParam("mode", ["art", "batch", "queue"] as const, batchLink ? "batch" : "art");
+  return <PageLayout width="full">
+    <PageHeader title="Card tagging" spacing="contained" actions={<Link className="inline-flex min-h-12 items-center text-sm text-ctp-blue" to="/cards/tags">Tag galleries</Link>} />
+    <div className="my-3">
+      <Tabs baseId="tagging" label="Tagging mode" tabs={[{ key: "art", label: "One artwork" }, { key: "batch", label: "Batch tagging" }, { key: "queue", label: "Untagged" }]} active={mode} onChange={select} />
+    </div>
+    <TabPanel baseId="tagging" tab="art" active={mode}><ArtworkTagging /></TabPanel>
+    <TabPanel baseId="tagging" tab="queue" active={mode}><UntaggedQueue /></TabPanel>
+    <TabPanel baseId="tagging" tab="batch" active={mode}><BatchTagging key={batchDraftKey(params)} /></TabPanel>
+  </PageLayout>;
+}
+
+function BatchTagging() {
+  const [params] = useSearchParams();
+  const draftKey = batchDraftKey(params);
   const [draft, setDraft] = useState(() => initialDraft(params));
   const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
   const [search, setSearch] = useBrowseState('cards/CardTagging.search', "");
@@ -71,6 +97,7 @@ export default function CardTagging() {
   const client = useQueryClient();
   const cards = useCardCatalog();
   const { data, lookup, status, local } = useCardTags();
+  const images = useArtTagImages(lookup);
   const [lastIndex, setLastIndex] = useState<number | null>(null);
   const session = useQuery({ queryKey: ["tag-session"], queryFn: accountApi.session, retry: false });
   const gameplay = cardTagCategory(draft.tag) === "Gameplay";
@@ -80,7 +107,8 @@ export default function CardTagging() {
   })).values()], [draft.targets, gameplay]);
   const sets = useMemo(() => [...new Set(cards.flatMap(card => [...card.editions.map(edition => edition.set.prefix), ...(previewCardSet(card) ? [previewCardSet(card)!] : [])]))].sort(), [cards]);
   // Resolve the typed tag to the published spelling so lookups match case-insensitively.
-  const tagName = useMemo(() => data?.tags.find(tag => cardTagKey(tag.name) === cardTagKey(draft.tag))?.name ?? "", [data, draft.tag]);
+  const resolved = resolveTag(draft.tag, lookup?.aliases);
+  const tagName = useMemo(() => data?.tags.find(tag => cardTagKey(tag.name) === cardTagKey(resolved))?.name ?? "", [data, resolved]);
   const targetHasTag = useCallback((target: TagTarget) => {
     if (!lookup || !tagName) return false;
     const tags = gameplay || target.editionUuid === null ? lookup.cards.get(target.cardUuid) : lookup.editions.get(target.editionUuid);
@@ -90,11 +118,11 @@ export default function CardTagging() {
   const rows = useMemo(() => applyRarity(cards.flatMap<{ card: Card; edition?: Card["editions"][number] }>(card => {
     const list: { card: Card; edition?: Card["editions"][number] }[] = isPreviewCard(card) && !card.editions.length
       ? (!set || previewCardSet(card) === set)
-        && (!untagged || !lookup?.cards.get(card.uuid)?.size)
+        && (!untagged || showOnlyTagged || !lookup?.cards.get(card.uuid)?.size)
         && (!rarityControls.rarity || cardRarities(card).includes(Number(rarityControls.rarity)))
         && filterCards([card], { ...emptyFilterState(), name: search }, lookup).length
         ? [{ card }] : []
-      : searchCardPrintings(card, search, lookup).filter(edition => (!set || edition.set.prefix === set) && (!untagged || !lookup?.editions.get(edition.uuid)?.size) && (!rarityControls.rarity || String(edition.rarity) === rarityControls.rarity)).map(edition => ({ card, edition }));
+      : searchCardPrintings(card, search, lookup).filter(edition => (!set || edition.set.prefix === set) && (!untagged || showOnlyTagged || !lookup?.editions.get(edition.uuid)?.size) && (!rarityControls.rarity || String(edition.rarity) === rarityControls.rarity)).map(edition => ({ card, edition }));
     const filtered = showOnlyTagged ? list.filter(row => targetHasTag({ cardUuid: card.uuid, editionUuid: row.edition?.uuid ?? null })) : list;
     // A gameplay tag belongs to the card, so one tile stands for every printing.
     return gameplay ? filtered.slice(0, 1) : filtered;
@@ -102,7 +130,7 @@ export default function CardTagging() {
   useEffect(() => {
     try { sessionStorage.setItem(draftKey, JSON.stringify(draft)); setStorageError(false); }
     catch { setStorageError(true); }
-  }, [draft]);
+  }, [draft, draftKey]);
   const update = (patch: Partial<Draft>) => { setDraft(value => ({ ...value, ...patch, id: crypto.randomUUID() })); setError(""); };
   const sameTile = (row: TagTarget, target: TagTarget) => gameplay ? row.cardUuid === target.cardUuid : targetKey(row) === targetKey(target);
   const isSelected = (target: TagTarget) => draft.targets.some(row => sameTile(row, target));
@@ -135,22 +163,23 @@ export default function CardTagging() {
   async function submit() {
     setBusy(true); setError("");
     try {
-      const result = await accountApi.submitTagProposal({ ...draft, tag: canonicalCardTag(draft.tag), targets });
+      const result = await accountApi.submitTagProposal({ ...draft, tag: tagName || resolved, targets });
       setDraft(value => ({ ...value, id: crypto.randomUUID(), targets: [], reason: "" }));
-      notify({ message: result.proposal.status === "approved" ? "Approved and published. Tag and action are kept for the next batch." : "Submitted for review. Tag and action are kept for the next batch.", action: { label: "Tag another batch", onClick: () => { setSearch(""); setUntagged(true); setLimit(24); window.scrollTo({ top: 0, behavior: "smooth" }); } } });
+      notify({ message: result.proposal.status === "approved" ? "Approved and published." : "Submitted for review.", action: { label: "Tag another batch", onClick: () => { setSearch(""); setUntagged(true); setLimit(24); window.scrollTo({ top: 0, behavior: "smooth" }); } } });
       if (result.proposal.status === "approved") await local.refetch();
       setReviewOpen(false);
       await client.invalidateQueries({ queryKey: ["tag-proposals"] });
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Submission failed. Your draft is preserved."); }
     finally { setBusy(false); }
   }
-  const validTag = draft.tag.trim().length > 0 && draft.tag.length <= 100 && (draft.action === "add" || data?.tags.some(tag => cardTagKey(tag.name) === cardTagKey(draft.tag)));
+  const validTag = draft.tag.trim().length > 0 && draft.tag.length <= 100 && (draft.action === "add" || data?.tags.some(tag => cardTagKey(tag.name) === cardTagKey(resolved)));
   const missingTargets = cards.length > 0 && draft.targets.some(target => !cards.some(card => card.uuid === target.cardUuid && (target.editionUuid === null ? isPreviewCard(card) : card.editions.some(edition => edition.uuid === target.editionUuid))));
   const needsPrinting = !gameplay && draft.targets.some(target => target.editionUuid === null);
+  const needsReason = draft.action === "remove" || !tagName;
   const missing = [
     !draft.targets.length && "Select at least one card or printing",
     draft.tag.trim() ? !validTag && "Pick an existing tag to remove" : "Choose a tag",
-    draft.reason.trim().length < 3 && "Add a reason (3 or more characters)",
+    (needsReason || draft.reason.trim()) && draft.reason.trim().length < 3 && "Add a reason (3 or more characters)",
     needsPrinting && "Previews support gameplay tags only",
     missingTargets && "Remove unavailable selections",
     !data && "Wait for tags to load",
@@ -160,13 +189,16 @@ export default function CardTagging() {
   const form = <div className="space-y-4">
     <div role="radiogroup" aria-label="Action" className="flex gap-2">
       <button type="button" role="radio" aria-checked={draft.action === "add"} className={tagChoice(draft.action === "add")} onClick={() => update({ action: "add" })}>{draft.action === "add" && <span aria-hidden="true">✓</span>}Suggest a tag</button>
-      <button type="button" role="radio" aria-checked={draft.action === "remove"} className={tagChoice(draft.action === "remove")} onClick={() => update({ action: "remove" })}>{draft.action === "remove" && <span aria-hidden="true">✓</span>}Report incorrect</button>
+      <button type="button" role="radio" aria-checked={draft.action === "remove"} className={tagChoice(draft.action === "remove")} onClick={() => { setUntagged(false); update({ action: "remove" }); }}>{draft.action === "remove" && <span aria-hidden="true">✓</span>}Report incorrect</button>
     </div>
-    <TagCombobox value={draft.tag} onChange={tag => update({ tag })} tags={data?.tags ?? []} allowCreate={draft.action === "add"} />
+    <TagCombobox aliases={lookup?.aliases} images={images} value={draft.tag} onChange={tag => update({ tag })} tags={data?.tags ?? []} allowCreate={draft.action === "add"} />
     {similar && <p role="status" className="text-sm">A similar tag exists. <button type="button" className={`${tagAction} ml-1`} onClick={() => update({ tag: similar })}>Use “{similar}”</button></p>}
     {draft.tag && !validTag && <p role="alert" className="text-sm text-ctp-red">Choose an existing tag to remove.</p>}
-    {draft.tag.trim() && <p className="rounded-lg bg-ctp-surface0 p-2 text-sm text-ctp-subtext0"><span className="font-semibold text-ctp-text">{cardTagCategory(draft.tag)}</span> · {gameplay ? `Applies to all printings of ${targets.length} distinct ${targets.length === 1 ? "card" : "cards"}. Include supporting card text below.` : "Applies only to the selected printings."}</p>}
-    <label className="flex flex-col gap-1 text-sm">{draft.action === "remove" ? "Why is this tag incorrect?" : "Why does this tag fit?"}<textarea className={`${tagControl} min-h-28`} maxLength={1000} value={draft.reason} onChange={event => update({ reason: event.target.value })} /></label>
+    {draft.tag.trim() && <p className="text-sm text-ctp-subtext0">{cardTagCategory(draft.tag)} · {gameplay ? "All printings" : "Selected printings"}</p>}
+    {tagName && !gameplay && <Link className="inline-flex min-h-12 items-center gap-2 break-words text-sm text-ctp-blue" target="_blank" rel="noreferrer" to={tagGalleryUrl(tagName)}>
+      <ArtTagIcon tag={tagName} image={images.get(tagName)} />View {tagName} gallery
+    </Link>}
+    <label className="flex flex-col gap-1 text-sm">{needsReason ? "Reason" : "Reason (optional)"}<textarea className={`${tagControl} min-h-16`} maxLength={1000} value={draft.reason} onChange={event => update({ reason: event.target.value })} /></label>
     <div>
       <p className="flex justify-between text-sm"><span>Selected</span><span className="font-semibold">{targets.length} / 50</span></p>
       <div aria-hidden="true" className="mt-1 h-2 overflow-hidden rounded-full bg-ctp-surface0"><div className="h-full rounded-full bg-ctp-blue transition-all duration-200" style={{ width: `${targets.length * 2}%` }} /></div>
@@ -177,12 +209,7 @@ export default function CardTagging() {
       {missing.length > 0 && <ul id="tag-missing" className="mt-2 space-y-1 text-xs text-ctp-subtext0">{missing.map(item => <li key={item}><span aria-hidden="true">○ </span>{item}</li>)}</ul>}
     </div>
   </div>;
-  return <PageLayout width="full">
-    <PageHeader
-      title="Contribute card tags"
-      description="Select up to 50 cards or printings to tag."
-      actions={<Link className="inline-flex min-h-control items-center text-sm text-ctp-blue" to="/cards/tags">Tag galleries</Link>}
-    />
+  return <>
     {storageError && <p role="status">Draft storage is unavailable. Keep this page open to preserve your selections.</p>}
     {!data && <p role="status" className="mt-3">{status.phase === "error" ? <>Tags unavailable. <button className={tagAction} onClick={status.retry}>Retry tags</button></> : "Loading tags…"}</p>}
     {local.isError && <p role="status" className="mt-3">Local contributions are unavailable. Imported tags are still visible. <button className={tagAction} onClick={() => void local.refetch()}>Retry contributions</button></p>}
@@ -191,16 +218,16 @@ export default function CardTagging() {
         <div className="mb-4 flex flex-wrap gap-3">
           <label className="flex w-full min-w-0 flex-col gap-1 text-sm">Find cards<CardQueryInput tagsAvailable className={tagControl} value={search} onChange={event => { const value = event.target.value; startTransition(() => { setSearch(value); setLimit(24); }); }} /></label><CardRarityControls value={rarityControls} onChange={value => startTransition(() => { setRarityControls(value); setLimit(24); })} />
           <label className="flex flex-col gap-1 text-sm">Printing set<select className={tagControl} value={set} onChange={event => { setSet(event.target.value); setLimit(24); }}><option value="">All sets</option>{sets.map(prefix => <option key={prefix}>{prefix}</option>)}</select></label>
-          <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" checked={untagged} disabled={!data} onChange={event => { setUntagged(event.target.checked); setLimit(24); }} />Only untagged</label>
+          <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" checked={untagged && !showOnlyTagged} disabled={!data || showOnlyTagged} onChange={event => { setUntagged(event.target.checked); setLimit(24); }} />Only untagged</label>
         </div>
         {pending && <p role="status">Recalculating…</p>}
-        <p className="my-3 text-sm text-ctp-subtext0">{rows.length} {gameplay ? "cards" : "results"} · {targets.length} selected. Selections stay when filters change.</p>
-        {showOnlyTagged && <p role="status" className="mb-3 rounded-lg bg-ctp-surface0 p-2 text-sm">Showing only {gameplay ? "cards" : "printings"} that have “{tagName}”. Choose “Suggest a tag” to see every card.</p>}
-        {gameplay && <p role="status" className="mb-3 rounded-lg bg-ctp-surface0 p-2 text-sm">Gameplay tag: one tile stands for every printing of a card.</p>}
+        <p className="my-3 text-sm text-ctp-subtext0">{rows.length} {gameplay ? "cards" : "results"} · {targets.length} selected</p>
+        {showOnlyTagged && <p role="status" className="mb-3 rounded-lg bg-ctp-surface0 p-2 text-sm">Tagged “{tagName}”</p>}
+        {gameplay && <p role="status" className="mb-3 rounded-lg bg-ctp-surface0 p-2 text-sm">Gameplay · All printings</p>}
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <button type="button" className={tagAction} disabled={!visible.length} onClick={() => addMany(visible.map(row => row.target))}>Select all visible ({visible.length})</button>
           <button type="button" className={tagAction} disabled={!draft.targets.length} onClick={() => update({ targets: [] })}>Clear selection</button>
-          <span className="text-xs text-ctp-subtext0">Shift-click a card to select a range.</span>
+          <span className="text-xs text-ctp-subtext0">Shift-click for range</span>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{visible.map(({ card, edition, target }, index) => <CardResult key={targetKey(target)} card={edition ? { ...card, editions: [edition] } : card} name={card.name} selected={isSelected(target)} onSelect={event => toggle(target, index, event.shiftKey)}>
           <p className="mt-2 text-xs text-ctp-subtext0">{edition ? gameplay ? "All printings" : `${edition.set.prefix} · ${edition.collector_number}` : "Gameplay tags only"}</p>
@@ -227,7 +254,7 @@ export default function CardTagging() {
     {reviewOpen && <DialogSheet title="Review tag suggestion" onDismiss={() => setReviewOpen(false)} dismissible={!busy} footer={<Button variant="primary" className="w-full" disabled={busy || !session.data?.user || missing.length > 0 || !cards.length} onClick={() => void submit()}>{busy ? "Submitting…" : `Submit ${targets.length} ${gameplay ? targets.length === 1 ? "card" : "cards" : targets.length === 1 ? "printing" : "printings"}`}</Button>}>
       <p className="text-sm"><span className="font-semibold">{actionLabel} “{draft.tag.trim()}”</span> · {cardTagCategory(draft.tag)}</p>
       <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ctp-subtext0">{draft.reason}</p>
-      <p className="my-3 text-sm">Your draft is saved in this browser tab. Closing this review keeps it.</p>
+
       <div className="grid grid-cols-2 gap-3">{draft.targets.map(target => {
         const card = cards.find(row => row.uuid === target.cardUuid);
         const edition = card?.editions.find(row => row.uuid === target.editionUuid);
@@ -236,8 +263,8 @@ export default function CardTagging() {
       {missing.length > 0 && <ul role="alert" className="mt-3 space-y-1 text-sm text-ctp-red">{missing.map(item => <li key={item}>{item}</li>)}</ul>}
       {session.isPending && <p role="status">Checking sign-in…</p>}
       {session.isError && <p role="alert">Account unavailable. <button className={tagAction} onClick={() => void session.refetch()}>Retry account</button></p>}
-      {session.data && !session.data.user && <p className="mt-3 text-sm"><Link className="inline-flex min-h-12 items-center text-ctp-blue" to="/account" target="_blank" rel="noreferrer">Sign in in a new tab</Link>, then <button className={tagAction} onClick={() => void session.refetch()}>Check sign-in</button>. Your draft stays here.</p>}
+      {session.data && !session.data.user && <p className="mt-3 text-sm"><Link className="inline-flex min-h-12 items-center text-ctp-blue" to="/account" target="_blank" rel="noreferrer">Sign in</Link>  <button className={tagAction} onClick={() => void session.refetch()}>Check sign-in</button></p>}
       {error && <p role="alert" className="mt-3 text-ctp-red">{error}</p>}
     </DialogSheet>}
-  </PageLayout>;
+  </>;
 }

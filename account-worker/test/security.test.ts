@@ -68,6 +68,7 @@ test("health verifies the latest required account schema without exposing data",
   assert.match(queries[0], /moderation_status/);
   assert.match(queries[1], /deck_reports/);
   assert.ok(queries.some(query => query.includes("FROM collection_locations")));
+  assert.ok(queries.some(query => query.includes("FROM art_tag_directory")));
   assert.ok(queries.some(query => query.includes("card_order_json FROM deck_versions")));
 
   const missingSchema = {

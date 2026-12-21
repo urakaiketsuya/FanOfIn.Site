@@ -75,6 +75,8 @@ export function normalizeCardTags(data: CardTagsData): CardTagsData {
 
 /** Decoded silvie.gg art tags — tag names per card uuid and per edition uuid. */
 export interface CardTagLookup {
+  directory?: import("./tagDirectory.js").TagDirectory;
+  aliases?: ReadonlyMap<string, string>;
   cards: ReadonlyMap<string, ReadonlySet<string>>;
   editions: ReadonlyMap<string, ReadonlySet<string>>;
 }

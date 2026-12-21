@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { listTagOverrides, listTagProposals, parseTagProposal, reviewTagProposal, submitTagProposal } from "../src/card-tags";
+import { listTagOverrides, listTagProposals, parseTagProposal, reviewTagProposals, reviewTagProposal, submitArtworkTags, submitTagProposal } from "../src/card-tags";
 import type { AuthUser, Env } from "../src/auth";
 function fixture() {
   const db = new DatabaseSync(":memory:");
@@ -143,5 +143,95 @@ test('administrator submissions auto-publish atomically; retries cannot overwrit
     assert.equal((await submitTagProposal(f.env, f.b, input())).status, 'pending');
     assert.equal((await submitTagProposal(f.env, f.mod, input())).status, 'pending');
     await assert.rejects(submitTagProposal(f.env, f.a, { ...input(), targets: [{ cardUuid: 'card-a', editionUuid: 'missing' }] }), /no longer available/);
+  } finally { f.db.close(); }
+});
+
+test("one artwork accepts mixed changes, validates scope and retries as a unit", async t => {
+  const f = fixture();
+  try {
+    const add = { ...input(), reason: "" };
+    const remove = { ...input(), action: "remove", tag: "Castle" };
+    const create = { ...input(), tag: "Moon" };
+    t.mock.method(globalThis, "fetch", async (url: URL) => Response.json(url.pathname.endsWith("card-tag-targets.json")
+      ? { cards: [{ uuid: "card-a", editions: [{ uuid: "print-a" }, { uuid: "print-b" }] }] }
+      : { tags: [{ name: "Lorraine Allard" }, { name: "Castle" }] }));
+    await assert.rejects(submitArtworkTags(f.env, f.a, [add, { ...create, reason: "" }]), /reason/);
+    await assert.rejects(submitArtworkTags(f.env, f.a, [add, { ...remove, reason: "" }]), /Explain/);
+    await assert.rejects(submitArtworkTags(f.env, f.a, [add, input()]), /Duplicate/);
+    await assert.rejects(submitArtworkTags(f.env, f.a, [add, { ...remove, targets: [{ cardUuid: "card-a", editionUuid: "print-b" }] }]), /one printing/);
+    assert.equal((await listTagProposals(f.env, f.a, false, 0)).proposals.length, 0);
+    const values = [add, remove, create];
+    const result = await submitArtworkTags(f.env, f.a, values);
+    assert.equal(result.length, 3);
+    assert.ok(result.every(p => p.status === "pending"));
+    assert.deepEqual(await submitArtworkTags(f.env, f.a, values), result);
+    await assert.rejects(submitArtworkTags(f.env, f.b, values), /already in use/);
+    await assert.rejects(submitArtworkTags(f.env, f.a, [add, { ...create, id: crypto.randomUUID() }]), /already in use/);
+    await reviewTagProposal(f.env, f.mod, add.id, { decision: "approved" });
+    assert.equal((await listTagOverrides(f.env)).length, 1);
+  } finally { f.db.close(); }
+});
+
+test("limit and concurrent conflicts cannot partially submit an artwork", async t => {
+  assets(t);
+  const f = fixture();
+  try {
+    const changes = [input(), { ...input(), tag: "Island" }];
+    const insert = f.db.prepare("INSERT INTO card_tag_proposals (id,user_id,payload,created_at) VALUES (?, 'a', '{}','now')");
+    for (let i = 0; i < 99; i++) insert.run(String(i));
+    await assert.rejects(submitArtworkTags(f.env, f.a, changes), /limit/);
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM card_tag_proposals").get()?.n, 99);
+    f.beforeBatch(() => { insert.run(changes[0].id); });
+    await assert.rejects(submitArtworkTags(f.env, f.b, changes), /already in use/);
+    assert.equal((await listTagProposals(f.env, f.b, false, 0)).proposals.length, 0);
+  } finally { f.db.close(); }
+});
+
+test("an admin artwork write rolls back every tag on override failure", async t => {
+  assets(t);
+  const f = fixture();
+  try {
+    f.db.exec("INSERT INTO admin_users(user_id) VALUES('a')");
+    const changes = [input(), { ...input(), tag: "Island" }];
+    f.db.exec("CREATE TRIGGER fail_second BEFORE INSERT ON card_tag_overrides WHEN new.tag = 'island' BEGIN SELECT RAISE(ABORT, 'rollback'); END");
+    await assert.rejects(submitArtworkTags(f.env, f.a, changes), /rollback/);
+    assert.deepEqual(await listTagOverrides(f.env), []);
+    assert.equal((await listTagProposals(f.env, f.a, false, 0)).proposals.length, 0);
+    f.db.exec("DROP TRIGGER fail_second");
+    const saved = await submitArtworkTags(f.env, f.a, changes);
+    assert.ok(saved.every(p => p.status === "approved"));
+    assert.equal((await listTagOverrides(f.env)).length, 2);
+  } finally { f.db.close(); }
+});
+
+test("bulk reviews resolve aliases, reject conflicting edits and scope history by owner and status", async t => {
+  assets(t); const f = fixture();
+  try {
+    const add = input(), remove = { ...input(), tag: "Lorraine Allard", action: "remove" };
+    const other = { ...input(), targets: [{ cardUuid: "card-a", editionUuid: "print-b" }] };
+    for (const row of [add, remove, other]) await submitTagProposal(f.env, f.a, row);
+    const approve = { ids: [add.id, other.id], decision: "approved" };
+    await assert.rejects(reviewTagProposals(f.env, f.a, approve), /Moderator/);
+    await assert.rejects(reviewTagProposals(f.env, f.mod, { ...approve, ids: [add.id, add.id] }), /distinct/);
+    await assert.rejects(reviewTagProposals(f.env, f.mod, { ...approve, ids: [add.id, remove.id] }), /opposing/);
+    assert.deepEqual(await listTagOverrides(f.env), []);
+    await reviewTagProposals(f.env, f.mod, approve);
+    assert.equal((await listTagOverrides(f.env)).length, 2);
+    assert.equal((await listTagProposals(f.env, f.a, false, 0, "approved")).proposals.length, 2);
+    assert.equal((await listTagProposals(f.env, f.b, false, 0, "approved")).proposals.length, 0);
+    assert.equal((await listTagProposals(f.env, f.a, false, 0, "pending")).proposals[0].id, remove.id);
+    await assert.rejects(listTagProposals(f.env, f.mod, true, 0, "approved"), /filter/);
+  } finally { f.db.close(); }
+});
+
+test("one concurrent decision prevents the entire bulk write", async t => {
+  assets(t); const f = fixture();
+  try {
+    const first = input(), second = input();
+    for (const row of [first, second]) await submitTagProposal(f.env, f.a, row);
+    f.beforeBatch(() => f.db.prepare("UPDATE card_tag_proposals SET status = 'rejected' WHERE id = ?").run(second.id));
+    await assert.rejects(reviewTagProposals(f.env, f.mod, { ids: [first.id, second.id], decision: "approved" }), /already been reviewed/);
+    assert.deepEqual(await listTagOverrides(f.env), []);
+    assert.equal((await listTagProposals(f.env, f.mod, true, 0)).proposals[0].id, first.id);
   } finally { f.db.close(); }
 });

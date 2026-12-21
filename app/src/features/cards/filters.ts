@@ -1,7 +1,7 @@
 import { applyRarity, cardRarities, DEFAULT_RARITY_CONTROLS, type RarityControlsState } from "./rarities";
 import { previewCardSet, PREVIEW_SET } from "../../lib/previewCards";
 import { usesPersonalTags, matchesSearchExpression, matchesNumericSearch, type ParsedFilterQuery, matchesSearchClauses, includeFilterValue, matchesFilterValues, filterValue, parseFilterQuery } from "@gatcg/shared";
-import { canonicalCardTag } from "@gatcg/shared";
+import { resolveTag } from "@gatcg/shared";
 import { searchSetFilterKeys, searchSetFilterPrefix, type Card } from "@gatcg/shared";
 import type { CardTagLookup } from "./cardTags";
 
@@ -68,14 +68,14 @@ export function cardSearchText(card: Card): string {
   ].filter((value): value is string => Boolean(value)).join(" ").toLocaleLowerCase();
 }
 
-function hasAnyTag(tags: ReadonlySet<string> | undefined, selected: ReadonlySet<string>): boolean {
-  return matchesFilterValues(tags ?? [], new Set([...selected].map(tag => tag.startsWith("-") ? "-" + canonicalCardTag(filterValue(tag)) : includeFilterValue(canonicalCardTag(filterValue(tag))))));
+function hasAnyTag(tags: ReadonlySet<string> | undefined, selected: ReadonlySet<string>, aliases?: CardTagLookup["aliases"]): boolean {
+  return matchesFilterValues(tags ?? [], new Set([...selected].map(tag => tag.startsWith("-") ? "-" + resolveTag(filterValue(tag), aliases) : includeFilterValue(resolveTag(filterValue(tag), aliases)))));
 }
 
 /** The printing whose art carries a selected tag, when tags are filtered – else undefined. */
 export function editionWithTag(card: Card, filters: CardFilterState, tagLookup: CardTagLookup | undefined): Card["editions"][number] | undefined {
   if (!filters.tags?.size || !tagLookup) return undefined;
-  return card.editions.find((ed) => hasAnyTag(tagLookup.editions.get(ed.uuid), filters.tags!) && matchesEdition(ed, filters));
+  return card.editions.find((ed) => hasAnyTag(tagLookup.editions.get(ed.uuid), filters.tags!, tagLookup.aliases) && matchesEdition(ed, filters));
 }
 
 export function filterCards(cards: Card[], filters: CardFilterState, tagLookup?: CardTagLookup): Card[] {
@@ -206,7 +206,7 @@ function filterParsedCards(cards: Card[], filters: CardFilterState, parsed: Pars
     }
     if (filters.speed === "fast" && card.speed !== true) return false;
     if (filters.speed === "normal" && card.speed !== false) return false;
-    if (filters.tags?.size && (!tagLookup || !hasAnyTag(tagLookup.cards.get(card.uuid), filters.tags))) return false;
+    if (filters.tags?.size && (!tagLookup || !hasAnyTag(tagLookup.cards.get(card.uuid), filters.tags, tagLookup.aliases))) return false;
     return true;
   });
 }
