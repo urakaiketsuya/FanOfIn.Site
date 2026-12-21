@@ -1,3 +1,4 @@
+import { TagAction } from "../personal-tags/TagControls";
 import PrintingBulkReview from "./PrintingBulkReview";
 import { useMemo, useState } from "react";
 import type { Card, CardEdition, CollectionEntry, CollectionUpdateLine } from "@gatcg/shared";
@@ -89,6 +90,7 @@ export default function CollectionPrintingGrid({ catalog, members, entries, save
               if (next.has(id)) next.delete(id); else next.add(id);
               return next;
             }) : undefined}>
+            <TagAction card={card}/>
             <p className="text-sm">{edition.set.prefix} #{edition.collector_number} · {rarityLabel(edition.rarity)}</p>
             {onUpdate && <p className="text-sm tabular-nums">
               {previous === owned ? `${owned} owned` : <span className="text-ctp-yellow">Draft {previous} → {owned}</span>}

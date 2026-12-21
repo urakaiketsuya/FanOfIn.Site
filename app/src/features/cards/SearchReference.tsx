@@ -13,7 +13,7 @@ const sections = [
   ['tags', 'Tags'], ['views', 'Search views'], ['limits', 'Syntax & limits'],
 ];
 const textFields = [['name:', 'n:', 'Card name; substring matching.'], ['effect:', 'o:, oracle:, text:', 'Rules text; substring matching.'], ['artist:', 'a:', 'Illustrator credit on a printing.']];
-const facetFields = [['class:', '—', 'Class, such as warrior or mage.'], ['type:', 't:', 'Card type, such as ally or action.'], ['subtype:', '—', 'Subtype, such as harmony or melody.'], ['element:', '—', 'Element code, such as fire, water, wind or norm.'], ['set:', 's:, e:', 'Set family, including related printing sets.'], ['edition:', '—', 'Exact printing-set code.'], ['rarity:', 'r:', 'Numeric rarity code.'], ['tag:', '—', 'Community tag, where tag data is available.']];
+const facetFields = [['class:', '—', 'Class, such as warrior or mage.'], ['type:', 't:', 'Card type, such as ally or action.'], ['subtype:', '—', 'Subtype, such as harmony or melody.'], ['element:', '—', 'Element code, such as fire, water, wind or norm.'], ['set:', 's:, e:', 'Set family, including related printing sets.'], ['edition:', '—', 'Exact printing-set code.'], ['rarity:', 'r:', 'Numeric rarity code.'], ['tag:', '—', 'Community tag, where tag data is available.'], ['mytag:', '—', 'Your private tags in Index and Collection.'], ['is:', '—', 'Tagged or untagged in your account.']];
 const numericFields = [['memory', 'mem, cost_memory', 'Printed memory cost'], ['reserve', 'res, cost_reserve', 'Printed reserve cost'], ['power', 'pow', 'Printed power'], ['life', 'hp', 'Printed life'], ['level', 'lv', 'Printed level'], ['durability', 'dur', 'Printed durability']];
 
 function Fields({ rows }: { rows: string[][] }) {
@@ -61,7 +61,8 @@ export default function SearchReference() {
       <Panel id="exclude" className="scroll-mt-24"><h2 className="text-xl font-semibold">Excluding cards</h2>
         <p className="mt-2">You can remove cards from your results by putting <code>-</code> before a condition. For example, <code>type:ally -subtype:harmony</code> finds allies that do not have the Harmony subtype. A card with Harmony is excluded even if it also has another subtype you searched for. You can also write <code>NOT</code> before a condition, or exclude a whole group with <code>NOT (…)</code> or <code>-(…)</code>.</p><Examples items={examples.exclude} />
       </Panel>
-      <Panel id="tags" className="scroll-mt-24"><h2 className="text-xl font-semibold">Community tags</h2>
+      <Panel id="tags" className="scroll-mt-24"><h2 className="text-xl font-semibold">Personal and community tags</h2>
+        <p className="mt-2">In Index and Collection, try <code>mytag:"Combo Piece" element:fire</code> or <code>is:untagged</code>. Use <code>mytag:control mytag:staple</code> for both tags, <code>mytag:control OR mytag:staple</code> for either, and <code>-mytag:trade</code> to exclude a tag. Personal filters stay private when you copy the page link.</p>
         <p className="mt-2">You can search community descriptions of card art and gameplay features with <code>tag:</code> in Browse Cards and the tag tools. For example, <code>tag:forest</code> finds cards labeled Forest. A tag search matches the card; a tag gallery also limits which of its printings you see. Tags are not available in compact card pickers, Card Stats or the deck editor, so those views show an error if you use this keyword.</p><Examples items={examples.tags} />
       </Panel>
       <Panel id="views" className="scroll-mt-24"><h2 className="text-xl font-semibold">Where searches apply</h2>

@@ -1,4 +1,5 @@
 import { ClarentCardEvidence } from "../simulator/ClarentEvidence";
+import CardPersonalTags from "../personal-tags/CardPersonalTags";
 import BestPlayers from "../best-players/BestPlayers";
 import AddCardToDeck from "./AddCardToDeck";
 import { useEffect, useMemo, useState } from "react";
@@ -378,6 +379,7 @@ export default function CardDetail() {
         {showOverview && <ClarentCardEvidence card={card} />}
         <CardTrivia slug={card.slug} />
         <CardCollectionSummary key={`collection:${card.uuid}`} card={card} active={showOverview} />
+        <CardPersonalTags key={card.uuid} card={card}/>
         <CardCommunityTags key={`tags:${card.uuid}`} cardUuid={card.uuid} editionUuid={edition?.uuid} editions={card.editions} onEditionChange={setEditionIndex} />
       </TabPanel>
 

@@ -1,6 +1,8 @@
+import { PersonalContext } from "../personal-tags/usePersonalTags";
+import { PersonalFilter } from "../personal-tags/TagControls";
 import FilterQuery from "../../components/filters/FilterQuery";
 import { toggleFilterValue } from "@gatcg/shared";
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import DialogSheet from "../../components/ui/DialogSheet";
 import { setFamily, type Card } from "@gatcg/shared";
 
@@ -13,6 +15,7 @@ export default function CollectionCardFilters({ cards, filters, onChange, childr
   children?: ReactNode; secondary?: ReactNode;
   cards: Card[]; filters: CardFilterState; onChange: (filters: CardFilterState) => void;
 }) {
+  const personal = useContext(PersonalContext)?.store;
   const [open, setOpen] = useState(false);
   const count = filters.classes.size + filters.types.size + filters.subtypes.size + filters.elements.size + filters.sets.size + (filters.printingSets?.size ?? 0) + (filters.rarities?.size ?? 0);
   function toggle(key: "classes" | "types" | "subtypes" | "elements" | "sets" | "printingSets" | "rarities", value: string) {
@@ -23,9 +26,9 @@ export default function CollectionCardFilters({ cards, filters, onChange, childr
   const sets = [...new Map(cards.flatMap(card => card.editions.map(edition => [setFamily(edition.set).prefix, setFamily(edition.set).name] as const)))].sort((a,b) => a[1].localeCompare(b[1])).map(([value,text]) => ({value,text: `${text} (${value})`}));
   const printings = [...new Map(cards.flatMap(card => card.editions.map(ed => [ed.set.prefix, ed.set.name] as const)))].map(([value,text]) => ({value,text}));
   return <div role="search" aria-label="Collection cards" className="mt-3 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 [&>[data-component=FilterQuery]]:mt-0 [&_input]:min-h-12 [&_input]:text-base">
-    <FilterQuery compact searchVariant="primary" allowed={["classes", "types", "subtypes", "elements", "sets", "printingSets", "rarities"]} text={filters.name} facets={filters} onChange={(name, facets) => onChange({...filters, name, ...facets})} />
+    <FilterQuery personalTags={personal?.status === "ready" ? personal.tags : undefined} compact searchVariant="primary" allowed={["classes", "types", "subtypes", "elements", "sets", "printingSets", "rarities", "myTags", "tagStatus"]} text={filters.name} facets={filters} onChange={(name, facets) => onChange({...filters, name, ...facets})} />
     <div className="flex flex-wrap gap-2">
-      {children}<button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={event => { event.currentTarget.focus(); setOpen(true); }} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm">Filters{count > 0 ? ` (${count})` : ""}</button>
+      {children}<PersonalFilter filters={filters} onChange={onChange}/><button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={event => { event.currentTarget.focus(); setOpen(true); }} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm">Filters{count > 0 ? ` (${count})` : ""}</button>
     </div>
 
     {open && <DialogSheet title="Filter collection" dismissLabel="Show cards" onDismiss={() => setOpen(false)}>

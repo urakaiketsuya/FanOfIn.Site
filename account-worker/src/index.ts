@@ -1,3 +1,4 @@
+import { listPersonalTags, writePersonalTag } from "./personal-tags";
 import { createCollectionLocation, listCollectionLocations } from "./collectionLocations";
 import { listAdminUsers, saveAdminRoles } from './admin-roles';
 import { metricOperation, recordOperation } from './operation-metrics';
@@ -495,13 +496,21 @@ const handler = {
         await setSharedCardWatch(env, user, sharedCardMatch[1], await jsonBody(request));
         return response(env, request, { success: true });
       }
+      const personalTag = url.pathname.match(/^\/v1\/me\/card-tags(?:\/([a-f0-9-]{36})(?:\/cards\/([a-zA-Z0-9:%-]+))?)?$/);
+      if (personalTag) {
+        if (request.method === "GET" && !personalTag[1]) return response(env, request, { userId: user.id, tags: await listPersonalTags(env, user.id) });
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        const body = request.method === "POST" || request.method === "PATCH" ? await jsonBody(request) : null;
+        const card = personalTag[2]?.replace(/%3A/i, ":");
+        return response(env, request, await writePersonalTag(env, user.id, request.method, body, personalTag[1], card));
+      }
       if (request.method === "GET" && url.pathname === "/v1/me/export") {
         const profiles = await env.ACCOUNT_DB.prepare("SELECT provider, external_identifier, display_name, last_imported_at, created_at FROM external_profiles WHERE user_id = ? ORDER BY created_at").bind(user.id).all();
         const deckSummaries = await listDecks(env, user);
         const decks = (await Promise.all(deckSummaries.map((deck) => getDeck(env, user, deck.id)))).filter((deck) => deck !== null);
         const collection = await listCollection(env, user);
         const comments = await env.ACCOUNT_DB.prepare("SELECT id, target_kind, target_id, parent_id, body, status, created_at, updated_at FROM deck_comments WHERE author_user_id=? ORDER BY created_at").bind(user.id).all();
-        return response(env, request, { exportedAt: new Date().toISOString(), showcase: await getShowcase(env, user.id), user, profiles: profiles.results, decks, deckFolders: await listDeckFolders(env, user), combos: await listCombos(env, user), collection: collection.entries, merchandise: await listMerchandise(env, user), collectionTracking: await listCollectionTracking(env, user), collectionLocations: await listCollectionLocations(env, user), collectionProgressGoals: (await listCollectionProgressGoals(env, user)).goals, matchLog: await listMatchLog(env, user), analysisProfiles: await listAnalysisProfiles(env, user), comments: comments.results, binder: await myBinder(env, user), trades: await listTrades(env, user) });
+        return response(env, request, { exportedAt: new Date().toISOString(), personalCardTags: await listPersonalTags(env, user.id), showcase: await getShowcase(env, user.id), user, profiles: profiles.results, decks, deckFolders: await listDeckFolders(env, user), combos: await listCombos(env, user), collection: collection.entries, merchandise: await listMerchandise(env, user), collectionTracking: await listCollectionTracking(env, user), collectionLocations: await listCollectionLocations(env, user), collectionProgressGoals: (await listCollectionProgressGoals(env, user)).goals, matchLog: await listMatchLog(env, user), analysisProfiles: await listAnalysisProfiles(env, user), comments: comments.results, binder: await myBinder(env, user), trades: await listTrades(env, user) });
       }
       if (request.method === "PATCH" && url.pathname === "/v1/me") {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
