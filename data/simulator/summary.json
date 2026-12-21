@@ -388,8 +388,8 @@
           "mirrors": 0
         },
         "2gv7DC0KID": {
-          "matches": 238,
-          "wins": 121,
+          "matches": 234,
+          "wins": 119,
           "draws": 0,
           "mirrors": 35
         },
@@ -1240,8 +1240,8 @@
           "mirrors": 6
         },
         "eSAIP7mx9z": {
-          "matches": 116,
-          "wins": 57,
+          "matches": 115,
+          "wins": 56,
           "draws": 0,
           "mirrors": 7
         },
@@ -1618,8 +1618,8 @@
           "mirrors": 1
         },
         "Pr48kXnasw": {
-          "matches": 133,
-          "wins": 61,
+          "matches": 132,
+          "wins": 60,
           "draws": 0,
           "mirrors": 4
         },
@@ -22598,12 +22598,6 @@
           "wins": 51
         },
         {
-          "cardId": "1k2jb8mau1",
-          "decks": 96,
-          "matches": 96,
-          "wins": 50
-        },
-        {
           "cardId": "4864k12no2",
           "decks": 96,
           "matches": 96,
@@ -23168,12 +23162,6 @@
           "wins": 39
         },
         {
-          "cardId": "vm5kt3q2sv",
-          "decks": 62,
-          "matches": 62,
-          "wins": 31
-        },
-        {
           "cardId": "GsqkZRdoMA",
           "decks": 61,
           "matches": 55,
@@ -23390,22 +23378,10 @@
           "wins": 33
         },
         {
-          "cardId": "41t71u4bzz",
-          "decks": 52,
-          "matches": 51,
-          "wins": 21
-        },
-        {
           "cardId": "U3GhfjipKt",
           "decks": 52,
           "matches": 43,
           "wins": 26
-        },
-        {
-          "cardId": "ejvddohjdu",
-          "decks": 52,
-          "matches": 52,
-          "wins": 34
         },
         {
           "cardId": "xjkdokzfd9",
@@ -23670,18 +23646,6 @@
           "decks": 42,
           "matches": 42,
           "wins": 29
-        },
-        {
-          "cardId": "sphwpjsznn",
-          "decks": 42,
-          "matches": 42,
-          "wins": 26
-        },
-        {
-          "cardId": "tk3ir1o0qt",
-          "decks": 42,
-          "matches": 42,
-          "wins": 18
         },
         {
           "cardId": "214upufooz",
@@ -23979,12 +23943,6 @@
         },
         {
           "cardId": "bf7yzaqes4",
-          "decks": 31,
-          "matches": 31,
-          "wins": 16
-        },
-        {
-          "cardId": "vfq3huqj5b",
           "decks": 31,
           "matches": 31,
           "wins": 16
@@ -25178,12 +25136,6 @@
           "wins": 6
         },
         {
-          "cardId": "n2jnltv5kl",
-          "decks": 14,
-          "matches": 14,
-          "wins": 3
-        },
-        {
           "cardId": "sggls5ETpl",
           "decks": 14,
           "matches": 10,
@@ -25304,12 +25256,6 @@
           "wins": 6
         },
         {
-          "cardId": "kkbbu08s5r",
-          "decks": 13,
-          "matches": 13,
-          "wins": 8
-        },
-        {
           "cardId": "l52lVIFvpy",
           "decks": 13,
           "matches": 13,
@@ -25418,12 +25364,6 @@
           "wins": 5
         },
         {
-          "cardId": "4wuq20gvcg",
-          "decks": 11,
-          "matches": 11,
-          "wins": 8
-        },
-        {
           "cardId": "4x7e22tk3i",
           "decks": 11,
           "matches": 11,
@@ -25446,12 +25386,6 @@
           "decks": 11,
           "matches": 11,
           "wins": 7
-        },
-        {
-          "cardId": "7ozuj68m69",
-          "decks": 11,
-          "matches": 11,
-          "wins": 6
         },
         {
           "cardId": "9ZapXmmBc9",
@@ -25551,12 +25485,6 @@
         },
         {
           "cardId": "hLHpI5rHIK",
-          "decks": 11,
-          "matches": 11,
-          "wins": 8
-        },
-        {
-          "cardId": "ioxgugw9r9",
           "decks": 11,
           "matches": 11,
           "wins": 8
@@ -25758,12 +25686,6 @@
           "decks": 10,
           "matches": 9,
           "wins": 5
-        },
-        {
-          "cardId": "x8bd7ozuj6",
-          "decks": 10,
-          "matches": 10,
-          "wins": 6
         },
         {
           "cardId": "y4c89re0bd",
@@ -25982,12 +25904,6 @@
           "wins": 4
         },
         {
-          "cardId": "3p6i0iqmyn",
-          "decks": 7,
-          "matches": 7,
-          "wins": 2
-        },
-        {
           "cardId": "3xJ0Nfvr5s",
           "decks": 7,
           "matches": 7,
@@ -26166,12 +26082,6 @@
           "decks": 7,
           "matches": 7,
           "wins": 1
-        },
-        {
-          "cardId": "pyx8bd7ozu",
-          "decks": 7,
-          "matches": 7,
-          "wins": 3
         },
         {
           "cardId": "qrxQGA1pc6",
@@ -26883,7 +26793,7 @@
   ],
   "schemaVersion": 1,
   "source": "GrandArchiveSim",
-  "generatedAt": "2026-12-21T21:03:15.517Z",
+  "generatedAt": "2026-12-21T21:35:00.977Z",
   "games": 37,
   "firstPlayer": {
     "games": 37,
