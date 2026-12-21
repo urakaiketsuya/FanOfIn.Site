@@ -127,5 +127,5 @@ it("uses the declared card UUID namespace and never falls back to a printing ali
   // A known Baihua on one side cannot be treated as a definite non-mirror
   // when the other side's untyped ID might also be Baihua.
   const opposite = { ...historical, rightDeck: JSON.stringify({ ...lorraine, main: [line("i59eamoov0")] }) };
-  expect(standardCards([opposite], 1).i59eamoov0).toBeUndefined();
+  expect(standardCards([opposite], 1, { excludeUncertainOpponents: true }).i59eamoov0).toBeUndefined();
 });

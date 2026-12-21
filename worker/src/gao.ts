@@ -39,14 +39,14 @@ function cardIndex(row: GaoRow) {
   return row.cardIdNamespace === "card-uuid" ? cardUuids : lookup;
 }
 
-export function standardCards(rows: GaoRow[], minimum: number) {
+export function standardCards(rows: GaoRow[], minimum: number, { excludeUncertainOpponents = false } = {}) {
   const counts = new Map<string, CardMatches>();
   for (const row of rows) {
     if (row.format !== "standard") continue;
     const index = cardIndex(row);
     const leftUncertain = new Set<string>(), rightUncertain = new Set<string>();
-    const left = cardIds(row.leftDeck, index, leftUncertain);
-    const right = cardIds(row.rightDeck, index, rightUncertain);
+    const left = cardIds(row.leftDeck, index, excludeUncertainOpponents ? leftUncertain : undefined);
+    const right = cardIds(row.rightDeck, index, excludeUncertainOpponents ? rightUncertain : undefined);
     // An untyped collision can obscure presence on the opposite side of a known appearance.
     for (const id of leftUncertain) if (!left.has(id)) right.delete(id);
     for (const id of rightUncertain) if (!right.has(id)) left.delete(id);
