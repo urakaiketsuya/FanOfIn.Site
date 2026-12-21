@@ -10,7 +10,7 @@ test("Allen access forecast includes anthem power and one Forese deployment", ()
  assert.ok(r.boostedPower > r.printedPower);
  assert.ok(r.foreseAddedPower > 0);
  assert.ok(r.sources.some(s => s.name === "Fanclub Leader"));
- assert.ok(Math.abs(r.foreseDeploymentChance-computeForeseForecast(allenResonators.main,cards,10).deploymentChance)<0.05);
+ assert.ok(Math.abs(r.foreseDeploymentChance-computeForeseForecast(allenResonators.main,cards,10,allenResonators.material).deploymentChance)<0.05);
  assert.deepEqual(r,computeCombatAccessForecast(allenResonators.main,allenResonators.material,cards,10));
 });
 test("no access means no attack power; missing catalog fails visibly", () => {

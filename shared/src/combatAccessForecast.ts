@@ -1,6 +1,7 @@
 import type { Card } from "./api-types.js";
 import { applyAllyAttackBoosts, type CombatAlly } from "./allyAttackBoosts.js";
-import { FORESE_NAME } from "./foreseForecast.js";
+import { createForeseSetup } from "./foreseSetup.js";
+import { FORESE_NAME, isForeseTarget } from "./foreseForecast.js";
 import { resolveForeseEntryChain } from "./foreseEntryChain.js";
 import { musicboxReplayCandidates, type MusicboxReplayState } from "./musicboxReplay.js";
 type Line = { name: string; quantity: number };
@@ -37,12 +38,14 @@ export function computeCombatAccessForecast(main: Line[], material: Line[], card
   if (result.unavailable || samples < 1) return result;
   const evidence = new Map<string, number>(), unmodeled = new Set<string>();
   const printedSamples: number[] = [], boostedSamples: number[] = [];
+  const setup = deck.includes(FORESE_NAME) ? createForeseSetup(main, material, cards, isForeseTarget) : undefined;
   let seed = 0x4f1ab27;
   const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   for (let trial = 0; trial < samples; trial++) {
     const shuffled = [...deck];
     for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
-    const drawn = shuffled.slice(0, seen);
+    const drawn = shuffled.splice(0, seen);
+    setup?.(drawn, shuffled);
     const lines = [...toLines(drawn), ...material];
     const handActivations = [...drawn];
     const attackers: CombatAlly[] = [];
@@ -63,7 +66,7 @@ export function computeCombatAccessForecast(main: Line[], material: Line[], card
     let arrival: number | undefined;
     if (forese >= 0 && song) {
       const level = Math.max(0, ...material.map(line => cards.get(line.name)?.level ?? 0));
-      const { ally: hit, song: followupSong } = resolveForeseEntryChain(shuffled.slice(seen), cards, level, unique, random);
+      const { ally: hit, song: followupSong } = resolveForeseEntryChain(shuffled, cards, level, unique, random);
       if (followupSong) {
         lines.push({ name: followupSong, quantity: 1 });
         if (hit === "Musical Curator") handActivations.push(followupSong);

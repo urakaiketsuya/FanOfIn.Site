@@ -271,7 +271,7 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
           <div className="mt-3"><CombatAccessReport deck={namedSections} cardsByName={cardsByName} /></div>
         </Panel>
       )}
-      <ForeseForecast mainLines={namedSections.main} cardsByName={cardsByName} seen={10} />
+      <ForeseForecast materialLines={namedSections.material} mainLines={namedSections.main} cardsByName={cardsByName} seen={10} />
       {scavengeForecasts.length > 0 && (
         <div className="mt-4">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">Scavenge</h3>
