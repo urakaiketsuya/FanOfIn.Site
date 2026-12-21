@@ -9,36 +9,70 @@ type Card = { uuid: string; name: string; elements: string[]; types: string[]; s
 type Line = { cardId: string; quantity: number };
 type Deck = { main: Line[]; material: Line[] };
 type Game = { first: number | null; winner: number | null; turns: number | null };
-export type GaoRow = { format?: string; winner: number | null; leftDeck: string; rightDeck: string; games: string };
+export type GaoRow = { format?: string; cardIdNamespace?: "card-uuid" | null; winner: number | null; leftDeck: string; rightDeck: string; games: string };
 
 const canonical = buildSpiritCanonicalNames(catalog);
+const cardUuids = new Map<string, Card[]>();
 const lookup = new Map<string, Card[]>();
+function indexCard(index: Map<string, Card[]>, id: string, card: Card) {
+  const candidates = index.get(id);
+  if (candidates) candidates.push(card);
+  else index.set(id, [card]);
+}
 for (const card of catalog) {
-  for (const key of new Set([card.uuid, ...card.aliases])) {
-    const candidates = lookup.get(key);
-    if (candidates) candidates.push(card);
-    else lookup.set(key, [card]);
-  }
+  indexCard(cardUuids, card.uuid, card);
+  for (const key of new Set([card.uuid, ...card.aliases])) indexCard(lookup, key, card);
 }
 
-export function standardCards(rows: GaoRow[], minimum: number) {
-  const counts = new Map<string, CardMatches>();
-  function ids(json: string) {
-    const deck: Deck = JSON.parse(json);
-    const result = new Set<string>();
-    for (const line of [...deck.main, ...deck.material]) {
-      const candidates = lookup.get(line.cardId);
-      if (candidates?.length === 1) result.add(candidates[0].uuid);
-    }
-    return result;
+function cardIds(json: string, index: ReadonlyMap<string, Card[]>, uncertain?: Set<string>) {
+  const deck: Deck = JSON.parse(json);
+  const ids = new Set<string>();
+  for (const line of [...deck.main, ...deck.material]) {
+    const candidates = index.get(line.cardId);
+    if (candidates?.length === 1) ids.add(candidates[0].uuid);
+    else if (uncertain && candidates) for (const card of candidates) uncertain.add(card.uuid);
   }
+  return ids;
+}
+
+function cardIndex(row: GaoRow) {
+  return row.cardIdNamespace === "card-uuid" ? cardUuids : lookup;
+}
+
+export function standardCards(rows: GaoRow[], minimum: number, { excludeUncertainOpponents = false } = {}) {
+  const counts = new Map<string, CardMatches>();
   for (const row of rows) {
-    if (row.format === "standard") countCardMatch(counts, ids(row.leftDeck), ids(row.rightDeck), row.winner);
+    if (row.format !== "standard") continue;
+    const index = cardIndex(row);
+    const leftUncertain = new Set<string>(), rightUncertain = new Set<string>();
+    const left = cardIds(row.leftDeck, index, excludeUncertainOpponents ? leftUncertain : undefined);
+    const right = cardIds(row.rightDeck, index, excludeUncertainOpponents ? rightUncertain : undefined);
+    // An untyped collision can obscure presence on the opposite side of a known appearance.
+    for (const id of leftUncertain) if (!left.has(id)) right.delete(id);
+    for (const id of rightUncertain) if (!right.has(id)) left.delete(id);
+    countCardMatch(counts, left, right, row.winner);
   }
   return Object.fromEntries([...counts].filter(([, counts]) => counts.matches >= minimum));
 }
 
-function identify(deck: Deck, recoverChampionCollisions: boolean) {
+export function gaoDeckCards(rows: GaoRow[], minimum: number) {
+  const counts = new Map<string, { cardId: string; decks: number; matches: number; wins: number }>();
+  for (const row of rows) {
+    const index = cardIndex(row);
+    const left = cardIds(row.leftDeck, index);
+    const right = cardIds(row.rightDeck, index);
+    for (const id of new Set([...left, ...right])) {
+      const stats = bucket(counts, id, () => ({ cardId: id, decks: 0, matches: 0, wins: 0 }));
+      stats.matches++;
+      stats.decks += Number(left.has(id)) + Number(right.has(id));
+      if ((row.winner === 1 && left.has(id)) || (row.winner === 2 && right.has(id))) stats.wins++;
+    }
+  }
+  return [...counts.values()].filter(row => row.matches >= minimum)
+    .sort((a, b) => b.decks - a.decks || (a.cardId < b.cardId ? -1 : a.cardId > b.cardId ? 1 : 0));
+}
+
+function identify(deck: Deck, index: ReadonlyMap<string, Card[]>, recoverChampionCollisions: boolean) {
   const spirits = new Set<string>();
   const champions = new Set<string>();
   const possibleChampions = new Set<string>();
@@ -47,7 +81,7 @@ function identify(deck: Deck, recoverChampionCollisions: boolean) {
   const elements = new Map<string, number>();
   for (const section of ["main", "material"] as const) {
     for (const line of deck[section]) {
-      const candidates = lookup.get(line.cardId);
+      const candidates = index.get(line.cardId);
       if (!candidates) return { kind: "unresolved" as const };
       if (candidates.length > 1) {
         if (!recoverChampionCollisions) return { kind: "unresolved" as const };
@@ -109,7 +143,7 @@ export function analyzeGao(rows: GaoRow[], minimum: number, { recoverChampionCol
   const totals: GaoAnalysis = { classified: 0, multiple: 0, unresolved: 0, champions: [] };
   const groups = new Map<string, ReturnType<typeof champion>>();
   for (const row of rows) {
-    const decks = [row.leftDeck, row.rightDeck].map(deck => identify(JSON.parse(deck), recoverChampionCollisions));
+    const decks = [row.leftDeck, row.rightDeck].map(deck => identify(JSON.parse(deck), cardIndex(row), recoverChampionCollisions));
     const games: Game[] = JSON.parse(row.games);
     decks.forEach((deck, index) => {
       totals[deck.kind]++;
