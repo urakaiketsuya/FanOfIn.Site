@@ -2345,13 +2345,28 @@ its Fast Activation class bonus does not gate the counter. Future entrants are n
 
 **Forese deployment.** `shared/src/foreseForecast.ts` separately models the first use of Forese,
 Fervid Cantor at 7/10/15/20 cards seen. Targets are non-advanced-element Resonator Allies with a
-printed reserve cost ≤3. Main only, using the actual listed deck size, is partitioned into disjoint
+printed reserve cost ≤3. Forese herself is always excluded by name. Without supported setup
+effects, the exact calculation partitions the listed Main deck into disjoint
 Forese copies F, Melody/Harmony copies S, targets T and other cards O. For each possible drawn
 composition (f,s,t,o) totaling n, weight is C(F,f)C(S,s)C(T,t)C(O,o)/C(N,n).
 Access sums weights with f≥1 and s≥1. Deployment sums those same weights multiplied by
 1−C(N−n−(T−t), min(5,N−n))/C(N−n,min(5,N−n)); an empty remaining deck has zero hit chance.
 Thus targets already drawn cannot also be scavenged. Missing catalog entries or overlapping
 categories disable the forecast instead of silently treating them as misses.
+
+With supported setup effects, the dedicated forecast uses 8,192 seeded shuffles. Combat uses
+the same setup policy on its own samples. The checkpoint counts initial draws. Before the
+first activation, resolve available non-song Actions with fixed draw-only text (including
+unconditional prefixes before bracketed bonuses) and no discard. Hand draws can supply
+another action or combo piece. Memory draws only deplete the library. A fixed Glimpse
+immediately followed by such a draw places misses ahead of targets for that draw.
+
+Assume Allen, Beast Beckoner in Material enters once at the checkpoint after those draws.
+Glimpse 3 puts a visible song first for Allen to take, keeps targets on top and bottoms
+misses in reveal order. If all three go to the bottom, Allen checks the new top.
+Then resolve standalone fixed Glimpse Actions, keeping targets and bottoming misses.
+Scavenge checks the resulting top five before the triggering song resolves. This scenario
+omits conditional draws, variable Glimpse, other compound effects and earlier turn sequencing.
 
 This measures access plus an eligible first Scavenge hit, conditional on being able to put Forese
 in play awake and activate a song. Forese rests for the ability, the chosen ally goes onto the
