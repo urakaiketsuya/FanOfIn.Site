@@ -97,7 +97,7 @@ export default function Metagame() {
     {report && <div aria-busy={pending}>
       <TabPanel baseId="metagame-view" tab="prep" active={view} className="space-y-4">
         <FieldCoverage current={report.coverage.current} champion={champion} />
-        <TournamentPrep prep={report.tournamentPrep} format={format} eventTiers={eventTiers} sortTier={sortTier} onSortTierChange={tier => change('prepSort', tier)}
+        <TournamentPrep champion={champion} prep={report.tournamentPrep} format={format} eventTiers={eventTiers} sortTier={sortTier} onSortTierChange={tier => change('prepSort', tier)}
           tierMinMatches={tierMinMatches} onTierMinimumChange={matches => change('prepMinMatches', matches ? String(matches) : '')} />
       </TabPanel>
       <TabPanel baseId="metagame-view" tab="changes" active={view} className="space-y-4">

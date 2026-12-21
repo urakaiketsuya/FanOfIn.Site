@@ -105,3 +105,21 @@ cover all champions because the event index has no complete per-champion roster 
 The champion filter applies to usable public and uniquely classified lists. The selected
 build narrows card evidence only. Changes shows both comparison periods. Tournament Prep
 shows the current period. Tier-level counts use the same event and list definitions.
+
+## Expected matchups
+
+Tournament prep uses the three most frequent published build groups in the selected period, format, event tiers and optional champion. These groups identify shared Main and Material card patterns. For each build, p is its public registration count divided by all eligible public lists, including unclassified lists. A champion filter models only opponents on that champion.
+
+For R independent random pairings (default six), expected matches against that build are R × p. The probability of facing it at least once is 1 − (1 − p)^R. These probabilities overlap across builds. Published lists may differ from the actual field, and the estimates ignore Swiss records, rematch restrictions and byes. They do not estimate wins.
+
+### Strategy estimates
+
+Tournament prep classifies the same filtered public registrations before build assignment, so ambiguous and unnamed builds participate. Only lists with every Main card in the local catalog enter the strategy denominator. Material and Sideboard do not contribute signals. The page reports coverage and the most frequent matching card by registration for each strategy (ties by name).
+
+These are initial rules-based estimates of deck composition. Each label needs two distinct matching names and a minimum fraction of Main copies. A list may receive several labels or none.
+
+- Aggro requires 20% attacks or allies with power at least two and reserve cost no higher than either power or three.
+- Control requires 15% targeted activation negation, ally removal or ally board wipes.
+- Resource denial requires 10% opponent discard, memory disruption or increased activation costs for opponents.
+
+The text patterns use English catalog wording and can miss unusual phrasing or count conditional effects. Strategy shares use the same independent-round model as build estimates. Avoid adding overlapping probabilities together.
