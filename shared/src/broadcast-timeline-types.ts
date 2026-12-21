@@ -26,6 +26,16 @@ export interface BroadcastTimelineBeat {
   timestamp?: { videoId: string; seconds: number };
   /** Which player this beat is primarily about; "both" for beats describing an exchange. */
   actor: "p1" | "p2" | "both";
+  /** Identifies a confirmed active player's turn within a game. The id is a grouping key, not a turn number. */
+  turn?: {
+    id: number;
+    player: "p1" | "p2";
+    /** Explicitly confirmed ordinal on the opening beat of this group, when available. */
+    number?: number;
+  };
+  /** Curated summary of the play. Card mentions can include targets and responses. */
+  action?: "Attack" | "Damage" | "Response" | "Level up" | "Materialize" | "Pass" | "Opening"
+    | "Draw" | "Mill" | "Removal" | "Concession" | "Play" | "Effect";
   text: string;
   /** Card names as called by casters — may contain minor ASR errors, not guaranteed to match the card DB exactly. */
   cards?: string[];

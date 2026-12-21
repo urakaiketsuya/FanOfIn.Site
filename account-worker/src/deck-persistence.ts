@@ -1,3 +1,4 @@
+import { serializeDeckOrder } from "./deck-order";
 import { validateDeckPrintings } from "./printing-catalog";
 import { databaseBatch } from "./database";
 import { translateDeckWriteError } from "./deck-save";
@@ -32,9 +33,9 @@ async function initialDeckStatements(env: Env, user: AuthUser, deckId: string, i
     VALUES (?, ?, ?, '', 'public', ?, ?, '', '', '[]', ?, ?, ?, ?)`)
     .bind(deckId, user.id, title, publicSlug, title, format, input.championName ?? null, now, now));
   statements.push(env.ACCOUNT_DB.prepare(`INSERT INTO deck_versions
-    (id, deck_id, version_number, canonical_build_id, change_note, change_summary_json, created_at, printings_json)
-    VALUES (?, ?, 1, (SELECT id FROM canonical_builds WHERE full_identity_hash = ?), 'Initial version', '{}', ?, ?)`)
-    .bind(versionId, deckId, fullHash, now, JSON.stringify(extractDeckPrintings(input.decklist))));
+    (id, deck_id, version_number, canonical_build_id, change_note, change_summary_json, created_at, printings_json, card_order_json)
+    VALUES (?, ?, 1, (SELECT id FROM canonical_builds WHERE full_identity_hash = ?), 'Initial version', '{}', ?, ?, ?)`)
+    .bind(versionId, deckId, fullHash, now, JSON.stringify(extractDeckPrintings(input.decklist)), serializeDeckOrder(input.decklist, canonical)));
   statements.push(env.ACCOUNT_DB.prepare("UPDATE user_decks SET current_version_id = ?, published_version_id = ?, published_at = ? WHERE id = ? AND owner_user_id = ?")
     .bind(versionId, versionId, now, deckId, user.id));
   return statements;

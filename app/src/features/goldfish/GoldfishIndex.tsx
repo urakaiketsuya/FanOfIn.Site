@@ -1,3 +1,4 @@
+import ChampionMessage from "../../components/ChampionMessage";
 import GoldfishZoneCards from "./GoldfishZoneCards";
 import GoldfishTurnControls from "./GoldfishTurnControls";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -352,7 +353,7 @@ export default function GoldfishIndex() {
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{state.played.map((card, index) => { const resolved = cardsByName.get(card.name); return <div key={card.id} className="min-w-0"><div className="relative"><CardArtTile card={resolved} name={card.name} /><span className="absolute left-1 top-1 rounded bg-ctp-crust/90 px-1 text-[10px] text-ctp-text">{index + 1}</span></div><p className="mt-1 break-words text-sm text-ctp-subtext1" title={card.name}>{card.name}</p></div>; })}</div>
         </section>
       )}
-      <section className="space-y-3"><h3 className="text-sm font-semibold"><span>Replay log · seed {state.seed} · </span><span>{state.history.length} actions</span></h3>{isReplayableHistory(state.history) && <div className="mt-3 rounded-lg border border-ctp-surface1 bg-ctp-base p-3"><p className="text-xs leading-5 text-ctp-subtext1">Rebuild this position from the original shuffled deck and every recorded action.</p><button type="button" onClick={replayFromStart} className="mt-2 min-h-12 w-full rounded-lg border border-ctp-blue/60 px-3 text-sm font-medium text-ctp-blue sm:w-auto">Replay from start</button></div>}<ol className="mt-3 space-y-1 text-xs text-ctp-subtext1">{state.history.map((action) => <li key={action.id}><span className="mr-2 text-ctp-subtext0">T{action.turn}</span>{action.label}</li>)}</ol></section></>}
+      <section className="space-y-3"><h3 className="text-sm font-semibold"><span>Replay log · seed {state.seed} · </span><span>{state.history.length} actions</span></h3>{isReplayableHistory(state.history) && <ChampionMessage speaker="Guo Jia" className="mt-3" action={{ label: "Replay from start", onClick: replayFromStart }}>Want to review how you reached turn {state.turn}? Replay the recorded actions from the original shuffle.</ChampionMessage>}<ol className="mt-3 space-y-1 text-xs text-ctp-subtext1">{state.history.map((action) => <li key={action.id}><span className="mr-2 text-ctp-subtext0">T{action.turn}</span>{action.label}</li>)}</ol></section></>}
       </div></DialogSheet>}
       <GoldfishTurnControls state={state} blocked={!!activeGlimpse || !!pendingPayment || !!pendingConfirm} onHeight={setControlsHeight}
         onDraw={() => setState(current => current ? drawCards(current, 1) : current)}

@@ -1,7 +1,7 @@
 import { formatUsd } from "../../lib/format";
 import { useDeckArchetypeLabel } from "../decks/useDeckArchetypeLabel";
 import { useMemo } from "react";
-import type { Card, OmnidexDecklist } from "@gatcg/shared";
+import { secretDeckChampion, type Card, type OmnidexDecklist } from "@gatcg/shared";
 import { useCardsByNames } from "../events/useCardsByNames";
 import { shortHash } from "../../lib/hash";
 import type { PopularDeck } from "./useDeckPopularity";
@@ -32,7 +32,7 @@ export default function PopularDeckRow({
   const cardsByName = useCardsByNames(allNames);
 
   return <><DeckPreviewCard presentation="cover" cardsByName={cardsByName} championCard={championCard} model={{
-    id: shortHash(deck.signature), title: `${deck.championName ?? "Unknown Champion"}`, decklist,
+    id: shortHash(deck.signature), title: secretDeckChampion(decklist) ?? deck.championName ?? "Unknown Champion", decklist,
     archetypeLabel,
     championName: deck.championName, sideboardCount: null,
     source: { kind: "event", label: "Tournament build" },

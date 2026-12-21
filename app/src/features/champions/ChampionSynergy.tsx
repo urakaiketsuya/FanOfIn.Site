@@ -1,6 +1,8 @@
 import { championMetadata, discoverySocial } from "@gatcg/shared";
+import { getSecretChampion, useSecretChampionAnalysis } from "./secretChampionData";
 import ChampionIdentity from "./ChampionIdentity";
 import ChampionRelationships from "./ChampionRelationships";
+import ChampionMessage from "../../components/ChampionMessage";
 import ChampionDecks from "./ChampionDecks";
 import ChampionSeasonSnapshot from "./ChampionSeasonSnapshot";
 import ChampionStaples from "./ChampionStaples";
@@ -29,7 +31,6 @@ import { titleCase } from "../../lib/format";
 import ElementIcon from "../../components/ElementIcon";
 import ClassIcon from "../../components/ClassIcon";
 import PageLayout from "../../components/layout/PageLayout";
-import PageHeader from "../../components/ui/PageHeader";
 import Section from "../../components/ui/Section";
 import { EmptyState, InlineState } from "../../components/ui/ContentState";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -38,8 +39,8 @@ import { NewReleaseComboFooter } from "./ChampionSynergyCards";
 type SpiritFilter = { kind: "all" } | { kind: "element"; element: string } | { kind: "spirit"; spiritName: string };
 
 const JUMP_SECTIONS = [
-  { id: "cards", label: "Cards" },
   { id: "decks", label: "Decks" },
+  { id: "cards", label: "Cards" },
   { id: "season", label: "Season" },
   { id: "new", label: "New releases" },
   { id: "relationships", label: "Shared cards" },
@@ -47,15 +48,21 @@ const JUMP_SECTIONS = [
 
 export default function ChampionSynergy() {
   const { name = "" } = useParams<{ name: string }>();
-  const championName = slugToChampionName(name);
+  const secret = getSecretChampion(slugToChampionName(name));
+  const championName = secret ?? slugToChampionName(name);
+  const overlay = useSecretChampionAnalysis(!!secret);
   const seo = championMetadata(championName);
   const archetypesPath = `/archetypes/champion/${championNameToSlug(championName)}`;
   useDocumentTitle(seo.title, seo.description, seo.path, discoverySocial(seo));
 
-  const archetypeData = useArchetypeData();
-  const archetypeStatus = usePublishedDataStatus("analysis-archetypes", "/data/analysis/archetypes.json");
-  const taxonomyData = useArchetypeTaxonomyData();
-  const taxonomyStatus = usePublishedDataStatus("analysis-archetype-taxonomy", "/data/analysis/archetype-taxonomy.json");
+  const archetypeData = useArchetypeData(!secret);
+  const archetypeStatus = usePublishedDataStatus("analysis-archetypes", "/data/analysis/archetypes.json", !secret);
+  const taxonomyData = useArchetypeTaxonomyData(!secret);
+  const taxonomyStatus = usePublishedDataStatus("analysis-archetype-taxonomy", "/data/analysis/archetype-taxonomy.json", !secret);
+  const merlinBuilds = useMemo(() => championName === "Merlin"
+    ? (taxonomyData?.clusters ?? []).filter(build => build.championName === championName && build.playerCount > 0)
+      .sort((a, b) => b.playerCount - a.playerCount || a.id.localeCompare(b.id))
+    : [], [championName, taxonomyData]);
   const cardImpactData = useCardImpactData();
   const catalog = useCardCatalog();
 
@@ -74,16 +81,16 @@ export default function ChampionSynergy() {
     community: displayPrefs.visualCommunity,
   };
 
-  const champion =
+  const champion = secret ? overlay.data?.archetypes.find(row => row.signature === secret) :
     archetypeData?.archetypes.find((a) => a.signature === championName) ??
     archetypeData?.namedSpirits?.find((s) => s.signature === championName);
 
-  const cardStatsByChampionData = useCardStatsByChampionData();
+  const cardStatsByChampionData = useCardStatsByChampionData(!secret);
   /** Card win rate specifically among this Champion's own decks – Champion-wide, not re-scoped per Spirit/Element (that dataset doesn't slice that finely). */
   const winRateByName = useMemo(() => {
-    const entry = cardStatsByChampionData?.champions.find((c) => c.championName === championName);
+    const entry = (secret ? overlay.data?.cardStats : cardStatsByChampionData?.champions)?.find((c) => c.championName === championName);
     return entry ? new Map(entry.cards.map((c) => [c.name, { adjustedWinRate: c.adjustedWinRate, deckCount: c.deckCount, baselineWinRate: entry.baselineWinRate }])) : undefined;
-  }, [cardStatsByChampionData, championName]);
+  }, [cardStatsByChampionData, championName, overlay.data, secret]);
 
   const catalogByName = useMemo(() => new Map(catalog.map((c) => [c.name, c])), [catalog]);
 
@@ -241,7 +248,7 @@ export default function ChampionSynergy() {
     return map;
   }, [cardImpactData, championName]);
 
-  if (archetypeData && !champion) {
+  if ((secret ? overlay.data : archetypeData) && !champion) {
     return (
       <PageLayout width="wide" data-component="ChampionSynergy">
         <EmptyState
@@ -255,47 +262,43 @@ export default function ChampionSynergy() {
 
   return (
     <PageLayout width="wide" data-component="ChampionSynergy">
-      <PublishedSourceStatus label="Champion statistics" status={archetypeStatus} hasData={!!archetypeData} />
+      <PublishedSourceStatus label="Champion statistics" status={secret ? overlay.status : archetypeStatus} hasData={!!(secret ? overlay.data : archetypeData)} />
       {champion && (() => {
         const champ = champion;
         const body = (communityInclusionByName: Map<string, CardInclusionEntry> | undefined) => (
         <>
-          <div className="identity-surface rounded-3xl rounded-br-lg p-5 sm:p-6">
-          <PageHeader
-            spacing="contained"
-            title={champ.signature}
-            description={
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                <span className="flex flex-wrap items-center gap-1.5">
-                  {champ.classes.map((c) => (
-                    <span key={c} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface1 bg-ctp-mantle py-0.5 pl-1 pr-2 text-xs font-medium text-ctp-subtext1">
-                      <ClassIcon cardClass={c} size={12} />
-                      {titleCase(c)}
-                    </span>
-                  ))}
-                  {champ.elements.map((e) => (
-                    <span key={e} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface1 bg-ctp-mantle py-0.5 pl-1 pr-2 text-xs font-medium text-ctp-subtext1">
-                      <ElementIcon element={e} size={12} />
-                      {titleCase(e)}
-                    </span>
-                  ))}
-                </span>
-                <span className="text-ctp-subtext1">
-                  <strong className="font-semibold text-ctp-text">{champ.deckCount.toLocaleString()}</strong> decks ·{" "}
-                  <strong className="font-semibold text-ctp-text">{champ.eventCount.toLocaleString()}</strong> events
-                </span>
-              </div>
-            }
-            actions={<div id="archetypes" className="flex scroll-mt-24 flex-wrap gap-x-4">
+          <ChampionIdentity championName={championName} fallbackNames={champ.topCards.material.map((card) => card.name)} deckCount={champ.deckCount} eventCount={champ.eventCount}>
+            <ul aria-label="Classes and elements" className="mt-3 flex flex-wrap gap-1.5">
+              {champ.classes.map(cardClass => (
+                <li key={cardClass} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface0 bg-ctp-crust px-2 py-0.5 text-xs font-medium text-ctp-subtext1">
+                  <ClassIcon cardClass={cardClass} size={12} /> {titleCase(cardClass)}
+                </li>
+              ))}
+              {champ.elements.map(element => (
+                <li key={element} className="inline-flex items-center gap-1 rounded-full border border-ctp-surface0 bg-ctp-crust px-2 py-0.5 text-xs font-medium text-ctp-subtext1">
+                  <ElementIcon element={element} size={12} /> {titleCase(element)}
+                </li>
+              ))}
+            </ul>
+            {!secret && <div id="archetypes" className="scroll-mt-24">
               <Link to={archetypesPath} className="inline-flex min-h-control items-center rounded text-sm text-ctp-blue hover:underline focus-visible:outline-2">Browse archetypes</Link>
             </div>}
-          />
+          </ChampionIdentity>
           <ChampionPageLinks championName={championName} />
-          <ChampionIdentity championName={championName} fallbackNames={champ.topCards.material.map((card) => card.name)} contained />
-          </div>
+          {secret && <p className="text-sm text-ctp-subtext1">Tournament results cover qualifying decklists. In-game conversions are untracked.</p>}
+
+          <section aria-labelledby="champion-results-heading" className="mt-4 rounded-xl border border-ctp-surface0 bg-ctp-crust p-4">
+            <h2 id="champion-results-heading" className="text-lg font-semibold text-ctp-subtext1">Tournament results</h2>
+            <dl className="mt-2">
+              <div className="flex flex-col-reverse">
+                <dt className="text-sm text-ctp-subtext0">Average win rate</dt>
+                <dd className="text-2xl font-semibold tabular-nums text-ctp-subtext1">{champ.deckCount ? `${(champ.avgWinRate * 100).toFixed(0)}%` : "—"}</dd>
+              </div>
+            </dl>
+          </section>
 
           <nav aria-label="On this champion page" className="mb-6 mt-4 flex flex-wrap gap-x-4 border-b border-ctp-surface1 text-sm">
-            {JUMP_SECTIONS.map((s) => (
+            {JUMP_SECTIONS.filter(section => !secret || section.id !== "relationships").map((s) => (
               <a key={s.id} href={`#${s.id}`} className="inline-flex min-h-control items-center rounded px-2 text-ctp-blue hover:underline focus-visible:outline-2">
                 {s.label}
               </a>
@@ -303,8 +306,14 @@ export default function ChampionSynergy() {
           </nav>
 
           <div className="space-y-8">
+            <ChampionDecks key={championName} championName={championName} guidance={merlinBuilds.length > 1 && <ChampionMessage speaker="Merlin" className="mb-4" action={{
+              label: "View most-played build",
+              to: `/archetypes/${encodeURIComponent(merlinBuilds[0].id)}?tab=report`,
+            }}>
+              Players brought {merlinBuilds.length.toLocaleString()} recorded Merlin builds. {merlinBuilds[0].name} has the most distinct players.
+            </ChampionMessage>} />
             <Section id="cards" className="scroll-mt-48" title="Staples">
-              <ChampionStaples key={championName} championName={championName} embedded />
+              <ChampionStaples key={championName} championName={championName} embedded scoped={overlay.data?.staples} />
               <details className="group/cards mt-4 border-t border-ctp-surface1">
                 <summary className="flex min-h-control cursor-pointer list-none items-center justify-between gap-3 rounded text-sm text-ctp-blue focus-visible:outline-2">Browse by Spirit and element<DisclosureChevron className="group-open/cards:rotate-180" /></summary>
                 {champ.elementBreakdown.length > 1 && (
@@ -347,9 +356,8 @@ export default function ChampionSynergy() {
                 {displayed && <TopCardsSections topCards={displayed.topCards} cardImages={cardImages} mainOverride={displayedMainCards} layout="grid" winRateByName={winRateByName} initialVisible={4} />}
               </details>
             </Section>
-            <ChampionDecks key={championName} championName={championName} />
-            <ChampionPackage key={`package-${championName}`} championName={championName} />
-            <ChampionSeasonSnapshot key={`season-${championName}`} championName={championName} />
+            <ChampionPackage key={`package-${championName}`} championName={championName} scoped={overlay.data?.packages} />
+            <ChampionSeasonSnapshot key={`season-${championName}`} championName={championName} scoped={overlay.data?.trends} />
 
             <Section
               id="new"
@@ -379,7 +387,7 @@ export default function ChampionSynergy() {
               {newReleaseCards.length > 4 && <Button type="button" onClick={() => setShowAllReleases((value) => !value)} aria-expanded={showAllReleases} className="mt-3 min-h-control rounded-lg border border-ctp-surface1 px-3 py-2 text-sm text-ctp-blue hover:bg-ctp-surface0 focus-visible:outline-2">{showAllReleases ? "Show fewer new cards" : `Show all ${newReleaseCards.length} new cards`}</Button>}
             </Section>
 
-            <ChampionRelationships championName={championName} taxonomy={taxonomyData} catalog={catalogByName} error={taxonomyStatus.phase === "error" ? taxonomyStatus.error : undefined} onRetry={taxonomyStatus.retry} />
+            {!secret && <ChampionRelationships championName={championName} taxonomy={taxonomyData} catalog={catalogByName} error={taxonomyStatus.phase === "error" ? taxonomyStatus.error : undefined} onRetry={taxonomyStatus.retry} />}
 
 
           </div>

@@ -58,7 +58,10 @@ export default function TimelinesIndex() {
   })), [matches, champions]);
   const championNames = useMemo(() => [...new Set(searchIndex.flatMap(entry => entry.champions))].sort(), [searchIndex]);
   const query = search.trim().toLowerCase();
-  const filtered = useMemo(() => searchIndex.filter(entry => (!champion || entry.champions.includes(champion)) && entry.text.includes(query)).map(entry => entry.match), [searchIndex, champion, query]);
+  const turnsOnly = view === "results" && params.get("turns") === "1";
+  const filtered = useMemo(() => searchIndex.filter(entry =>
+    (!turnsOnly || entry.match.games.some(game => game.beats.some(beat => beat.turn))) &&
+    (!champion || entry.champions.includes(champion)) && entry.text.includes(query)).map(entry => entry.match), [searchIndex, champion, query, turnsOnly]);
   const matchingRecaps = useMemo(() => new Set(filtered.map(m => m.id)), [filtered]);
   const eventPlayers = useMemo(() => new Map(allEvents.map(e => [e.id, e.stages.flatMap(stage => stage.matches.flatMap(m => m.players.map(p => p.name.toLowerCase())))])), [allEvents]);
   const matchingEvents = useMemo(() => events.filter(e => (!query && !champion) || e.recapIds.some(id => matchingRecaps.has(id)) || (!champion && eventPlayers.get(e.id)?.some(name => name.includes(query)))), [events, query, champion, matchingRecaps, eventPlayers]);
@@ -69,7 +72,7 @@ export default function TimelinesIndex() {
   const eventChoices = view === "timeline" ? allGroups.filter(group => group.event) : allGroups;
   const creatorRecaps = allGroups.find(group => group.key === "RyerGA Match Recaps");
   const resultCount = groups.reduce((count, group) => count + group.matches.length, 0);
-  const clearFilters = () => updateValues({ q: "", champion: "", event: "", region: "", stage: "", round: "", branch: "", page: "" });
+  const clearFilters = () => updateValues({ turns: "", q: "", champion: "", event: "", region: "", stage: "", round: "", branch: "", page: "" });
   const control = "min-h-control w-full rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 text-sm text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue";
   return <PageLayout width="fluid" data-component="TimelinesIndex">
     <PageHeader title="Match Timelines" actions={<>
@@ -88,6 +91,10 @@ export default function TimelinesIndex() {
       region={region} onRegion={value => updateValues({ region: value, event: '', stage: '', round: '', branch: '', page: '' })}
       onSelect={value => update('event', value)} timeline={view === 'timeline'} />
     <TabPanel baseId="match-browse" tab="results" active={view}>
+      <label className="inline-flex min-h-control cursor-pointer items-center gap-2 text-sm">
+        <input type="checkbox" className="size-5 accent-ctp-blue" checked={turnsOnly} onChange={e => update("turns", e.target.checked ? "1" : "")} />
+        Only matches with confirmed turns
+      </label>
       {data && <><p className="mb-4 text-sm text-ctp-subtext1" aria-live="polite">{resultCount} {resultCount === 1 ? "match" : "matches"} · {groups.length} {groups.length === 1 ? "event" : "events"}</p>{groups.length ? <GroupedResults groups={groups} champions={champions} /> : <EmptyState title="No matches found" action={<Button onClick={clearFilters}>Clear filters</Button>} />}</>}
     </TabPanel>
     <TabPanel baseId="match-browse" tab="timeline" active={view}>
