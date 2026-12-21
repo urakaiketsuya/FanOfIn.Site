@@ -176,7 +176,7 @@ export async function buildSimulatorSummary(env: Env): Promise<unknown> {
     const known = Number(g.first_games);
     const rows = registrations.results as unknown as GaoRow[];
     return { sourceId, standardCards: standardCards(rows, MIN_SAMPLE_GAMES),
-      championAnalysis: sourceId === "gao" || rows.length ? analyzeGao(rows, MIN_SAMPLE_GAMES) : undefined,
+      championAnalysis: sourceId === "gao" || rows.length ? analyzeGao(rows, MIN_SAMPLE_GAMES, { recoverChampionCollisions: sourceId === "gao" }) : undefined,
       deckCards: deckCards.results, matches: Number(m.matches), draws: Number(m.draws), decks: Number(m.decks),
       games: Number(g.games), gamesWithTurns: Number(g.games_with_turns), avgTurns: g.avg_turns,
       firstPlayer: { games: known, wins: Number(g.first_wins), winRate: known ? Number(g.first_wins) / known : null } };

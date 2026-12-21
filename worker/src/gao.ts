@@ -12,10 +12,12 @@ type Game = { first: number | null; winner: number | null; turns: number | null 
 export type GaoRow = { format?: string; winner: number | null; leftDeck: string; rightDeck: string; games: string };
 
 const canonical = buildSpiritCanonicalNames(catalog);
-const lookup = new Map<string, Card | null>();
+const lookup = new Map<string, Card[]>();
 for (const card of catalog) {
-  for (const key of [card.uuid, ...card.aliases]) {
-    lookup.set(key, lookup.has(key) && lookup.get(key) !== card ? null : card);
+  for (const key of new Set([card.uuid, ...card.aliases])) {
+    const candidates = lookup.get(key);
+    if (candidates) candidates.push(card);
+    else lookup.set(key, [card]);
   }
 }
 
@@ -25,8 +27,8 @@ export function standardCards(rows: GaoRow[], minimum: number) {
     const deck: Deck = JSON.parse(json);
     const result = new Set<string>();
     for (const line of [...deck.main, ...deck.material]) {
-      const card = lookup.get(line.cardId);
-      if (card) result.add(card.uuid);
+      const candidates = lookup.get(line.cardId);
+      if (candidates?.length === 1) result.add(candidates[0].uuid);
     }
     return result;
   }
@@ -36,15 +38,29 @@ export function standardCards(rows: GaoRow[], minimum: number) {
   return Object.fromEntries([...counts].filter(([, counts]) => counts.matches >= minimum));
 }
 
-function identify(deck: Deck) {
+function identify(deck: Deck, recoverChampionCollisions: boolean) {
   const spirits = new Set<string>();
   const champions = new Set<string>();
+  const possibleChampions = new Set<string>();
+  let hasCollision = false;
   const quantities = new Map<Card, number>();
   const elements = new Map<string, number>();
   for (const section of ["main", "material"] as const) {
     for (const line of deck[section]) {
-      const card = lookup.get(line.cardId);
-      if (!card) return { kind: "unresolved" as const };
+      const candidates = lookup.get(line.cardId);
+      if (!candidates) return { kind: "unresolved" as const };
+      if (candidates.length > 1) {
+        if (!recoverChampionCollisions) return { kind: "unresolved" as const };
+        hasCollision = true;
+        if (section === "material") {
+          const names = new Set(candidates.map(championLine));
+          for (const name of names) if (name) possibleChampions.add(name);
+          const [name] = names;
+          if (names.size === 1 && name) champions.add(name);
+        }
+        continue;
+      }
+      const [card] = candidates;
       const name = section === "material" && championLine(card);
       if (name) champions.add(name);
       if (section === "material" && card.types.includes("CHAMPION") && card.subtypes.includes("SPIRIT")) {
@@ -57,10 +73,18 @@ function identify(deck: Deck) {
   if (!champions.size) return { kind: "unresolved" as const };
   if (champions.size > 1) return { kind: "multiple" as const };
   const [name] = champions;
+  if (hasCollision) {
+    // A material collision must not be able to add a different champion line.
+    if ([...possibleChampions].some(candidate => candidate !== name)) return { kind: "unresolved" as const };
+    return { kind: "classified" as const, name, evidence: null };
+  }
   const names = new Set([...quantities.keys()].map(card => card.name));
   const cores = REVIEWED_ARCHETYPE_CORES.filter(rule => rule.champion === name &&
     [rule.core, ...rule.alternateCores ?? []].some(core => core.length && core.every(card => names.has(card))));
-  return { kind: "classified" as const, spirit: spirits.size === 1 ? [...spirits][0] : undefined, name, quantities, cores, elements: deckElements(elements).sort().join(" + ") || "NORM" };
+  return { kind: "classified" as const, name, evidence: {
+    spirit: spirits.size === 1 ? [...spirits][0] : undefined,
+    quantities, cores, elements: deckElements(elements).sort().join(" + ") || "NORM",
+  } };
 }
 
 const record = () => ({ matches: 0, wins: 0, draws: 0 });
@@ -81,11 +105,11 @@ function champion() {
     cores: new Map<string, GaoRecord>(), cards: new Map<string, GaoRecord & { quantities: Map<string, GaoRecord> }>() };
 }
 
-export function analyzeGao(rows: GaoRow[], minimum: number): GaoAnalysis {
+export function analyzeGao(rows: GaoRow[], minimum: number, { recoverChampionCollisions = false } = {}): GaoAnalysis {
   const totals: GaoAnalysis = { classified: 0, multiple: 0, unresolved: 0, champions: [] };
   const groups = new Map<string, ReturnType<typeof champion>>();
   for (const row of rows) {
-    const decks = [identify(JSON.parse(row.leftDeck)), identify(JSON.parse(row.rightDeck))];
+    const decks = [row.leftDeck, row.rightDeck].map(deck => identify(JSON.parse(deck), recoverChampionCollisions));
     const games: Game[] = JSON.parse(row.games);
     decks.forEach((deck, index) => {
       totals[deck.kind]++;
@@ -105,18 +129,21 @@ export function analyzeGao(rows: GaoRow[], minimum: number): GaoAnalysis {
         if (row.winner === null) target.draws++;
       }
       add(group);
-      if (row.format === "standard" && deck.spirit) {
-        const cohort = bucket(group.standardBySpirit, deck.spirit, () => ({ ...record(), cards: new Map<string, GaoRecord>() }));
-        add(cohort);
-        for (const card of deck.quantities.keys()) add(bucket(cohort.cards, card.uuid, record));
-      }
       if (rival.name) add(bucket(group.opponents, rival.name, record));
-      add(bucket(group.elements, deck.elements, record));
-      for (const core of deck.cores) add(bucket(group.cores, core.name, record));
-      for (const [card, quantity] of deck.quantities) {
-        const stats = bucket(group.cards, card.uuid, () => ({ ...record(), quantities: new Map<string, GaoRecord>() }));
-        add(stats);
-        add(bucket(stats.quantities, String(quantity), record));
+      if (deck.evidence) {
+        const { spirit, quantities, elements, cores } = deck.evidence;
+        if (row.format === "standard" && spirit) {
+          const cohort = bucket(group.standardBySpirit, spirit, () => ({ ...record(), cards: new Map<string, GaoRecord>() }));
+          add(cohort);
+          for (const card of quantities.keys()) add(bucket(cohort.cards, card.uuid, record));
+        }
+        add(bucket(group.elements, elements, record));
+        for (const core of cores) add(bucket(group.cores, core.name, record));
+        for (const [card, quantity] of quantities) {
+          const stats = bucket(group.cards, card.uuid, () => ({ ...record(), quantities: new Map<string, GaoRecord>() }));
+          add(stats);
+          add(bucket(stats.quantities, String(quantity), record));
+        }
       }
       if (games.some(game => game.turns !== null)) group.turnMatches++;
       if (games.some(game => game.first === seat)) group.firstMatches++;
