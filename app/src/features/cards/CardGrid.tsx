@@ -17,6 +17,7 @@ import { InlineState } from "../../components/ui/ContentState";
 import { primaryAlternateFace } from "../../lib/cardFaces";
 
 interface CardGridProps {
+  renderTags?: (card: Card) => ReactNode;
   renderControls?: (card: Card, edition?: CardEdition) => ReactNode;
   cards: Card[];
   winRates?: ReadonlyMap<string, number>;
@@ -25,7 +26,7 @@ interface CardGridProps {
   pickEdition?: (card: Card) => CardEdition | undefined;
 }
 
-export default function CardGrid({ renderControls, cards, pickEdition, prices, winRates }: CardGridProps) {
+export default function CardGrid({ renderTags, renderControls, cards, pickEdition, prices, winRates }: CardGridProps) {
   const [view, setView] = useState<{ layout: "Grid" | "Rows" | "List"; size: CardGridSize }>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("catalog-card-view-v1") ?? "null");
@@ -49,7 +50,7 @@ export default function CardGrid({ renderControls, cards, pickEdition, prices, w
   const gridMinimum = renderControls && view.size === "compact" ? "8rem" : CARD_GRID_MINIMUM[view.size];
   const minimum = layout === "Grid" ? gridMinimum : "20rem";
   const content = (overview = false) => cards.length === 0 ? <InlineState className="mt-8">No cards match these filters.</InlineState> : <GroupedCardResults resultKey={JSON.stringify(cards.map(card => card.uuid))} grouping={grouping} onGrouping={setGrouping} items={cards} cardFor={card => card} pageSize={60} toolbar={<><p role="status" className="mr-auto self-center text-sm tabular-nums">{cards.length} {cards.length === 1 ? "card" : "cards"}</p>{!overview && <Button aria-expanded={viewOpen} aria-controls={viewId} onClick={() => setViewOpen(open => !open)}>View<DisclosureChevron className={viewOpen ? "rotate-180" : ""} /></Button>}{!overview && viewOpen && <div id={viewId} className="w-full rounded-xl border border-ctp-surface1 p-3">{controls(true)}</div>}</>}>{visible => <div className={`catalog-card-grid ${layout === "Grid" ? `catalog-card-grid--${view.size}` : "catalog-card-grid--rows"}`} style={{ "--catalog-card-min": minimum } as CSSProperties}>
-    {visible.map(card => <CardGridItem renderControls={renderControls} key={card.uuid} card={card} edition={pickEdition ? pickEdition(card) : card.editions[0]} prices={prices} winRates={winRates} layout={layout} />)}
+    {visible.map(card => <CardGridItem renderTags={renderTags} renderControls={renderControls} key={card.uuid} card={card} edition={pickEdition ? pickEdition(card) : card.editions[0]} prices={prices} winRates={winRates} layout={layout} />)}
   </div>}</GroupedCardResults>;
   return <div data-component="CardGrid" className="min-w-0">
     {content()}
@@ -57,7 +58,7 @@ export default function CardGrid({ renderControls, cards, pickEdition, prices, w
   </div>;
 }
 
-function CardGridItem({ renderControls, card, edition, prices, winRates, layout }: { renderControls?: CardGridProps["renderControls"]; layout: "Grid" | "Rows" | "List"; card: Card; edition: CardEdition | undefined; prices?: ReadonlyMap<string, number>; winRates?: ReadonlyMap<string, number> }) {
+function CardGridItem({ renderTags, renderControls, card, edition, prices, winRates, layout }: { renderTags?: CardGridProps["renderTags"]; renderControls?: CardGridProps["renderControls"]; layout: "Grid" | "Rows" | "List"; card: Card; edition: CardEdition | undefined; prices?: ReadonlyMap<string, number>; winRates?: ReadonlyMap<string, number> }) {
   const compact = layout !== "Grid";
   const [showBack, setShowBack] = useState(false);
   const reverseFace = primaryAlternateFace(card, edition);
@@ -66,7 +67,7 @@ function CardGridItem({ renderControls, card, edition, prices, winRates, layout 
   const faceEdition = showBack ? reverseFace?.edition : edition;
 
   return (
-    <article className={`group min-w-0 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-2 transition-colors hover:border-ctp-blue ${compact ? "flex flex-wrap items-center gap-3" : ""}`}>
+    <article className={`group relative min-w-0 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-2 transition-colors hover:border-ctp-blue ${compact ? `flex flex-wrap items-center gap-3 ${renderTags ? "pe-16" : ""}` : ""}`}>
       <div className={compact ? `relative shrink-0 ${layout === "List" ? "w-12" : "w-24"}` : "relative"}>
         <Link to={`/cards/${card.slug}`} aria-label={`Open ${faceName}`} className="block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/50">
           <CardArtTile card={faceEdition ? { ...card, editions: [faceEdition] } : card} name={faceName} />
@@ -86,6 +87,7 @@ function CardGridItem({ renderControls, card, edition, prices, winRates, layout 
       <Link to={`/cards/${card.slug}`} className="mt-1 flex min-h-12 min-w-0 flex-1 items-center break-words rounded px-1 text-sm font-medium text-ctp-text hover:text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">{faceName}</Link>
       {winRates?.has(card.name) && <p className="px-1 text-sm text-ctp-subtext1">{(winRates.get(card.name)! * 100).toFixed(1)}% adjusted win rate</p>}
       {prices && <p className="px-1 text-sm text-ctp-subtext1">{prices.has(card.name) ? `From ${formatUsd(prices.get(card.name)!)}` : "Price unavailable"}</p>}
+      {renderTags?.(card)}
       {renderControls?.(card, edition)}
     </article>
   );

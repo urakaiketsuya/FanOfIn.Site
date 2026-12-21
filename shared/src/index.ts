@@ -193,3 +193,4 @@ export * from './cardResults.js';
 export * from "./signatureCards.js";
 export * from "./matchEvidence.js";
 export * from "./gaoHistory.js";
+export * from "./personalTags.js";

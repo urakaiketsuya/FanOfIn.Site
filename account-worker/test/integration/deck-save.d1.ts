@@ -1,3 +1,4 @@
+import { listPersonalTags, writePersonalTag } from "../../src/personal-tags";
 import { adminSiteHealth } from '../../src/admin-site-health';
 import { recordOperation } from '../../src/operation-metrics';
 import { adminCollectionMetricsChecks } from './admin-collection-metrics-checks';
@@ -30,6 +31,11 @@ try {
   assert.equal((await adminOverview(env)).users.total, 0);
   await db.prepare("INSERT INTO users(id,google_subject,email,display_name,created_at,updated_at) VALUES('a','a','a@test','A','now','now')").run();
   const user = { id: "a" } as AuthUser;
+  const tag = await writePersonalTag(env, user.id, "POST", {name:"Staples",color:"blue",cardUuid:"sample"});
+  await writePersonalTag(env, user.id, "PUT", null, tag.id, "sample");
+  assert.deepEqual((await listPersonalTags(env, user.id))[0].cards, ["sample"]);
+  await writePersonalTag(env, user.id, "DELETE", null, tag.id);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS count FROM personal_card_tag_assignments").first<{count:number}>())!.count, 0);
   const input = parseSaveInput({ title: "Local D1 test", format: "STANDARD", decklist: { main: [{ card: "First", quantity: 4 }], material: [], sideboard: [] }, source: { provider: "manual", externalDeckId: "one", label: "Manual" } });
   const { id } = await saveDeck(env, user, input);
   const initial = (await getDeck(env, user, id))!;

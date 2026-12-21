@@ -1,4 +1,5 @@
 import type { SignatureSlots } from "@gatcg/shared";
+import type { PersonalTagLibrary, PersonalTagInput } from "@gatcg/shared";
 import type { CollectionLocation } from "@gatcg/shared";
 import type { AdminUserRoles, AdminRoleInput } from "@gatcg/shared";
 import type { AdminSiteHealth, AdminOverview, EditorialPackage, EditorialPackageInput } from "@gatcg/shared";
@@ -79,6 +80,11 @@ export const accountApi = {
   collectionProgressGoals: () => accountRequest<{ userId: string; goals: CollectionProgressGoal[] }>("/v1/me/collection/goals"),
   saveCollectionProgressGoals: (expectedUserId: string, goals: CollectionProgressGoal[], pinned: boolean) => accountRequest<{ userId: string; goals: CollectionProgressGoal[] }>("/v1/me/collection/goals", { method: "POST", body: JSON.stringify({ expectedUserId, goals, pinned }) }),
 
+  personalTags: () => accountRequest<PersonalTagLibrary>("/v1/me/card-tags"),
+  createPersonalTag: (input: PersonalTagInput, cardUuid?: string) => accountRequest<{id: string}>("/v1/me/card-tags", { method: "POST", body: JSON.stringify({ ...input, cardUuid }) }),
+  editPersonalTag: (id: string, input: PersonalTagInput) => accountRequest(`/v1/me/card-tags/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+  deletePersonalTag: (id: string) => accountRequest(`/v1/me/card-tags/${id}`, { method: "DELETE" }),
+  assignPersonalTag: (id: string, uuid: string, add: boolean) => accountRequest(`/v1/me/card-tags/${id}/cards/${encodeURIComponent(uuid)}`, { method: add ? "PUT" : "DELETE" }),
   cardTagOverrides: () => accountRequest<{ overrides: TagOverride[] }>("/v1/card-tags"),
   tagProposals: (review = false, offset = 0) => accountRequest<TagProposalList>(`/v1/me/card-tag-proposals?review=${review ? 1 : 0}&offset=${offset}`),
   submitTagProposal: (input: TagProposalInput) => accountRequest<{ proposal: TagProposal }>("/v1/me/card-tag-proposals", { method: "POST", body: JSON.stringify(input) }),
