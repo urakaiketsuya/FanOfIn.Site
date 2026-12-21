@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { databaseFixture } from "./helpers/database";
 import { parseSaveInput } from "../src/deck-input";
-import { saveDeck, getDeck, listDecks, updateDeckDecklist, createDeckVersion, updateDeckMetadata } from "../src/decks";
+import { saveDeck, getDeck, listDecks, updateDeckDecklist, createDeckVersion, restoreDeckVersion, updateDeckMetadata } from "../src/decks";
 import { getOwnedHistory, getOwnedVersion } from "../src/deck-queries";
 import { serviceHealth } from "../src/health";
 import type { AuthUser } from "../src/auth";
@@ -143,5 +143,27 @@ test("library and detail use the same current sideboard after an edit", async ()
     await updateDeckDecklist(f.env, f.user, f.id, { ...f.command, decklist });
     assert.deepEqual((await listDecks(f.env, f.user))[0].decklist, decklist);
     assert.deepEqual(await listDecks(f.env, { id: "b" } as AuthUser), []);
+  } finally { f.db.close(); }
+});
+
+test("card order is versioned independently of build identity and survives save, retry and restore", async () => {
+  const f = await fixture();
+  try {
+    const decklist = { ...f.input.decklist, main: [{ card: "Zulu", quantity: 2 }, { card: "Alpha", quantity: 1 }] };
+    const { id } = await saveDeck(f.env, f.user, { ...f.input, decklist, source: { ...f.input.source, externalDeckId: "ordered" } });
+    const original = (await getDeck(f.env, f.user, id))!;
+    assert.deepEqual(original.decklist, decklist);
+    const reordered = { ...decklist, main: [...decklist.main].reverse() };
+    const command = { ...f.command, decklist: reordered, expectedRevision: original.revision };
+    const result = await createDeckVersion(f.env, f.user, id, command);
+    assert.deepEqual(await createDeckVersion(f.env, f.user, id, command), result);
+    await assert.rejects(createDeckVersion(f.env, f.user, id, { ...command, decklist }), /different save/);
+    const updated = (await getDeck(f.env, f.user, id))!;
+    assert.deepEqual(updated.decklist, reordered);
+    assert.equal(updated.identityHash, original.identityHash);
+    assert.deepEqual((await getOwnedVersion(f.env, f.user, id, original.currentVersionId)).decklist, decklist);
+    assert.equal(f.db.prepare("SELECT COUNT(*) n FROM canonical_builds").get()!.n, 2);
+    await restoreDeckVersion(f.env, f.user, id, original.currentVersionId);
+    assert.deepEqual((await getDeck(f.env, f.user, id))!.decklist, decklist);
   } finally { f.db.close(); }
 });

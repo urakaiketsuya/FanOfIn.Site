@@ -3,14 +3,15 @@ import { computeForeseForecast, FORESE_NAME, type Card } from "@gatcg/shared";
 import AssociatedCards from "../../components/AssociatedCards";
 import { ForecastCheckpointSelector, ForecastMetricBar } from "../../components/ui/ForecastVisual";
 
-export default function ForeseForecast({ mainLines, cardsByName, seen: sharedSeen }: {
+export default function ForeseForecast({ mainLines, materialLines, cardsByName, seen: sharedSeen }: {
   mainLines: { name: string; quantity: number }[];
+  materialLines: { name: string; quantity: number }[];
   cardsByName: Map<string, Card>;
   seen?: number;
 }) {
   const [localSeen, setSeen] = useState(10);
   const seen = sharedSeen ?? localSeen;
-  const forecast = useMemo(() => computeForeseForecast(mainLines, cardsByName, seen), [mainLines, cardsByName, seen]);
+  const forecast = useMemo(() => computeForeseForecast(mainLines, cardsByName, seen, materialLines), [mainLines, materialLines, cardsByName, seen]);
   if (!forecast.foreseCopies) return null;
   const sources = [{ name: FORESE_NAME, quantity: forecast.foreseCopies }, ...forecast.targets];
   return <section data-component="ForeseForecast" className="mt-4 rounded-lg border border-ctp-surface1 p-3">

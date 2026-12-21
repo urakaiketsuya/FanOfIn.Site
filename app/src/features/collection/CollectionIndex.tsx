@@ -1,14 +1,16 @@
+import { CollectionEditorBar } from "./CollectionEditorBar";
+import { useCollectionEditor } from "./useCollectionEditor";
 import MerchandiseCollection from "./MerchandiseCollection";
-import { collectionEntryKey } from "@gatcg/shared";
+
 import { subscribeCollectionChanges } from "../../lib/collectionEvents";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import EditorDialog from "../../components/deck-editor/EditorDialog";
-import CollectionChangesReview from "./CollectionChangesReview";
+
 import CollectionImportReview from "./CollectionImportReview";
-import CollectionGoalPanel, { type CollectionSaveReceipt } from "./CollectionGoalPanel";
+import CollectionGoalPanel from "./CollectionGoalPanel";
 import CollectionValueSummary from "./CollectionValueSummary";
-import { useCollectionSaveQueue } from "./useCollectionSaveQueue";
-import { sendCollectionBatch } from "./collectionSaveQueue";
+
+
 import { stageCollectionQuantities } from "./collectionQuantityDrafts";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import { useCardLocations } from "./useCardLocations";
@@ -18,7 +20,7 @@ import CollectionProgressView from "./CollectionProgressView";
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import { useSyncProgress } from "../../lib/sync/SyncProvider";
 import Button from "../../components/ui/Button";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { collectionTotalsByCard, type AccountUser, type CollectionEntry, type CollectionTransaction, type CollectionUpdateLine, type CollectionUpdateMode, type SavedDeck } from "@gatcg/shared";
 import { accountApi } from "../../lib/accountApi";
 import { useCardCatalog } from "../cards/useCardCatalog";
@@ -57,7 +59,6 @@ export default function CollectionIndex() {
   const { phase: catalogPhase } = useSyncProgress();
   const [shopping, setShopping] = useState(false);
   const cardsByName = useMemo(() => new Map(cards.map(card => [card.name, card])), [cards]);
-  const [reviewChanges, setReviewChanges] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   type CollectionView = "sets" | "progress" | "merchandise" | "add" | "import" | "coverage" | "history" | "quick-buy";
   const requestedView = searchParams.get("tab");
@@ -69,25 +70,10 @@ export default function CollectionIndex() {
   const trackingById = useMemo(()=>new Map(tracking.records.map(record=>[record.cardUuid,record])),[tracking.records]);
   const [collectionReady, setCollectionReady] = useState(false);
   const [collectionError, setCollectionError] = useState<string | null>(null);
-  const [savedEntries, setEntries] = useState<CollectionEntry[]>([]);
-  const saveQueue = useCollectionSaveQueue(user?.id);
-  const {drafts,setDrafts} = saveQueue;
-  const savingRef = useRef(false);
-  const [saveProgress,setSaveProgress] = useState("");
-  const entries = useMemo(() => {
-    const merged = new Map(savedEntries.map(entry => [collectionEntryKey(entry), entry]));
-    for (const [key, line] of Object.entries(drafts)) merged.set(key, { ...line, ownedQuantity: line.quantity, proxyQuantity: line.proxyQuantity ?? 0, updatedAt: "" });
-    return [...merged.values()];
-  }, [savedEntries, drafts]);
-  const pendingCount = Object.keys(drafts).length;
-  useEffect(() => {
-    if (!pendingCount) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [pendingCount]);
+  const editor = useCollectionEditor(user?.id);
+  const { savedEntries, setEntries, entries, drafts, setDrafts, saveQueue, savingRef, pendingCount,
+    busy, setNotice, setReviewChanges, stageQuantities, update, saveReceipt } = editor;
   const [transactions, setTransactions] = useState<CollectionTransaction[]>([]);
-  const [saveReceipt, setSaveReceipt] = useState<CollectionSaveReceipt | null>(null);
   const [decksError, setDecksError] = useState<string | null>(null);
   const [decks, setDecks] = useState<SavedDeck[]>([]);
   const [csv, setCsv] = useState("");
@@ -96,10 +82,8 @@ export default function CollectionIndex() {
   const [importError, setImportError] = useState<string | null>(null);
   const [selectedDeckId, setSelectedDeckId] = useState(""); const [includeSideboard, setIncludeSideboard] = useState(false); const [deckMode, setDeckMode] = useState<"at-least" | "add">("at-least");
   const [selectedSet, setSelectedSet] = useState(""); const [rarityQuantities, setRarityQuantities] = useState<Record<number, number>>({ ...DEFAULT_SET_RARITY_QUANTITIES });
-  const [notice, setNotice] = useState<string | null>(null); const [busy, setBusy] = useState(false);
-
   const readRevision = useRef(0);
-  async function refresh() {
+  const refresh = useCallback(async () => {
     const revision = ++readRevision.current;
     const [collectionResult, deckResult] = await Promise.allSettled([accountApi.collection(), accountApi.decks()]);
     if (revision !== readRevision.current) return;
@@ -107,12 +91,12 @@ export default function CollectionIndex() {
     if (deckResult.status === "fulfilled") { setDecks(deckResult.value.decks); setDecksError(null); }
     else setDecksError("Saved decks could not refresh. Retry loading your collection.");
     if (collectionResult.status === "rejected") { setCollectionError("Could not load your collection. Your progress is unavailable until it loads."); throw collectionResult.reason; }
-  }
-  useEffect(() => { void accountApi.session().then((result) => { setUser(result.user); if (result.user) void refresh().catch(() => undefined); }).catch(() => setUser(null)); }, []);
+  }, [setEntries]);
+  useEffect(() => { void accountApi.session().then((result) => { setUser(result.user); if (result.user) void refresh().catch(() => undefined); }).catch(() => setUser(null)); }, [refresh]);
   useEffect(() => {
     if (!user) return;
     return subscribeCollectionChanges(() => { void refresh().catch(() => undefined); });
-  }, [user]);
+  }, [user, refresh]);
   const totalsByName = useMemo(() => collectionTotalsByCard(entries), [entries]);
   const uniqueOwnedCount = [...totalsByName.values()].filter(total => total.ownedQuantity > 0).length;
   const setOptions = useMemo(() => {
@@ -162,54 +146,6 @@ export default function CollectionIndex() {
     setReviewChanges(true);
   }
 
-  function stageQuantities(lines: CollectionUpdateLine[], updateMode: CollectionUpdateMode) {
-    if (saveQueue.pending) { setNotice("Retry the unconfirmed save before editing quantities."); return false; }
-    setDrafts(current => {
-      return stageCollectionQuantities(current, savedEntries, lines, updateMode);
-    });
-    setNotice(null);
-    return true;
-  }
-
-  async function update(lines: CollectionUpdateLine[], _source: string, updateMode: CollectionUpdateMode = "set") {
-    stageQuantities(lines, updateMode);
-  }
-
-  async function saveQuantities() {
-    if(savingRef.current) return;
-    savingRef.current=true;
-    setBusy(true); setNotice(null);
-    let saved=0;
-    const before = savedEntries;
-    let confirmedEntries = savedEntries;
-    try {
-      for (;;) {
-        const batch=saveQueue.prepare();
-        if(!batch) break;
-        setSaveProgress(`Saving ${saved + 1}–${saved + Object.keys(batch.lines).length} of ${pendingCount} changes…`);
-        await sendCollectionBatch(()=>accountApi.updateCollection({requestId:batch.requestId, mode:"set",source:"Collection quantity edits",lines:Object.values(batch.lines)}));
-        const applyBatch = (current: CollectionEntry[]) => {
-          const merged = new Map(current.map(entry => [collectionEntryKey(entry), entry]));
-          for (const [key,line] of Object.entries(batch.lines)) merged.set(key, {...line,ownedQuantity:line.quantity,proxyQuantity:line.proxyQuantity ?? 0,updatedAt:new Date().toISOString()});
-          return [...merged.values()];
-        };
-        confirmedEntries = applyBatch(confirmedEntries);
-        setEntries(applyBatch);
-        saved+=Object.keys(batch.lines).length;
-        saveQueue.acknowledge(batch.requestId);
-      }
-      setNotice("Quantities saved.");
-      if (saved > 0) setSaveReceipt({ before, after: confirmedEntries });
-      await refresh().catch(() => setNotice("Quantities saved. Reload to refresh collection details."));
-    } catch (reason) {
-      const status=typeof reason === "object" && reason !== null && "status" in reason ? Number(reason.status) : undefined;
-      const rejected=status === 400 || status === 409 || status === 413;
-      if(rejected) { saveQueue.rejected(); if (status === 409) await refresh().catch(() => undefined); }
-      setNotice(`${reason instanceof Error ? reason.message : "Connection interrupted."} Remaining changes are kept. ${rejected ? "Review the changes and try again." : "Retry saving to confirm the last batch and continue."}`);
-    }
-    finally {savingRef.current=false; setBusy(false);setSaveProgress("");}
-  }
-
   if (user === undefined) return <PageLayout width="fluid" data-component="CollectionIndex"><InlineState className="mt-10">Loading collection…</InlineState></PageLayout>;
   const quickBuyPanel = <TabPanel baseId="collection-browse" tab="quick-buy" active={view} keepMounted>
     {catalogPhase === "error" ? <div role="alert">Cards could not load. <Button onClick={() => window.location.reload()}>Retry</Button></div> : <CollectionBrowser cards={cards} entries={savedEntries} quickBuy preview={!user} ownershipReady={!!user && collectionReady && !collectionError} />}
@@ -227,10 +163,10 @@ export default function CollectionIndex() {
       title="My Collection"
       actions={<Button aria-haspopup="dialog" onClick={() => setToolsOpen(true)}>Collection tools</Button>}
       description={view !== "merchandise" && view !== "quick-buy" && collectionReady && !collectionError
-        ? <span>{uniqueOwnedCount.toLocaleString()} unique {uniqueOwnedCount === 1 ? "card" : "cards"} · {physicalOwnedCount.toLocaleString()} physical {physicalOwnedCount === 1 ? "copy" : "copies"} owned{pendingCount > 0 ? " (including drafts)" : ""}</span>
+        ? <span>{uniqueOwnedCount.toLocaleString()} unique {uniqueOwnedCount === 1 ? "card" : "cards"} · {physicalOwnedCount.toLocaleString()} physical {physicalOwnedCount === 1 ? "copy" : "copies"} owned · Includes drafts</span>
         : undefined}
     />
-    {view === "sets" && collectionReady && !collectionError && uniqueOwnedCount === 0 && <Button className="mb-3" onClick={() => setView("import")}>Import cards</Button>}
+    {view === "sets" && collectionReady && !collectionError && !savedEntries.some(entry => entry.ownedQuantity > 0) && <Button className="mb-3" onClick={() => setView("import")}>Import cards</Button>}
     {decksError && <Button className="mt-2" disabled={busy} onClick={() => void refresh().catch(() => undefined)}>Retry collection and decks</Button>}
     {shopping && <MissingCardsReview lines={crossDeckShortages} cardsByName={cardsByName} draft busy={busy} onAcquire={name => {
       if (busy || shoppingBlocked) return;
@@ -243,12 +179,7 @@ export default function CollectionIndex() {
       setNotice("Missing copies added to your draft. Save quantities when ready.");
     }} />}
     {toolsOpen && <EditorDialog title="Collection tools" doneLabel="Done" onDismiss={() => setToolsOpen(false)}>{collectionTools}</EditorDialog>}
-    {pendingCount > 0 && <div role="status" className="sticky top-2 z-20 my-3 flex flex-wrap items-center gap-3 rounded-xl border border-ctp-blue bg-ctp-base p-3 shadow-lg"><button type="button" disabled={busy} onClick={() => {setNotice(null); setReviewChanges(true);}} className="min-h-12 rounded-lg px-3 text-sm text-ctp-blue underline underline-offset-4">Preview {pendingCount} unsaved {pendingCount === 1 ? "change" : "changes"}</button><button type="button" disabled={busy} onClick={() => void saveQuantities()} className="min-h-12 rounded-lg bg-ctp-blue px-4 text-sm font-medium text-ctp-base">{busy ? "Saving…" : saveQueue.pending ? "Retry save" : "Save quantities"}</button><button type="button" disabled={busy || !!saveQueue.pending} onClick={() => setDrafts({})} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm">Discard changes</button></div>}
-    {reviewChanges && <CollectionChangesReview drafts={drafts} savedEntries={savedEntries} cards={cards} busy={busy} locked={!!saveQueue.pending} notice={saveProgress || notice} onDismiss={() => setReviewChanges(false)} onSave={() => void saveQuantities()} onRevert={key => {setDrafts(current => {const next = {...current}; const cardUuid = next[key]?.cardUuid; for (const [entryKey, line] of Object.entries(next)) if (line.cardUuid === cardUuid) delete next[entryKey]; return next;}); setNotice(null);}} />}
-    {saveProgress && <p role="status" className="my-2 text-sm">{saveProgress}</p>}
-    {saveQueue.warning && <p role="alert" className="my-2 text-sm text-ctp-yellow">{saveQueue.warning}</p>}
-    {saveQueue.pending && !busy && <p role="status" className="my-2 text-sm text-ctp-yellow">The last batch is unconfirmed. Retry save before editing or discarding these changes.</p>}
-    {notice && <Panel key={notice} tone="info" padding="sm" className="state-arrive mt-4 text-sm text-ctp-subtext1">{notice}</Panel>}
+    <CollectionEditorBar refresh={refresh} editor={editor} cards={cards} showIdle={(view === "sets" || view === "progress") && collectionReady && !collectionError} />
     {tracking.error && <p role="alert" className="mt-2 text-sm text-ctp-red">{tracking.error}</p>}
     {view !== "sets" && view !== "progress" && view !== "merchandise" && view !== "quick-buy" && <button type="button" onClick={() => setView("sets")} className="mt-3 min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm">Back to cards</button>}
     {(view === "sets" || view === "progress" || view === "merchandise" || view === "quick-buy") && <div className="mt-4">{browseTabs}</div>}
@@ -262,7 +193,7 @@ export default function CollectionIndex() {
       {collectionReady && !collectionError && <CollectionValueSummary entries={entries} cards={cards} pending={pendingCount > 0} />}
     </TabPanel>
     <TabPanel baseId="collection-browse" tab="sets" active={view} keepMounted>
-      {collectionError ? <div role="alert" className="mt-4 text-sm text-ctp-yellow"><p>{collectionError}</p><button type="button" onClick={() => void refresh().catch(() => undefined)} className="min-h-12 text-ctp-blue">Retry</button></div> : !collectionReady ? <p role="status" className="mt-4">Loading collection progress…</p> : <CollectionBrowser focusCardUuid={focusCardUuid} onReviewDraft={() => { setNotice(null); setReviewChanges(true); }} renderTracking={uuid => <Link to={`/card-locations?card=${encodeURIComponent(uuid)}`} target="_blank" rel="noreferrer" aria-label="Locations and loans, opens in a new tab" className="flex min-h-12 items-center text-sm text-ctp-blue">Locations & loans ↗</Link>} renderStatus={uuid => trackingById.has(uuid) ? <CardLocationSummary cardUuid={uuid} record={trackingById.get(uuid)} entries={savedEntries} decks={decks} disabled={!tracking.ready || pendingCount>0} onClick={()=>openLocations(uuid)}/> : null} cards={cards} entries={entries} savedEntries={savedEntries} busy={busy || !!saveQueue.pending} onUpdate={update} />}
+      {collectionError ? <div role="alert" className="mt-4 text-sm text-ctp-yellow"><p>{collectionError}</p><button type="button" onClick={() => void refresh().catch(() => undefined)} className="min-h-12 text-ctp-blue">Retry</button></div> : !collectionReady ? <p role="status" className="mt-4">Loading collection progress…</p> : <CollectionBrowser catalogReady={catalogPhase === "done"} focusCardUuid={focusCardUuid} onReviewDraft={() => { setNotice(null); setReviewChanges(true); }} renderTracking={uuid => <Link to={`/card-locations?card=${encodeURIComponent(uuid)}`} target="_blank" rel="noreferrer" aria-label="Locations and loans, opens in a new tab" className="flex min-h-12 items-center text-sm text-ctp-blue">Locations & loans ↗</Link>} renderStatus={uuid => trackingById.has(uuid) ? <CardLocationSummary cardUuid={uuid} record={trackingById.get(uuid)} entries={savedEntries} decks={decks} disabled={!tracking.ready || pendingCount>0} onClick={()=>openLocations(uuid)}/> : null} cards={cards} entries={entries} savedEntries={savedEntries} busy={busy || !!saveQueue.pending} onUpdate={update} />}
     </TabPanel>
     <div hidden={view !== "add"}>
 

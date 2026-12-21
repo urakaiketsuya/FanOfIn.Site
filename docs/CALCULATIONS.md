@@ -2343,13 +2343,28 @@ its Fast Activation class bonus does not gate the counter. Future entrants are n
 
 **Forese deployment.** `shared/src/foreseForecast.ts` separately models the first use of Forese,
 Fervid Cantor at 7/10/15/20 cards seen. Targets are non-advanced-element Resonator Allies with a
-printed reserve cost ≤3. Main only, using the actual listed deck size, is partitioned into disjoint
+printed reserve cost ≤3. Forese herself is always excluded by name. Without supported setup
+effects, the exact calculation partitions the listed Main deck into disjoint
 Forese copies F, Melody/Harmony copies S, targets T and other cards O. For each possible drawn
 composition (f,s,t,o) totaling n, weight is C(F,f)C(S,s)C(T,t)C(O,o)/C(N,n).
 Access sums weights with f≥1 and s≥1. Deployment sums those same weights multiplied by
 1−C(N−n−(T−t), min(5,N−n))/C(N−n,min(5,N−n)); an empty remaining deck has zero hit chance.
 Thus targets already drawn cannot also be scavenged. Missing catalog entries or overlapping
 categories disable the forecast instead of silently treating them as misses.
+
+With supported setup effects, the dedicated forecast uses 8,192 seeded shuffles. Combat uses
+the same setup policy on its own samples. The checkpoint counts initial draws. Before the
+first activation, resolve available non-song Actions with fixed draw-only text (including
+unconditional prefixes before bracketed bonuses) and no discard. Hand draws can supply
+another action or combo piece. Memory draws only deplete the library. A fixed Glimpse
+immediately followed by such a draw places misses ahead of targets for that draw.
+
+Assume Allen, Beast Beckoner in Material enters once at the checkpoint after those draws.
+Glimpse 3 puts a visible song first for Allen to take, keeps targets on top and bottoms
+misses in reveal order. If all three go to the bottom, Allen checks the new top.
+Then resolve standalone fixed Glimpse Actions, keeping targets and bottoming misses.
+Scavenge checks the resulting top five before the triggering song resolves. This scenario
+omits conditional draws, variable Glimpse, other compound effects and earlier turn sequencing.
 
 This measures access plus an eligible first Scavenge hit, conditional on being able to put Forese
 in play awake and activate a song. Forese rests for the ability, the chosen ally goes onto the
@@ -7455,6 +7470,119 @@ not the event median. Thin lines retain the actual minimum and maximum, not Tuke
 whiskers. Identical quartiles render a narrow band. If quartiles themselves span
 0–100%, that spread remains visible; no observations are trimmed or suppressed.
 
+### Secret Champion cohorts
+
+Lu Bu and Triskit use `analysis/secret-champions.json` and their champion deck partitions. A qualifying event/player decklist contributes to one Secret Champion cohort as well as its registered champion's existing cohort. Lu Bu requires a positive main-deck count and a Diao Chan card in material. Triskit requires a positive main-deck count. If both qualify, the deck goes to Lu Bu. The regular archetype, metagame, and battle datasets retain registered champion identities.
+
+Secret Champion pages use the standard champion card, Spirit, season, matchup, and package calculations on the qualifying population. The season weighted-share denominator counts the registered-champion population once. Matchup results use published pairings where both deck identities are known and the standard minimum sample applies. Exact builds group main and material lists and rank by distinct players. Similarity reuses recorded deck similarities for qualifying lists. These results measure decks and matches associated with those lists. Match records do not establish whether an in-game conversion occurred.
+
+## Deck card results
+
+The initial card result covers Seething Intercession in a Jin lineage with Spirit of Fire.
+It uses 512 deterministic Jin engine samples over five turns, going first with seven cards,
+no mulligan and no opposing interaction. The engine prioritizes its reviewed discard and
+level-up plays while prioritizing one copy of the selected card during payments and discards.
+Unreviewed plays and material utilities are omitted. The selected card is observed from hand
+without resolving its effect, so the forecast measures access, not the cards subsequently
+played from banishment. Widen coverage by reviewing the activation rules and sequencing
+policy for each additional target.
+
+Drawn and playable are cumulative over legal Main phase windows. First playable is
+counted once per sample. Each turn's influence distribution takes the first eligible
+window that turn in each sample where one exists, before the selected card leaves hand.
+Reserve excludes the selected card. The Jin Bonus threshold uses influence after that
+card leaves hand, because paying reserve moves cards to memory and preserves influence.
+Level distributions and engine usage are through the selected turn. Blocker percentages
+use the samples that have drawn the target but have yet to find any eligible window.
+The model uses physical graveyard copies for Floating Memory payments, and Dungeon Guide
+uses two random memory cards for its separate level-up effect. The regression deck is the
+committed event 56404 entry for player 24614.
+
+For other main-deck cards, Card Results shows the exact probability of drawing at
+least one copy without replacement. It uses the selected deck's main-deck size
+and copy count, the starting Spirit's printed opening draw when available (seven
+cards by default), and normal draws going first. Extra draws and mulligans are
+excluded. These odds do not estimate whether the card can be played. Material,
+Sideboard, and Song cards are excluded from normal main-deck draw odds.
+
+Advanced and Exalted main-deck cards with a printed reserve cost also have a
+general sequencing estimate. It selects a contiguous printed champion route
+that enables the selected card's element when one is available. It uses the
+starting Spirit's fixed draw and tracks physical hand, memory, and graveyard
+zones. Reviewed setup effects, fixed draw/discard Actions, and simple Allies
+fund materialization. Dungeon Guide advances the chosen route by spending
+random memory cards, and modeled Floating Memory can pay materialization costs
+from the graveyard. Ambiguous opening Spirits and non-fixed opening draws fall
+back to baseline draw odds. Changing the selected card can change the route and
+which copy is retained in hand.
+
+General results require the card in hand, elemental eligibility, and enough
+reserve at the same window. Recognized standalone reserve clauses include
+Efficiency, fixed discounts, and discounts per damage counter. Printed class,
+champion, level, and damage requirements apply to the simulated state at that
+window. Printed elemental bypasses with reserve surcharges, such as
+Lightning’s Premonition and Flourishing Restoration, are evaluated as
+alternative access. Other discounts, additional costs, targeting, alternate
+activation zones, and opponent interaction remain outside this policy.
+Seething Intercession retains its reviewed Jin sequence.
+
+The reserve and influence curves show the median and 10th–90th percentile at
+the first modeled Main phase window of each turn. Reserve counts hand cards
+after holding one back for the selected card, and influence counts hand plus
+memory. The affordability curve measures the share of those windows that can
+cover the modeled reserve cost, independently of draw and element access. When a printed modifier is recognized, the table also displays the required reserve distribution.
+
+Card Results reports the share of sequences in which each tracked Guide has
+affected play by the selected turn. Academy Guide counts when its discount is
+used in a successful champion materialization. Liminal Guide counts when it
+returns from the graveyard on a level-up. Dungeon Guide and Flagrant Guide
+count successful level-ups. Flagrant Guide's unpreventable self-damage uses the
+incoming champion's base level, and the policy takes the line only if that
+champion can survive it through the end phase.
+
+Heavenly Guide's optional opposing-lineage assumption is stored in the result
+URL. It allows the trigger whenever the player has level 2+ and can advance.
+The scenario assumes the opponent already has a non-Spirit champion with an
+unplayed card on top of its lineage at the moment of entry. Baseline results
+leave this assumption off. Ovation Guide and Morgan, Soul Guide are listed
+when present. Their opponent-choice and glimpse or combat effects are outside
+the sequence model.
+
+For Water routes that include Lacunarity Guide, the policy plays a reviewed set
+of Fractal phantasias at printed reserve. Awake Fractals with Reservable
+contribute one reserve each and rest when used. Hindered Fractals enter rested
+and wake on the following turn. Fractal objects contribute to reserve but not
+to influence. If a champion materialization cannot be paid from memory and
+Floating Memory, a fielded Lacunarity Guide may pay by sacrificing two distinct
+Fractals from the field. The simulation records the payment and removes both
+objects before proceeding so they cannot fund another level or reserve payment.
+The policy preserves Fractals when ordinary materialization is affordable,
+and omits token creation, opponent interference, and optional Fractal abilities.
+
+Card Results can observe alternate activation windows for two reviewed effects.
+Seething Intercession banishes three physical cards from the next draws and
+grants permission to activate those copies while they remain banished. The
+estimate checks the additional two unpreventable champion damage and applies
+the Jin Bonus discount in the turn that qualifies. Avatar of Harmonia grants
+same-turn activation from memory to Harmony and Melody cards and discounts the
+next three Harmony or Melody activations. Modeled support activations consume
+those discounts. Alternate-zone payments use the full hand for reserve because
+the selected card is outside the hand. A simulated banishment is access, not
+a draw. The modal reports the chance of a qualifying window from each modeled
+zone separately. The policy observes the selected play's costs without
+resolving its effects or spending those resources on the selected play.
+
+Card Results also models Channeling Stone, Focusing Gem, Horn of Beastcalling,
+Slime Nexus, and Gearstride Gloves when their Material list and selected target
+allow them. The policy prioritizes champion advancement, then pays printed
+memory costs for one eligible Regalia on a spare materialization, starting on
+turn two. Payment uses eligible Floating Memory before cards in memory. Focusing
+Gem becomes ready on a later turn because it enters rested. The model holds
+each eligible reduction for the selected activation, applies target and class
+requirements, and floors reserve at zero. The modal reports how often each
+Regalia is ready at the first Main phase window. It assumes no opponent removal
+and does not optimize which turn to materialize a Regalia.
+
 ## Card usage decay and performance
 
 Card Stats → Decay, the Decks tab of a card, Deck Stats → Compare and the editor's Card decay
@@ -7519,8 +7647,8 @@ Metrics weight matches, split ties equally and measure calibration in ten probab
 
 | Period ending | Decks | Brier, baseline → decay | Log loss | Calibration error |
 | --- | ---: | --- | --- | --- |
-| 2026-06-08 | 9,112 | .242911 → .243046 | .678930 → .679218 | .019847 → .019293 |
-| 2026-09-06 | 4,238 | .243054 → .242977 | .679336 → .679175 | .016290 → .017525 |
-| 2026-12-05 | 4,978 | .243368 → .243225 | .679751 → .679461 | .011654 → .012671 |
+| 2026-06-16 | 9,207 | .242832 → .243020 | .678762 → .679163 | .019178 → .020498 |
+| 2026-09-14 | 3,594 | .243268 → .243261 | .679796 → .679792 | .017418 → .018371 |
+| 2026-12-13 | 5,182 | .243219 → .243166 | .679433 → .679324 | .015348 → .014544 |
 
 Lower is better. Results are mixed. Reassess on future held-out periods before changing forecasts.

@@ -67,6 +67,7 @@ export interface StapleObservation {
   format: string;
   periods: StaplePeriod[];
   win?: number;
+  championGroup?: string;
 }
 
 /** The champion line's highest-level champion card in the material deck: the build's identity card.
@@ -115,10 +116,10 @@ export function aggregateStaples(observations: StapleObservation[], catalog: Map
     }
     return result;
   }
-  for (const { raw, format, periods, win } of observations) {
+  for (const { raw, format, periods, win, championGroup } of observations) {
     const signature = buildDeckSignature(0, { main: raw.main ?? [], material: raw.material ?? [], sideboard: raw.sideboard ?? [] }, catalog);
-    const champion = signature.championName ?? "Unknown champion";
-    const championCard = signature.championName ? topChampionCard(signature.materialCards, signature.championName, catalog) : null;
+    const champion = championGroup ?? signature.championName ?? "Unknown champion";
+    const championCard = !championGroup && signature.championName ? topChampionCard(signature.materialCards, signature.championName, catalog) : null;
     const targets = periods.flatMap(period => [null, format].flatMap(format => [
       bucket(period, format, null), bucket(period, format, champion),
       ...(championCard ? [bucket(period, format, champion, championCard)] : []),

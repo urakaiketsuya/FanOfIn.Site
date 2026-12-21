@@ -35,7 +35,7 @@ export const STORY_PAGE_PATHS: ReadonlySet<string> = new Set([
   "/story/underland", "/story/radiant-origins", "/story/asphodel",
 ]);
 export function isPublicEntryPath(path: string): boolean {
-  return PUBLIC_PAGE_PATHS.has(path) || STORY_PAGE_PATHS.has(path) || /^\/seasons\/[a-z0-9-]+$/.test(path) || /^\/official-decks\/[a-z0-9-]+\/primer$/.test(path);
+  return PUBLIC_PAGE_PATHS.has(path) || STORY_PAGE_PATHS.has(path) || /^\/blog(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/.test(path) || /^\/seasons\/[a-z0-9-]+$/.test(path) || /^\/official-decks\/[a-z0-9-]+\/primer$/.test(path);
 }
 
 export const STATIC_SITEMAP_ROUTES = [...new Set([
