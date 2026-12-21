@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
-import { includeFilterValue, parseFilterQuery, personalTagKey, usesPersonalTags, type Card, type PersonalTag, type PersonalTagInput, type PersonalTagLibrary } from "@gatcg/shared";
+import { includeFilterValue, parseFilterQuery, personalTagKey, usesPersonalTags, type Card, type PersonalTag, type PersonalTagInput, type PersonalTagBatch, type PersonalTagLibrary } from "@gatcg/shared";
 import { accountApi, AccountApiError } from "../../lib/accountApi";
 import { CARD_FILTER_PARAMS, useUrlFilters } from "../../components/filters/useUrlFilters";
 import { emptyFilterState, type CardFilterState } from "../cards/filters";
@@ -78,9 +78,11 @@ export function usePersonalTags() {
     revision.current++;
     setBusy(true);
     setError("");
+    let saved = false;
     if (optimistic) setLibrary({ ...library, tags: optimistic });
     try {
       await action();
+      saved = true;
       return true;
     } catch (reason) {
       setLibrary(library);
@@ -92,7 +94,7 @@ export function usePersonalTags() {
       return false;
     } finally {
       saving.current = false;
-      if (!optimistic) await refresh();
+      if (!optimistic && saved) await refresh();
       setBusy(false);
     }
   }
@@ -106,8 +108,16 @@ export function usePersonalTags() {
   function save(input: PersonalTagInput) {
     return write(() => editor?.tag ? accountApi.editPersonalTag(editor.tag.id, input) : accountApi.createPersonalTag(input, editor?.card?.uuid));
   }
+  async function create(name: string) {
+    let id: string | undefined;
+    await write(async () => {
+      id = (await accountApi.createPersonalTag({name, color:"green"})).id;
+    });
+    return id;
+  }
+  const batch = (input: PersonalTagBatch) => write(() => accountApi.batchPersonalTags(input));
   const remove = (id: string) => write(() => accountApi.deletePersonalTag(id));
-  return { userId: library?.userId, tags, byCard, lookup, status, refresh, editor, show, busy, error, toggle, save, remove, display, changeDisplay };
+  return { create, batch, userId: library?.userId, tags, byCard, lookup, status, refresh, editor, show, busy, error, toggle, save, remove, display, changeDisplay };
 }
 
 export type PersonalTags = ReturnType<typeof usePersonalTags>;

@@ -1,3 +1,4 @@
+import BulkTags from "../personal-tags/BulkTags";
 import { TagAction } from "../personal-tags/TagControls";
 import PrintingBulkReview from "./PrintingBulkReview";
 import { useMemo, useState } from "react";
@@ -74,6 +75,7 @@ export default function CollectionPrintingGrid({ catalog, members, entries, save
         finishSelection();
       }} />}
     <p role="status" className="mt-2 text-sm">{onUpdate ? `${owned} / ${matches.length} printings owned · ${matches.length - owned} missing · Includes drafts` : `${matches.length} printings`}</p>
+    <BulkTags disabled={selecting} cards={visible.map(row=>({...row.card,editions:[row.edition]}))}>
     {!visible.length ? <p className="my-4">No {filter === "all" ? "" : filter} printings match.</p> :
       <GroupedCardResults items={visible} itemLabel="printing" cardFor={row => ({ ...row.card, editions: [row.edition] })}
         resultKey={JSON.stringify(visible.map(row => row.edition.uuid))}>{page =>
@@ -105,5 +107,6 @@ export default function CollectionPrintingGrid({ catalog, members, entries, save
           </CardResult>;
         })}</div>}
       </GroupedCardResults>}
+    </BulkTags>
   </section>;
 }

@@ -1,3 +1,4 @@
+import { batchPersonalTags } from "../src/tag-batches";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { databaseFixture } from "./helpers/database";
@@ -86,4 +87,35 @@ test("account limit is independent per owner and invalid assignments never creat
     await writePersonalTag(env,"b","POST",input);
     assert.equal((await listPersonalTags(env,"b")).length,1);
   } finally { db.close(); }
+});
+
+test("batch deduplicates, checks owner, rolls back, retries and undoes only changed pairs", async () => {
+  const {db,env}=setup();
+  try {
+    const add = async (name:string, cardUuid?:string) => (await writePersonalTag(env,"a","POST",{name,color:"blue",cardUuid})).id;
+    const a = await add("A","c1"), b = await add("B","c2");
+    const run = (input:unknown) => batchPersonalTags(env,"a",input);
+    const command = {requestId:crypto.randomUUID(),cardUuids:["c1","c2","c2"],addTagIds:[a,a],removeTagIds:[b]};
+    const cards = async () => (await listPersonalTags(env,"a")).map(t=>t.cards.sort());
+    await assert.rejects(batchPersonalTags(env,"b",command),/changed/);
+    await assert.rejects(run({...command,removeTagIds:[a]}));
+    await assert.rejects(run({...command,removeTagIds:[crypto.randomUUID()]}));
+    await run(command);
+    await run(command);
+    await assert.rejects(run({...command,cardUuids:["c1"]}),/changed/);
+    assert.deepEqual(await cards(),[["c1","c2"],[]]);
+    const undo = {requestId:command.requestId,undo:true};
+    await run(undo);
+    await run(undo);
+    assert.deepEqual(await cards(),[["c1"],["c2"]]);
+    const next = {...command,requestId:crypto.randomUUID()};
+    await run(next);
+    await writePersonalTag(env,"a","DELETE",null,a,"c2");
+    await run(next);
+    await assert.rejects(run({...undo,requestId:next.requestId}),/changed/);
+    assert.deepEqual(await cards(),[["c1"],[]]);
+    for(let i=0;i<25;i++) await add("extra"+i,"c2");
+    await assert.rejects(run({...command,requestId:crypto.randomUUID(),addTagIds:[b],removeTagIds:[a]}),/25 tags/);
+    assert.deepEqual((await cards()).slice(0,2),[["c1"],[]]);
+  } finally {db.close();}
 });

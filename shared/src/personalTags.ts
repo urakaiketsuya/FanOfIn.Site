@@ -12,3 +12,9 @@ export type PersonalTagLibrary = { userId: string; tags: PersonalTag[] };
 export function personalTagKey(name: string) {
   return name.normalize("NFKC").trim().toLowerCase();
 }
+
+export const MAX_TAG_BATCH_PAIRS = 5000;
+export type PersonalTagBatch = { requestId: string } & (
+  | { undo: true }
+  | { cardUuids: string[]; addTagIds: string[]; removeTagIds: string[] }
+);

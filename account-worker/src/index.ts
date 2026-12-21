@@ -1,3 +1,4 @@
+import { batchPersonalTags } from "./tag-batches";
 import { listPersonalTags, writePersonalTag } from "./personal-tags";
 import { editDirectory } from "./tag-directory";
 import { createCollectionLocation, listCollectionLocations } from "./collectionLocations";
@@ -507,6 +508,10 @@ const handler = {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
         await setSharedCardWatch(env, user, sharedCardMatch[1], await jsonBody(request));
         return response(env, request, { success: true });
+      }
+      if (request.method === "POST" && url.pathname === "/v1/me/card-tags/batch") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        return response(env, request, await batchPersonalTags(env, user.id, await jsonBody(request)));
       }
       const personalTag = url.pathname.match(/^\/v1\/me\/card-tags(?:\/([a-f0-9-]{36})(?:\/cards\/([a-zA-Z0-9:%-]+))?)?$/);
       if (personalTag) {

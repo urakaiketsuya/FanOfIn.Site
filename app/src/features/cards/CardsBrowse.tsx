@@ -1,3 +1,4 @@
+import BulkTags from "../personal-tags/BulkTags";
 import { useIndexCollection } from "../collection/IndexCollection";
 import { RaritySortOptions } from "../../components/filters/CardRarityControls";
 import { useBrowseState } from "../../lib/useBrowseState";
@@ -318,7 +319,9 @@ export default function CardsBrowse() {
             </ChampionMessage> : <><p className="mt-2 text-sm text-ctp-subtext1">Try a different name or clear your filters to browse the catalog.</p><Button className="mt-3" onClick={() => setFilters(emptyFilterState())}>Browse all cards</Button></>}</div>
           )}
 
+          <BulkTags cards={filtered}>
           {filtered.length > 0 && (!filters.tags?.size || !!cardTags.data) && <CardGrid renderControls={collection.renderControls} renderTags={card => <TagAction card={card}/>} cards={filtered} pickEdition={pickEdition} prices={priceSort ? prices : undefined} winRates={sort === "win-rate" ? winRates : undefined} />}
+          </BulkTags>
 
         </>
       )}

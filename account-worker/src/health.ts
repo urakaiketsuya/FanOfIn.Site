@@ -1,7 +1,7 @@
 import { databaseBatch } from "./database";
 import type { Env } from "./auth";
 
-export const REQUIRED_SCHEMA_VERSION = "0046";
+export const REQUIRED_SCHEMA_VERSION = "0047";
 
 export interface ServiceHealth {
   success: boolean;
@@ -26,6 +26,7 @@ export async function serviceHealth(env: Env): Promise<ServiceHealth> {
       env.ACCOUNT_DB.prepare("SELECT id FROM deck_reports LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, id, name, name_key, color, last_used_at FROM personal_card_tags LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, tag_id, card_uuid FROM personal_card_tag_assignments LIMIT 0"),
+      env.ACCOUNT_DB.prepare("SELECT request_id, delta FROM personal_tag_undo LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id FROM admin_users LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id, granted_by FROM card_tag_reviewers LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT revision, settings, reviewer_id FROM art_tag_directory LIMIT 0"),

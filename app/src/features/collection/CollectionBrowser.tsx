@@ -1,3 +1,4 @@
+import BulkTags from "../personal-tags/BulkTags";
 import CollectionPrintingGrid, { PrintingView } from "./CollectionPrintingGrid";
 import { matchingPrintings } from "./collectionPrintings";
 import CollectionQuantityControls from "./CollectionQuantityControls";
@@ -110,6 +111,7 @@ export default function CollectionBrowser({ catalogReady, cards, entries, savedE
       {!preview && !quickBuy && !savedEntries.some(entry => entry.ownedQuantity > 0) && <p className="my-2 text-sm text-ctp-subtext1">Start with a card below. Add copies, then save your quantities together.</p>}
       {!matchingCards.length && <div className="my-6 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-4"><p role="status" className="font-semibold">{view === "owned" ? "No owned cards match." : "No cards match these filters."}</p><p className="mt-1 text-sm text-ctp-subtext1">Search again or switch to All cards to add to your collection.</p><Button className="mt-3" onClick={() => { setCardFilters(emptyFilterState()); setView("all"); setMissingOnly(false); }}>Clear filters</Button></div>}
       {sortPending && <p role="status" className="text-sm text-ctp-subtext1">Recalculating…</p>}
+      <BulkTags cards={matchingCards} disabled={quickBuy || shopping.active}>
       <GroupedCardResults resultKey={JSON.stringify([view, sort, matchingCards.map(card => card.uuid)])} items={matchingCards} cardFor={card => card}>{visible => <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-3 lg:grid-cols-4">{visible.map(card => {
         const quantity = quantities.get(card.uuid) ?? 0;
         const complete = quantity >= playsetTarget(card);
@@ -122,6 +124,7 @@ export default function CollectionBrowser({ catalogReady, cards, entries, savedE
           {!preview && !quickBuy && !shopping.active && onUpdate && <CollectionQuantityControls card={card} entries={entries} busy={busy} onUpdate={onUpdate} onManage={() => setEditing(card.uuid)} />}
         </CardResult>;
       })}</div>}</GroupedCardResults>
+      </BulkTags>
     </>}</CollectionPurchase>}
     </div>
     {editing && cards.find(card => card.uuid === editing) && <CollectionCardSheet card={cards.find(card => card.uuid === editing)!} entries={entries} busy={busy} onUpdate={onUpdate} renderTracking={renderTracking} onReviewDraft={onReviewDraft ? () => { setEditing(null); onReviewDraft(); } : undefined} onDismiss={() => setEditing(null)}/>}
