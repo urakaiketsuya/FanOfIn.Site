@@ -1,3 +1,4 @@
+import { createForeseSetup } from "../../shared/src/foreseSetup";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -39,4 +40,72 @@ test("missing catalog and overlapping future categories are unavailable rather t
  assert.ok(computeForeseForecast([line("Unknown",1)],cards,10).unavailable);
  const changed = new Map(cards); changed.set("Fanclub Leader", {...cards.get("Fanclub Leader")!,subtypes:["RESONATOR","MELODY"]});
  assert.ok(computeForeseForecast(allenResonators.main,changed,10).unavailable);
+});
+
+const forese = "Forese, Fervid Cantor";
+const song = "Steady Verse";
+const target = "Fanclub Leader";
+const allen = [line("Allen, Beast Beckoner", 1)];
+
+test("Forese is never a hit even if granted Resonator", () => {
+  const changed = new Map(cards);
+  const source = { ...cards.get(forese)!, subtypes: ["RESONATOR"] };
+  changed.set(forese, source);
+  assert.equal(isForeseTarget(source), false);
+  const result = computeForeseForecast([line(forese, 4), line(song, 1)], changed, 2);
+  assert.equal(result.unavailable, false);
+  assert.equal(result.eligibleCopies, 0);
+  assert.equal(result.deploymentChance, 0);
+});
+
+test("extra hand draws can complete access but memory and the triggering song cannot", () => {
+  const draw = "Indolent Leisure";
+  const main = [forese, song, target, draw].map(name => line(name, 1));
+  const hand = computeForeseForecast(main, cards, 2);
+  // F + song, or draw + one piece followed by the other piece.
+  assert.ok(Math.abs(hand.deploymentChance - 1/3) < 0.015);
+  const changed = new Map(cards);
+  changed.set(draw, { ...cards.get(draw)!, effect: "Draw a card into your memory." });
+  const memory = computeForeseForecast(main, changed, 2);
+  assert.ok(Math.abs(memory.accessChance - 1/6) < 0.015);
+  assert.equal(memory.deploymentChance, memory.accessChance);
+  const library = [target, song];
+  const drawn = [forese, draw];
+  createForeseSetup(main, [], changed, isForeseTarget)!(drawn, library);
+  assert.deepEqual(library, [song]);
+  assert.deepEqual(drawn, [forese, draw]);
+});
+
+test("Allen takes a song, keeps a target and bottoms Forese before Scavenge", () => {
+  const main = [forese, song, target].map(name => line(name, 1));
+  const hand = [forese];
+  const library = [forese, target, song, "Zephyr"];
+  createForeseSetup(main, allen, cards, isForeseTarget)!(hand, library);
+  assert.deepEqual(hand, [forese, song]);
+  assert.deepEqual(library, [target, "Zephyr", forese]);
+  assert.equal(computeForeseForecast(main, cards, 1).deploymentChance, 0);
+  const result = computeForeseForecast(main, cards, 1, allen);
+  assert.ok(Math.abs(result.deploymentChance - 1/3) < 0.015);
+  assert.deepEqual(computeForeseForecast(main, cards, 1, allen), result);
+});
+
+test("Glimpse can move a sixth-card hit into range without drawing it", () => {
+  const action = "Celestial Navigation";
+  const main = [line(action, 1), line(target, 1), line(forese, 1), line(song, 1), line("Zephyr", 5)];
+  const hand = [forese, song, action];
+  const library = [...Array(5).fill("Zephyr"), target];
+  createForeseSetup(main, [], cards, isForeseTarget)!(hand, library);
+  assert.equal(library[0], target);
+  assert.equal(library.length, 6);
+  assert.deepEqual(hand, [forese, song, action]);
+});
+
+test("a triggering song's draw resolves too late to remove the only hit", () => {
+  const changed = new Map(cards);
+  changed.set(song, { ...cards.get(song)!, effect: "Draw a card." });
+  const main = [forese, song, target].map(name => line(name, 1));
+  const hand = [forese, song];
+  const library = [target];
+  createForeseSetup(main, allen, changed, isForeseTarget)!(hand, library);
+  assert.deepEqual(library, [target]);
 });
