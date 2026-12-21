@@ -1,4 +1,5 @@
 import { listPersonalTags, writePersonalTag } from "../../src/personal-tags";
+import { artworkTagChecks } from "./artwork-tag-checks";
 import { adminSiteHealth } from '../../src/admin-site-health';
 import { recordOperation } from '../../src/operation-metrics';
 import { adminCollectionMetricsChecks } from './admin-collection-metrics-checks';
@@ -36,6 +37,7 @@ try {
   assert.deepEqual((await listPersonalTags(env, user.id))[0].cards, ["sample"]);
   await writePersonalTag(env, user.id, "DELETE", null, tag.id);
   assert.equal((await db.prepare("SELECT COUNT(*) AS count FROM personal_card_tag_assignments").first<{count:number}>())!.count, 0);
+  await artworkTagChecks(env, user);
   const input = parseSaveInput({ title: "Local D1 test", format: "STANDARD", decklist: { main: [{ card: "First", quantity: 4 }], material: [], sideboard: [] }, source: { provider: "manual", externalDeckId: "one", label: "Manual" } });
   const { id } = await saveDeck(env, user, input);
   const initial = (await getDeck(env, user, id))!;

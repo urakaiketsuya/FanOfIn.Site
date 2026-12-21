@@ -8,7 +8,7 @@ import type { CollectionProgressGoal } from "@gatcg/shared";
 import type { DeckLinkPreview } from "@gatcg/shared";
 import type { ProfileShowcase } from "@gatcg/shared";
 import type { SavedDeckVersion } from "@gatcg/shared";
-import type { TagOverride, TagProposal, TagProposalInput, TagProposalList } from "@gatcg/shared";
+import type { DirectoryEdit, TagDirectory, TagOverride, TagProposal, TagProposalInput, TagProposalList } from "@gatcg/shared";
 import { publishCollectionChange } from "./collectionEvents";
 import type { DeckFolder, DeckFolderInput, AccountSession, AccountUser, AnalysisProfileSyncRecord, AuthIdentity, AuthProvider, BinderItem, BinderSettings, BookmarkedCombo, BookmarkedDeck, CollectionCardTracking, CollectionCardTrackingUpdate, CollectionEntry, CollectionTransaction, CollectionUpdateLine, CollectionUpdateMode, CommentReportReason, ComboDefinition, ComboVisibility, DeckCommentTarget, DeckCommentThread, DeckFormat, DeckImportPreview, DeckImportResult, DeckReportReason, DeckSocialState, DeckVisibility, MatchLogRecord, OfficialProductDeckFavorite, OmnidexDecklist, PublicBinder, PublicCombo, PublicDeck, PublicDeckSummary, PublicProfile, SavedCombo, SavedDeck, SavedDeckDetail, SharedCardWatch, SyncedAnalysisProfile, Trade, TradeLine, TradeStatus, TournamentDeckFavorite } from "@gatcg/shared";
 
@@ -85,9 +85,12 @@ export const accountApi = {
   editPersonalTag: (id: string, input: PersonalTagInput) => accountRequest(`/v1/me/card-tags/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
   deletePersonalTag: (id: string) => accountRequest(`/v1/me/card-tags/${id}`, { method: "DELETE" }),
   assignPersonalTag: (id: string, uuid: string, add: boolean) => accountRequest(`/v1/me/card-tags/${id}/cards/${encodeURIComponent(uuid)}`, { method: add ? "PUT" : "DELETE" }),
-  cardTagOverrides: () => accountRequest<{ overrides: TagOverride[] }>("/v1/card-tags"),
-  tagProposals: (review = false, offset = 0) => accountRequest<TagProposalList>(`/v1/me/card-tag-proposals?review=${review ? 1 : 0}&offset=${offset}`),
+  editTagDirectory: (edit: DirectoryEdit) => accountRequest<TagDirectory>("/v1/me/art-tag-directory", { method: "PATCH", body: JSON.stringify(edit) }),
+  cardTagOverrides: () => accountRequest<{ overrides: TagOverride[]; directory?: TagDirectory }>("/v1/card-tags"),
+  tagProposals: (review = false, offset = 0, status: TagProposal["status"] | "" = "") => accountRequest<TagProposalList>(`/v1/me/card-tag-proposals?review=${review ? 1 : 0}&offset=${offset}${status ? `&status=${status}` : ""}`),
   submitTagProposal: (input: TagProposalInput) => accountRequest<{ proposal: TagProposal }>("/v1/me/card-tag-proposals", { method: "POST", body: JSON.stringify(input) }),
+  submitArtworkTags: (changes: TagProposalInput[]) => accountRequest<{ proposals: TagProposal[] }>("/v1/me/card-tag-proposals", { method: "POST", body: JSON.stringify(changes) }),
+  reviewTagProposals: (ids: string[], decision: "approved" | "rejected") => accountRequest<{ success: true }>("/v1/me/card-tag-proposals", { method: "PATCH", body: JSON.stringify({ ids, decision }) }),
   reviewTagProposal: (id: string, decision: "approved" | "rejected") => accountRequest<{ success: true }>(`/v1/me/card-tag-proposals/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ decision }) }),
   deckFolders: () => accountRequest<{ folders: DeckFolder[] }>("/v1/me/deck-folders"),
   createDeckFolder: (id: string, input: DeckFolderInput) => accountRequest<{ folder: DeckFolder }>("/v1/me/deck-folders", { method: "POST", body: JSON.stringify({ id, ...input }) }),

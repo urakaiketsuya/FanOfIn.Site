@@ -1,4 +1,5 @@
 import { listPersonalTags, writePersonalTag } from "./personal-tags";
+import { editDirectory } from "./tag-directory";
 import { createCollectionLocation, listCollectionLocations } from "./collectionLocations";
 import { listAdminUsers, saveAdminRoles } from './admin-roles';
 import { metricOperation, recordOperation } from './operation-metrics';
@@ -12,7 +13,7 @@ import { getShowcase, saveShowcase } from "./profile-showcase";
 import { getOwnedHistory, getOwnedVersion } from "./deck-queries";
 import { parseSaveInput } from "./deck-input";
 import { performImport, previewImport } from "./deck-imports";
-import { listTagOverrides, listTagProposals, submitTagProposal, reviewTagProposal } from "./card-tags";
+import { readDirectory, listTagOverrides, listTagProposals, submitArtworkTags, submitTagProposal, reviewTagProposal, reviewTagProposals } from "./card-tags";
 import { listDeckFolders, createDeckFolder, updateDeckFolder, deleteDeckFolder } from "./deck-folders";
 import { listCollectionTracking, saveCollectionTrackingBatch, saveCollectionTracking } from "./collectionTracking";
 import { authenticatedUser, bffAllowed, consumeDiscordOAuthState, consumeOAuthNonce, createDiscordOAuthState, createLocalUserSession, createOAuthNonce, createUserSession, destroyAllSessions, destroySession, discordAuthorizeUrl, exchangeDiscordCode, listAuthIdentities, normalizeDisplayName, originAllowed, recentlyAuthenticated, removeAuthIdentity, rotateCurrentSession, verifyGoogleCredential, type AuthProvider, type Env } from "./auth";
@@ -256,7 +257,7 @@ const handler = {
         return response(env, request, await getComments(env, parseCommentTarget(commentThreadMatch[1], commentThreadMatch[2]), viewer, url.searchParams.get("sort") ?? "oldest"));
       }
 
-      if (request.method === "GET" && url.pathname === "/v1/card-tags") return response(env, request, { overrides: await listTagOverrides(env) });
+      if (request.method === "GET" && url.pathname === "/v1/card-tags") return response(env, request, { overrides: await listTagOverrides(env), directory: await readDirectory(env) });
 
       if (url.pathname === "/v1/packages" && request.method === "GET") return response(env, request, { packages: await listEditorialPackages(env, true) });
 
@@ -287,14 +288,25 @@ const handler = {
         return response(env, request, { showcase: await saveShowcase(env, user, await jsonBody(request)) });
       }
 
+      if (url.pathname === "/v1/me/art-tag-directory" && request.method === "PATCH") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        return response(env, request, await editDirectory(env, user, await jsonBody(request)));
+      }
       if (url.pathname === "/v1/me/card-tag-proposals" && request.method === "GET") {
         const offset = Number(url.searchParams.get("offset") ?? 0);
         if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) throw badRequest("Invalid offset");
-        return response(env, request, await listTagProposals(env, user, url.searchParams.get("review") === "1", offset));
+        return response(env, request, await listTagProposals(env, user, url.searchParams.get("review") === "1", offset, url.searchParams.get("status") ?? ""));
       }
       if (url.pathname === "/v1/me/card-tag-proposals" && request.method === "POST") {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
-        return response(env, request, { proposal: await submitTagProposal(env, user, await jsonBody(request)) }, 201);
+        const body = await jsonBody(request);
+        if (Array.isArray(body)) return response(env, request, { proposals: await submitArtworkTags(env, user, body) }, 201);
+        return response(env, request, { proposal: await submitTagProposal(env, user, body) }, 201);
+      }
+      if (url.pathname === "/v1/me/card-tag-proposals" && request.method === "PATCH") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        await reviewTagProposals(env, user, await jsonBody(request));
+        return response(env, request, { success: true });
       }
       const tagReviewMatch = url.pathname.match(/^\/v1\/me\/card-tag-proposals\/([a-f0-9-]{36})$/);
       if (tagReviewMatch && request.method === "PATCH") {
