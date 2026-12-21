@@ -67,3 +67,47 @@ it("requires both sides of Standard Spirit comparisons and counts copies once", 
     .toEqual([{ spirit: "Spirit of Water", matches: 10, wins: 5, draws: 0,
       cards: [{ cardId: expect.any(String), matches: 5, wins: 5, draws: 0 }] }]);
 });
+
+it("recovers champion results from Main and Material collisions without adding deck evidence", () => {
+  const matches = [
+    { ...rai, main: [...rai.main, line("1k2jb8mau1")] }, // Baihua printing / Shimmering Refraction card
+    { ...rai, material: [...rai.material, line("sphwpjsznn")] }, // Fragmented Spirit of Fire printing / Stonescale Band card
+  ].map(deck => ({
+    format: "standard", winner: 1, games: JSON.stringify([{ first: 1, winner: 1, turns: 8 }]),
+    leftDeck: JSON.stringify(deck), rightDeck: JSON.stringify(lorraine),
+  }));
+  expect(analyzeGao(matches, 1)).toMatchObject({ classified: 2, unresolved: 2 });
+  expect(analyzeGao(matches, 1, { recoverChampionCollisions: true })).toMatchObject({
+    classified: 4, multiple: 0, unresolved: 0,
+    champions: [{
+      name: "Lorraine", opponents: [{ name: "Rai", matches: 2 }],
+    }, {
+      name: "Rai", decks: 2, matches: 2, wins: 2, gamesWithTurns: 2, turns: 16,
+      first: { games: 2, wins: 2 }, opponents: [{ name: "Lorraine", matches: 2 }],
+      elements: [], cores: [], cards: [], standardBySpirit: [],
+    }],
+  });
+});
+
+it("requires a certain Material champion and rejects a collision that could introduce another line", () => {
+  const row = { winner: 1, games: "[]", rightDeck: JSON.stringify(lorraine) };
+  const ambiguousChampion = line("7ozuj68m69"); // Diana, Deadly Duelist printing / Erupting Rhapsody card
+  const matches = [
+    [...rai.material, ambiguousChampion],
+    [ambiguousChampion],
+    [...rai.material, line("unknown-material-id")],
+  ].map(material => ({ ...row, leftDeck: JSON.stringify({ ...rai, material }) }));
+  expect(analyzeGao(matches, 1, { recoverChampionCollisions: true })).toMatchObject({
+    classified: 3, multiple: 0, unresolved: 3,
+    champions: [{ name: "Lorraine", opponents: [] }],
+  });
+});
+
+it("excludes recovered champion mirrors from both players' results", () => {
+  const mirror = { ...rai, main: [...rai.main, line("1k2jb8mau1")] };
+  const conditions = { recoverChampionCollisions: true };
+  const row = { winner: 1, games: "[]", leftDeck: JSON.stringify(mirror), rightDeck: JSON.stringify(rai) };
+  const other = { ...row, leftDeck: JSON.stringify(rai), rightDeck: JSON.stringify(lorraine) };
+  expect(analyzeGao([row, other], 1, conditions).champions.find(champion => champion.name === "Rai"))
+    .toMatchObject({ decks: 3, matches: 1, mirrors: 1, opponents: [{ name: "Lorraine", matches: 1 }] });
+});
