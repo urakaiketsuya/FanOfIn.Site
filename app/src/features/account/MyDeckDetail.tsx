@@ -1,4 +1,6 @@
 import "./DeckWorkbench.css";
+import { useBrowseState } from "../../lib/useBrowseState";
+import { Select } from "../../components/ui/FormControl";
 import { useSectionDrag } from "../../components/deck-editor/useSectionDrag";
 import { deckPreviewUrl } from "../../lib/deckShareUrl";
 import DeckSharePreview from "./DeckSharePreview";
@@ -394,6 +396,7 @@ export default function MyDeckDetail() {
     busy || !desktop || active !== "decklist" || collectionView || editorMode !== "cards",
     applySharedEdit,
   );
+  const [density, setDensity] = useBrowseState("workbench-density", "compact");
   const workbenchRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const workbench = workbenchRef.current;
@@ -413,7 +416,7 @@ export default function MyDeckDetail() {
         return;
       }
       const key = event.key.toLowerCase();
-      if (key === "z" && (!typing || (target === search && !search.value))) {
+      if (key === "z" && (!typing || (target === search && (!search.value || (search.selectionStart === 0 && search.selectionEnd === search.value.length))))) {
         event.preventDefault();
         const shortcut = event.shiftKey ? "Control+Shift+Z" : "Control+Z";
         workbench?.querySelector<HTMLButtonElement>(`button[aria-keyshortcuts~="${shortcut}"]`)?.click();
@@ -468,7 +471,7 @@ export default function MyDeckDetail() {
         </details>;
   const maybeboard = <MaybeboardPanel preview={desktop} onAdd={desktop ? undefined : () => { setAddDestination("maybeboard"); setCardInput(""); setBrowserOpen(true); }} onPrintings={(name, printings) => applySharedEdit({ type: "printings", section: "maybeboard", name, printings })} open={maybeboardOpen} onOpenChange={setMaybeboardOpen} format={deck.format} editing={editing} busy={busy} maybeboardText={maybeboardText} maybeboardLines={maybeboardLines} cardsByName={catalogByName} onMoveAll={addMaybeboardToEditor} onSave={() => void saveMaybeboard()} onChangeQuantity={changeMaybeboardQuantity} onMove={moveMaybeboardCard} onRemove={removeMaybeboardCard} onTextChange={text => editing ? commitEdit(deckText, text) : setMaybeboardText(text)} />;
   const saveBar = <DeckSaveBar workbench={desktop ? { dirty: hasUnsavedChanges, editing } : undefined} onUndo={undoEdit} onRedo={redoEdit} canUndo={editHistory.past.length > 0} canRedo={editHistory.future.length > 0} busy={busy} orderChanged={orderChanged} changedEntries={editedCardChangeCount + (maybeboardText !== savedMaybeboardText ? 1 : 0)} currentChampion={deck.championName} detectedChampion={editedChampionName} detailsOpen={saveDetailsOpen} saveAsNewVersion={saveAsNewVersion} changeNote={changeNote} onDetailsOpenChange={setSaveDetailsOpen} onSaveModeChange={setSaveAsNewVersion} onChangeNote={setChangeNote} onCancel={cancelEditing} onSave={saveEditedDeck} />;
-  const desktopWorkbench = desktop && !collectionView && <div ref={workbenchRef} {...sectionDrag.handlers} data-deck-workbench className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_19rem] items-start gap-6">
+  const desktopWorkbench = desktop && !collectionView && <div ref={workbenchRef} {...sectionDrag.handlers} data-deck-workbench data-density={density} className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_19rem] items-start gap-6">
     <div className="min-w-0">
       <fieldset disabled={busy} className="min-w-0">
         <div ref={deckEditorRef}>{editorMode === "text" ? textEditor : grid}</div>
@@ -520,7 +523,16 @@ export default function MyDeckDetail() {
         }}>{editing ? (tab === "decklist" ? "Add cards" : "View draft") : "Edit deck"}</Button>}
         <MenuDetails className="relative"><summary className="flex min-h-12 cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-4 py-2 text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary><div className="absolute right-0 top-full z-30 mt-2 grid max-h-[60dvh] max-w-[calc(100vw-2rem)] overflow-y-auto [&>a]:min-h-control [&>button]:min-h-control min-w-52 gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><Link to={goldfishPath} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "test" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Playtest</Link><Link to={`/deck-review?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "tune" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Improve deck</Link><Link to={`/match-log?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "record" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-blue hover:bg-ctp-mantle">Record a match</Link><Link to={comparePath} state={{ compareOwnedDeckId: deck.id }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Compare decks</Link><div className="my-1 border-t border-ctp-surface1" /><DecklistActions decklist={deck.decklist} cardsByName={catalogByName} deckTitle={deck.title} deckOwner={exportOwner} /></div></MenuDetails> </>} decklist={deck.decklist} title={deck.title} championName={savedChampionName} format={deck.format} visibility={deck.visibility} />
     </div>
-    <div className={desktop && !collectionView ? "mt-2" : "mt-6"}><Tabs tabs={DECK_TABS} active={active} onChange={setTab} label="Deck details" baseId="owned-deck" wrap /></div>
+    <div className={desktop && !collectionView ? "mt-2 flex items-center gap-4" : "mt-6"}>
+      <div className="min-w-0 flex-1"><Tabs tabs={DECK_TABS} active={active} onChange={setTab} label="Deck details" baseId="owned-deck" wrap /></div>
+      {desktop && !collectionView && active === "decklist" && editorMode === "cards" && <label className="flex items-center gap-2 text-sm text-ctp-subtext1">Card size
+        <Select value={density} onChange={event => setDensity(event.target.value)}>
+          <option value="compact">Compact</option>
+          <option value="standard">Standard</option>
+          <option value="large">Large</option>
+        </Select>
+      </label>}
+    </div>
     {error && (!desktop || collectionView || active !== "decklist") && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
 
     <TabPanel baseId="owned-deck" tab="manage" active={active} keepMounted className="mt-6">

@@ -48,7 +48,7 @@
 }
 
 [data-deck-workbench] .deck-editor-tiles {
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile-width, 7.5rem), 1fr));
   gap: 0.5rem;
 }
 
@@ -76,7 +76,7 @@
 
 @media (pointer: coarse) {
   [data-deck-workbench] .deck-editor-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(10rem, var(--tile-width, 7.5rem)), 1fr));
   }
 
   [data-deck-workbench] .deck-tile-quantity > div {
@@ -119,3 +119,6 @@
   outline-offset: -3px;
   background-color: var(--catppuccin-color-surface0);
 }
+
+[data-deck-workbench][data-density="standard"] { --tile-width: 10rem; }
+[data-deck-workbench][data-density="large"] { --tile-width: 13rem; }
