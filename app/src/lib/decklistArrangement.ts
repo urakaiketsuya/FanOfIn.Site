@@ -81,18 +81,19 @@ export function arrangeDeckSections(sections: DisplayDeckSection[], cards: Map<s
 }
 
 export const EDITOR_GROUPS = { none: "No groups", type: "Card type", cost: "Cost", classes: "Class", element: "Element" };
-export type EditorLayout = { group: keyof typeof EDITOR_GROUPS; sort: "original" | "name" | "cost" };
+export type EditorLayout = { view?: "grid" | "stacks" | "list"; group: keyof typeof EDITOR_GROUPS; sort: "original" | "name" | "cost" };
 
 export function editorGroups(lines: DisplayDeckLine[], cards: Map<string, Card>, layout: EditorLayout) {
   const ordered = layout.sort === "original" ? lines :
     arrangeDeckSections([{ title: "", lines }], cards, new Map(), "location", layout.sort)[0].lines;
-  if (layout.group === "none") return [{ title: "", lines: ordered }];
+  const groupBy = layout.view === "stacks" && layout.group === "none" ? "cost" : layout.group;
+  if (groupBy === "none") return [{ title: "", lines: ordered }];
   const groups = new Map<string, DisplayDeckLine[]>();
   for (const line of ordered) {
     const card = cards.get(line.card);
-    const title = (layout.group === "cost" ? (card?.cost?.value ? `Cost ${card.cost.value}` : "No cost")
-      : layout.group === "type" ? card?.types.join(" / ")
-      : layout.group === "classes" ? card?.classes?.join(" / ")
+    const title = (groupBy === "cost" ? (card?.cost?.value ? `Cost ${card.cost.value}` : "No cost")
+      : groupBy === "type" ? card?.types.join(" / ")
+      : groupBy === "classes" ? card?.classes?.join(" / ")
       : card?.elements.join(" / ")) || "Unknown";
     const rows = groups.get(title) ?? [];
     rows.push(line);

@@ -72,3 +72,13 @@ test('workbench groups preserve allocations and saved order across display chang
   assert.deepEqual(classes.flatMap(group => group.lines).filter(line => line.card === 'B'), [before[0]]);
   assert.deepEqual(editorGroups(lines, catalog, { group: 'none', sort: 'original' })[0].lines, before);
 });
+
+test('automatic stack columns respect explicit groups and leave flat views unchanged', () => {
+  const lines = [{ card: 'Unknown', quantity: 1 }, { card: 'A', quantity: 2 }];
+  const layout = { group: 'none', sort: 'original' } as const;
+  assert.deepEqual(editorGroups(lines, cards, { ...layout, view: 'stacks' }).map(g => g.title), ['Cost 2', 'No cost']);
+  assert.deepEqual(editorGroups(lines, cards, { ...layout, view: 'stacks', group: 'type' }).map(g => g.title), ['ACTION', 'Unknown']);
+  for (const view of ['grid', 'list'] as const) {
+    assert.deepEqual(editorGroups(lines, cards, { ...layout, view }), [{ title: '', lines }]);
+  }
+});
