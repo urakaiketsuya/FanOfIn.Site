@@ -29,7 +29,8 @@ import { useActionNotice } from "../../components/ui/toast/useActionNotice";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import { automaticDeckSection, editDeck, editDeckSelection, type SelectedDeckEdit, type DeckEdit, type EditableDeck } from "../../lib/deckEditing";
 import DeckAddCardBrowser from "./DeckAddCardBrowser";
-import { basicDeckStats } from "@gatcg/shared";
+import { deckAccent, identityStyle } from "./deckAppearance";
+import { basicDeckStats, secretDeckChampion } from "@gatcg/shared";
 import DeckWorkbenchStats, { type CostSelection } from "./DeckWorkbenchStats";
 import DeckWorkbenchSearch from "./DeckWorkbenchSearch";
 import EditorDialog from "../../components/deck-editor/EditorDialog";
@@ -198,8 +199,8 @@ export default function MyDeckDetail() {
     setWorkbenchNotice("");
     commit(nextDeckText, nextMaybeboardText);
   }
-  function undoEdit() { editFeedback.clear(); undo(); }
-  function redoEdit() { editFeedback.clear(); redo(); }
+  function undoEdit() { editFeedback.clear(); setWorkbenchNotice("Change undone."); undo(); }
+  function redoEdit() { editFeedback.clear(); setWorkbenchNotice("Change redone."); redo(); }
 
   function applySharedEdit(action: DeckEdit) {
     if (busy) return false;
@@ -298,7 +299,8 @@ export default function MyDeckDetail() {
       setEditHistory({ past: [], future: [] });
       clearDraft();
       editFeedback.clear();
-      setNotice(saveAsNewVersion ? "Saved as a new version." : "Deck updated.");
+      setWorkbenchNotice("");
+      announceAction(saveAsNewVersion ? "Saved as a new version." : "Deck updated.");
     });
   }
 
@@ -374,7 +376,7 @@ export default function MyDeckDetail() {
     try { await action(); } catch (reason) {
       const message = reason instanceof Error ? reason.message : "The action failed. Please try again.";
       setError(message);
-      if (!desktop || collectionView || active !== "decklist") actionErrorToast.current = notify({ tone: "error", message, key: "action-error" });
+      actionErrorToast.current = notify({ tone: "error", message, key: "action-error" });
     }
     finally { setBusy(false); }
   }
@@ -541,7 +543,7 @@ export default function MyDeckDetail() {
       <div className="workbench-sidebar-scroll">
         {saveBar}
         {error && <Panel role="alert" tone="danger" padding="sm" className="text-sm text-ctp-red">{error}</Panel>}
-        <p role="status" className="empty:hidden text-sm text-ctp-subtext1">{workbenchNotice}</p>
+        <p role="status" className="workbench-notice empty:hidden text-sm text-ctp-subtext1">{workbenchNotice}</p>
         <Panel padding="sm" aria-label="Collection coverage">
           <h2 className="text-sm font-semibold">Ownership · including sideboard</h2>
           {ownership.coverage ? <p className="mt-1 text-xs tabular-nums text-ctp-subtext1">
@@ -565,7 +567,8 @@ export default function MyDeckDetail() {
   </div>;
 
 
-  return <PageLayout width="fluid" data-component="MyDeckDetail">
+  return <PageLayout width="fluid" data-component="MyDeckDetail"
+    style={inWorkbench ? identityStyle(deckAccent(secretDeckChampion(deck.decklist) ?? savedChampionName)) : undefined}>
     <Link to="/decks/edit" onClick={(event) => { if (!allowNavigation()) event.preventDefault(); }} className="inline-flex min-h-control items-center text-sm text-ctp-blue hover:underline">← My Decks</Link>
     <div className={inWorkbench ? "workbench-header" : "mt-4"}>
       <UserDeckHeader actions={<>
@@ -596,7 +599,7 @@ export default function MyDeckDetail() {
       </label>}
       {inWorkbench && active === "decklist" &&
         <DeckEditActions {...editActions} inline saveDisabled={!hasUnsavedChanges} cancelDisabled={!editing}
-          saveLabel={saveAsNewVersion ? "Save version" : "Save"} />}
+          saveLabel={busy ? "Saving…" : saveAsNewVersion ? "Save version" : "Save"} />}
     </div>
     {error && (!desktop || collectionView || active !== "decklist") && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
 
