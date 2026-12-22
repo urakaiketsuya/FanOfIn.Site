@@ -23,16 +23,17 @@ export default function StoryArt({
     cuts.map((cut, j) => ({ ...cut, order: j * groups.length + i })),
   ).sort((a, b) => a.order - b.order);
   const banners = roster.flatMap((name) => artwork?.[name] ?? []);
-  const focus = featured && featured === roster[0];
-  const options = focus ? artwork?.[featured] ?? [] : banners;
+  const focus = featured && artwork?.[featured];
+  const options = focus || banners;
   const bannerIndex = Math.floor(step / 2);
   const banner = options[(seed + bannerIndex) % options.length];
   const [failed, setFailed] = useState(false);
   const local = featured && CHARACTER_CUTOUTS[featured];
-  const preferred = focus ? groups[0]?.[1] ?? groups[0]?.[0] : undefined;
+  const featuredCuts = featured ? cutoutsForChampion(featured) : [];
+  const preferred = featuredCuts[1] ?? featuredCuts[0];
   const useBanner = !failed && banner && !local &&
     (focus
-      ? !preferred || groups[0].length === 1
+      ? !preferred || featuredCuts.length === 1
       : bannerIndex < options.length && step % 2 === (prints.length ? 1 : 0));
   // Fill short rosters with distinct media-kit illustrations, even offline.
   const extras = Object.values(CHARACTER_CUTOUTS).filter(

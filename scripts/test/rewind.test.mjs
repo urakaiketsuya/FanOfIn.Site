@@ -17,16 +17,44 @@ for (const [year, ids] of Object.entries(years)) {
   test(year + " recap coverage, match totals and tied attendance ranks", () => {
     const shards = new Map();
     const ranks = new Map();
+    const previousShards = new Map();
     for (const id of ids) {
       assert.ok(names[id]);
       const key = id % 64;
       if (!shards.has(key)) shards.set(key, read(year + "-" + key));
       const r = shards.get(key)[id];
+      if (years[year - 1] && !previousShards.has(key))
+        previousShards.set(key, read((year - 1) + "-" + key));
+      const last = previousShards.get(key)?.[id];
+      assert.equal(!!r.previous, !!last);
+      if (last) {
+        assert.equal(Number(r.previous.year), Number(year) - 1);
+        for (const field of ["events", "w", "l", "d"])
+          assert.equal(r.previous[field], last[field]);
+      }
+      if (r.matchups) {
+        const [best, worst] = r.matchups;
+        assert.ok(best.rate > worst.rate && best.name !== worst.name);
+        for (const m of r.matchups) {
+          assert.ok(m.total >= 3 && m.total === m.w + m.l + m.d);
+          assert.equal(m.rate, m.w / m.total);
+        }
+      }
+      if (r.rare) {
+        assert.ok(r.rare.decks >= r.rare.count && r.rare.count <= r.lists);
+        assert.ok(r.rare.decks / r.rare.lists < 0.1);
+        assert.ok(!r.unusual.includes(r.rare.name));
+      }
       if (r.twin) {
         const key = r.twin.id % 64;
         if (!shards.has(key)) shards.set(key, read(year + "-" + key));
         const peer = shards.get(key)[r.twin.id];
         assert.notEqual(id, r.twin.id);
+        assert.ok(r.twin.similarity >= 0 && r.twin.similarity <= 100);
+        assert.ok(r.twin.champions.every(c => r.roster.includes(c) && peer.roster.includes(c)));
+        for (const field of ["w", "l", "d"]) assert.equal(r.twin[field], peer[field]);
+        const meeting = r.twin.meetings;
+        if (meeting) assert.equal(meeting.n, meeting.w + meeting.d + meeting.l);
         assert.equal(r.twin.name, names[r.twin.id]);
         assert.equal(peer.champion[0], r.champion[0]);
         assert.equal(r.twin.events, peer.events);

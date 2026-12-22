@@ -7766,6 +7766,25 @@ count (30%), same known leading element (20%), and one minus the absolute gap
 in win fractions (10%, zero points if either has no matches). Lower ID breaks
 ties. Matches need not be mutual. Skip the slide if there is no candidate.
 
+Twin similarity rounds the weighted score to a percentage. Shared signature
+picks must occur in both players’ filtered lists and be a signature for at
+least one of them. Meetings use only the selected season.
+
+Compare only consecutive calendar years with records. Win rates count draws
+in the denominator. Rank opposing champions with three or more recorded
+matches by win fraction, breaking ties by sample size then encounter order.
+Show the pair only when the rates differ. Rarest picks use the same staple
+exclusions as signatures, ordered by fewest published main decks that year,
+then most personal appearances and alphabetical name. Show up to two other
+choices below 1% usage. These are deck frequencies, not print rarities.
+
+Choose one highlight below four events, otherwise up to two. Wins at events
+take priority, followed by high streaks or frequent rivals, top finishes and
+element loyalty according to their counts. Five or more champions or the
+Off-Meta Menace badge moves deck choices ahead of matchup results. Player
+card foil is gold for a tournament win, silver for another top-eight finish
+and azure otherwise.
+
 The first qualifying title is primary. Up to three more appear as badges.
 
 - Champion requires a first place.

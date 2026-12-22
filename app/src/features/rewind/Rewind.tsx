@@ -31,7 +31,15 @@ export type Recap = Score & {
   streak: number;
   badges: string[];
   best?: { place: number; size: number; name: string };
-  twin?: { id: number; name: string; events: number; shared: number };
+  previous?: Score & { year: string; events: number };
+  matchups?: (Score & { name: string; total: number; rate: number })[];
+  rare?: { name: string; count: number; decks: number; lists: number };
+  unusual?: string[];
+  twin?: Score & {
+    id: number; name: string; events: number; shared: number;
+    similarity: number; champions: string[]; signature?: string;
+    meetings?: Score & { n: number };
+  };
   rival?: Score & { name: string; n: number };
 };
 function useRewind<T>(file: string, enabled = true) {
@@ -193,6 +201,10 @@ function Lookup({
     </div>
   );
 }
+const rate = (s: Score) => {
+  const n = s.w + s.l + s.d;
+  return n ? (100 * s.w / n).toFixed(1) + "%" : "—";
+};
 const record = (r: Score) => r.w + " W · " + r.l + " L · " + r.d + " D";
 const descriptions: Record<string, string> = {
   "Off-Meta Menace":
@@ -265,7 +277,7 @@ function Story({
   const champ = useChampionCardImages(r.champion ? [r.champion[0]] : []).get(
     r.champion?.[0] ?? "",
   );
-  const signature = useCardCatalog().find((c) => c.name === r.signature?.[0]);
+  const catalog = useCardCatalog();
   const total = r.w + r.l + r.d;
   const slides: {
     label: string;
@@ -274,6 +286,8 @@ function Story({
     card?: typeof champ;
     featured?: string;
     profile?: number;
+    comparison?: [string, string, string][];
+    priority?: number;
   }[] = [
     {
       label: "Your " + year + " in Grand Archive",
@@ -295,57 +309,115 @@ function Story({
       title: r.w + (r.w === 1 ? " win" : " wins"),
       detail: record(r) + " · " + ((100 * r.w) / total).toFixed(1) + "% won",
     });
+  if (r.previous) {
+    const prev = r.previous;
+    const delta = r.events - prev.events;
+    slides.push({
+      label: prev.year + " → " + year,
+      title: delta ? Math.abs(delta) + (delta > 0 ? " more" : " fewer") +
+        (Math.abs(delta) === 1 ? " event" : " events") : "Same pace",
+      detail: "Your seasons side by side.",
+      comparison: [
+        ["Season", prev.year, year],
+        ["Events", String(prev.events), String(r.events)],
+        ["Wins", String(prev.w), String(r.w)],
+        ["Win rate", rate(prev), rate(r)],
+      ],
+    });
+  }
   if (r.champion)
     slides.push({
       label: "Most played champion",
       title: r.champion[0],
-      detail:
+      detail: r.events === 1 ? "Your pick for the season." :
         "Registered at " + r.champion[1] + " of your " + r.events + " events.",
       card: champ,
       featured: r.champion[0],
     });
-  if (r.element)
-    slides.push({
+
+  const highlights: typeof slides = [];
+  if (r.element && r.element[1] >= 2)
+    highlights.push({
       label: "Your leading element",
+      priority: 3 * r.element[1] / r.events,
       title: r.element[0],
       featured: "Spirit of " + r.element[0][0] + r.element[0].slice(1).toLowerCase(),
       detail: "Appeared in " + r.element[1] + " event registrations.",
     });
-  if (r.signature)
-    slides.push({
-      label: "Your signature card",
-      title: r.signature[0],
-      detail: r.signature[1] + " of " + r.lists + " published main decks. Staples excluded.",
-      card: signature,
-      featured: r.signature[0],
-    });
-  if (r.best)
-    slides.push({
+  if (r.best && (r.best.place <= 8 || r.best.place <= r.best.size / 4))
+    highlights.push({
       label: "Your best finish",
+      priority: r.best.place === 1 ? 10 : 4,
       title: "#" + r.best.place + " of " + r.best.size,
       detail: r.best.name,
     });
-  if (r.rival)
-    slides.push({
+  if (r.rival && r.rival.name !== r.twin?.name)
+    highlights.push({
       label: "Your familiar rival",
+      priority: Math.min(9, r.rival.n),
       title: r.rival.name,
       detail: r.rival.n + " meetings · " + record(r.rival),
     });
-  if (r.twin && r.champion) {
-    const { name, id, events, shared } = r.twin;
-    slides.push({
-      label: "Your Omnidex twin",
-      title: name,
-      profile: id,
-      detail: `You both played ${r.champion[0]} most. ${shared > 1 ? shared + " champions in common · " : ""}Events played: ${r.events} vs. ${events}.`,
-    });
-  }
-  if (r.streak > 1)
-    slides.push({
+  if (r.streak >= (total >= 20 ? 4 : 2))
+    highlights.push({
       label: "Your longest winning streak",
+      priority: Math.min(9, r.streak),
       title: r.streak + " straight",
       detail: "Consecutive wins in recorded matches.",
     });
+  highlights.sort((a,b) => (b.priority ?? 0) - (a.priority ?? 0));
+  slides.push(...highlights.slice(0, r.events < 4 ? 1 : 2));
+
+  const cards: typeof slides = [];
+  const rare = r.rare;
+  const same = rare?.name === r.signature?.[0];
+  if (r.signature && !same && r.signature[1] >= 2)
+    cards.push({
+      label: "Your signature card",
+      title: r.signature[0],
+      detail: r.signature[1] + " of " + r.lists + " published main decks. Staples excluded.",
+      card: catalog.find(c => c.name === r.signature?.[0]),
+      featured: r.signature[0],
+    });
+  if (rare) {
+    const pct = 100 * rare.decks / rare.lists;
+    cards.push({
+      label: same ? "Signature & rarest pick" : "Your rarest pick",
+      title: rare.name,
+      featured: rare.name,
+      card: catalog.find(c => c.name === rare.name),
+      detail: `In ${rare.count} of your ${r.lists} lists. Just ${rare.decks.toLocaleString()} of ${rare.lists.toLocaleString()} published main decks in ${year} (${pct < 0.01 ? "<0.01" : pct.toFixed(2)}%).` +
+        (r.unusual?.length ? ` Also below 1% usage: ${r.unusual.join(" · ")}.` : ""),
+    });
+  }
+  const battles: typeof slides = (r.matchups ?? []).map((m,i) => ({
+    label: i ? "Toughest matchup" : "Best matchup",
+    title: m.name,
+    featured: m.name,
+    detail: record(m) + " · " + rate(m) + " won. Compared champions you faced at least three times.",
+  }));
+  if ((r.roster?.length ?? 0) >= 5 || r.badges.includes("Off-Meta Menace") || !battles.length)
+    slides.push(...cards, ...battles);
+  else slides.push(...battles, ...cards);
+
+  if (r.twin && r.champion) {
+    const t = r.twin;
+    slides.push({
+      label: "Omnidex twin · " + t.similarity + "% match",
+      title: t.name,
+      profile: t.id,
+      detail: "Shared champions: " + t.champions.join(", ") +
+        (t.shared > t.champions.length ? " +" + (t.shared - t.champions.length) : "") +
+        (t.signature ? ". Shared signature pick: " + t.signature : "") +
+        (t.meetings ? ". Head to head: " + record(t.meetings) : ". No recorded meetings this season."),
+      comparison: [
+        ["Season", "You", "Twin"],
+        ["Events", String(r.events), String(t.events)],
+        ["Wins", String(r.w), String(t.w)],
+        ["Win rate", rate(r), rate(t)],
+      ],
+    });
+  }
   slides.push(
     {
       label: "Your player personality",
@@ -382,11 +454,12 @@ function Story({
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
   }, [last]);
+  const duration = slide.comparison ? 11000 : 6500;
   useEffect(() => {
     if (!auto || final) return;
-    const timer = setTimeout(() => setStep(step + 1), 6500);
+    const timer = setTimeout(() => setStep(step + 1), duration);
     return () => clearTimeout(timer);
-  }, [step, auto, final]);
+  }, [step, auto, final, duration]);
   return (
     <div
       className="rw-story"
@@ -450,6 +523,14 @@ function Story({
             )}
           </h1>
           <p>{slide.detail}</p>
+          {slide.comparison && (
+            <table className="rw-compare">
+              <tbody>{slide.comparison.map(([label, a, b]) => (
+                <tr key={label}><th scope="row">{label}</th><td>{a}</td><td>{b}</td></tr>
+              ))}</tbody>
+            </table>
+          )}
+          {slide.profile && <Share {...{ r, name, id, year, champ }} twin />}
           {slide.profile && (
             <Link to={"/players/" + slide.profile}>View player profile →</Link>
           )}

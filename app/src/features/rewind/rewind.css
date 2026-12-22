@@ -443,3 +443,19 @@ main:has(.rw-story) > :not(.rw) {
     }
   }
 }
+.rw-compare {
+  width: min(100%, 440px);
+  margin-top: 12px;
+  background: #101214db;
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: right;
+  font-size: clamp(14px, 1.2vw, 18px);
+}
+.rw-compare :is(th,td) { padding: 5px 14px; }
+.rw-compare th { text-align: left; }
+.rw-compare tr:first-child { color: var(--accent); font-weight: 700; }
+.rw-compare tr + tr > * { border-top: 1px solid #ffffff18; }
+.rw-content:has(.rw-compare) h1 { font-size: clamp(34px, 7vw, 80px); }
+.rw-content:has(.rw-compare) { padding-bottom: 1vh; }

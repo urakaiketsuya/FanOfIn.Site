@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Card } from "@gatcg/shared";
 import Button from "../../components/ui/Button";
 import { gatcgApi } from "../../lib/api/client";
+import { cutoutsForChampion } from "../products/characterArt";
 import type { Recap } from "./Rewind";
 
 export default function Share({
@@ -10,15 +11,19 @@ export default function Share({
   id,
   year,
   champ,
+  twin = false,
 }: {
   r: Recap;
   name: string;
   id: string;
   year: string;
   champ?: Card;
+  twin?: boolean;
 }) {
   const [hide, setHide] = useState(true);
-  const [portrait, setPortrait] = useState(true);
+  const [format, setFormat] = useState("card");
+  const pair = twin ? r.twin : undefined;
+  const tier = r.best?.place === 1 ? "Gold" : r.best && r.best.place <= 8 ? "Silver" : "Azure";
   const [message, setMessage] = useState("");
   const total = r.w + r.l + r.d;
   const stats = [
@@ -35,7 +40,7 @@ export default function Share({
     try {
       const canvas = document.createElement("canvas");
       canvas.width = 1080;
-      const h = (canvas.height = portrait ? 1920 : 1080);
+      const h = (canvas.height = format === "card" ? 1512 : format === "portrait" ? 1920 : 1080);
       const ctx = canvas.getContext("2d")!;
       const bg = ctx.createLinearGradient(0, 0, 1080, h);
       bg.addColorStop(0, "#1b3a57");
@@ -63,42 +68,58 @@ export default function Share({
         ctx.fillStyle = color;
         ctx.fillText(text, 540, y, size > 60 ? 960 : 930);
       };
-      const accent = "#a4c8e1";
-      line("GRAND ARCHIVE    /    REWIND " + year, 115, 48, accent);
-      line(name + (hide ? "" : " #" + id), 265, 108);
-      line("The " + r.badges[0], 350, 60, accent);
+      const accent = pair ? "#cfbfff" : tier === "Gold" ? "#ffda87" : tier === "Silver" ? "#dce7ef" : "#a4c8e1";
+      const foil = ctx.createLinearGradient(0, 0, 1080, h);
+      [accent, "#ffffff", "#75a1bf", accent, "#ffffff", accent].forEach(
+        (color, index) => foil.addColorStop(index / 5, color),
+      );
+      ctx.strokeStyle = foil;
+      for (const inset of [20, 43]) {
+        ctx.lineWidth = inset === 20 ? 18 : 3;
+        ctx.beginPath();
+        ctx.roundRect(inset, inset, 1080 - inset * 2, h - inset * 2, 44);
+        ctx.stroke();
+      }
+      line("FAN OF INSIGHT    /    REWIND " + year, 106, 35, accent);
+      line(name + (hide ? "" : " #" + id), 211, 90);
+      line(pair ? "× " + pair.name : "The " + r.badges[0], 287, 60, accent);
+      const local = r.champion && cutoutsForChampion(r.champion[0])[0]?.image;
       const art = champ?.editions[0]?.image;
+      const src = local || (art && gatcgApi.imageUrl(art));
       let drew = false;
-      if (art) {
+      if (src) {
         const img = new Image();
         img.crossOrigin = "anonymous";
-        img.src = gatcgApi.imageUrl(art);
+        img.src = src;
         try {
           await Promise.race([
             img.decode(),
             new Promise((_, reject) => setTimeout(reject, 3000)),
           ]);
-          const height = h - 775;
-          ctx.drawImage(img, 540 - height * 0.355, 390, height * 0.71, height);
+          const scale = Math.min(940 / img.width, (h - 725) / img.height);
+          const height = scale * img.height;
+          const width = scale * img.width;
+          ctx.drawImage(img, 540 - width / 2, (h - 85 - height) / 2, width, height);
           drew = true;
         } catch {
-          /* Cross-origin artwork can be unavailable offline. */
+          /* Offline fallback below. */
         }
       }
-      if (!drew) line("◀◀", h / 2 + 50, 220, accent);
-      line(r.champion?.[0] ?? "Grand Archive", h - 310, 66);
-      line(stats.join("  •  "), h - 215, 51, accent);
-      if (r.best)
-        line(
-          "Best finish   #" + r.best.place + " of " + r.best.size,
-          h - 145,
-          44,
-        );
-      line("fanofin.site/rewind", h - 58, 36);
+      if (!drew) {
+        line("✦", h / 2 - 40, 180, accent);
+        line(r.element?.[0] ?? "GRAND ARCHIVE", h / 2 + 50, 48);
+      }
+      line(pair ? pair.similarity + "% OMNIDEX TWINS" : r.champion?.[0] ?? "Grand Archive", h - 321, 64, accent);
+      line(pair ? pair.champions.join("  •  ") : stats.join("  •  "), h - 237, 46);
+      line(pair ? name + "  " + r.w + "W / " + r.events + " events     •     " +
+        pair.name + "  " + pair.w + "W / " + pair.events + " events" :
+        [r.w + " W", r.l + " L", r.d + " D", r.best && "Best finish #" + r.best.place].filter(Boolean).join("    ·    "),
+        h - 168, 38);
+      line((pair ? "DUO" : tier.toUpperCase() + " FOIL") + "    ✦    fanofin.site/rewind", h - 88, 32, accent);
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob((b) => (b ? resolve(b) : reject())),
       );
-      const file = new File([blob], "Rewind-" + year + ".png", {
+      const file = new File([blob], (pair ? "Twins-" : "Rewind-") + year + ".png", {
         type: "image/png",
       });
       if (share && navigator.canShare?.({ files: [file] })) {
@@ -122,7 +143,9 @@ export default function Share({
   }
   return (
     <div>
+      {!pair && <>
       <p>{stats.join(" · ")}</p>
+      <small>{tier} foil · {r.champion?.[0] ?? "Grand Archive"} player card</small>
       <div className="rw-row">
         <label>
           <input
@@ -134,16 +157,17 @@ export default function Share({
         </label>
         <select
           aria-label="Image size"
-          value={portrait ? "portrait" : "square"}
-          onChange={(e) => setPortrait(e.target.value === "portrait")}
+          value={format}
+          onChange={(e) => setFormat(e.target.value)}
         >
+          <option value="card">Player card 5:7</option>
           <option value="portrait">Portrait 9:16</option>
           <option value="square">Square 1:1</option>
         </select>
-      </div>
+      </div></>}
       <div className="rw-row">
-        <Button onClick={() => void save(false)}>Download PNG</Button>
-        <Button onClick={() => void save(true)}>Share image</Button>
+        <Button onClick={() => void save(false)}>{pair ? "Save twin card" : "Download PNG"}</Button>
+        <Button onClick={() => void save(true)}>{pair ? "Share twins" : "Share image"}</Button>
       </div>
       <small role="status">{message}</small>
     </div>

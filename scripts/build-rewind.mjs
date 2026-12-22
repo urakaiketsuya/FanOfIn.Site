@@ -41,6 +41,7 @@ const spirits = new Map(
 );
 const years = {};
 const veterans = new Set();
+const history = new Map();
 const bump = (map, key) => {
   if (key) map.set(key, (map.get(key) || 0) + 1);
 };
@@ -153,7 +154,8 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
         r.results.push(Number(result === "w"));
         const opponentPick = picks.get(opp);
         if (opponentPick) {
-          const score = r.faced.get(opponentPick) ?? { wins: 0, total: 0 };
+          const score = r.faced.get(opponentPick) ?? { wins: 0, total: 0, draws: 0 };
+          score.draws += Number(result === "d");
           score.total++;
           score.wins += Number(result === "w");
           r.faced.set(opponentPick, score);
@@ -214,6 +216,16 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
       if (staple(overall, name, 0.1) || common.some((g) => staple(g, name, 0.5)))
         cards.delete(name);
     }
+    const distinct = [...cards].map(([name, count]) => ({
+      name, count, decks: overall.cards.get(name), lists: overall.lists,
+    })).sort((a, b) => a.decks - b.decks || b.count - a.count || a.name.localeCompare(b.name));
+    const matchups = [...faced].filter(([, s]) => s.total >= 3)
+      .map(([name, s]) => ({ name, w: s.wins, d: s.draws, l: s.total - s.wins - s.draws,
+        total: s.total, rate: s.wins / s.total }));
+    const strongest = matchups.toSorted((a,b) => b.rate-a.rate || b.total-a.total)[0];
+    const toughest = matchups.toSorted((a,b) => a.rate-b.rate || b.total-a.total)[0];
+    const previous = history.get(id);
+    history.set(id, { year, events: p.events, w: p.w, l: p.l, d: p.d });
     const half = Math.floor(results.length / 2);
     const wins = (values) => values.reduce((sum, n) => sum + n, 0);
     const improved =
@@ -249,6 +261,10 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
       roster,
       element: top(elements),
       signature: top(cards),
+      rare: distinct[0],
+      unusual: distinct.slice(1).filter(c => c.decks / c.lists < 0.01).slice(0, 2).map(c => c.name),
+      previous: Number(previous?.year) === Number(year) - 1 ? previous : undefined,
+      matchups: strongest?.rate > toughest?.rate ? [strongest, toughest] : undefined,
       rival: rival?.n >= 2 ? rival : undefined,
       rank: ranks.get(p.events),
       badges: badges.length
@@ -282,6 +298,19 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
           best = score;
           a.twin = { id: other, name: names[other], events: b.events, shared };
         }
+      }
+      if (a.twin) {
+        const b = recap(a.twin.id);
+        const opponent = players.get(id).opponents.get(a.twin.id);
+        const cards = players.get(id).cards;
+        const otherCards = players.get(a.twin.id).cards;
+        Object.assign(a.twin, {
+          similarity: Math.round(best * 10),
+          w: b.w, l: b.l, d: b.d,
+          champions: a.roster.filter(c => b.roster.includes(c)).slice(0, 3),
+          signature: [a.signature?.[0], b.signature?.[0]].find(c => c && cards.has(c) && otherCards.has(c)),
+          meetings: opponent,
+        });
       }
     }
   }
