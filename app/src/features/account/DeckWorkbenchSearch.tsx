@@ -101,13 +101,14 @@ export default function DeckWorkbenchSearch({ tray, onStage, onApplyTray, busy, 
       setNotice(`Check printings for ${result.card.name} in ${result.label}.`);
       return false;
     }
-    setNotice(quantity === result.quantity + 1
+    setNotice(result.section === "material" ? (quantity ? `Added ${result.card.name} to Material.` : `Removed ${result.card.name} from Material.`) : quantity === result.quantity + 1
       ? `Added 1 × ${result.card.name} to ${result.label}.`
       : `${result.label} · ${result.card.name} × ${quantity}`);
     return true;
   }
 
   function add(result: (typeof results)[number]) {
+    if (result.section === "material" && result.quantity) return;
     if (!update(result, result.quantity + 1)) return;
     setActive(results.indexOf(result));
     input.current?.focus({ preventScroll: true });
@@ -219,27 +220,30 @@ export default function DeckWorkbenchSearch({ tray, onStage, onApplyTray, busy, 
               {results.slice(row * 2, row * 2 + 2).map((result, column) => {
                 const index = row * 2 + column;
                 const { card, section, label, quantity } = result;
+                const material = section === "material";
+                const included = material && quantity > 0;
                 const staged = tray.find(item => item.name === card.name && item.section === section)?.delta;
                 return <div key={section + card.name} id={optionId(index)} role="gridcell" aria-selected={index === selected}
-                  aria-label={`${card.name}, ${label}, ${quantity} copies`} onFocus={() => setActive(index)}
+                  aria-label={material ? `${card.name}, ${included ? "in Material" : "Material"}` : `${card.name}, ${label}, ${quantity} copies`} onFocus={() => setActive(index)}
                   className="relative flex min-w-0 flex-col rounded-2xl p-1.5 hover:bg-ctp-surface0 aria-selected:bg-ctp-surface0">
-                  <button type="button" tabIndex={-1} aria-label={`Add ${card.name} to ${label}`}
+                  <button type="button" tabIndex={-1} disabled={included} aria-label={included ? `${card.name} in Material` : `Add ${card.name} to ${label}`}
                     className="relative block w-full text-left" onClick={() => add(result)}>
                     <CardResultContent card={card} name={card.name} />
-                    <span className="absolute right-1 top-1 rounded-full bg-ctp-base px-2 py-1 text-xs font-bold text-ctp-blue">+1</span>
+                    <span className="absolute right-1 top-1 rounded-full bg-ctp-base px-2 py-1 text-xs font-bold text-ctp-blue">{included ? "In Material" : material ? "Add" : "+1"}</span>
                   </button>
                   <span className="mt-auto pb-1 text-xs text-ctp-subtext1">{label}
                     {inventory && ` · ${inventory.get(locationCardKey(card.name))?.ownedQuantity ?? 0} owned`}
                   </span>
-                  <div className="deck-tile-quantity">
+                  {!material && <div className="deck-tile-quantity">
                     <QuantityControl name={`search result ${card.name} in ${section}`} min={0} quantity={quantity}
                       onChange={next => update(result, next)} />
-                  </div>
-                  <Button size="sm" variant="ghost" aria-label={`Stage addition of ${card.name} in ${label}`}
+                  </div>}
+                  {included ? <Button size="sm" variant="ghost" aria-label={`Remove ${card.name} from Material`} onClick={() => update(result, 0)}>Remove</Button> :
+                  <Button disabled={material && !!staged} size="sm" variant="ghost" aria-label={`Stage addition of ${card.name} in ${label}`}
                     onClick={() => {
                       onStage({ section, name: card.name, delta: 1 });
-                      setNotice(`Tray updated · +1 × ${card.name} in ${label}.`);
-                    }}>+ Tray{staged && ` · ${staged > 0 ? "+" : ""}${staged}`}</Button>
+                      setNotice(material ? `Staged ${card.name} for Material.` : `Tray updated · +1 × ${card.name} in ${label}.`);
+                    }}>{material && staged ? "Staged" : "+ Tray"}{!material && staged && ` · ${staged > 0 ? "+" : ""}${staged}`}</Button>}
                 </div>;
               })}
             </div>)}

@@ -40,7 +40,7 @@ export default function PlaytestTray({ deck, catalog, tray, onStage, onApply, on
               if (item) onStage({ section: item.section, name: item.name, delta: -1 });
             }}>
               <option value="" disabled>{cuts.length ? "Choose a cut…" : "No cards to cut"}</option>
-              {cuts.map((item, index) => <option key={index} value={index}>{item.label} · {item.name} × {item.count}</option>)}
+              {cuts.map((item, index) => <option key={index} value={index}>{item.label} · {item.name}{item.section !== "material" && ` × ${item.count}`}</option>)}
             </Select>}
           {!items.length && <p className="text-sm text-ctp-subtext1">{sign > 0 ? "Choose + Tray on a search result." : "Choose a card here or use its Actions menu."}</p>}
           {items.map(item => {
@@ -50,9 +50,9 @@ export default function PlaytestTray({ deck, catalog, tray, onStage, onApply, on
             const label = EDITOR_SECTIONS.find(row => row.key === section)?.title;
             return <CardResult key={section + name} card={catalog.get(name)} name={name} newTab
               editionUuid={sign < 0 ? line?.printings?.[0]?.editionUuid : undefined}>
-              <p className="mb-2 text-sm tabular-nums">{label} · {count} → {count + delta < 0 ? "Too many cuts" : count + delta}</p>
-              <QuantityControl name={`staged ${sign > 0 ? "addition" : "cut"} of ${name} in ${label}`}
-                min={0} quantity={Math.abs(delta)} onChange={quantity => onStage({ ...item, delta: sign * quantity - delta })} />
+              <p className="mb-2 text-sm tabular-nums">{section === "material" ? label : <>{label} · {count} → {count + delta < 0 ? "Too many cuts" : count + delta}</>}</p>
+              {section !== "material" && <QuantityControl name={`staged ${sign > 0 ? "addition" : "cut"} of ${name} in ${label}`}
+                min={0} quantity={Math.abs(delta)} onChange={quantity => onStage({ ...item, delta: sign * quantity - delta })} />}
               <Button variant="ghost" size="sm" className="mt-1 w-full" aria-label={`Unstage ${name} in ${label}`}
                 onClick={() => onStage({ ...item, delta: -delta })}>Unstage</Button>
             </CardResult>;

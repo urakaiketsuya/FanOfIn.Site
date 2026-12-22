@@ -167,7 +167,7 @@ export type TrayChange = { section: DeckEditSection; name: string; delta: number
 export function stageTrayChange(tray: TrayChange[], change: TrayChange): TrayChange[] {
   const index = tray.findIndex(item => item.section === change.section && item.name === change.name);
   const delta = (tray[index]?.delta ?? 0) + change.delta;
-  if (!Number.isSafeInteger(delta)) return tray;
+  if (!Number.isSafeInteger(delta) || (change.section === "material" && Math.abs(delta) > 1)) return tray;
   if (!delta) return tray.filter((_, i) => i !== index);
   if (index < 0) return [...tray, change];
   return tray.map((item, i) => i === index ? { ...change, delta } : item);
@@ -185,6 +185,7 @@ export function previewTray(deck: EditableDeck, tray: TrayChange[], catalog: Rea
     if (!label || !Number.isSafeInteger(delta) || !delta) return { error: "Remove the invalid tray entry." };
     const line = next[section]?.find(item => item.card === name);
     const quantity = (line?.quantity ?? 0) + delta;
+    if (section === "material" && delta > 0 && quantity > 1) return { error: `Unstage ${name}. Material allows one copy.` };
     if (quantity < 0) return { error: `Only ${line?.quantity ?? 0} × ${name} in ${label}. Reduce the cut.` };
     if (delta > 0 && !catalog.has(name)) return { error: `${name} is unavailable in the catalog.` };
     if (quantity && quantity < (line?.printings ?? []).reduce((sum, p) => sum + p.quantity, 0)) {

@@ -118,11 +118,12 @@ export function EditableDecklistGrid({ onStageCut, layout, sectionNav, ownership
     }
   }
 
+  const canAdjust = selectedCards.every(card => card.section !== "material");
   const selectionTools = (
     <div className="grid grid-cols-2 gap-2">
       <Button size="sm" onClick={() => setSelected(new Set(sections.flatMap(section => section.lines.map(line => keyFor(section.key, line.card)))))}>Select all</Button>
       <Button size="sm" onClick={() => setSelected(new Set(sections.flatMap(section => section.lines
-        .filter(line => line.quantity < Math.max(1, Math.min(cardsByName.get(line.card)?.legality?.[format]?.limit ?? 4, 4)))
+        .filter(line => section.key !== "material" && line.quantity < Math.max(1, Math.min(cardsByName.get(line.card)?.legality?.[format]?.limit ?? 4, 4)))
         .map(line => keyFor(section.key, line.card)))))}>Below limit</Button>
     </div>
   );
@@ -136,6 +137,7 @@ export function EditableDecklistGrid({ onStageCut, layout, sectionNav, ownership
       <p className="p-1 font-normal text-ctp-subtext1">Shift-click to select a range.</p>
     </SelectionMenu>
     {selectedCards.length > 0 && <>
+      {canAdjust && <>
       <div className="ml-auto flex gap-0.5">
         <Button size="sm" aria-label="−1 each" className="rounded-r-sm" onClick={() => onAdjustSelected(selectedCards, -1)}>−1<span className="bulk-each"> each</span></Button>
         <Button size="sm" aria-label="+1 each" className="rounded-l-sm" onClick={() => onAdjustSelected(selectedCards, 1)}>+1<span className="bulk-each"> each</span></Button>
@@ -145,6 +147,7 @@ export function EditableDecklistGrid({ onStageCut, layout, sectionNav, ownership
           {[1, 2, 3, 4].map(quantity => <Button key={quantity} size="sm" aria-label={`Set each to ${quantity}`} onClick={() => onSetSelected(selectedCards, quantity)}>{quantity}</Button>)}
         </div>
       </SelectionMenu>
+      </>}
       <SelectionMenu label="Move">
         {destinations.map(({ key, title, disabled, suffix }) => {
           const here = selectedCards.every(card => card.section === key);
@@ -162,15 +165,15 @@ export function EditableDecklistGrid({ onStageCut, layout, sectionNav, ownership
   </div> : <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-ctp-blue/40 bg-ctp-base/95 p-2.5 shadow-lg backdrop-blur">
       <span role="status" className="mr-auto min-w-0 text-xs text-ctp-subtext1">{selectedCards.length ? `${selectedCards.length} card${selectedCards.length === 1 ? "" : "s"} selected` : "Select cards for bulk actions"}</span>
       {selectedCards.length > 0 && <button type="button" onClick={clearSelection} className="min-h-12 rounded-lg px-2.5 text-xs text-ctp-subtext1">Clear</button>}
-      <button type="button" disabled={selectedCards.length === 0} onClick={() => onAdjustSelected(selectedCards, -1)} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm font-medium text-ctp-text disabled:opacity-40">−1 each</button>
-      <button type="button" disabled={selectedCards.length === 0} onClick={() => onAdjustSelected(selectedCards, 1)} className="min-h-12 rounded-lg bg-ctp-blue px-3 text-sm font-medium text-ctp-base disabled:opacity-40">+1 each</button>
+      {canAdjust && <button type="button" disabled={selectedCards.length === 0} onClick={() => onAdjustSelected(selectedCards, -1)} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm font-medium text-ctp-text disabled:opacity-40">−1 each</button>}
+      {canAdjust && <button type="button" disabled={selectedCards.length === 0} onClick={() => onAdjustSelected(selectedCards, 1)} className="min-h-12 rounded-lg bg-ctp-blue px-3 text-sm font-medium text-ctp-base disabled:opacity-40">+1 each</button>}
       <MenuDetails className="relative">
         <summary className="flex min-h-12 cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-3 text-sm text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary>
         <div className="absolute right-0 top-full z-30 mt-2 max-h-[55dvh] overflow-y-auto w-60 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 shadow-xl">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-ctp-subtext0">Selection</p>
           <div className="mt-2">{selectionTools}</div>
-          <p className="mt-3 text-[10px] font-semibold uppercase tracking-wide text-ctp-subtext0">Set copies</p>
-          <div className="mt-2 grid grid-cols-4 gap-2">{[1, 2, 3, 4].map((quantity) => <button key={quantity} type="button" disabled={selectedCards.length === 0} onClick={() => onSetSelected(selectedCards, quantity)} className="min-h-12 rounded-lg border border-ctp-surface1 text-sm disabled:opacity-40">{quantity}</button>)}</div>
+          {canAdjust && <><p className="mt-3 text-[10px] font-semibold uppercase tracking-wide text-ctp-subtext0">Set copies</p>
+          <div className="mt-2 grid grid-cols-4 gap-2">{[1, 2, 3, 4].map((quantity) => <button key={quantity} type="button" disabled={selectedCards.length === 0} onClick={() => onSetSelected(selectedCards, quantity)} className="min-h-12 rounded-lg border border-ctp-surface1 text-sm disabled:opacity-40">{quantity}</button>)}</div></>}
           <label className="mt-3 block text-[10px] font-semibold uppercase tracking-wide text-ctp-subtext0">Move selected<select disabled={selectedCards.length === 0} defaultValue="" onChange={(event) => { if (event.target.value) { onMoveSelected(selectedCards, event.target.value as DeckCardDestination); event.target.value = ""; } }} className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs font-normal normal-case text-ctp-text disabled:opacity-40"><option value="">Choose section…</option>{destinations.map(({ key, title, disabled, suffix }) => <option key={key} value={key} disabled={disabled}>{title}{suffix}</option>)}</select></label>
           <button type="button" disabled={selectedCards.length === 0} onClick={removeSelection} className="mt-3 min-h-12 w-full rounded-lg border border-ctp-red/50 text-xs text-ctp-red disabled:opacity-40">Remove selected</button>
         </div>
