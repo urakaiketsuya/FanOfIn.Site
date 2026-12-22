@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Card } from "@gatcg/shared";
-import { editDeckSelection, editDeck, type EditableDeck } from "../src/lib/deckEditing.ts";
+import { stageTrayChange, previewTray, editDeckSelection, editDeck, type EditableDeck } from "../src/lib/deckEditing.ts";
 import { mapsToSelections, selectionsToMaps } from "../src/features/deckbuilder/model/builderTypes.ts";
 import { buildChosenDeck } from "../src/features/deckbuilder/engine/buildChosenDeck.ts";
 import { createBuilderShareParams, parseBuilderShareParams, saveBuilderSession, loadBuilderSession } from "../src/features/deckbuilder/persistence/builderPersistence.ts";
@@ -85,4 +85,30 @@ test("bulk edits roll back earlier changes when a printing or destination blocks
   assert.equal(editDeckSelection(deck, selected, { type: "set", quantity: 2 }, catalog), null);
   assert.equal(editDeckSelection(deck, selected, { type: "move", destination: "material" }, catalog), null);
   assert.deepEqual(deck, before);
+});
+
+test("tray nets opposing edits only within the same section and previews one immutable swap", () => {
+  const before = initial();
+  const add = { name: "Ally", section: "sideboard", delta: 2 } as const;
+  const cut = { name: "Ally", section: "main", delta: -2 } as const;
+  const tray = stageTrayChange([add], cut);
+  assert.deepEqual(stageTrayChange(tray, { ...add, delta: -2 }), [cut]);
+  const after = previewTray(before, tray, catalog).deck!;
+  assert.equal(after.main[0].quantity, 2);
+  assert.equal(after.sideboard[0].quantity, 3);
+  assert.deepEqual(before, initial());
+});
+
+test("tray rejects the entire batch for stale cuts, printing conflicts and invalid additions", () => {
+  const before = initial();
+  before.main[0].printings = [{ editionUuid: "A", quantity: 3 }];
+  const cut = { name: "Ally", section: "main", delta: -1 } as const;
+  const add = { name: "Ally", section: "sideboard", delta: 1 } as const;
+  assert.match(previewTray(before, [add, { ...cut, delta: -5 }], catalog).error!, /Only 4/);
+  assert.match(previewTray(before, [add, { ...cut, delta: -2 }], catalog).error!, /printings/);
+  assert.equal(previewTray(before, [cut, { ...add, section: "material" }], catalog).deck, undefined);
+  assert.equal(previewTray(before, [cut, { ...add, name: "Unknown" }], catalog).deck, undefined);
+  assert.deepEqual(previewTray(before, [cut, add], catalog).deck?.main[0].printings, before.main[0].printings);
+  assert.equal(before.main[0].quantity, 4);
+  assert.equal(before.sideboard[0].quantity, 1);
 });

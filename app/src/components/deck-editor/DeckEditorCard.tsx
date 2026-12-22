@@ -20,7 +20,8 @@ import QuantityControl from "./QuantityControl";
 import { deckDestinationEligibility } from "../../lib/deckSectionEligibility";
 import { EDITOR_SECTIONS, type DeckEditSection } from "../../lib/deckEditing";
 
-export default function DeckEditorCard({ view, ownership, warnings, highlighted, preview, line, card, section, onChangeQuantity, onPrintings, onMove, onRemove, selected, onSelect, list = false, stats, format = "UNKNOWN", canMoveToSong = false }: {
+export default function DeckEditorCard({ onStageCut, view, ownership, warnings, highlighted, preview, line, card, section, onChangeQuantity, onPrintings, onMove, onRemove, selected, onSelect, list = false, stats, format = "UNKNOWN", canMoveToSong = false }: {
+  onStageCut?: () => void;
   view?: EditorLayout["view"];
   ownership?: DeckCollectionLine;
   warnings?: string[];
@@ -92,6 +93,7 @@ export default function DeckEditorCard({ view, ownership, warnings, highlighted,
       <div className="mx-auto max-w-sm">
         <div className="mb-3 max-w-36"><CardResult card={card} name={line.card} editionUuid={line.printings?.[0]?.editionUuid} newTab /></div>
         <div className="flex flex-col gap-2">
+          {onStageCut && <Button onClick={() => { onStageCut(); setActionsOpen(false); }}>Stage one cut in tray</Button>}
           {destinations.length > 0 && <fieldset className="mb-2 grid min-w-0 gap-2 border-b border-ctp-surface1 pb-3">
             {line.quantity > 1 && <>
               <legend className="mb-2 text-sm font-semibold">Copies to move</legend>
