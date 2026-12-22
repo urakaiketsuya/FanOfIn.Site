@@ -103,7 +103,7 @@
   padding: 0 0.25rem 0.5rem;
 }
 
-@media (max-height: 32rem) {
+@media (max-height: 41rem) {
   .workbench-sidebar {
     position: static;
     max-height: none;
@@ -122,3 +122,12 @@
 
 [data-deck-workbench][data-density="standard"] { --tile-width: 10rem; }
 [data-deck-workbench][data-density="large"] { --tile-width: 13rem; }
+
+[data-deck-workbench] details[data-deck-section] > summary {
+  scroll-margin-top: 6rem;
+}
+
+[data-deck-workbench] [data-cost-match] {
+  outline: 2px solid var(--catppuccin-color-yellow);
+  outline-offset: 1px;
+}

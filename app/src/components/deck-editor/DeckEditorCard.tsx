@@ -19,7 +19,8 @@ import QuantityControl from "./QuantityControl";
 import { deckDestinationEligibility } from "../../lib/deckSectionEligibility";
 import { EDITOR_SECTIONS, type DeckEditSection } from "../../lib/deckEditing";
 
-export default function DeckEditorCard({ preview, line, card, section, onChangeQuantity, onPrintings, onMove, onRemove, selected, onSelect, list = false, stats, format = "UNKNOWN", canMoveToSong = false }: {
+export default function DeckEditorCard({ highlighted, preview, line, card, section, onChangeQuantity, onPrintings, onMove, onRemove, selected, onSelect, list = false, stats, format = "UNKNOWN", canMoveToSong = false }: {
+  highlighted?: boolean;
   preview?: boolean;
   canMoveToSong?: boolean;
   format?: DeckFormat;
@@ -49,9 +50,9 @@ export default function DeckEditorCard({ preview, line, card, section, onChangeQ
     });
   }
   const editionUuid = line.printings?.[0]?.editionUuid;
-  const art = <CardArtTile card={card} editionUuid={editionUuid} name={line.card} />;
+  const art = <CardArtTile cornerBadge={highlighted ? "Cost match" : undefined} card={card} editionUuid={editionUuid} name={line.card} />;
   const title = card && !card.uuid?.startsWith("preview:") ? <Link to={`/cards/${card.slug}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center break-words text-sm font-medium text-ctp-text underline decoration-ctp-surface1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ctp-blue">{line.card}<span className="sr-only"> (card details in a new tab)</span></Link> : <p className="flex min-h-12 items-center break-words text-sm font-medium">{line.card}</p>;
-  return <article ref={changeRef} className={`state-arrive @container min-w-0 rounded-xl border bg-ctp-mantle p-2 ${selected ? "border-ctp-blue ring-2 ring-ctp-blue/30" : cardLegalityStatus(card, format) === "banned" ? "border-ctp-red/60" : "border-ctp-surface1"}`}>
+  return <article data-cost-match={highlighted || undefined} ref={changeRef} className={`state-arrive @container min-w-0 rounded-xl border bg-ctp-mantle p-2 ${selected ? "border-ctp-blue ring-2 ring-ctp-blue/30" : cardLegalityStatus(card, format) === "banned" ? "border-ctp-red/60" : "border-ctp-surface1"}`}>
     <div className={list ? "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)]" : "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:block"}>
       {preview ? <CardHoverPreview anchored image={cardWithPrinting(card, editionUuid)?.editions[0]?.image} alt={line.card}>
         <span draggable data-drag-card={line.card} title="Drag to move copies between sections" className="block cursor-grab select-none [&_img]:pointer-events-none">{art}</span>

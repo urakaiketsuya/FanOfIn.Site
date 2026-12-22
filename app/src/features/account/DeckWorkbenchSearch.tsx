@@ -97,7 +97,7 @@ export default function DeckWorkbenchSearch({ catalog, deck, onAdd }: {
         {EDITOR_SECTIONS.map(section => <option key={section.key} value={section.key}>{section.title}</option>)}
       </Select>
     </label>
-    {expanded && <div ref={popup} className="relative max-h-[clamp(5rem,calc(100dvh-31rem),18rem)] overflow-y-auto rounded-lg border border-ctp-surface1 bg-ctp-base"
+    {expanded && <div ref={popup} className="relative max-h-[clamp(4rem,calc(100dvh-38rem),18rem)] overflow-y-auto rounded-lg border border-ctp-surface1 bg-ctp-base"
       onScroll={event => {
         const list = event.currentTarget;
         if (limit < eligible.length && list.scrollTop + list.clientHeight >= list.scrollHeight - 80) setLimit(limit + 24);

@@ -26,7 +26,8 @@ import { useActionNotice } from "../../components/ui/toast/useActionNotice";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import { automaticDeckSection, editDeck, type DeckEdit, type EditableDeck } from "../../lib/deckEditing";
 import DeckAddCardBrowser from "./DeckAddCardBrowser";
-import DeckWorkbenchStats from "./DeckWorkbenchStats";
+import { basicDeckStats } from "@gatcg/shared";
+import DeckWorkbenchStats, { type CostSelection } from "./DeckWorkbenchStats";
 import DeckWorkbenchSearch from "./DeckWorkbenchSearch";
 import EditorDialog from "../../components/deck-editor/EditorDialog";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -396,6 +397,22 @@ export default function MyDeckDetail() {
     busy || !desktop || active !== "decklist" || collectionView || editorMode !== "cards",
     applySharedEdit,
   );
+  const [costSelection, setCostSelection] = useState<CostSelection | null>(null);
+  const workbenchDeck = editing ? editedDecklist : deck?.decklist;
+  const composition = useMemo(() => {
+    if (!desktop || !workbenchDeck) return null;
+    return {
+      main: basicDeckStats(workbenchDeck.main, workbenchCards, "composition"),
+      material: basicDeckStats(workbenchDeck.material, workbenchCards, "composition"),
+      sideboard: workbenchDeck.sideboard.reduce((sum, line) => sum + line.quantity, 0),
+    };
+  }, [desktop, workbenchDeck, workbenchCards]);
+  const costSection = costSelection?.curve === "reserve" ? "main" : "material";
+  const bucket = costSelection && composition?.[costSection][costSelection.curve].find(row => row.label === costSelection.label);
+  useEffect(() => {
+    if (costSelection && !bucket) setCostSelection(null);
+  }, [costSelection, bucket]);
+
   const [density, setDensity] = useBrowseState("workbench-density", "compact");
   const workbenchRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -447,7 +464,16 @@ export default function MyDeckDetail() {
   const comparePath = `/compare?custom=${encodeURIComponent(encodeCustomDecks([{ label: deck.title, decklist: deck.decklist, format: deck.format }]))}`;
   const goldfishPath = `/goldfish?deck=${encodeURIComponent(deck.id)}&custom=${encodeURIComponent(encodeCustomDecks([{ label: deck.title, decklist: deck.decklist, format: deck.format }]))}`;
   const editedSideboardPoints = cardCatalog.length === 0 ? undefined : editedDecklist.sideboard.reduce((sum, line) => sum + line.quantity * sideboardPointCost(catalogByName.get(line.card)), 0);
-  const grid = <EditableDecklistGrid preview={desktop} fixedOrder={desktop} showLegalityWarning={false} onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={desktop ? undefined : section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editing ? editedDecklist : deck.decklist} cardsByName={workbenchCards} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />;
+  function jumpToSection(key: string) {
+    const section = workbenchRef.current?.querySelector<HTMLDetailsElement>(`details[data-deck-section="${key}"]`);
+    if (!section) return;
+    section.open = true;
+    const summary = section.querySelector("summary");
+    summary?.focus({ preventScroll: true });
+    summary?.scrollIntoView({ block: "start" });
+  }
+
+  const grid = <EditableDecklistGrid highlight={desktop && bucket ? { section: costSection, names: new Set(bucket.lines.map(line => line.name)) } : undefined} preview={desktop} fixedOrder={desktop} showLegalityWarning={false} onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={desktop ? undefined : section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editing ? editedDecklist : deck.decklist} cardsByName={workbenchCards} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />;
   const textEditor = <label className="block text-sm">Deck list text<textarea aria-label="Deck list text" rows={18} value={deckText} onChange={event => { commitEdit(event.target.value); setEditing(true); }} className="mt-2 w-full rounded-md border border-ctp-surface1 bg-ctp-base p-4 font-mono text-sm" /></label>;
   const warning = <><DeckLegalityWarning deck={editedDecklist} catalog={catalogByName} format={deck.format} constructionErrors={editingValidation.constructionErrors} plain={needsMainCards} onReviewSideboard={editedSideboardPoints !== undefined && editedSideboardPoints > SIDEBOARD_POINT_BUDGET && editorMode !== "text" ? () => {
           const section = deckEditorRef.current?.querySelector<HTMLDetailsElement>('[data-deck-section="sideboard"]');
@@ -479,6 +505,14 @@ export default function MyDeckDetail() {
       </fieldset>
     </div>
     <aside aria-label="Deck tools" className="workbench-sidebar min-w-0">
+      {editorMode === "cards" && <nav aria-label="Deck sections" className="mb-2 flex items-center gap-2">
+        <Select aria-label="Jump to section" className="flex-1" value="" onChange={event => jumpToSection(event.target.value)}>
+          <option value="" disabled>Jump to section</option>
+          {EDIT_SECTIONS.map(({ key, title }) => workbenchDeck?.[key]?.length ? <option key={key} value={key}>{title}</option> : null)}
+          <option value="maybeboard">Maybeboard</option>
+        </Select>
+        {bucket && <Button size="sm" onClick={() => setCostSelection(null)}>Clear cost {bucket.label}</Button>}
+      </nav>}
       <Panel padding="sm">
         <fieldset disabled={busy} className="min-w-0">
           <DeckWorkbenchSearch catalog={catalogByName} deck={{ ...(editing ? editedDecklist : deck.decklist), maybeboard: maybeboardLines }}
@@ -489,7 +523,8 @@ export default function MyDeckDetail() {
         {saveBar}
         {error && <Panel role="alert" tone="danger" padding="sm" className="text-sm text-ctp-red">{error}</Panel>}
         <p role="status" className="empty:hidden text-sm text-ctp-subtext1">{workbenchNotice}</p>
-        <DeckWorkbenchStats deck={editing ? editedDecklist : deck.decklist} catalog={workbenchCards} sideboardPoints={editedSideboardPoints} />
+        {composition && <DeckWorkbenchStats {...composition} sideboardPoints={editedSideboardPoints}
+          selection={costSelection} onSelect={editorMode === "cards" ? setCostSelection : undefined} />}
         <fieldset disabled={busy} className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <EditorModeSwitch value={editorMode} onChange={setEditorMode} label="Deck editing mode" />
