@@ -202,3 +202,7 @@ tbody tr:hover { @apply bg-ctp-surface0/60; }
 @media (prefers-reduced-motion: reduce) {
   .aurora-background::before { animation: none; }
 }
+
+@media (min-width: 64rem) {
+  html:has([data-deck-workbench]) { scrollbar-gutter: stable; }
+}

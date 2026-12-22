@@ -22,6 +22,7 @@ import { useActionNotice } from "../../components/ui/toast/useActionNotice";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import { automaticDeckSection, editDeck, type DeckEdit, type EditableDeck } from "../../lib/deckEditing";
 import DeckAddCardBrowser from "./DeckAddCardBrowser";
+import DeckWorkbenchSearch from "./DeckWorkbenchSearch";
 import EditorDialog from "../../components/deck-editor/EditorDialog";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useLocation, useNavigate, Navigate, Link, useParams } from "react-router-dom";
@@ -80,6 +81,15 @@ export default function MyDeckDetail() {
   const [publicView, setPublicView] = useState(false);
   const deckEditorRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
+  const [desktop, setDesktop] = useState(() => window.matchMedia("(min-width: 64rem)").matches);
+  const [collectionView, setCollectionView] = useState(false);
+  const restoredDesktopDraft = useRef<string | null>(null);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 64rem)");
+    const update = () => { setDesktop(media.matches); if (media.matches) setBrowserOpen(false); };
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const [collectionDraft, setCollectionDraft] = useState({ dirty: false, saving: false });
   const [editorMode, setEditorMode] = useState<"cards" | "text">("cards");
   const [maybeboardOpen, setMaybeboardOpen] = useState(false);
@@ -94,7 +104,12 @@ export default function MyDeckDetail() {
   const [tagsText, setTagsText] = useState("");
   const [busy, setBusy] = useState(false);
   const editFeedback = useDeckEditFeedback();
-  const setNotice = useActionNotice();
+  const announceAction = useActionNotice();
+  const [workbenchNotice, setWorkbenchNotice] = useState("");
+  function setNotice(message: string) {
+    if (desktop && !collectionView && active === "decklist") setWorkbenchNotice(message);
+    else announceAction(message);
+  }
   const { notify, dismiss } = useToast();
   const actionErrorToast = useRef("");
   const [tab, setTab] = useTabParam<DeckTab>("tab", DECK_TAB_KEYS, "decklist");
@@ -121,6 +136,7 @@ export default function MyDeckDetail() {
     if (deck && savedNames.size === currentNames.size && [...currentNames].every(name => savedNames.has(name))) return deck.championName;
     return findDeckChampionName(editedDecklist.material, editedCardsByName)?.split(",")[0].trim() ?? null;
   }, [deck, editedDecklist.material, editedCardsByName]);
+  const workbenchCards = useMemo(() => desktop ? new Map([...catalogByName, ...editedCardsByName]) : editedCardsByName, [desktop, catalogByName, editedCardsByName]);
   const editedCardChangeCount = useMemo(() => {
     if (!deck) return 0;
     const quantities = (decklist: OmnidexDecklist) => new Map(EDIT_SECTIONS.flatMap(({ key }) => (decklist[key] ?? []).map((line) => [`${key}:${line.card}`, JSON.stringify([line.quantity, line.printings ?? []])] as const)));
@@ -138,7 +154,7 @@ export default function MyDeckDetail() {
     return before.filter(name => common.has(name)).some((name, index) => name !== retained[index]);
   }));
   const hasUnsavedChanges = orderChanged || JSON.stringify(extractDeckPrintings(editedDecklist)) !== JSON.stringify(extractDeckPrintings(deck?.decklist ?? { main: [], material: [], sideboard: [] })) || editedCardChangeCount > 0 || maybeboardText !== savedMaybeboardText;
-  const draft = useSavedDeckDraft(deck, editing, hasUnsavedChanges, { deckText, maybeboardText });
+  const { read: readDraft, restore: restoreDraft, clear: clearDraft } = useSavedDeckDraft(deck, editing, hasUnsavedChanges, { deckText, maybeboardText });
   const previousDecklist = useMemo(() => {
     if (!deck) return undefined;
     const current = deck.versions.find((version) => version.id === deck.currentVersionId);
@@ -177,22 +193,25 @@ export default function MyDeckDetail() {
   function commitEdit(nextDeckText: string, nextMaybeboardText = maybeboardText) {
     if (nextDeckText === deckText && nextMaybeboardText === maybeboardText) return;
     editFeedback.clear();
+    setWorkbenchNotice("");
     commit(nextDeckText, nextMaybeboardText);
   }
   function undoEdit() { editFeedback.clear(); undo(); }
   function redoEdit() { editFeedback.clear(); redo(); }
 
   function applySharedEdit(action: DeckEdit) {
+    if (busy) return false;
     const current: EditableDeck = { ...(editing ? editedDecklist : deck!.decklist), maybeboard: maybeboardLines };
     const next = editDeck(current, action, catalogByName);
-    if (next === current) { if (action.type === "quantity" || action.type === "move") setNotice("Review the card’s printings before reducing or moving these copies."); return; }
+    if (next === current) { if (action.type === "quantity" || action.type === "move") setNotice("Review the card’s printings before reducing or moving these copies."); return false; }
     if (next.maybeboard.reduce((n, line) => n + line.quantity, 0) > current.maybeboard.reduce((n, line) => n + line.quantity, 0)) setMaybeboardOpen(true);
     commitEdit(buildDecklistText(next), next.maybeboard.map((line) => printingCardLine(line)).join("\n"));
     setEditing(true);
-    editFeedback.report(current, next, action, catalogByName, deck!.format, () => {
+    if (!desktop) editFeedback.report(current, next, action, catalogByName, deck!.format, () => {
       setDeckText(buildDecklistText(current)); setMaybeboardText(current.maybeboard.map(line => printingCardLine(line)).join("\n"));
       setEditHistory(history => ({ past: history.past.slice(0, -1), future: [{ deckText: buildDecklistText(next), maybeboardText: next.maybeboard.map(line => printingCardLine(line)).join("\n") }] }));
     });
+    return true;
   }
   function changeMaybeboardQuantity(name: string, quantity: number, printings?: CardPrintingAllocation[]) { applySharedEdit({ type: "quantity", section: "maybeboard", name, quantity, printings }); }
   function removeMaybeboardCard(name: string) { applySharedEdit({ type: "remove", section: "maybeboard", name }); }
@@ -200,7 +219,7 @@ export default function MyDeckDetail() {
 
   function startEditing(addition?: CardDeckAddition) {
     const savedDeckText = buildDecklistText(deck!.decklist);
-    const initial = draft.restore({ deckText: savedDeckText, maybeboardText: savedMaybeboardText });
+    const initial = restoreDraft({ deckText: savedDeckText, maybeboardText: savedMaybeboardText });
     let next = initial;
     if (addition) {
       try { next = addCardToSnapshot(initial, addition, catalogByName); }
@@ -210,6 +229,7 @@ export default function MyDeckDetail() {
     setEditHistory({ past: next !== initial ? [initial] : [], future: [] });
     setSaveAsNewVersion(false);
     setSaveDetailsOpen(false);
+    setCollectionView(false);
     setEditing(true);
     if (tab !== "decklist") setTab("decklist");
   }
@@ -222,6 +242,17 @@ export default function MyDeckDetail() {
     }
   });
 
+  useEffect(() => {
+    if (!desktop || !deck || loadingDeck || restoredDesktopDraft.current === deck.id) return;
+    restoredDesktopDraft.current = deck.id;
+    if (editing || location.state?.edit) return;
+    const saved = readDraft();
+    if (!saved) return;
+    setDeckText(saved.deckText);
+    setMaybeboardText(saved.maybeboardText);
+    setEditing(true);
+  }, [deck, desktop, editing, loadingDeck, location.state, readDraft, setDeckText, setMaybeboardText]);
+
   function cancelEditing() {
     if (hasUnsavedChanges && !window.confirm(`Discard ${editedCardChangeCount || "the"} unsaved deck change${editedCardChangeCount === 1 ? "" : "s"}?`)) return;
     setDeckText(buildDecklistText(deck!.decklist));
@@ -229,9 +260,13 @@ export default function MyDeckDetail() {
     setEditHistory({ past: [], future: [] });
     setCardInput("");
     setAddDestination("automatic");
+    setSaveAsNewVersion(false);
+    setSaveDetailsOpen(false);
+    setChangeNote("");
+    setWorkbenchNotice("");
     editFeedback.clear();
     setEditing(false);
-    draft.clear();
+    clearDraft();
   }
 
   const pendingRestore = useRef<{ key: string; requestId: string } | null>(null);
@@ -257,9 +292,9 @@ export default function MyDeckDetail() {
       if (saveAsNewVersion) await accountApi.createDeckVersion(deck!.id, command);
       else await accountApi.updateDeckDecklist(deck!.id, command);
       trackEvent(saveAsNewVersion ? "deck_version_saved" : "deck_updated");
-      await refresh(); setChangeNote(""); setSaveDetailsOpen(false); setEditing(false);
+      await refresh(); setChangeNote(""); setSaveDetailsOpen(false); setSaveAsNewVersion(false); setEditing(false);
       setEditHistory({ past: [], future: [] });
-      draft.clear();
+      clearDraft();
       editFeedback.clear();
       setNotice(saveAsNewVersion ? "Saved as a new version." : "Deck updated.");
     });
@@ -284,7 +319,9 @@ export default function MyDeckDetail() {
     if (next === initial) return;
     commitEdit(buildDecklistText(next), next.maybeboard.map((line) => printingCardLine(line)).join("\n"));
     const banned = newlyAddedBannedCards(initial, next, catalogByName, deck!.format);
-    notify({ message: banned.length ? `Selection updated. ${banned.length} banned card${banned.length === 1 ? "" : "s"} increased; review the deck warnings.` : "Selection updated. Undo is available in the editor.", tone: banned.length ? "warning" : "success", key: "bulk-edit" });
+    const message = banned.length ? `Selection updated. ${banned.length} banned card${banned.length === 1 ? "" : "s"} increased; review the deck warnings.` : "Selection updated.";
+    if (desktop) setWorkbenchNotice(message);
+    else notify({ message, tone: banned.length ? "warning" : "success", key: "bulk-edit" });
   }
   function adjustSelectedCards(cards: { section: DeckSectionKey; name: string }[], delta: number) {
     editSelected(cards, (selected, quantity) => ({ type: "quantity", ...selected, quantity: Math.max(1, quantity + delta) }));
@@ -336,7 +373,11 @@ export default function MyDeckDetail() {
   async function run(action: () => Promise<void>) {
     dismiss(actionErrorToast.current);
     setBusy(true); setError(null);
-    try { await action(); } catch (reason) { setError(reason instanceof Error ? reason.message : "Something went wrong"); actionErrorToast.current = notify({ tone: "error", message: reason instanceof Error ? reason.message : "The action failed. Please try again.", key: "action-error" }); }
+    try { await action(); } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "The action failed. Please try again.";
+      setError(message);
+      if (!desktop || collectionView || active !== "decklist") actionErrorToast.current = notify({ tone: "error", message, key: "action-error" });
+    }
     finally { setBusy(false); }
   }
 
@@ -354,23 +395,78 @@ export default function MyDeckDetail() {
   const comparePath = `/compare?custom=${encodeURIComponent(encodeCustomDecks([{ label: deck.title, decklist: deck.decklist, format: deck.format }]))}`;
   const goldfishPath = `/goldfish?deck=${encodeURIComponent(deck.id)}&custom=${encodeURIComponent(encodeCustomDecks([{ label: deck.title, decklist: deck.decklist, format: deck.format }]))}`;
   const editedSideboardPoints = cardCatalog.length === 0 ? undefined : editedDecklist.sideboard.reduce((sum, line) => sum + line.quantity * sideboardPointCost(catalogByName.get(line.card)), 0);
+  const grid = <EditableDecklistGrid fixedOrder={desktop} showLegalityWarning={false} onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={desktop ? undefined : section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editing ? editedDecklist : deck.decklist} cardsByName={workbenchCards} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />;
+  const textEditor = <label className="block text-sm">Deck list text<textarea aria-label="Deck list text" rows={18} value={deckText} onChange={event => { commitEdit(event.target.value); setEditing(true); }} className="mt-2 w-full rounded-md border border-ctp-surface1 bg-ctp-base p-4 font-mono text-sm" /></label>;
+  const warning = <><DeckLegalityWarning deck={editedDecklist} catalog={catalogByName} format={deck.format} constructionErrors={editingValidation.constructionErrors} plain={needsMainCards} onReviewSideboard={editedSideboardPoints !== undefined && editedSideboardPoints > SIDEBOARD_POINT_BUDGET && editorMode !== "text" ? () => {
+          const section = deckEditorRef.current?.querySelector<HTMLDetailsElement>('[data-deck-section="sideboard"]');
+          if (!section) return;
+          section.open = true;
+          section.querySelector("summary")?.focus({ preventScroll: true });
+          section.scrollIntoView({ block: "nearest" });
+        } : undefined} />
+        {needsMainCards && <ChampionMessage speaker="Beatrice" className="mt-3" action={desktop ? undefined : { label: "Add Main deck cards", onClick: () => { setAddDestination("main"); setCardInput(""); setBrowserOpen(true); } }}>
+          Your Main deck has {editedMainCount} cards. Add {MAIN_DECK_MINIMUM - editedMainCount} to reach the {MAIN_DECK_MINIMUM}-card minimum.
+        </ChampionMessage>}</>;
+  const trimTools = <details className="group mt-3 rounded-lg border border-ctp-surface1 bg-ctp-mantle p-3">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">Bulk tools<DisclosureChevron className="group-open:rotate-180" /></summary>
+          <div className="flex flex-wrap items-center gap-2">
+          <label className="text-xs text-ctp-subtext1" htmlFor="my-deck-trim-max">Trim every card to at most</label>
+          <input id="my-deck-trim-max" type="number" min={1} max={4} value={trimMax} onChange={(event) => { const next = Number(event.target.value); if (Number.isInteger(next)) setTrimMax(Math.max(1, Math.min(4, next))); }} className="w-14 rounded-md border border-ctp-surface1 bg-ctp-base px-2 py-1 text-xs text-ctp-text" />
+          <button type="button" disabled={trimPreview.affected.length === 0} onClick={() => trimToMaxCopies(trimMax)} className="min-h-12 rounded-md border border-ctp-surface1 px-2.5 py-1 text-xs text-ctp-subtext1 hover:border-ctp-blue hover:text-ctp-text disabled:opacity-40">Apply trim</button>
+          </div>
+          <p className="mt-2 text-xs text-ctp-subtext0">{trimPreview.affected.length === 0 ? `No cards exceed ${trimMax}×.` : `${trimPreview.affected.length} card${trimPreview.affected.length === 1 ? "" : "s"} will lose ${trimPreview.copiesRemoved} total cop${trimPreview.copiesRemoved === 1 ? "y" : "ies"}: ${trimPreview.affected.slice(0, 4).map((line) => `${line.card} ${line.quantity}×→${trimMax}×`).join(" · ")}${trimPreview.affected.length > 4 ? ` · +${trimPreview.affected.length - 4} more` : ""}`}</p>
+
+        </details>;
+  const maybeboard = <MaybeboardPanel onAdd={desktop ? undefined : () => { setAddDestination("maybeboard"); setCardInput(""); setBrowserOpen(true); }} onPrintings={(name, printings) => applySharedEdit({ type: "printings", section: "maybeboard", name, printings })} open={maybeboardOpen} onOpenChange={setMaybeboardOpen} format={deck.format} editing={editing} busy={busy} maybeboardText={maybeboardText} maybeboardLines={maybeboardLines} cardsByName={catalogByName} onMoveAll={addMaybeboardToEditor} onSave={() => void saveMaybeboard()} onChangeQuantity={changeMaybeboardQuantity} onMove={moveMaybeboardCard} onRemove={removeMaybeboardCard} onTextChange={text => editing ? commitEdit(deckText, text) : setMaybeboardText(text)} />;
+  const saveBar = <DeckSaveBar workbench={desktop ? { dirty: hasUnsavedChanges, editing } : undefined} onUndo={undoEdit} onRedo={redoEdit} canUndo={editHistory.past.length > 0} canRedo={editHistory.future.length > 0} busy={busy} orderChanged={orderChanged} changedEntries={editedCardChangeCount + (maybeboardText !== savedMaybeboardText ? 1 : 0)} currentChampion={deck.championName} detectedChampion={editedChampionName} detailsOpen={saveDetailsOpen} saveAsNewVersion={saveAsNewVersion} changeNote={changeNote} onDetailsOpenChange={setSaveDetailsOpen} onSaveModeChange={setSaveAsNewVersion} onChangeNote={setChangeNote} onCancel={cancelEditing} onSave={saveEditedDeck} />;
+  const desktopWorkbench = desktop && !collectionView && <div data-deck-workbench className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)_19rem] items-start gap-6">
+    <div className="min-w-0">
+      <fieldset disabled={busy} className="min-w-0">
+        <div ref={deckEditorRef}>{editorMode === "text" ? textEditor : grid}</div>
+        {maybeboard}
+      </fieldset>
+    </div>
+    <aside aria-label="Deck tools" className="min-w-0 space-y-4 [@media(min-height:850px)]:sticky [@media(min-height:850px)]:top-28">
+      <Panel padding="sm">
+        <fieldset disabled={busy} className="min-w-0">
+          <DeckWorkbenchSearch catalog={catalogByName} deck={{ ...(editing ? editedDecklist : deck.decklist), maybeboard: maybeboardLines }}
+            onAdd={(name, section) => applySharedEdit({ type: "add-many", additions: [{ name, section, quantity: 1 }] })} />
+          <div className="flex flex-wrap items-center gap-2">
+            <EditorModeSwitch value={editorMode} onChange={setEditorMode} label="Deck editing mode" />
+            <PackagePicker deck={{ ...editedDecklist, maybeboard: maybeboardLines }} catalog={catalogByName} onEdit={applySharedEdit} />
+          </div>
+        </fieldset>
+      </Panel>
+      {error && <Panel role="alert" tone="danger" padding="sm" className="text-sm text-ctp-red">{error}</Panel>}
+      {saveBar}
+      <p role="status" className="empty:hidden text-sm text-ctp-subtext1">{workbenchNotice}</p>
+      {editing && trimTools}
+      {warning}
+    </aside>
+  </div>;
+
 
   return <PageLayout width="fluid" data-component="MyDeckDetail">
     <Link to="/decks/edit" onClick={(event) => { if (!allowNavigation()) event.preventDefault(); }} className="inline-flex min-h-control items-center text-sm text-ctp-blue hover:underline">← My Decks</Link>
     <div className="mt-4">
       <UserDeckHeader actions={<>
-        <Button variant="primary" className="w-[7rem] shrink-0" disabled={!editing && collectionDraft.saving} onClick={() => {
+        {desktop ? <Button disabled={editing || collectionDraft.saving} aria-pressed={collectionView && active === "decklist"} onClick={() => {
+          if (collectionDraft.saving || (collectionDraft.dirty && !window.confirm("Discard your unsaved collection changes?"))) return;
+          setCollectionDraft({ dirty: false, saving: false });
+          setCollectionView(active !== "decklist" || !collectionView);
+          if (tab !== "decklist") setTab("decklist");
+        }}>Collection</Button> : <Button variant="primary" className="w-[7rem] shrink-0" disabled={!editing && collectionDraft.saving} onClick={() => {
           if (editing) {
             if (tab !== "decklist") setTab("decklist");
             else { setCardInput(""); setBrowserOpen(true); }
           } else if (!collectionDraft.dirty || window.confirm("Discard your unsaved collection changes and edit the deck?")) {
             startEditing();
           }
-        }}>{editing ? (tab === "decklist" ? "Add cards" : "View draft") : "Edit deck"}</Button>
+        }}>{editing ? (tab === "decklist" ? "Add cards" : "View draft") : "Edit deck"}</Button>}
         <MenuDetails className="relative"><summary className="flex min-h-12 cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-4 py-2 text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary><div className="absolute right-0 top-full z-30 mt-2 grid max-h-[60dvh] max-w-[calc(100vw-2rem)] overflow-y-auto [&>a]:min-h-control [&>button]:min-h-control min-w-52 gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl"><Link to={goldfishPath} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "test" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Playtest</Link><Link to={`/deck-review?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "tune" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Improve deck</Link><Link to={`/match-log?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "record" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-blue hover:bg-ctp-mantle">Record a match</Link><Link to={comparePath} state={{ compareOwnedDeckId: deck.id }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Compare decks</Link><div className="my-1 border-t border-ctp-surface1" /><DecklistActions decklist={deck.decklist} cardsByName={catalogByName} deckTitle={deck.title} deckOwner={exportOwner} /></div></MenuDetails> </>} decklist={deck.decklist} title={deck.title} championName={savedChampionName} format={deck.format} visibility={deck.visibility} />
     </div>
     <div className="mt-6"><Tabs tabs={DECK_TABS} active={active} onChange={setTab} label="Deck details" baseId="owned-deck" wrap /></div>
-    {error && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
+    {error && (!desktop || collectionView || active !== "decklist") && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
 
     <TabPanel baseId="owned-deck" tab="manage" active={active} keepMounted className="mt-6">
       <div className="space-y-3">
@@ -415,39 +511,19 @@ export default function MyDeckDetail() {
       <UserDeckStats decklist={deck.decklist} championName={savedChampionName} format={deck.format} title={deck.title} ownerDeckId={deck.id} previousDecklist={previousDecklist} />
       <DeckMatchLogSummary deckId={deck.id} />
     </TabPanel>
-    <TabPanel baseId="owned-deck" tab="decklist" active={active} keepMounted><UserDecklistPanel cardResults={active === "decklist"} onCollectionDraftChange={setCollectionDraft} championName={savedChampionName} showCollectionSummary showActions={false} showStats={false} deckTitle={deck.title} deckOwner={exportOwner} decklist={deck.decklist} format={deck.format} ownerDeckId={editing ? undefined : deck.id} collectionSource={editing ? undefined : `Deck: ${deck.title}`} showBuilderAction={false} showAnalysis={false}>
-      {editing ? <div className="mt-3">
+    <TabPanel baseId="owned-deck" tab="decklist" active={active} keepMounted>{desktop && !collectionView ? desktopWorkbench : <UserDecklistPanel cardResults={active === "decklist"} onCollectionDraftChange={setCollectionDraft} championName={savedChampionName} showCollectionSummary showActions={false} showStats={false} deckTitle={deck.title} deckOwner={exportOwner} decklist={deck.decklist} format={deck.format} ownerDeckId={editing ? undefined : deck.id} collectionSource={editing ? undefined : `Deck: ${deck.title}`} showBuilderAction={false} showAnalysis={false}>
+      {editing && !desktop ? <div className="mt-3">
         <div className="mb-3 flex flex-wrap items-center gap-2"><PackagePicker deck={{ ...editedDecklist, maybeboard: maybeboardLines }} catalog={catalogByName} onEdit={applySharedEdit} /><EditorModeSwitch value={editorMode} onChange={setEditorMode} label="Deck editing mode" /></div>
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-ctp-surface1 bg-ctp-base p-2"><span className="mr-auto text-xs text-ctp-subtext1">{hasUnsavedChanges ? "Draft saved on this device" : "No unsaved changes"}</span><button type="button" disabled={editHistory.past.length === 0} onClick={undoEdit} className="min-h-12 rounded-md border border-ctp-surface1 px-3 text-xs disabled:opacity-40">Undo</button><button type="button" disabled={editHistory.future.length === 0} onClick={redoEdit} className="min-h-12 rounded-md border border-ctp-surface1 px-3 text-xs disabled:opacity-40">Redo</button></div>
         <div className="mb-4 rounded-lg border border-ctp-surface1 bg-ctp-base p-3"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">Section balance</p><DeckSectionBalance compact sideboardPoints={editedSideboardPoints} counts={{ main: editedDecklist.main.reduce((sum, line) => sum + line.quantity, 0), material: editedDecklist.material.reduce((sum, line) => sum + line.quantity, 0), sideboard: editedDecklist.sideboard.reduce((sum, line) => sum + line.quantity, 0) }} /></div>
         {browserOpen && <EditorDialog count={EDIT_SECTIONS.reduce((sum, { key }) => sum + (editedDecklist[key] ?? []).reduce((n, line) => n + line.quantity, 0), 0)} onDismiss={() => setBrowserOpen(false)}><DeckAddCardBrowser format={deck.format} query={cardInput} onQuery={setCardInput} destination={addDestination} onDestination={setAddDestination} names={cardNames} catalog={catalogByName} deck={{ ...editedDecklist, maybeboard: maybeboardLines }} onEdit={applySharedEdit} /></EditorDialog>}
-        <DeckLegalityWarning deck={editedDecklist} catalog={catalogByName} format={deck.format} constructionErrors={editingValidation.constructionErrors} plain={needsMainCards} onReviewSideboard={editedSideboardPoints !== undefined && editedSideboardPoints > SIDEBOARD_POINT_BUDGET && editorMode !== "text" ? () => {
-          const section = deckEditorRef.current?.querySelector<HTMLDetailsElement>('[data-deck-section="sideboard"]');
-          if (!section) return;
-          section.open = true;
-          section.querySelector("summary")?.focus({ preventScroll: true });
-          section.scrollIntoView({ block: "nearest" });
-        } : undefined} />
-        {needsMainCards && <ChampionMessage speaker="Beatrice" className="mt-3" action={{ label: "Add Main deck cards", onClick: () => { setAddDestination("main"); setCardInput(""); setBrowserOpen(true); } }}>
-          Your Main deck has {editedMainCount} cards. Add {MAIN_DECK_MINIMUM - editedMainCount} to reach the {MAIN_DECK_MINIMUM}-card minimum.
-        </ChampionMessage>}
+        {warning}
 
-        <div ref={deckEditorRef} className="mt-4">{editorMode === "text" ? <label className="block text-sm">Deck list text<textarea aria-label="Deck list text" rows={18} value={deckText} onChange={event => commitEdit(event.target.value)} className="mt-2 w-full rounded-md border border-ctp-surface1 bg-ctp-base p-4 font-mono text-sm" /></label> : <EditableDecklistGrid showLegalityWarning={false} onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editedDecklist} cardsByName={editedCardsByName} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />}</div>
-        <details className="group mt-3 rounded-lg border border-ctp-surface1 bg-ctp-mantle p-3">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">Bulk tools<DisclosureChevron className="group-open:rotate-180" /></summary>
-          <div className="flex flex-wrap items-center gap-2">
-          <label className="text-xs text-ctp-subtext1" htmlFor="my-deck-trim-max">Trim every card to at most</label>
-          <input id="my-deck-trim-max" type="number" min={1} max={4} value={trimMax} onChange={(event) => { const next = Number(event.target.value); if (Number.isInteger(next)) setTrimMax(Math.max(1, Math.min(4, next))); }} className="w-14 rounded-md border border-ctp-surface1 bg-ctp-base px-2 py-1 text-xs text-ctp-text" />
-          <button type="button" disabled={trimPreview.affected.length === 0} onClick={() => trimToMaxCopies(trimMax)} className="min-h-12 rounded-md border border-ctp-surface1 px-2.5 py-1 text-xs text-ctp-subtext1 hover:border-ctp-blue hover:text-ctp-text disabled:opacity-40">Apply trim</button>
-          </div>
-          <p className="mt-2 text-xs text-ctp-subtext0">{trimPreview.affected.length === 0 ? `No cards exceed ${trimMax}×.` : `${trimPreview.affected.length} card${trimPreview.affected.length === 1 ? "" : "s"} will lose ${trimPreview.copiesRemoved} total cop${trimPreview.copiesRemoved === 1 ? "y" : "ies"}: ${trimPreview.affected.slice(0, 4).map((line) => `${line.card} ${line.quantity}×→${trimMax}×`).join(" · ")}${trimPreview.affected.length > 4 ? ` · +${trimPreview.affected.length - 4} more` : ""}`}</p>
-
-        </details>
+        <div ref={deckEditorRef} className="mt-4">{editorMode === "text" ? textEditor : grid}</div>
+        {trimTools}
       </div> : undefined}
-    </UserDecklistPanel>
-      {/* Supplement the decklist; panel children replace it with the editor while editing. */}
-      <MaybeboardPanel onAdd={() => { setAddDestination("maybeboard"); setCardInput(""); setBrowserOpen(true); }} onPrintings={(name, printings) => applySharedEdit({ type: "printings", section: "maybeboard", name, printings })} open={maybeboardOpen} onOpenChange={setMaybeboardOpen} format={deck.format} editing={editing} busy={busy} maybeboardText={maybeboardText} maybeboardLines={maybeboardLines} cardsByName={catalogByName} onMoveAll={addMaybeboardToEditor} onSave={() => void saveMaybeboard()} onChangeQuantity={changeMaybeboardQuantity} onMove={moveMaybeboardCard} onRemove={removeMaybeboardCard} onTextChange={text => editing ? commitEdit(deckText, text) : setMaybeboardText(text)} />
-      {editing && <DeckSaveBar onUndo={undoEdit} onRedo={redoEdit} canUndo={editHistory.past.length > 0} canRedo={editHistory.future.length > 0} busy={busy} orderChanged={orderChanged} changedEntries={editedCardChangeCount + (maybeboardText !== savedMaybeboardText ? 1 : 0)} currentChampion={deck.championName} detectedChampion={editedChampionName} detailsOpen={saveDetailsOpen} saveAsNewVersion={saveAsNewVersion} changeNote={changeNote} onDetailsOpenChange={setSaveDetailsOpen} onSaveModeChange={setSaveAsNewVersion} onChangeNote={setChangeNote} onCancel={cancelEditing} onSave={saveEditedDeck} />}
+    </UserDecklistPanel>}
+      {!desktop && <>{maybeboard}{editing && saveBar}</>}
     </TabPanel>
   </PageLayout>;
 }
