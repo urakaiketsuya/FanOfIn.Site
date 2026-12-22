@@ -16,7 +16,9 @@ import { isPreviewCard } from "../../lib/previewCards";
 
 type Destination = DeckEditSection | "automatic";
 
-export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary, suppressNotice, onQuantity }: {
+export default function DeckWorkbenchSearch({ wide, toggleWidth, catalog, deck, inventory, summary, suppressNotice, onQuantity }: {
+  wide: boolean;
+  toggleWidth: () => void;
   catalog: Map<string, Card>;
   deck: EditableDeck;
   inventory?: ReadonlyMap<string, { ownedQuantity: number }>;
@@ -34,7 +36,6 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
   const [filters, setFilters] = useBrowseState("workbench-filters", emptyFilters);
   const [filterOpen, setFilterOpen] = useState(false);
   const [browse, setBrowse] = useState(false);
-  const [wide, setWide] = useState(false);
   const filterCount = Object.values(filters).filter(Boolean).length;
   const filterSummary = [filters.pool === "deck" ? "In deck" : filters.pool === "owned" ? "Owned" : "",
     filters.champion && "Champion class", filters.classes, filters.elements, filters.types,
@@ -117,8 +118,8 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
     if (popup.current) popup.current.scrollTop = 0;
   }
 
-  return <div className="workbench-library" data-searching={searching || undefined} data-wide={(wide && searching) || undefined}>
-    <div className="relative shrink-0">
+  return <div className="workbench-library" data-searching={searching || undefined}>
+    <div className="relative mr-12 shrink-0">
       <svg aria-hidden="true" className="pointer-events-none absolute left-4 top-3.5 size-5 text-ctp-subtext1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
       <TextInput aria-label="Add cards" aria-keyshortcuts="/" ref={input} id={id} value={query} autoComplete="off" type="text" placeholder="Find a card…"
         className="w-full rounded-full! border-transparent! bg-ctp-surface0! px-12!" aria-invalid={searching && !!queryError} aria-describedby={searching && queryError ? `${id}-error` : undefined} role="combobox" aria-haspopup="grid" aria-autocomplete="list" aria-expanded={expanded}
@@ -152,7 +153,7 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
       <Button size="sm" variant={filterCount ? "secondary" : "ghost"} aria-haspopup="dialog"
         onClick={() => { setBrowse(true); setOpen(true); setFilterOpen(true); }}>Filters{filterCount ? ` · ${filterCount}` : ""}</Button>
       {searching && <Button size="sm" className="ml-auto" variant="ghost" aria-pressed={wide}
-        onClick={() => setWide(!wide)}>{wide ? "Narrow" : "Widen"}</Button>}
+        onClick={toggleWidth}>{wide ? "Narrow" : "Widen"}</Button>}
     </div>
     {filterOpen && <WorkbenchFilters cards={cards} champion={champion} collection={!!inventory} filters={filters}
       count={eligible.length} onDismiss={() => setFilterOpen(false)} onChange={next => {

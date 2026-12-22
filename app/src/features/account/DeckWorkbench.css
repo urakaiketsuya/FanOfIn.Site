@@ -90,6 +90,7 @@
 
 [data-deck-workbench] {
   --tools-top: 8.8125rem;
+  grid-template-columns: minmax(0, 1fr) 320px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -188,8 +189,6 @@
 }
 
 .workbench-sidebar {
-  position: sticky;
-  top: var(--tools-top);
   background: var(--catppuccin-color-mantle);
   border-radius: 1.75rem;
   padding-top: 0.75rem;
@@ -234,7 +233,6 @@
 
 @media (max-height: 41rem) {
   .workbench-sidebar {
-    position: static;
     max-height: none;
   }
 
@@ -530,15 +528,87 @@
   border-radius: 1.5rem;
 }
 
-/* Expand toward the canvas without changing the grid track or tile dimensions. */
-.workbench-sidebar:has([data-wide]) {
-  margin-inline-start: -13rem;
-  z-index: 22;
-  box-shadow: 0 8px 32px rgb(0 0 0 / 28%);
+[data-deck-workbench][data-collapsed] {
+  grid-template-columns: minmax(0, 1fr) 48px;
 }
 
-[data-deck-workbench]:has([data-deck-section] :focus-visible, .deck-dragging) .workbench-sidebar {
-  margin-inline-start: 0;
+/* Keep the canvas track fixed during resizing. Give keyboard focus and drops
+   access to cards behind a widened dock. */
+.workbench-dock {
+  position: sticky;
+  top: var(--tools-top);
+  justify-self: end;
+  z-index: 22;
+  border-radius: 1.75rem;
+  background: var(--catppuccin-color-mantle);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+}
+.workbench-sidebar[hidden] { display: none; }
+.workbench-sidebar > :is([role="alert"], button):first-child {
+  margin-inline-end: 3.5rem;
+  min-height: 3rem;
+  flex-shrink: 0;
+}
+.workbench-dock .workbench-toggle {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.workbench-dock[data-expanded="true"] .workbench-toggle {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.5rem;
+  z-index: 1;
+}
+.workbench-divider {
+  position: absolute;
+  inset: 1.75rem auto 1.75rem -0.5rem;
+  width: 1rem;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+  border-radius: 1rem;
+}
+.workbench-divider::before {
+  content: "";
+  width: 4px;
+  height: 3rem;
+  border-radius: 1rem;
+  background: var(--catppuccin-color-overlay0);
+}
+.workbench-divider:is(:hover, :focus-visible), [data-resizing] .workbench-divider {
+  outline: none;
+  background: color-mix(in srgb, var(--identity-accent) 15%, transparent);
+}
+.workbench-divider:is(:hover, :focus-visible)::before, [data-resizing] .workbench-divider::before {
+  background: var(--identity-accent);
+}
+.workbench-divider span {
+  position: absolute;
+  right: 100%;
+  white-space: nowrap;
+  padding: 0.375rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+  background: var(--catppuccin-color-text);
+  color: var(--catppuccin-color-base);
+}
+[data-deck-workbench]:has([data-deck-section] :focus-visible, .deck-dragging) .workbench-dock {
+  max-width: 100%;
+}
+.workbench-collapsed-notice {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 23;
+  max-width: 26rem;
+}
+@media (max-height: 41rem) {
+  .workbench-dock { position: relative; }
 }
 
 /* Alternate deck views share the grid's controls and selection state. */

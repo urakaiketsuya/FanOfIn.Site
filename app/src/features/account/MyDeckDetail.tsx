@@ -1,3 +1,4 @@
+import WorkbenchSidebar from "./WorkbenchSidebar";
 import WorkbenchLayout from "../../components/deck-editor/WorkbenchLayout";
 import type { EditorLayout } from "../../lib/decklistArrangement";
 import { useChangeMotion } from "../../lib/useChangeMotion";
@@ -454,6 +455,8 @@ export default function MyDeckDetail() {
 
   const [layout, setLayout] = useBrowseState<EditorLayout>("workbench-layout", { group: "none", sort: "original" });
   const [density, setDensity] = useBrowseState("workbench-density", "compact");
+  const [collapsed, setSidebarHidden] = useBrowseState("workbench-sidebar-hidden", false);
+  useEffect(() => { if (desktop && error) setSidebarHidden(false); }, [desktop, error, setSidebarHidden]);
   const workbenchRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const { feedback, report: setWorkbenchNotice, setFocused: setFeedbackFocused } = useWorkbenchFeedback(
@@ -475,8 +478,11 @@ export default function MyDeckDetail() {
         }
         if (event.key === "/" && !typing && search && !search.disabled) {
           event.preventDefault();
-          search.focus();
-          search.select();
+          const focusSearch = () => { search.focus(); search.select(); };
+          if (search.closest("[hidden]")) {
+            setSidebarHidden(false);
+            requestAnimationFrame(focusSearch);
+          } else focusSearch();
         }
         return;
       }
@@ -500,7 +506,7 @@ export default function MyDeckDetail() {
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [active, desktop, collectionView, deck, publicView]);
+  }, [active, desktop, collectionView, deck, publicView, setSidebarHidden]);
 
   if (publicView) return <PublicDeckDetail key={deckId} />;
   if (deck === undefined) return <PageLayout width="fluid" data-component="MyDeckDetail"><InlineState className="mt-10">Loading deck…</InlineState></PageLayout>;
@@ -579,34 +585,35 @@ export default function MyDeckDetail() {
       orderChanged={orderChanged}
       catalog={workbenchCards} onLocate={editorMode === "cards" ? jumpToSection : undefined} />,
   } : undefined} {...editActions} orderChanged={orderChanged} changedEntries={desktop ? changes.length : editedCardChangeCount + (maybeboardText !== savedMaybeboardText ? 1 : 0)} currentChampion={deck.championName} detectedChampion={editedChampionName} detailsOpen={saveDetailsOpen} saveAsNewVersion={saveAsNewVersion} changeNote={changeNote} onDetailsOpenChange={setSaveDetailsOpen} onSaveModeChange={setSaveAsNewVersion} onChangeNote={setChangeNote} />;
-  const desktopWorkbench = desktop && !collectionView && <div ref={workbenchRef} {...sectionDrag.handlers} data-deck-workbench data-density={density} className="grid min-w-0 grid-cols-[minmax(0,1fr)_20rem] items-start gap-2">
+  const notice = feedback && <div className="workbench-notice flex shrink-0 items-center gap-2 text-sm text-ctp-subtext1">
+        <span role="status" className="min-w-0 flex-1">{feedback.message}</span>
+        {feedback.recovery && <Button size="sm" variant="ghost" aria-label={`${feedback.recovery} last change`}
+          onFocus={() => setFeedbackFocused(true)} onBlur={() => setFeedbackFocused(false)}
+          disabled={busy || !(feedback.recovery === "Undo" ? editActions.canUndo : editActions.canRedo)}
+          onClick={feedback.recovery === "Undo" ? undoEdit : redoEdit}>{feedback.recovery}</Button>}
+      </div>;
+  const desktopWorkbench = desktop && !collectionView && <div ref={workbenchRef} {...sectionDrag.handlers} data-deck-workbench data-density={density} data-collapsed={collapsed || undefined} className="grid min-w-0 items-start gap-2">
     <div className="min-w-0">
       <fieldset disabled={busy} className="min-w-0">
         <div ref={deckEditorRef}>{editorMode === "text" ? textEditor : grid}</div>
         {maybeboard}
       </fieldset>
     </div>
-    <aside aria-label="Deck tools" className="workbench-sidebar min-w-0">
+    <WorkbenchSidebar collapsed={collapsed} onToggle={() => setSidebarHidden(!collapsed)}>{(wide, toggleWidth) => <>
       {error && <Panel role="alert" tone="danger" padding="sm" className="text-sm text-ctp-red">
         {saveFailed && <strong className="block">Save failed. Your draft is still here.</strong>}{error}
       </Panel>}
       {editorMode === "cards" && bucket && <Button size="sm" onClick={() => setCostSelection(null)}>Clear cost {bucket.label}</Button>}
       <div className="workbench-search px-3 pb-3">
         <fieldset disabled={busy} className="min-w-0">
-          <DeckWorkbenchSearch suppressNotice={!!feedback} inventory={ownership.inventory} catalog={catalogByName} deck={{ ...(editing ? editedDecklist : deck.decklist), maybeboard: maybeboardLines }}
+          <DeckWorkbenchSearch wide={wide} toggleWidth={toggleWidth} suppressNotice={!!feedback} inventory={ownership.inventory} catalog={catalogByName} deck={{ ...(editing ? editedDecklist : deck.decklist), maybeboard: maybeboardLines }}
             summary={composition && <CompactComposition {...composition} sideboardPoints={editedSideboardPoints} />}
             onQuantity={(name, section, quantity) => applySharedEdit(quantity === 0
               ? { type: "remove", name, section }
               : { type: "quantity", name, section, quantity })} />
         </fieldset>
       </div>
-      {feedback && <div className="workbench-notice flex shrink-0 items-center gap-2 text-sm text-ctp-subtext1">
-        <span role="status" className="min-w-0 flex-1">{feedback.message}</span>
-        {feedback.recovery && <Button size="sm" variant="ghost" aria-label={`${feedback.recovery} last change`}
-          onFocus={() => setFeedbackFocused(true)} onBlur={() => setFeedbackFocused(false)}
-          disabled={busy || !(feedback.recovery === "Undo" ? editActions.canUndo : editActions.canRedo)}
-          onClick={feedback.recovery === "Undo" ? undoEdit : redoEdit}>{feedback.recovery}</Button>}
-      </div>}
+      {!collapsed && notice}
       <div className="workbench-sidebar-scroll">
         {saveBar}
         {composition && <DeckWorkbenchStats {...composition} sideboardPoints={editedSideboardPoints}
@@ -630,7 +637,8 @@ export default function MyDeckDetail() {
         </fieldset>
         {editing && trimTools}
       </div>
-    </aside>
+    </>}</WorkbenchSidebar>
+    {collapsed && notice && <div className="workbench-collapsed-notice">{notice}</div>}
     {sectionDrag.targets}
   </div>;
 
@@ -670,7 +678,7 @@ export default function MyDeckDetail() {
         <DeckEditActions {...editActions} inline saveDisabled={!hasUnsavedChanges} cancelDisabled={!editing}
           saveLabel={busy ? "Saving…" : saveFailed ? "Retry save" : justSaved && !hasUnsavedChanges ? "✓ Saved" : saveAsNewVersion ? "Save version" : "Save"} />}
     </div>
-    {error && (!desktop || collectionView || active !== "decklist") && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
+    {error && (!desktop || collectionView || active !== "decklist" || collapsed) && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
 
     <TabPanel baseId="owned-deck" tab="manage" active={active} keepMounted className="mt-6">
       <div className="space-y-3">
