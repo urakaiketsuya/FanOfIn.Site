@@ -529,3 +529,14 @@
   max-height: calc(100dvh - var(--tools-top) - 1rem);
   border-radius: 1.5rem;
 }
+
+/* Expand toward the canvas without changing the grid track or tile dimensions. */
+.workbench-sidebar:has([data-wide]) {
+  margin-inline-start: -13rem;
+  z-index: 22;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 28%);
+}
+
+[data-deck-workbench]:has([data-deck-section] :focus-visible, .deck-dragging) .workbench-sidebar {
+  margin-inline-start: 0;
+}

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Card } from '@gatcg/shared';
-import { arrangeDeckSections, normalizeDeckSectionOrder } from '../src/lib/decklistArrangement';
+import { arrangeDeckSections, editorGroups, normalizeDeckSectionOrder } from '../src/lib/decklistArrangement';
 const cards = new Map([['A', { element: 'FIRE', types: ['ACTION'], cost: { value: '2' }, editions: [{ uuid: 'new', set: { name: 'New', release_date: '2025', prefix: 'NEW' } }, { uuid: 'old', set: { name: 'Old', release_date: '2023', prefix: 'OLD' } }] } as Card]]);
 test('set grouping conserves copies, locations and explicit allocations without duplicating tokens', () => {
   const sections = [{ title: 'Main', lines: [{ card: 'A', quantity: 4, printings: [{ editionUuid: 'new', quantity: 1 }] }] }, { title: 'Sideboard', lines: [{ card: 'A', quantity: 2 }, { card: 'Unknown', quantity: 1 }] }, { title: 'Tokens', lines: [{ card: 'Token', quantity: 1 }] }];
@@ -56,4 +56,19 @@ test('saved section order moves whole locations and keeps unrelated groups stabl
   assert.deepEqual(arrangeDeckSections(sections, cards, new Map(), 'element', 'name', order),
     arrangeDeckSections(sections, cards, new Map(), 'element', 'name'));
   assert.equal(sections[0].title, 'Main');
+});
+
+test('workbench groups preserve allocations and saved order across display changes', () => {
+  const catalog = new Map(cards);
+  catalog.set('B', { ...catalog.get('A')!, classes: ['MAGE', 'CLERIC'], cost: { type: 'reserve', value: '10' } });
+  const lines = [{ card: 'B', quantity: 2, printings: [{ editionUuid: 'old', quantity: 2 }] },
+    { card: 'Unknown', quantity: 1 }, { card: 'A', quantity: 3 }];
+  const before = structuredClone(lines);
+  const costs = editorGroups(lines, catalog, { group: 'cost', sort: 'original' });
+  assert.deepEqual(costs.map(group => group.title), ['Cost 2', 'Cost 10', 'No cost']);
+  const types = editorGroups(lines, catalog, { group: 'type', sort: 'cost' });
+  assert.deepEqual(types[0].lines.map(line => line.card), ['A', 'B']);
+  const classes = editorGroups(lines, catalog, { group: 'classes', sort: 'name' });
+  assert.deepEqual(classes.flatMap(group => group.lines).filter(line => line.card === 'B'), [before[0]]);
+  assert.deepEqual(editorGroups(lines, catalog, { group: 'none', sort: 'original' })[0].lines, before);
 });
