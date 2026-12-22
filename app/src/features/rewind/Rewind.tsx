@@ -7,7 +7,6 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { matchesPlayerSearch } from "../players/playerDirectory";
 import { useChampionCardImages } from "../players/useChampionCardImages";
 import { useCardCatalog } from "../cards/useCardCatalog";
-import Soundtrack from "./Soundtrack";
 import StoryArt, { type Banner } from "./StoryArt";
 import Share from "./Share";
 import "./rewind.css";
@@ -488,7 +487,6 @@ function Story({
         <span>
           {step + 1} / {slides.length}
         </span>
-        <Soundtrack />
         {!final && (
           <Button onClick={() => setAuto(!auto)}>
             {auto ? "Pause" : "Autoplay"}
