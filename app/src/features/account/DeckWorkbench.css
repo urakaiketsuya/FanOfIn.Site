@@ -96,6 +96,9 @@
 [data-deck-workbench] .workbench-selection {
   top: var(--tools-top);
   margin-bottom: 0;
+  height: 3.5rem;
+  container-type: inline-size;
+  gap: clamp(0.25rem, 1vw - 0.4rem, 0.5rem);
   padding: 0.25rem 0.625rem;
 }
 
@@ -470,10 +473,26 @@
 
 [data-deck-workbench] .deck-editor-tiles > article { position: relative; }
 
-@media (hover: hover) and (pointer: fine) {
-  [data-deck-workbench] article:not(:hover, :focus-within) :is(.deck-tile-actions, .workbench-check[aria-pressed="false"]) {
-    opacity: 0;
-  }
+/* Keep the preview above nearby cards but below the sticky editing controls. */
+[data-deck-workbench] [data-component="CardHoverPreview"] > .fixed {
+  z-index: 15;
+}
+
+[data-deck-workbench] .workbench-check[aria-pressed="true"] {
+  background: var(--identity-accent);
+  color: var(--catppuccin-color-base);
+}
+
+[data-deck-workbench] .deck-tile-actions {
+  background: var(--catppuccin-color-base);
+  border-radius: 1rem;
+  padding-inline: 0.5rem;
+}
+
+@container (max-width: 40rem) {
+  .workbench-selection .bulk-each { display: none; }
+  .workbench-selection > button,
+  .workbench-selection > details > summary { padding-inline: 0.375rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -33,13 +33,24 @@ const MOVE_DESTINATIONS: { key: DeckCardDestination; title: string }[] = [
   { key: "maybeboard", title: "Maybeboard" },
 ];
 
-function DestinationOptions({ cards }: { cards: (Card | undefined)[] }) {
+function moveDestinations(cards: (Card | undefined)[]) {
   return MOVE_DESTINATIONS.map((destination) => {
     const blocked = cards.map((card) => deckDestinationEligibility(card, destination.key)).filter((result) => !result.allowed);
     const reason = blocked[0]?.reason;
     const suffix = reason ? cards.length > 1 ? ` – unavailable for ${blocked.length} selected` : ` – ${reason}` : "";
-    return <option key={destination.key} value={destination.key} disabled={blocked.length > 0}>{destination.title}{suffix}</option>;
+    return { ...destination, suffix, disabled: blocked.length > 0 };
   });
+}
+
+function SelectionMenu({ label, children, align = "right" }: { label: ReactNode; children: ReactNode; align?: "left" | "right" }) {
+  return <MenuDetails className="relative">
+    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-1 rounded-lg bg-ctp-mantle px-2 hover:bg-ctp-surface0 [&::-webkit-details-marker]:hidden">
+      {label}<DisclosureChevron />
+    </summary>
+    <div className={`absolute ${align === "left" ? "left-0" : "right-0"} top-full z-30 mt-1 grid max-h-[55dvh] w-60 gap-1 overflow-y-auto rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl`}>
+      {children}
+    </div>
+  </MenuDetails>;
 }
 
 export function MaybeboardCardTile({ preview, canMoveToSong = false, format, line, card, onPrintings, onChangeQuantity, onMove, onRemove }: { preview?: boolean; canMoveToSong?: boolean; format: DeckFormat; line: OmnidexDecklistCardLine; card: Card | undefined; onPrintings: (value: CardPrintingAllocation[]) => void; onChangeQuantity: (quantity: number, printings?: CardPrintingAllocation[]) => void; onMove: (destination: DeckCardDestination, quantity: number, printings?: CardPrintingAllocation[]) => void; onRemove: () => void }) {
@@ -53,6 +64,7 @@ export function EditableDecklistGrid({ sectionNav, ownership, warnings, highligh
   const [cardOrder, setCardOrder] = useBrowseState<"element" | "saved">("deck-editor-card-order", "element");
   const [bulkMode, setBulkMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<string | null>(null);
   const songAvailable = songDeckAvailable(decklist, cardsByName);
   const sections = EDIT_SECTIONS.map((section) => ({ ...section, lines: decklist[section.key] ?? [] })).filter((section) => (onAdd && (section.key !== "song" || songAvailable)) || section.lines.length > 0);
@@ -82,22 +94,74 @@ export function EditableDecklistGrid({ sectionNav, ownership, warnings, highligh
     setSelected((current) => new Set([...current].filter((key) => availableKeys.has(key))));
   }, [decklist]);
   if (!sectionNav && sections.length === 0) return <p className="text-sm text-ctp-subtext1">No cards yet. {fixedOrder ? "Use Add cards to start." : "Search above to begin building."}</p>;
-  const toolbar = <div className={preview ? "workbench-selection sticky top-20 z-20 flex min-h-12 items-center gap-2 bg-ctp-base" : "sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-ctp-blue/40 bg-ctp-base/95 p-2.5 shadow-lg backdrop-blur"}>
-      {sectionNav && !selectedCards.length ? sectionNav : <>
-      <span role="status" className="mr-auto min-w-0 text-xs text-ctp-subtext1">{selectedCards.length ? `${selectedCards.length} card${selectedCards.length === 1 ? "" : "s"} selected` : preview ? "Select cards · Shift-click for a range" : "Select cards for bulk actions"}</span>
-      {selectedCards.length > 0 && <button type="button" onClick={() => { anchor.current = null; setSelected(new Set()); }} className="min-h-12 rounded-lg px-2.5 text-xs text-ctp-subtext1">Clear</button>}
+  function clearSelection() {
+    toolbarRef.current?.querySelector("summary")?.focus({ preventScroll: true });
+    anchor.current = null;
+    setSelected(new Set());
+  }
+
+  function removeSelection() {
+    if (window.confirm(`Remove ${selectedCards.length} selected card${selectedCards.length === 1 ? "" : "s"}?`)) {
+      onRemoveSelected(selectedCards);
+      clearSelection();
+    }
+  }
+
+  const selectionTools = (
+    <div className="grid grid-cols-2 gap-2">
+      <Button size="sm" onClick={() => setSelected(new Set(sections.flatMap(section => section.lines.map(line => keyFor(section.key, line.card)))))}>Select all</Button>
+      <Button size="sm" onClick={() => setSelected(new Set(sections.flatMap(section => section.lines
+        .filter(line => line.quantity < Math.max(1, Math.min(cardsByName.get(line.card)?.legality?.[format]?.limit ?? 4, 4)))
+        .map(line => keyFor(section.key, line.card)))))}>Below limit</Button>
+    </div>
+  );
+  const destinations = moveDestinations(selectedCards.map(({ name }) => cardsByName.get(name)));
+  const toolbar = preview ? <div ref={toolbarRef} className="workbench-selection sticky z-20 flex items-center gap-2 bg-ctp-base text-xs font-semibold">
+    {!selectedCards.length && sectionNav}
+    <SelectionMenu align={selectedCards.length ? "left" : "right"} label={selectedCards.length
+      ? <span role="status">{selectedCards.length} card{selectedCards.length === 1 ? "" : "s"} selected</span>
+      : "Select"}>
+      {selectionTools}
+      <p className="p-1 font-normal text-ctp-subtext1">Shift-click to select a range.</p>
+    </SelectionMenu>
+    {selectedCards.length > 0 && <>
+      <div className="ml-auto flex gap-0.5">
+        <Button size="sm" aria-label="−1 each" className="rounded-r-sm" onClick={() => onAdjustSelected(selectedCards, -1)}>−1<span className="bulk-each"> each</span></Button>
+        <Button size="sm" aria-label="+1 each" className="rounded-l-sm" onClick={() => onAdjustSelected(selectedCards, 1)}>+1<span className="bulk-each"> each</span></Button>
+      </div>
+      <SelectionMenu label="Set copies">
+        <div className="grid grid-cols-4 gap-1">
+          {[1, 2, 3, 4].map(quantity => <Button key={quantity} size="sm" aria-label={`Set each to ${quantity}`} onClick={() => onSetSelected(selectedCards, quantity)}>{quantity}</Button>)}
+        </div>
+      </SelectionMenu>
+      <SelectionMenu label="Move">
+        {destinations.map(({ key, title, disabled, suffix }) => {
+          const here = selectedCards.every(card => card.section === key);
+          const unavailable = key === "song" && selectedCards.some(({ name }) => !canPlaceInSongDeck(decklist, cardsByName, name));
+          return <Button key={key} variant="ghost" size="sm" className="text-left" disabled={here || disabled || unavailable}
+            onClick={() => {
+              toolbarRef.current?.querySelector("summary")?.focus({ preventScroll: true });
+              onMoveSelected(selectedCards, key);
+            }}>{title}{here ? " · Current section" : suffix || (unavailable ? " · Unavailable" : "")}</Button>;
+        })}
+      </SelectionMenu>
+      <Button size="sm" variant="danger" aria-label="Remove selected" onClick={removeSelection}>Remove</Button>
+      <Button size="sm" variant="ghost" aria-label="Clear selection" onClick={clearSelection}>Clear</Button>
+    </>}
+  </div> : <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-ctp-blue/40 bg-ctp-base/95 p-2.5 shadow-lg backdrop-blur">
+      <span role="status" className="mr-auto min-w-0 text-xs text-ctp-subtext1">{selectedCards.length ? `${selectedCards.length} card${selectedCards.length === 1 ? "" : "s"} selected` : "Select cards for bulk actions"}</span>
+      {selectedCards.length > 0 && <button type="button" onClick={clearSelection} className="min-h-12 rounded-lg px-2.5 text-xs text-ctp-subtext1">Clear</button>}
       <button type="button" disabled={selectedCards.length === 0} onClick={() => onAdjustSelected(selectedCards, -1)} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm font-medium text-ctp-text disabled:opacity-40">−1 each</button>
       <button type="button" disabled={selectedCards.length === 0} onClick={() => onAdjustSelected(selectedCards, 1)} className="min-h-12 rounded-lg bg-ctp-blue px-3 text-sm font-medium text-ctp-base disabled:opacity-40">+1 each</button>
-      </>}
       <MenuDetails className="relative">
         <summary className="flex min-h-12 cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-3 text-sm text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary>
         <div className="absolute right-0 top-full z-30 mt-2 max-h-[55dvh] overflow-y-auto w-60 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 shadow-xl">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-ctp-subtext0">Selection</p>
-          <div className="mt-2 grid grid-cols-2 gap-2"><button type="button" onClick={() => setSelected(new Set(sections.flatMap((section) => section.lines.map((line) => keyFor(section.key, line.card)))))} className="min-h-12 rounded-lg border border-ctp-surface1 px-2 text-xs">Select all</button><button type="button" onClick={() => setSelected(new Set(sections.flatMap((section) => section.lines.filter((line) => line.quantity < Math.max(1, Math.min(cardsByName.get(line.card)?.legality?.[format]?.limit ?? 4, 4))).map((line) => keyFor(section.key, line.card)))))} className="min-h-12 rounded-lg border border-ctp-surface1 px-2 text-xs">Below limit</button></div>
+          <div className="mt-2">{selectionTools}</div>
           <p className="mt-3 text-[10px] font-semibold uppercase tracking-wide text-ctp-subtext0">Set copies</p>
           <div className="mt-2 grid grid-cols-4 gap-2">{[1, 2, 3, 4].map((quantity) => <button key={quantity} type="button" disabled={selectedCards.length === 0} onClick={() => onSetSelected(selectedCards, quantity)} className="min-h-12 rounded-lg border border-ctp-surface1 text-sm disabled:opacity-40">{quantity}</button>)}</div>
-          <label className="mt-3 block text-[10px] font-semibold uppercase tracking-wide text-ctp-subtext0">Move selected<select disabled={selectedCards.length === 0} defaultValue="" onChange={(event) => { if (event.target.value) { onMoveSelected(selectedCards, event.target.value as DeckCardDestination); event.target.value = ""; } }} className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs font-normal normal-case text-ctp-text disabled:opacity-40"><option value="">Choose section…</option><DestinationOptions cards={selectedCards.map((selectedCard) => cardsByName.get(selectedCard.name))} /></select></label>
-          <button type="button" disabled={selectedCards.length === 0} onClick={() => { if (window.confirm(`Remove ${selectedCards.length} selected card${selectedCards.length === 1 ? "" : "s"}?`)) { onRemoveSelected(selectedCards); setSelected(new Set()); } }} className="mt-3 min-h-12 w-full rounded-lg border border-ctp-red/50 text-xs text-ctp-red disabled:opacity-40">Remove selected</button>
+          <label className="mt-3 block text-[10px] font-semibold uppercase tracking-wide text-ctp-subtext0">Move selected<select disabled={selectedCards.length === 0} defaultValue="" onChange={(event) => { if (event.target.value) { onMoveSelected(selectedCards, event.target.value as DeckCardDestination); event.target.value = ""; } }} className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-xs font-normal normal-case text-ctp-text disabled:opacity-40"><option value="">Choose section…</option>{destinations.map(({ key, title, disabled, suffix }) => <option key={key} value={key} disabled={disabled}>{title}{suffix}</option>)}</select></label>
+          <button type="button" disabled={selectedCards.length === 0} onClick={removeSelection} className="mt-3 min-h-12 w-full rounded-lg border border-ctp-red/50 text-xs text-ctp-red disabled:opacity-40">Remove selected</button>
         </div>
       </MenuDetails>
     </div>;
