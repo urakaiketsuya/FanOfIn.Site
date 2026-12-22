@@ -497,3 +497,9 @@ main:has(.rw-story) > :not(.rw) {
 }
 .rw-content:has(.rw-compare) .rw-label { max-width: 67%; }
 .rw-compare { clear: both; }
+.rw-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rw-modes button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--color-forest-surface);
+}

@@ -48,40 +48,45 @@ function line(value, y, size, color = "#fff") {
   const width = Array.from(text).reduce((n,c) => n + (/[^\x00-\x7f]|[MW]/.test(c) ? 1 : .69), 0);
   return `<text x="32" y="${y}" fill="${color}" font-size="${Math.min(size, 292 / width)}">${escape(text)}</text>`;
 }
-async function publish(year, id, r) {
+async function publish(year, id, r, judgePage = false) {
+  const judge = judgePage || !r.events ? r.judging : undefined;
+  const route = `rewind/${year}/${id}/` + (judgePage ? "judge/" : "");
   const name = names[id];
-  const champ = r.champion?.[0];
+  const champ = judge ? undefined : r.champion?.[0];
   const file = champ ? portraits[champ] : undefined;
-  const url = `https://fanofin.site/rewind/${year}/${id}/`;
-  const title = `${name} · Grand Archive Rewind ${year}`;
+  const url = `https://fanofin.site/${route}`;
+  const title = `${name} · Grand Archive ${judge ? "Judge " : ""}Rewind ${year}`;
   const record = `${r.w}W  ${r.l}L  ${r.d}D`;
   const events = r.events + (r.events === 1 ? " event" : " events");
-  const description = [r.badges[0], champ, events, record].filter(Boolean).join(" · ");
+  const description = judge
+    ? `${judge.events} judged · ${judge.entries} entries · ${judge.days} days`
+    : [r.badges[0], champ, events, record, r.judging && r.judging.events + " judged"].filter(Boolean).join(" · ");
   const meta = { url, title, description, image: url + "preview.jpg", imageWidth: 600,
     imageHeight: 315, imageAlt: title + " · " + description };
   const html = renderDiscoveryPage(shell, meta, `<p>${escape(description)}</p>`);
   if (!backgrounds.has(file)) backgrounds.set(file, background(file));
   const bg = await backgrounds.get(file);
   const total = r.w + r.l + r.d;
-  const stats = [[r.events,"EVENTS"],[r.w,"WINS"],[total ? Math.round(100*r.w/total)+"%" : "—","WIN RATE"]];
+  const stats = judge ? [[judge.events,"JUDGED"],[judge.entries,"ENTRIES"],[judge.days,"DAYS"]] : [[r.events,"EVENTS"],[r.w,"WINS"],[total ? Math.round(100*r.w/total)+"%" : "—","WIN RATE"]];
   const text = Buffer.from(`<svg width="600" height="315" xmlns="http://www.w3.org/2000/svg">
     <g font-family="DejaVu Sans, sans-serif" font-weight="bold">
       <text x="65" y="52" font-size="14" letter-spacing="2" fill="#ffe1a4">REWIND ${year}</text>
       <g font-family="DejaVu Serif, serif">${line(name, 113, 39, "#fff6e3")}</g>
-      ${line("The " + r.badges[0], 149, 21, "#f7d495")}
+      ${line(judge ? "The Judge" : "The " + r.badges[0], 149, 21, "#f7d495")}
       ${stats.map(([value,label],i) => `<g text-anchor="middle" transform="translate(${[70,154,245][i]} 0)">
         <text y="217" font-size="25" fill="#fff6e3">${value}</text>
         <text y="236" font-size="10" letter-spacing="1" fill="#f7d495">${label}</text></g>`).join("")}
       <text x="34" y="283" font-size="12" letter-spacing="2" fill="#ccdae7">FAN OF INSIGHT</text>
       <text x="561" y="282" text-anchor="end" font-size="18" fill="#fff6e3">${escape(champ || "Grand Archive")}</text>
     </g></svg>`);
-  const dir = new URL(`rewind/${year}/${id}/`, root);
+  const dir = new URL(route, root);
   await mkdir(dir, {recursive:true});
   await Promise.all([
     writeFile(new URL("index.html", dir), html),
     sharp(bg, {raw:{width:600,height:315,channels:3}}).composite([{input:text}])
       .jpeg({quality:58}).toFile(fileURLToPath(new URL("preview.jpg",dir))),
   ]);
+  if (!judgePage && r.judging) await publish(year, id, r, true);
 }
 for (const [year, ids] of Object.entries(years)) {
   for (const shard of new Set(ids.map(id => id % 64))) {

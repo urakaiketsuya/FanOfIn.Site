@@ -16,13 +16,21 @@ type Directory = {
   portraits?: Record<string, string>;
   names: Record<string, string>;
   years: Record<string, number[]>;
+  judgeYears?: Record<string, number[]>;
   generatedAt: string;
 };
 type Count = [string, number];
 type Score = { w: number; l: number; d: number };
 export type Recap = Score & {
   events: number;
-  rank: number;
+  rank?: number;
+  judging?: {
+    events: number;
+    entries: number;
+    days: number;
+    largest: { name: string; size: number };
+    host?: Count;
+  };
   lists: number;
   champion?: Count;
   roster?: string[];
@@ -57,7 +65,7 @@ function useRewind<T>(file: string, enabled = true) {
     },
   });
 }
-export default function Rewind() {
+export default function Rewind({ judgeOnly = false }: { judgeOnly?: boolean }) {
   useDocumentTitle("Grand Archive Rewind");
   const { year: requested, id } = useParams();
   const { data, isError, refetch } = useRewind<Directory>("index");
@@ -87,16 +95,19 @@ export default function Rewind() {
         </div>
       ) : !data || (found && recap.isPending) ? (
         <p role="status">Gathering your year…</p>
-      ) : !valid || (id && (!found || !player)) ? (
+      ) : !valid || (id && (!found || !player || (judgeOnly && !player.judging))) ? (
         <div>
           <p>
-            No recorded events for this {valid ? "player in " + year : "year"}.
+            No {judgeOnly ? "judging assignments" : "events"} found for {valid ? year : "this year"}.
           </p>
           <Link to={valid ? "/rewind/" + year : "/rewind"}>Search again →</Link>
         </div>
       ) : id && player ? (
         <Story
-          key={year + ":" + id}
+          key={year + ":" + id + ":" + judgeOnly}
+          judgeOnly={judgeOnly || !player.events}
+          welcome={year === data.generatedAt.slice(0, 4) &&
+            years.every(y => y === year || !data.years[y].includes(Number(id)))}
           year={year}
           id={id}
           name={data.names[id]}
@@ -119,11 +130,13 @@ function Lookup({
   year: string;
   years: string[];
 }) {
+  const [judge, setJudge] = useState(false);
+  const link = (id: number) => "/rewind/" + year + "/" + id + (judge ? "/judge/" : "/");
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   const query = q.trim();
   const matches = query
-    ? data.years[year]
+    ? (judge ? data.judgeYears?.[year] ?? [] : data.years[year])
         .filter((id) =>
           /^#?\d+$/.test(query)
             ? id === Number(query.replace("#", ""))
@@ -143,14 +156,18 @@ function Lookup({
       <h1>
         Rewind <span>{year}</span>
       </h1>
-      <p>Relive your matches, your champions and your biggest moments.</p>
+      <p>{judge ? "See the events you judged and the players you supported." : "Relive the events you played or judged."}</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (matches.length === 1)
-            navigate("/rewind/" + year + "/" + matches[0]);
+            navigate(link(matches[0]));
         }}
       >
+        <div className="rw-modes" role="group" aria-label="Rewind section">
+          <button type="button" aria-pressed={!judge} onClick={() => setJudge(false)}>Full year</button>
+          <button type="button" aria-pressed={judge} onClick={() => setJudge(true)}>Judges</button>
+        </div>
         <label htmlFor="rw-id">Omnidex ID or username</label>
         <div className="rw-row">
           <input
@@ -173,11 +190,11 @@ function Lookup({
         {query && matches.length !== 1 ? (
           <div aria-live="polite">
             {!matches.length ? (
-              "No matching players with recorded events in " + year + "."
+              "No matching " + (judge ? "judges" : "players or judges") + " in " + year + "."
             ) : (
               <>
                 {matches.slice(0, 4).map((id) => (
-                  <Link key={id} to={"/rewind/" + year + "/" + id}>
+                  <Link key={id} to={link(id)}>
                     {data.names[id]} #{id} →
                   </Link>
                 ))}
@@ -191,7 +208,7 @@ function Lookup({
             type="submit"
             disabled={!matches.length}
           >
-            Reveal my Rewind →
+            {judge ? "Reveal my Judge Rewind →" : "Reveal my Rewind →"}
           </Button>
         )}
       </form>
@@ -260,6 +277,8 @@ function Counter({ title }: { title: string }) {
   );
 }
 function Story({
+  welcome,
+  judgeOnly,
   portrait,
   artwork,
   year,
@@ -271,6 +290,8 @@ function Story({
   id: string;
   name: string;
   r: Recap;
+  welcome: boolean;
+  judgeOnly: boolean;
   artwork?: Directory["artwork"];
   portrait?: string;
 }) {
@@ -299,150 +320,182 @@ function Story({
     more?: string;
     comparison?: [string, string, string][];
     priority?: number;
+    judgeLink?: boolean;
   }[] = [
     {
       label: "Your " + year + " in Grand Archive",
       title: name,
-      detail: "Here’s how your year went.",
-    },
-    {
-      label: "You showed up",
-      title: r.events + (r.events === 1 ? " event" : " events"),
-      detail:
-        r.rank <= 25
-          ? "Top " + r.rank + "% for events played."
-          : "Only solo events count.",
+      detail: judgeOnly ? "Your year as a judge." : "Here’s how your year went.",
     },
   ];
-  if (total)
+  if (welcome) {
     slides.push({
-      label: total + (total === 1 ? " match" : " matches"),
-      title: r.w + (r.w === 1 ? " win" : " wins"),
-      detail: record(r) + " · " + ((100 * r.w) / total).toFixed(1) + "% won",
-    });
-  if (r.previous) {
-    const prev = r.previous;
-    const delta = r.events - prev.events;
-    slides.push({
-      label: prev.year + " → " + year,
-      title: delta ? Math.abs(delta) + (delta > 0 ? " more" : " fewer") +
-        (Math.abs(delta) === 1 ? " event" : " events") : "Same pace",
-      detail: "Here’s how you did each year.",
-      comparison: [
-        ["Season", prev.year, year],
-        ["Events", String(prev.events), String(r.events)],
-        ["Wins", String(prev.w), String(r.w)],
-        ["Win rate", rate(prev), rate(r)],
-      ],
+      label: "Your first season · " + year,
+      title: "Welcome to the game!",
+      detail: judgeOnly
+        ? "Thanks for helping other players find their place at the table."
+        : "Your Grand Archive story started here. We’re glad you joined us.",
+      featured: "Lorraine",
     });
   }
-  if (r.champion)
+  const j = r.judging;
+  if (j) {
+    const days = j.days === 1 ? "one day" : j.days + " days";
     slides.push({
-      label: "Most played champion",
-      title: r.champion[0],
-      detail: r.events === 1 ? "Your pick for the season." :
-        "You played this champion in " + r.champion[1] + " of your " + r.events + " events.",
-      card: champ,
-      featured: r.champion[0],
+      label: "Your year as a judge",
+      title: j.events + (j.events === 1 ? " event judged" : " events judged"),
+      detail: `You supported ${j.entries.toLocaleString()} ${j.entries === 1 ? "entry" : "entries"} across ${days}.`,
+      judgeLink: !judgeOnly,
     });
-
-  const highlights: typeof slides = [];
-  if (r.element && r.element[1] >= 2)
-    highlights.push({
-      label: "Your leading element",
-      priority: 3 * r.element[1] / r.events,
-      title: r.element[0],
-      featured: "Spirit of " + r.element[0][0] + r.element[0].slice(1).toLowerCase(),
-      detail: "You played this element in " + r.element[1] + " events.",
-    });
-  if (r.best && (r.best.place <= 8 || r.best.place <= r.best.size / 4))
-    highlights.push({
-      label: "Your best finish",
-      priority: r.best.place === 1 ? 10 : 4,
-      title: "#" + r.best.place + " of " + r.best.size,
-      detail: r.best.name,
-    });
-  if (r.rival)
     slides.push({
-      label: "Your familiar rival",
-      title: r.rival.name + ", Rivaled Stallion",
-      card: catalog.find(c => c.name === "Red Hare, Unrivaled Stallion"),
-      detail: r.rival.n + " meetings · " + record(r.rival),
+      label: "Largest event you judged",
+      title: j.largest.size + (j.largest.size === 1 ? " entry" : " entries"),
+      detail: j.largest.name,
     });
-  if (r.streak >= (total >= 20 ? 4 : 2))
-    highlights.push({
-      label: "Your longest winning streak",
-      priority: Math.min(9, r.streak),
-      title: r.streak + " straight",
-      detail: "You won these matches in a row.",
-    });
-  highlights.sort((a,b) => (b.priority ?? 0) - (a.priority ?? 0));
-  slides.push(...highlights.slice(0, r.events < 4 ? 1 : 2));
-
-  const cards: typeof slides = [];
-  const rare = r.rare;
-  const same = rare?.name === r.signature?.[0];
-  if (r.signature && !same && r.signature[1] >= 2)
-    cards.push({
-      label: "Your signature card",
-      title: r.signature[0],
-      detail: `You played it in ${r.signature[1]} of your ${r.lists} public main decks. We skip staples.`,
-      card: catalog.find(c => c.name === r.signature?.[0]),
-      featured: r.signature[0],
-    });
-  if (rare) {
-    const pct = 100 * rare.decks / rare.lists;
-    cards.push({
-      label: same ? "Signature & rarest picks" : "Your rarest picks",
-      title: rare.name,
-      featured: rare.name,
-      picks: [rare.name, ...(r.unusual ?? [])],
-      detail: `${pct < 0.01 ? "Less than 0.01%" : "Only " + Number(pct.toFixed(2)) + "%"} of public main decks used this card.`,
-      more: `You played it in ${rare.count} of your ${r.lists} decks. Overall, ${rare.decks.toLocaleString()} of ${rare.lists.toLocaleString()} decks used it in ${year}.` +
-        (r.unusual?.length ? " The other cards tied for rarest or appeared in under 1% of decks." : ""),
+    if (j.host && j.host[1] > 1) slides.push({
+      label: "Your most frequent host",
+      title: j.host[0],
+      detail: `You judged ${j.host[1]} events for this host.`,
     });
   }
-  const battles: typeof slides = (r.matchups ?? []).map((m,i) => ({
-    label: i ? "Toughest matchup" : "Best matchup",
-    title: m.name,
-    featured: m.name,
-    card: i === 0 ? catalog.find(c => c.name === "Bring Down the Mighty") : undefined,
-    detail: record(m) + " · " + rate(m) + " won.",
-    more: "Only champions you faced at least three times count.",
-  }));
-  if ((r.roster?.length ?? 0) >= 5 || r.badges.includes("Off-Meta Menace") || !battles.length)
-    slides.push(...cards, ...battles);
-  else slides.push(...battles, ...cards);
-
-  if (r.twin && r.champion) {
-    const t = r.twin;
+  if (judgeOnly) {
+    slides.push({ label: year + " • Judge Rewind", title: name, detail: "Thank you for judging." });
+  } else {
     slides.push({
-      label: "Who was your twinsicle?",
-      card: catalog.find(c => c.name === "Twinsicle"),
-      title: t.name,
-      profile: t.id,
-      detail: `${t.similarity}% match · You both played ${r.champion[0]} most.` +
-        (t.meetings ? " Your record against them was " + record(t.meetings) + "." : " You didn’t face each other in any recorded match."),
-      more: "We compared your champions, events played, favorite element and win rate." +
-        (t.shared > 1 ? ` You shared ${t.shared} champions, including ${t.champions.join(", ")}.` : "") +
-        (t.signature ? ` You both played ${t.signature}.` : ""),
-      comparison: [
-        ["Season", "You", "Twin"],
-        ["Events", String(r.events), String(t.events)],
-        ["Wins", String(r.w), String(t.w)],
-        ["Win rate", rate(r), rate(t)],
-      ],
+      label: "You showed up",
+      title: r.events + (r.events === 1 ? " event" : " events"),
+      detail: r.rank && r.rank <= 25 ? "Top " + r.rank + "% for events played." : "Only solo events count.",
     });
+    if (total)
+      slides.push({
+        label: total + (total === 1 ? " match" : " matches"),
+        title: r.w + (r.w === 1 ? " win" : " wins"),
+        detail: record(r) + " · " + ((100 * r.w) / total).toFixed(1) + "% won",
+      });
+    if (r.previous) {
+      const prev = r.previous;
+      const delta = r.events - prev.events;
+      slides.push({
+        label: prev.year + " → " + year,
+        title: delta ? Math.abs(delta) + (delta > 0 ? " more" : " fewer") +
+          (Math.abs(delta) === 1 ? " event" : " events") : "Same pace",
+        detail: "Here’s how you did each year.",
+        comparison: [
+          ["Season", prev.year, year],
+          ["Events", String(prev.events), String(r.events)],
+          ["Wins", String(prev.w), String(r.w)],
+          ["Win rate", rate(prev), rate(r)],
+        ],
+      });
+    }
+    if (r.champion)
+      slides.push({
+        label: "Most played champion",
+        title: r.champion[0],
+        detail: r.events === 1 ? "Your pick for the season." :
+          "You played this champion in " + r.champion[1] + " of your " + r.events + " events.",
+        card: champ,
+        featured: r.champion[0],
+      });
+
+    const highlights: typeof slides = [];
+    if (r.element && r.element[1] >= 2)
+      highlights.push({
+        label: "Your leading element",
+        priority: 3 * r.element[1] / r.events,
+        title: r.element[0],
+        featured: "Spirit of " + r.element[0][0] + r.element[0].slice(1).toLowerCase(),
+        detail: "You played this element in " + r.element[1] + " events.",
+      });
+    if (r.best && (r.best.place <= 8 || r.best.place <= r.best.size / 4))
+      highlights.push({
+        label: "Your best finish",
+        priority: r.best.place === 1 ? 10 : 4,
+        title: "#" + r.best.place + " of " + r.best.size,
+        detail: r.best.name,
+      });
+    if (r.rival)
+      slides.push({
+        label: "Your familiar rival",
+        title: r.rival.name + ", Rivaled Stallion",
+        card: catalog.find(c => c.name === "Red Hare, Unrivaled Stallion"),
+        detail: r.rival.n + " meetings · " + record(r.rival),
+      });
+    if (r.streak >= (total >= 20 ? 4 : 2))
+      highlights.push({
+        label: "Your longest winning streak",
+        priority: Math.min(9, r.streak),
+        title: r.streak + " straight",
+        detail: "You won these matches in a row.",
+      });
+    highlights.sort((a,b) => (b.priority ?? 0) - (a.priority ?? 0));
+    slides.push(...highlights.slice(0, r.events < 4 ? 1 : 2));
+
+    const cards: typeof slides = [];
+    const rare = r.rare;
+    const same = rare?.name === r.signature?.[0];
+    if (r.signature && !same && r.signature[1] >= 2)
+      cards.push({
+        label: "Your signature card",
+        title: r.signature[0],
+        detail: `You played it in ${r.signature[1]} of your ${r.lists} public main decks. We skip staples.`,
+        card: catalog.find(c => c.name === r.signature?.[0]),
+        featured: r.signature[0],
+      });
+    if (rare) {
+      const pct = 100 * rare.decks / rare.lists;
+      cards.push({
+        label: same ? "Signature & rarest picks" : "Your rarest picks",
+        title: rare.name,
+        featured: rare.name,
+        picks: [rare.name, ...(r.unusual ?? [])],
+        detail: `${pct < 0.01 ? "Less than 0.01%" : "Only " + Number(pct.toFixed(2)) + "%"} of public main decks used this card.`,
+        more: `You played it in ${rare.count} of your ${r.lists} decks. Overall, ${rare.decks.toLocaleString()} of ${rare.lists.toLocaleString()} decks used it in ${year}.` +
+          (r.unusual?.length ? " The other cards tied for rarest or appeared in under 1% of decks." : ""),
+      });
+    }
+    const battles: typeof slides = (r.matchups ?? []).map((m,i) => ({
+      label: i ? "Toughest matchup" : "Best matchup",
+      title: m.name,
+      featured: m.name,
+      card: i === 0 ? catalog.find(c => c.name === "Bring Down the Mighty") : undefined,
+      detail: record(m) + " · " + rate(m) + " won.",
+      more: "Only champions you faced at least three times count.",
+    }));
+    if ((r.roster?.length ?? 0) >= 5 || r.badges.includes("Off-Meta Menace") || !battles.length)
+      slides.push(...cards, ...battles);
+    else slides.push(...battles, ...cards);
+
+    if (r.twin && r.champion) {
+      const t = r.twin;
+      slides.push({
+        label: "Who was your twinsicle?",
+        card: catalog.find(c => c.name === "Twinsicle"),
+        title: t.name,
+        profile: t.id,
+        detail: `${t.similarity}% match · You both played ${r.champion[0]} most.` +
+          (t.meetings ? " Your record against them was " + record(t.meetings) + "." : " You didn’t face each other in any recorded match."),
+        more: "We compared your champions, events played, favorite element and win rate." +
+          (t.shared > 1 ? ` You shared ${t.shared} champions, including ${t.champions.join(", ")}.` : "") +
+          (t.signature ? ` You both played ${t.signature}.` : ""),
+        comparison: [
+          ["Season", "You", "Twin"],
+          ["Events", String(r.events), String(t.events)],
+          ["Wins", String(r.w), String(t.w)],
+          ["Win rate", rate(r), rate(t)],
+        ],
+      });
+    }
+    slides.push(
+      {
+        label: "Your player personality",
+        title: "The " + r.badges[0],
+        detail: descriptions[r.badges[0]],
+        more: badgeDetails[r.badges[0]],
+      },
+      { label: year + " • Rewind", title: name, detail: "The " + r.badges[0] },
+    );
   }
-  slides.push(
-    {
-      label: "Your player personality",
-      title: "The " + r.badges[0],
-      detail: descriptions[r.badges[0]],
-      more: badgeDetails[r.badges[0]],
-    },
-    { label: year + " • Rewind", title: name, detail: "The " + r.badges[0] },
-  );
   const last = slides.length - 1;
   const final = step === last;
   const slide = slides[step];
@@ -569,6 +622,7 @@ function Story({
               ))}</tbody>
             </table>
           )}
+          {slide.judgeLink && <Link to={`/rewind/${year}/${id}/judge/`}>Open Judge Rewind & share →</Link>}
           {slide.profile && <Share {...{ r, name, id, year, champ, portrait }} twin />}
           {slide.profile && (
             <Link to={"/players/" + slide.profile}>View player profile →</Link>
@@ -576,10 +630,11 @@ function Story({
           {champ && slide.card === champ && (
             <Link to={"/cards/" + champ.slug}>View champion →</Link>
           )}
-          {step === last - 1 && r.badges.length > 1 && (
+          {!judgeOnly && step === last - 1 && r.badges.length > 1 && (
             <strong className="mt-4">{r.badges.slice(1).join(" • ")}</strong>
           )}
-          {final && <Share {...{ r, name, id, year, champ, portrait }} />}
+          {final && <Share {...{ r, name, id, year, champ, portrait, judgeOnly }} />}
+          {final && judgeOnly && r.events > 0 && <Link to={`/rewind/${year}/${id}/`}>View full year →</Link>}
         </div>
       </div>
       <div className="rw-row">

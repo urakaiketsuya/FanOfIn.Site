@@ -236,6 +236,7 @@ export default function AppRoutes() {
         <Route path="/tournaments" element={<Navigate to="/events" replace />} />
         <Route path="/seasons" element={<SeasonsIndex />} />
         <Route path="/seasons/:slug" element={<SeasonDetail />} />
+        <Route path="/rewind/:year/:id/judge" element={<Rewind judgeOnly />} />
         <Route path="/rewind/:year?/:id?" element={<Rewind />} />
         <Route path="/players" element={<PlayersIndex />} />
         <Route path="/players/:id" element={<PlayerProfile />} />

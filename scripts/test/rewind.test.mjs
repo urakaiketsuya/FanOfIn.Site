@@ -12,22 +12,34 @@ const read = (file) =>
       ),
     ),
   );
-const { names, years } = read("index");
+const { names, years, judgeYears } = read("index");
 for (const [year, ids] of Object.entries(years)) {
   test(year + " recap coverage, match totals and tied attendance ranks", () => {
     const shards = new Map();
     const ranks = new Map();
     const previousShards = new Map();
+    const judges = new Set(judgeYears[year]);
     for (const id of ids) {
       assert.ok(names[id]);
       const key = id % 64;
       if (!shards.has(key)) shards.set(key, read(year + "-" + key));
       const r = shards.get(key)[id];
+      assert.equal(!!r.judging, judges.has(id));
+      if (r.judging) {
+        const j = r.judging;
+        assert.ok(j.days > 0 && j.days <= j.events);
+        assert.ok(j.entries >= j.largest.size && j.largest.size >= 0);
+        if (j.host) assert.ok(j.host[1] <= j.events);
+      }
+      if (!r.events) {
+        assert.ok(r.judging && !r.rank && !r.previous && !r.twin);
+        continue;
+      }
       if (years[year - 1] && !previousShards.has(key))
         previousShards.set(key, read((year - 1) + "-" + key));
       const last = previousShards.get(key)?.[id];
-      assert.equal(!!r.previous, !!last);
-      if (last) {
+      assert.equal(!!r.previous, !!last?.events);
+      if (last?.events) {
         assert.equal(Number(r.previous.year), Number(year) - 1);
         for (const field of ["events", "w", "l", "d"])
           assert.equal(r.previous[field], last[field]);
@@ -79,3 +91,23 @@ for (const [year, ids] of Object.entries(years)) {
     assert.equal(previous, 100);
   });
 }
+
+test("judging totals match completed assignments across all formats", () => {
+  const source = file => JSON.parse(readFileSync(new URL("../../data/omnidex/" + file + ".json", import.meta.url)));
+  const { events, generatedAt } = source("index");
+  const byId = new Map(events.filter(e => e.status === "complete" && e.date <= generatedAt).map(e => [e.id, e]));
+  const shards = new Map();
+  for (const {id,eventIds} of source("judges").judges) {
+    const dates = [...new Set(eventIds)].map(key => byId.get(key)).filter(Boolean);
+    for (const [year, rows] of Object.entries(Object.groupBy(dates, e => e.date.slice(0,4)))) {
+      assert.ok(judgeYears[year].includes(id) && years[year].includes(id));
+      const key = year + "-" + id % 64;
+      if (!shards.has(key)) shards.set(key,read(key));
+      const j = shards.get(key)[id].judging;
+      assert.equal(j.events, rows.length);
+      assert.equal(j.entries, rows.reduce((n,e) => n + e.playerCount, 0));
+      assert.equal(j.largest.size, Math.max(...rows.map(e => e.playerCount)));
+      assert.equal(j.days, new Set(rows.map(e => e.date.slice(0,10))).size);
+    }
+  }
+});

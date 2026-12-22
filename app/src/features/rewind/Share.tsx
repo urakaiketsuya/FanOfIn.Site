@@ -13,6 +13,7 @@ export default function Share({
   year,
   champ,
   portrait,
+  judgeOnly = false,
   twin = false,
 }: {
   r: Recap;
@@ -21,15 +22,21 @@ export default function Share({
   year: string;
   champ?: Card;
   portrait?: string;
+  judgeOnly?: boolean;
   twin?: boolean;
 }) {
   const [hide, setHide] = useState(true);
   const [format, setFormat] = useState("card");
+  const judge = judgeOnly ? r.judging : undefined;
   const pair = twin ? r.twin : undefined;
   const tier = r.best?.place === 1 ? "Curio" : r.best && r.best.place <= 8 ? "Silver" : "Azure";
   const [message, setMessage] = useState("");
   const total = r.w + r.l + r.d;
-  const stats = [
+  const stats = judge ? [
+    judge.events + (judge.events === 1 ? " event" : " events"),
+    judge.entries + (judge.entries === 1 ? " entry" : " entries"),
+    judge.days + (judge.days === 1 ? " day" : " days"),
+  ] : [
     r.events + (r.events === 1 ? " event" : " events"),
     ...(total
       ? [
@@ -39,10 +46,10 @@ export default function Share({
       : []),
   ];
   async function copyLink() {
-    const url = `https://fanofin.site/rewind/${year}/${id}/`;
+    const url = `https://fanofin.site/rewind/${year}/${id}/${judge ? "judge/" : ""}`;
     try {
       await navigator.clipboard.writeText(url);
-      setMessage("Player link copied.");
+      setMessage(judge ? "Judge link copied." : "Player link copied.");
     } catch {
       setMessage(url);
     }
@@ -56,7 +63,7 @@ export default function Share({
       const ctx = canvas.getContext("2d")!;
       const local = r.champion && cutoutsForChampion(r.champion[0])[0]?.image;
       const art = champ?.editions[0]?.image;
-      const sources = [portrait && "/rewind-data/" + portrait, art && gatcgApi.imageUrl(art), local, "/media/products/PRD/banner.jpg"];
+      const sources = judge ? ["/media/products/PRD/banner.jpg"] : [portrait && "/rewind-data/" + portrait, art && gatcgApi.imageUrl(art), local, "/media/products/PRD/banner.jpg"];
       let illustration;
       for (const src of sources) {
         if (!src) continue;
@@ -76,12 +83,12 @@ export default function Share({
         }
       }
       drawPlayerCard(ctx, h, {
-        name: name + (hide ? "" : " #" + id), year, r, pair, tier, illustration,
+        name: name + (hide ? "" : " #" + id), year, r, pair, tier, illustration, judge,
       });
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob((b) => (b ? resolve(b) : reject())),
       );
-      const file = new File([blob], (pair ? "Twins-" : "Rewind-") + year + ".png", {
+      const file = new File([blob], (judge ? "Judge-" : pair ? "Twins-" : "Rewind-") + year + ".png", {
         type: "image/png",
       });
       if (share && navigator.canShare?.({ files: [file] })) {
@@ -107,7 +114,7 @@ export default function Share({
     <div>
       {!pair && <>
       <p>{stats.join(" · ")}</p>
-      <small>{tier} foil · {r.champion?.[0] ?? "Grand Archive"} player card</small>
+      <small>{judge ? "Judge card" : tier + " foil · " + (r.champion?.[0] ?? "Grand Archive") + " player card"}</small>
       <div className="rw-row">
         <label>
           <input
@@ -122,7 +129,7 @@ export default function Share({
           value={format}
           onChange={(e) => setFormat(e.target.value)}
         >
-          <option value="card">Player card 5:7</option>
+          <option value="card">{judge ? "Judge" : "Player"} card 5:7</option>
           <option value="portrait">Portrait 9:16</option>
           <option value="square">Square 1:1</option>
         </select>
@@ -130,7 +137,7 @@ export default function Share({
       <div className="rw-row">
         <Button onClick={() => void save(false)}>{pair ? "Save twin card" : "Download PNG"}</Button>
         <Button onClick={() => void save(true)}>{pair ? "Share twins" : "Share image"}</Button>
-        {!pair && <Button onClick={() => void copyLink()}>Copy player link</Button>}
+        {!pair && <Button onClick={() => void copyLink()}>{judge ? "Copy judge link" : "Copy player link"}</Button>}
       </div>
       <small role="status">{message}</small>
     </div>

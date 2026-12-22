@@ -4,6 +4,7 @@ type CardOptions = {
   name: string;
   year: string;
   r: Recap;
+  judge?: Recap["judging"];
   pair?: Recap["twin"];
   tier: string;
   illustration?: { img: HTMLImageElement; printed: boolean; cutout: boolean };
@@ -11,11 +12,11 @@ type CardOptions = {
 
 export function drawPlayerCard(
   ctx: CanvasRenderingContext2D, h: number,
-  { name, year, r, pair, tier, illustration }: CardOptions,
+  { name, year, r, pair, tier, illustration, judge }: CardOptions,
 ) {
   const ink = "#071321";
   const ivory = "#fff8e8";
-  const metal = pair ? "#ddc1ff" : tier === "Curio" ? "#ffdc91" :
+  const metal = judge ? "#9de9cf" : pair ? "#ddc1ff" : tier === "Curio" ? "#ffdc91" :
     tier === "Silver" ? "#dce9f5" : "#9ddffe";
   const foil = ctx.createLinearGradient(0, 0, 1080, h);
   [metal, ivory, metal, "#947856", metal, ivory, metal].forEach(
@@ -110,14 +111,14 @@ export function drawPlayerCard(
   ctx.shadowColor = "#000b";
   ctx.shadowBlur = 12;
   text(title,540,base-(square ? 108 : 155),square ? 86 : 110,ivory,945,true);
-  const subtitle = pair ? pair.similarity + "% OMNIDEX TWINS" : "THE " + r.badges[0].toUpperCase();
+  const subtitle = judge ? "GRAND ARCHIVE JUDGE" : pair ? pair.similarity + "% OMNIDEX TWINS" : "THE " + r.badges[0].toUpperCase();
   text(subtitle,540,base-(square ? 37 : 59),square ? 33 : 41,metal,850,false,5);
   ctx.shadowBlur = 0;
   path(`M84 ${base}H497 M583 ${base}H996`,2);
   star(540,base,24);
   star(500,base,8);
   star(580,base,8);
-  const stats = pair ? [[r.events + " / " + pair.events,"EVENTS"],[r.w + " / " + pair.w,"WINS"],[pair.shared,"SHARED PICKS"]] :
+  const stats = judge ? [[judge.events,"JUDGED"],[judge.entries,"ENTRIES"],[judge.days,"DAYS"]] : pair ? [[r.events + " / " + pair.events,"EVENTS"],[r.w + " / " + pair.w,"WINS"],[pair.shared,"SHARED PICKS"]] :
     [[r.events,"EVENTS"],[r.w,"WINS"],[total ? (100*r.w/total).toFixed(1)+"%" : "—","WIN RATE"]];
   const middle = base + (story ? 153 : square ? 103 : 125);
   stats.forEach(([value,label],i) => {
@@ -126,15 +127,15 @@ export function drawPlayerCard(
     text(String(value),x,middle-15,square ? 75 : 91,ivory,290,true);
     text(String(label),x,middle+50,28,metal,277,false,3);
   });
-  const champion = pair ? pair.champions.join("  ·  ") : r.champion?.[0] ?? "Grand Archive";
+  const champion = judge ? "Judge Rewind" : pair ? pair.champions.join("  ·  ") : r.champion?.[0] ?? "Grand Archive";
   const ribbon = middle+(story ? 154 : square ? 108 : 122);
   path(`M85 ${ribbon}l35 -35H960l35 35 -35 35H120Z`,0,foil);
   text(champion,540,ribbon+2,44,ink,795,true);
   if (!square) {
-    const record = pair ? "Together  ·  " + (r.w+pair.w) + " wins" :
+    const record = judge ? "Largest event · " + judge.largest.size + (judge.largest.size === 1 ? " entry" : " entries") : pair ? "Together  ·  " + (r.w+pair.w) + " wins" :
       [r.w+"W", r.l+"L", r.d+"D", r.best && "Best finish #"+r.best.place].filter(Boolean).join("   ·   ");
     text(record,540,ribbon+(story ? 111 : 84),38,ivory,880);
   }
-  text("FAN OF INSIGHT    ◆    " + (pair ? "DUO" : tier.toUpperCase()+" FOIL"),
+  text("FAN OF INSIGHT    ◆    " + (judge ? "JUDGE" : pair ? "DUO" : tier.toUpperCase()+" FOIL"),
     540,h-(story ? 112 : 74),26,metal,800,false,4);
 }

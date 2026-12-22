@@ -41,6 +41,8 @@ const spirits = new Map(
     .map((c) => [c.name, c.element]),
 );
 const years = {};
+const judgeYears = {};
+const judges = read("omnidex/judges").judges;
 const veterans = new Set();
 const history = new Map();
 const bump = (map, key) => {
@@ -184,7 +186,11 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
       }
     }
   }
-  if (!players.size) continue;
+  // Judge assignments include team events. Keep them out of competitor
+  // rankings, matchup samples, year comparisons and twin matching.
+  const completed = new Map(events.filter(e => e.date.startsWith(year) &&
+    e.date <= generatedAt && e.status === "complete").map(e => [e.id, e]));
+  if (!completed.size) continue;
   const shards = {};
   const peers = new Map();
   const known = [...field.values()].reduce((a, b) => a + b, 0);
@@ -317,10 +323,35 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
       }
     }
   }
+  const ids = new Set(players.keys());
+  judgeYears[year] = [];
+  for (const judge of judges) {
+    if (judge.id <= 0 || !judge.username) continue;
+    const assignments = [...new Set(judge.eventIds)].map(id => completed.get(id))
+      .filter(Boolean).sort((a,b) => b.playerCount - a.playerCount || a.id - b.id);
+    if (!assignments.length) continue;
+    const largest = assignments[0];
+    const hosts = new Map();
+    for (const e of assignments) bump(hosts, e.hostName);
+    const id = judge.id;
+    ids.add(id);
+    judgeYears[year].push(id);
+    names[id] ??= judge.username;
+    const season = (shards[id % 64] ??= {})[id] ??= {
+      events: 0, w: 0, l: 0, d: 0, lists: 0, streak: 0, badges: ["Judge"],
+    };
+    season.judging = {
+      events: assignments.length,
+      entries: assignments.reduce((n,e) => n + e.playerCount, 0),
+      days: new Set(assignments.map(e => e.date.slice(0,10))).size,
+      largest: { name: largest.name, size: largest.playerCount },
+      host: top(hosts),
+    };
+  }
   for (const [key, data] of Object.entries(shards))
     write(year + "-" + key, data);
-  years[year] = [...players.keys()];
+  years[year] = [...ids];
 }
 const portraits = await buildPortraits(catalog, output);
-write("index", { names, years, generatedAt, artwork, portraits });
-console.log("Rewind player seasons:", Object.values(years).flat().length);
+write("index", { names, years, judgeYears, generatedAt, artwork, portraits });
+console.log("Rewind seasons:", Object.values(years).flat().length);

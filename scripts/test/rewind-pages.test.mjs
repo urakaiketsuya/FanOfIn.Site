@@ -20,14 +20,23 @@ for (const [year, ids] of Object.entries(years)) {
       const url = "https://fanofin.site/" + path;
       const name = escapeHtml(names[id]);
       for (const field of ["og:title", "twitter:title"]) {
-        assert.ok(html.includes(`"${field}" content="${name} · Grand Archive Rewind ${year}"`), path);
+        assert.ok(html.includes(`"${field}" content="${name} · Grand Archive ${r.events ? "" : "Judge "}Rewind ${year}"`), path);
       }
       for (const field of ["og:image", "twitter:image"]) {
         assert.ok(html.includes(`"${field}" content="${url}preview.jpg"`), path);
       }
       assert.ok(html.includes(`property="og:url" content="${url}"`), path);
       assert.ok(html.includes(`rel="canonical" href="${url}"`), path);
-      assert.ok(html.includes(`${r.w}W  ${r.l}L  ${r.d}D`), path);
+      if (r.events) assert.ok(html.includes(`${r.w}W  ${r.l}L  ${r.d}D`), path);
+      else assert.ok(html.includes("Judge Rewind"));
+      if (r.judging) {
+        const judge = read(path + "judge/index.html");
+        assert.ok(judge.includes(`${name} · Grand Archive Judge Rewind ${year}`));
+        assert.ok(judge.includes(`${url}judge/preview.jpg`));
+        assert.ok(judge.includes(`${r.judging.events} judged`));
+        const info = await sharp(readFileSync(new URL(path + "judge/preview.jpg",root))).metadata();
+        assert.deepEqual([info.width,info.height], [600,315]);
+      }
       assert.ok(html.includes('name="robots" content="noindex"'), path);
       assert.ok(html.includes('type="module"'), path);
       const image = await sharp(readFileSync(new URL(path + "preview.jpg", root))).metadata();

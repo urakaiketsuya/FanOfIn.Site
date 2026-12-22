@@ -7816,3 +7816,17 @@ The illustration comes from a bundled printing of the top champion, with
 a landscape for seasons without a known champion. The public preview uses
 the same player, title and match totals as the recap. Check the generated
 pages after the app build with `node scripts/test/rewind-pages.test.mjs`.
+
+### Judge Rewind and welcome slide
+
+Full year includes judging highlights. Judges can open their separate recap at
+`/rewind/{year}/{id}/judge/` and share a judge card. People who only judged
+that season go straight to the judging recap. Count each published Omnidex
+judge assignment once per completed event through the data cutoff, including
+team events. Entries sum event player counts, so repeat attendees count at
+each event. Days count distinct UTC event start dates. The largest field
+wins ties by lowest event ID. Host counts use the published host name.
+Judging alone does not affect player ranks, badges, twins or prior-year totals.
+
+The welcome slide appears only when the selected year matches the year of
+the Omnidex data cutoff and the person has no other season as player or judge.
