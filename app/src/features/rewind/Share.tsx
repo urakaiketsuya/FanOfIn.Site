@@ -85,9 +85,10 @@ export default function Share({
       line(pair ? "× " + pair.name : "The " + r.badges[0], 287, 60, accent);
       const local = r.champion && cutoutsForChampion(r.champion[0])[0]?.image;
       const art = champ?.editions[0]?.image;
-      const src = local || (art && gatcgApi.imageUrl(art));
+      const sources = [art && gatcgApi.imageUrl(art), local];
       let drew = false;
-      if (src) {
+      for (const src of sources) {
+        if (!src) continue;
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.src = src;
@@ -96,11 +97,12 @@ export default function Share({
             img.decode(),
             new Promise((_, reject) => setTimeout(reject, 3000)),
           ]);
-          const scale = Math.min(940 / img.width, (h - 725) / img.height);
+          const scale = Math.min(1, 940 / img.width, (h - 725) / img.height);
           const height = scale * img.height;
           const width = scale * img.width;
           ctx.drawImage(img, 540 - width / 2, (h - 85 - height) / 2, width, height);
           drew = true;
+          break;
         } catch {
           /* Offline fallback below. */
         }

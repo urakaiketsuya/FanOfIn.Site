@@ -116,7 +116,7 @@
 @media (min-width: 800px) {
   .rw-lookup {
     background: linear-gradient(90deg, #25292d 42%, transparent 75%),
-      url("/media/products/DOA/cutouts/lorraine-spirit-ruler.png") right center / auto 112% no-repeat,
+      url("/media/products/DOA/cutouts/lorraine-spirit-ruler.png") right center / auto min(100%, 380px) no-repeat,
       linear-gradient(120deg, #25292d, var(--color-forest-surface));
   }
   .rw-lookup p {
@@ -179,8 +179,7 @@ main:has(.rw-story) > :not(.rw) {
 }
 .rw-art,
 .rw-shade,
-.rw-wipe,
-.rw-banner {
+.rw-wipe {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -216,19 +215,19 @@ main:has(.rw-story) > :not(.rw) {
   border-radius: 50%;
 }
 .rw-figure {
-  height: 103%;
-  width: 120%;
-  top: 53%;
-}
-.rw-art img {
-  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  object-fit: cover;
+  height: 74%;
+  top: 40%;
 }
 .rw-figure img {
-  object-fit: contain;
   width: auto;
-  margin-inline: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: scale-down;
   mask-image: radial-gradient(ellipse 61% 66%, black 68%, transparent 100%);
   filter: drop-shadow(0 12px 28px #19062250);
 }
@@ -331,9 +330,9 @@ main:has(.rw-story) > :not(.rw) {
     width: 96vw;
   }
   .rw-figure {
-    height: 110%;
-    width: 80%;
-    top: 60%;
+    height: 100%;
+    width: 52%;
+    top: 50%;
   }
   .rw-shade {
     background:
@@ -375,9 +374,8 @@ main:has(.rw-story) > :not(.rw) {
     background: linear-gradient(90deg, var(--sun), var(--accent));
     animation: rw-wipe 0.48s cubic-bezier(0.7, 0, 0.2, 1) both;
   }
-  .rw-figure,
-  .rw-banner {
-    animation: rw-pan 8s ease-out both;
+  .rw-figure {
+    animation: rw-pan 0.75s ease-out;
   }
   .rw-rings {
     animation: rw-turn 28s linear infinite;
@@ -416,10 +414,10 @@ main:has(.rw-story) > :not(.rw) {
   }
   @keyframes rw-pan {
     from {
-      transform: scale(1.09) translateX(calc(4% * var(--entry)));
+      transform: translateX(calc(6% * var(--entry)));
     }
     to {
-      transform: scale(1.01);
+      transform: none;
     }
   }
   @keyframes rw-rise {

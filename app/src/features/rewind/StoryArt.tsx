@@ -22,19 +22,19 @@ export default function StoryArt({
   const prints = groups.flatMap((cuts, i) =>
     cuts.map((cut, j) => ({ ...cut, order: j * groups.length + i })),
   ).sort((a, b) => a.order - b.order);
-  const banners = roster.flatMap((name) => artwork?.[name] ?? []);
-  const focus = featured && artwork?.[featured];
-  const options = focus || banners;
-  const bannerIndex = Math.floor(step / 2);
-  const banner = options[(seed + bannerIndex) % options.length];
+  // Tall artwork is 400 × 800. The wide crop is only 300 pixels high,
+  // even on desktop, so keep the portrait and let the backdrop fill the screen.
+  const focus = featured ? artwork?.[featured] : undefined;
+  const options = (focus ?? roster.flatMap(name => artwork?.[name] ?? []))
+    .filter(b => b.tall);
   const [failed, setFailed] = useState(false);
   const local = featured && CHARACTER_CUTOUTS[featured];
   const featuredCuts = featured ? cutoutsForChampion(featured) : [];
   const preferred = featuredCuts[1] ?? featuredCuts[0];
-  const useBanner = !failed && banner && !local &&
-    (focus
-      ? !preferred || featuredCuts.length === 1
-      : bannerIndex < options.length && step % 2 === (prints.length ? 1 : 0));
+  const index = focus ? seed : seed + step;
+  const portrait = options.length && (focus || (!local && !preferred && step < options.length))
+    ? options[index % options.length].tall
+    : undefined;
   // Fill short rosters with distinct media-kit illustrations, even offline.
   const extras = Object.values(CHARACTER_CUTOUTS).filter(
     (url) => !prints.some((p) => p.image === url),
@@ -43,7 +43,7 @@ export default function StoryArt({
   const rotation = prints.filter((p) => p.image !== groups[0]?.[1]?.image);
   const cut = local || preferred?.image || rotation[step]?.image ||
     extras[(seed + step) % extras.length];
-  const src = useBanner ? gatcgApi.imageUrl(banner.tall || banner.wide!) : cut;
+  const src = portrait && !failed ? gatcgApi.imageUrl(portrait) : cut;
   return (
     <div className="rw-art" aria-hidden="true">
       <div className="rw-sun" />
@@ -59,14 +59,9 @@ export default function StoryArt({
         ))}
       </div>
       {src && (
-        <picture className={useBanner ? "rw-banner" : "rw-figure"}>
-          {useBanner && banner?.wide && (
-            <source
-              media="(orientation: landscape)"
-              srcSet={gatcgApi.imageUrl(banner.wide)}
-            />
-          )}
+        <picture className="rw-figure">
           <img
+            key={src}
             src={src}
             alt=""
             fetchPriority="high"
