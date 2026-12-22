@@ -31,7 +31,7 @@ import { automaticDeckSection, editDeck, editDeckSelection, type SelectedDeckEdi
 import DeckAddCardBrowser from "./DeckAddCardBrowser";
 import { deckAccent, identityStyle } from "./deckAppearance";
 import { basicDeckStats, secretDeckChampion } from "@gatcg/shared";
-import DeckWorkbenchStats, { type CostSelection } from "./DeckWorkbenchStats";
+import DeckWorkbenchStats, { CompactComposition, type CostSelection } from "./DeckWorkbenchStats";
 import DeckWorkbenchSearch from "./DeckWorkbenchSearch";
 import EditorDialog from "../../components/deck-editor/EditorDialog";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -548,7 +548,10 @@ export default function MyDeckDetail() {
       <div className="workbench-search px-3 pb-3">
         <fieldset disabled={busy} className="min-w-0">
           <DeckWorkbenchSearch inventory={ownership.inventory} catalog={catalogByName} deck={{ ...(editing ? editedDecklist : deck.decklist), maybeboard: maybeboardLines }}
-            onAdd={(name, section) => applySharedEdit({ type: "add-many", additions: [{ name, section, quantity: 1 }] })} />
+            summary={composition && <CompactComposition {...composition} sideboardPoints={editedSideboardPoints} />}
+            onQuantity={(name, section, quantity) => applySharedEdit(quantity === 0
+              ? { type: "remove", name, section }
+              : { type: "quantity", name, section, quantity })} />
         </fieldset>
       </div>
       <p role="status" className="workbench-notice empty:hidden text-sm text-ctp-subtext1">{workbenchNotice}</p>

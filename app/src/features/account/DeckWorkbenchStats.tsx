@@ -37,12 +37,35 @@ function CostCurve({ title, rows, curve, selection, onSelect }: CurveControls & 
   </section>;
 }
 
-export default function DeckWorkbenchStats({ main, material, sideboard, sideboardPoints, ...controls }: CurveControls & {
+type CompositionProps = {
   main: Composition;
   material: Composition;
   sideboard: number;
   sideboardPoints?: number;
-}) {
+};
+
+export function CompactComposition({ main, material, sideboard, sideboardPoints }: CompositionProps) {
+  const peak = Math.max(1, ...main.reserve.map(row => row.count));
+  return <section aria-label="Deck summary" className="mt-2 shrink-0 border-t border-ctp-surface0 pt-2 text-xs tabular-nums">
+    <div className="flex flex-wrap justify-between gap-1">
+      <span>Main <strong>{main.total}</strong></span>
+      <span>Material <strong>{material.total}</strong></span>
+      <span>Sideboard <strong>{sideboard}</strong>{sideboardPoints != null && ` · ${sideboardPoints} ${sideboardPoints === 1 ? "pt" : "pts"}`}</span>
+    </div>
+    {main.reserve.length > 0 && <div className="mt-1 flex items-center gap-2 text-ctp-subtext1">
+      Reserve
+      <div className="flex min-w-0 flex-1 items-end justify-around gap-1">
+        {main.reserve.map(({ label, count }) => <span key={label} className="flex min-w-0 flex-1 flex-col items-center"
+          title={`Reserve ${label} · ${count} copies`}>
+          <span className="workbench-cost-bar w-full max-w-8 rounded-t" style={{ height: Math.max(2, 20 * count / peak) }} />
+          {label === "Unknown" ? "?" : label}<span className="sr-only"> · {count} copies</span>
+        </span>)}
+      </div>
+    </div>}
+  </section>;
+}
+
+export default function DeckWorkbenchStats({ main, material, sideboard, sideboardPoints, ...controls }: CurveControls & CompositionProps) {
   return <Panel padding="sm" className="space-y-4" aria-label="Deck composition">
     <DeckSectionTotals counts={{ main: main.total, material: material.total, sideboard }} sideboardPoints={sideboardPoints} />
     {main.total > 0 && <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ctp-subtext1" aria-label="Main deck types">
