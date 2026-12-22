@@ -1,4 +1,5 @@
 import "./DeckWorkbench.css";
+import { useSectionDrag } from "../../components/deck-editor/useSectionDrag";
 import { deckPreviewUrl } from "../../lib/deckShareUrl";
 import DeckSharePreview from "./DeckSharePreview";
 import DeckLegalityWarning from "../../components/deck-editor/DeckLegalityWarning";
@@ -387,6 +388,12 @@ export default function MyDeckDetail() {
     return !editing || !hasUnsavedChanges || window.confirm("Leave this page? Your draft will be kept so you can resume it later.");
   }
 
+  const sectionDrag = useSectionDrag(
+    { ...editedDecklist, maybeboard: maybeboardLines },
+    catalogByName,
+    busy || !desktop || active !== "decklist" || collectionView || editorMode !== "cards",
+    applySharedEdit,
+  );
   const workbenchRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const workbench = workbenchRef.current;
@@ -461,7 +468,7 @@ export default function MyDeckDetail() {
         </details>;
   const maybeboard = <MaybeboardPanel preview={desktop} onAdd={desktop ? undefined : () => { setAddDestination("maybeboard"); setCardInput(""); setBrowserOpen(true); }} onPrintings={(name, printings) => applySharedEdit({ type: "printings", section: "maybeboard", name, printings })} open={maybeboardOpen} onOpenChange={setMaybeboardOpen} format={deck.format} editing={editing} busy={busy} maybeboardText={maybeboardText} maybeboardLines={maybeboardLines} cardsByName={catalogByName} onMoveAll={addMaybeboardToEditor} onSave={() => void saveMaybeboard()} onChangeQuantity={changeMaybeboardQuantity} onMove={moveMaybeboardCard} onRemove={removeMaybeboardCard} onTextChange={text => editing ? commitEdit(deckText, text) : setMaybeboardText(text)} />;
   const saveBar = <DeckSaveBar workbench={desktop ? { dirty: hasUnsavedChanges, editing } : undefined} onUndo={undoEdit} onRedo={redoEdit} canUndo={editHistory.past.length > 0} canRedo={editHistory.future.length > 0} busy={busy} orderChanged={orderChanged} changedEntries={editedCardChangeCount + (maybeboardText !== savedMaybeboardText ? 1 : 0)} currentChampion={deck.championName} detectedChampion={editedChampionName} detailsOpen={saveDetailsOpen} saveAsNewVersion={saveAsNewVersion} changeNote={changeNote} onDetailsOpenChange={setSaveDetailsOpen} onSaveModeChange={setSaveAsNewVersion} onChangeNote={setChangeNote} onCancel={cancelEditing} onSave={saveEditedDeck} />;
-  const desktopWorkbench = desktop && !collectionView && <div ref={workbenchRef} data-deck-workbench className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_19rem] items-start gap-6">
+  const desktopWorkbench = desktop && !collectionView && <div ref={workbenchRef} {...sectionDrag.handlers} data-deck-workbench className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_19rem] items-start gap-6">
     <div className="min-w-0">
       <fieldset disabled={busy} className="min-w-0">
         <div ref={deckEditorRef}>{editorMode === "text" ? textEditor : grid}</div>
@@ -490,6 +497,7 @@ export default function MyDeckDetail() {
         {editing && trimTools}
       </div>
     </aside>
+    {sectionDrag.targets}
   </div>;
 
 

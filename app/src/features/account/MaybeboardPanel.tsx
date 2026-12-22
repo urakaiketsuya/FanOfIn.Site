@@ -20,7 +20,7 @@ export default function MaybeboardPanel({ preview, open, onOpenChange, format, e
 }) {
   const [mode, setMode] = useState<"cards" | "text">("cards");
   return (
-      <details open={open} onToggle={event => onOpenChange(event.currentTarget.open)} className="group mt-5 rounded-xl border border-dashed border-ctp-yellow/50 bg-ctp-yellow/5 p-3">
+      <details data-deck-section="maybeboard" open={open} onToggle={event => onOpenChange(event.currentTarget.open)} className="group mt-5 rounded-xl border border-dashed border-ctp-yellow/50 bg-ctp-yellow/5 p-3">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-ctp-yellow [&::-webkit-details-marker]:hidden"><span>Maybeboard <span className="font-normal text-ctp-subtext0">({maybeboardLines.reduce((sum, line) => sum + line.quantity, 0)})</span></span><DisclosureChevron className="text-ctp-subtext0 transition-transform group-open:rotate-180" /></summary>
         <div className="mt-3 flex flex-wrap items-center justify-end gap-2">{editing && <span className="mr-auto text-xs text-ctp-subtext0">Maybeboard changes save with the deck.</span>}<button type="button" disabled={!maybeboardText.trim()} onClick={onMoveAll} className="min-h-12 rounded-lg border border-ctp-blue px-3 text-xs text-ctp-blue disabled:opacity-50">Move all to editor</button>{!editing && <button type="button" disabled={busy} onClick={() => onSave()} className="min-h-12 rounded-lg bg-ctp-yellow px-3 text-xs font-medium text-ctp-base disabled:opacity-50">Save</button>}</div>
         <EditorModeSwitch value={mode} onChange={setMode} label="Maybeboard editing mode" />

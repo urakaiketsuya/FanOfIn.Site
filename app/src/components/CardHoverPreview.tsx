@@ -83,6 +83,7 @@ export default function CardHoverPreview({ image, backImage, backAlt, artOnly = 
     <span
       data-component="CardHoverPreview"
       className={anchored ? "relative block" : artOnly ? "relative block h-full" : "relative"}
+      onDragStart={anchored ? () => setPos(null) : undefined}
       onMouseEnter={anchored ? handleFocus : handleMove}
       onMouseMove={anchored ? undefined : handleMove}
       onMouseLeave={() => setPos(null)}

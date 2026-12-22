@@ -31,16 +31,16 @@
   margin-top: 0;
 }
 
-[data-deck-workbench] [data-deck-section] {
+[data-deck-workbench] details[data-deck-section]:not([data-deck-section="maybeboard"]) {
   position: relative;
   padding: 0.625rem;
 }
 
-[data-deck-workbench] [data-deck-section] > summary {
+[data-deck-workbench] details[data-deck-section]:not([data-deck-section="maybeboard"]) > summary {
   margin-right: 5.5rem;
 }
 
-[data-deck-workbench] [data-deck-section] > .deck-section-reorder {
+[data-deck-workbench] details[data-deck-section]:not([data-deck-section="maybeboard"]) > .deck-section-reorder {
   position: absolute;
   top: 0.625rem;
   right: 0.625rem;
@@ -112,4 +112,10 @@
   .workbench-sidebar-scroll {
     overflow: visible;
   }
+}
+
+[data-deck-workbench] .deck-drop-active {
+  outline: 3px solid var(--catppuccin-color-blue);
+  outline-offset: -3px;
+  background-color: var(--catppuccin-color-surface0);
 }

@@ -54,7 +54,8 @@ export default function DeckEditorCard({ preview, line, card, section, onChangeQ
   return <article ref={changeRef} className={`state-arrive @container min-w-0 rounded-xl border bg-ctp-mantle p-2 ${selected ? "border-ctp-blue ring-2 ring-ctp-blue/30" : cardLegalityStatus(card, format) === "banned" ? "border-ctp-red/60" : "border-ctp-surface1"}`}>
     <div className={list ? "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)]" : "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:block"}>
       {preview ? <CardHoverPreview anchored image={cardWithPrinting(card, editionUuid)?.editions[0]?.image} alt={line.card}>
-        {art}{title}
+        <span draggable data-drag-card={line.card} title="Drag to move copies between sections" className="block cursor-grab select-none [&_img]:pointer-events-none">{art}</span>
+        {title}
       </CardHoverPreview> : art}
       <div className="min-w-0">
         {!preview && title}<CardLegalityBadge card={card} format={format} />
