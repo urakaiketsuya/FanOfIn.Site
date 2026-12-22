@@ -13,11 +13,12 @@ import { isPreviewCard } from "../../lib/previewCards";
 
 type Destination = DeckEditSection | "automatic";
 
-export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary, onQuantity }: {
+export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary, suppressNotice, onQuantity }: {
   catalog: ReadonlyMap<string, Card>;
   deck: EditableDeck;
   inventory?: ReadonlyMap<string, { ownedQuantity: number }>;
   summary: ReactNode;
+  suppressNotice: boolean;
   onQuantity: (name: string, section: DeckEditSection, quantity: number) => boolean;
 }) {
   const id = useId();
@@ -30,6 +31,9 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
   const [open, setOpen] = useState(true);
   const [active, setActive] = useState(0);
   const [notice, setNotice] = useState("");
+  useLayoutEffect(() => {
+    if (suppressNotice) setNotice("");
+  }, [suppressNotice]);
   const destinations = EDITOR_SECTIONS.filter(({ key }) =>
     key !== "song" || destination === "song" || deck.song?.length || songDeckAvailable(deck, catalog));
   const cards = useMemo(() => [...new Map([...catalog.values()].map(card => [card.name, card])).values()], [catalog]);
