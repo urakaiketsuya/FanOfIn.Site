@@ -62,7 +62,7 @@ export default function DeckWorkbenchSearch({ catalog, deck, onAdd }: {
       return;
     }
     setActive(results.indexOf(result));
-    setNotice(`Added ${result.card.name} to ${result.label}.`);
+    setNotice(`Added 1 × ${result.card.name} to ${result.label}.`);
     input.current?.focus({ preventScroll: true });
     input.current?.select();
   }
@@ -113,6 +113,6 @@ export default function DeckWorkbenchSearch({ catalog, deck, onAdd }: {
         </div>
         {!results.length && <p role="status" className="p-3 text-sm text-ctp-subtext1">{matches.length ? "No matches can go in this section." : !catalogReady && catalogStatus.phase === "error" ? "Card catalog unavailable." : !catalogReady && catalogStatus.phase !== "done" ? "Loading card catalog…" : "No matching cards."}</p>}
       </div>}
-    <p role="status" className="min-h-8 text-xs text-ctp-subtext1">{notice || (expanded && results.length ? `${eligible.length} ${eligible.length === 1 ? "match" : "matches"}` : "")}</p>
+    <p role="status" className="min-h-5 break-words text-xs leading-5 tabular-nums text-ctp-subtext1">{notice || (expanded && results.length ? `${eligible.length} ${eligible.length === 1 ? "match" : "matches"}` : "")}</p>
   </div>;
 }

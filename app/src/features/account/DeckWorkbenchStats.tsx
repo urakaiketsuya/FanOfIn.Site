@@ -22,7 +22,7 @@ function CostCurve({ title, rows, curve, selection, onSelect }: CurveControls & 
         const bar = <>
           <span aria-hidden="true" className="flex h-16 w-full flex-col items-center justify-end gap-1">
             {count}
-            <span className="w-4/5 max-w-8 rounded-t bg-ctp-blue" style={{ height: Math.max(2, 42 * count / peak) }} />
+            <span className="workbench-cost-bar w-4/5 max-w-8 rounded-t" style={{ height: Math.max(2, 42 * count / peak) }} />
           </span>
           <span aria-hidden="true" className="w-full border-t border-ctp-surface1 pt-1 text-center">{label === "Unknown" ? "?" : label}</span>
         </>;
@@ -43,7 +43,7 @@ export default function DeckWorkbenchStats({ main, material, sideboard, sideboar
   sideboard: number;
   sideboardPoints?: number;
 }) {
-  return <Panel padding="sm" className="space-y-3" aria-label="Deck composition">
+  return <Panel padding="sm" className="space-y-4" aria-label="Deck composition">
     <h2 className="text-sm font-semibold">Deck composition</h2>
     <DeckSectionBalance compact counts={{ main: main.total, material: material.total, sideboard }} sideboardPoints={sideboardPoints} />
     {main.total > 0 && <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ctp-subtext1" aria-label="Main deck types">
