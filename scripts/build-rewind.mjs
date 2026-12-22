@@ -22,9 +22,21 @@ const champions = new Map(
     d.championName,
   ]),
 );
+const { cards: catalog } = read("card-catalog");
+// Ship small image references with the directory so artwork doesn't wait for IndexedDB.
+const artwork = Object.create(null);
+for (const card of catalog) {
+  if (!card.types.includes("CHAMPION") || !card.level) continue;
+  const banner = card.editions.find((e) => e.graphics?.banner?.length)?.graphics
+    .banner;
+  const tall = banner?.find((b) => b.name === "tall")?.image;
+  const wide = banner?.find((b) => b.name === "wide")?.image;
+  if (tall || wide)
+    (artwork[card.name.split(",")[0].trim()] ??= []).push({ tall, wide });
+}
 const spirits = new Map(
-  read("card-catalog")
-    .cards.filter((c) => c.level === 0 && c.types.includes("CHAMPION"))
+  catalog
+    .filter((c) => c.level === 0 && c.types.includes("CHAMPION"))
     .map((c) => [c.name, c.element]),
 );
 const years = {};
@@ -227,5 +239,5 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
     write(year + "-" + key, data);
   years[year] = [...players.keys()];
 }
-write("index", { names, years, generatedAt });
+write("index", { names, years, generatedAt, artwork });
 console.log("Rewind player seasons:", Object.values(years).flat().length);

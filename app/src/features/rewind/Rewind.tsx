@@ -8,10 +8,12 @@ import { matchesPlayerSearch } from "../players/playerDirectory";
 import { useChampionCardImages } from "../players/useChampionCardImages";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import Soundtrack from "./Soundtrack";
+import StoryArt, { type Banner } from "./StoryArt";
 import Share from "./Share";
 import "./rewind.css";
 
 type Directory = {
+  artwork?: Record<string, Banner[]>;
   names: Record<string, string>;
   years: Record<string, number[]>;
   generatedAt: string;
@@ -99,6 +101,7 @@ export default function Rewind() {
           year={year}
           id={id}
           name={data.names[id]}
+          banners={player.champion && data.artwork?.[player.champion[0]]}
           r={player}
         />
       ) : (
@@ -247,6 +250,7 @@ function Counter({ title }: { title: string }) {
   );
 }
 function Story({
+  banners,
   year,
   id,
   name,
@@ -256,8 +260,15 @@ function Story({
   id: string;
   name: string;
   r: Recap;
+  banners?: Banner[];
 }) {
-  const [step, setStep] = useState(0);
+  const [{ step, backward }, move] = useState({ step: 0, backward: false });
+  const setStep = (to: number) =>
+    move((prev) => ({ step: to, backward: to < prev.step }));
+  const slideRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    slideRef.current?.scrollTo(0, 0);
+  }, [step]);
   const [auto, setAuto] = useState(false);
   const start = useRef<number | null>(null);
   const champ = useChampionCardImages(r.champion ? [r.champion[0]] : []).get(
@@ -343,11 +354,24 @@ function Story({
   const slide = slides[step];
   useEffect(() => {
     function keys(e: KeyboardEvent) {
+      if (
+        e.target instanceof HTMLSelectElement ||
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey
+      )
+        return;
+      if (e.key === "Escape") {
+        document.querySelector<HTMLAnchorElement>(".rw-exit")?.click();
+        return;
+      }
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        setStep((s) =>
-          Math.max(0, Math.min(last, s + (e.key === "ArrowRight" ? 1 : -1))),
-        );
+        const delta = e.key === "ArrowRight" ? 1 : -1;
+        move((prev) => ({
+          step: Math.max(0, Math.min(last, prev.step + delta)),
+          backward: delta < 0,
+        }));
       }
     }
     window.addEventListener("keydown", keys);
@@ -359,14 +383,28 @@ function Story({
     return () => clearTimeout(timer);
   }, [step, auto, final]);
   return (
-    <div className="rw-story" data-element={r.element?.[0]}>
+    <div
+      className="rw-story"
+      data-element={r.element?.[0]}
+      data-theme={step % 4}
+      data-back={backward}
+      data-final={final}
+    >
+      <StoryArt
+        key={step}
+        step={step}
+        champion={r.champion?.[0]}
+        banners={banners}
+      />
       <div className="rw-track">
         {slides.map((s, i) => (
           <i key={s.label} style={{ opacity: i <= step ? 1 : 0.23 }} />
         ))}
       </div>
       <div className="rw-row">
-        <Link to={"/rewind/" + year}>← Search</Link>
+        <Link className="rw-exit" to={"/rewind/" + year}>
+          ← Search
+        </Link>
         <span>
           {step + 1} / {slides.length}
         </span>
@@ -379,7 +417,7 @@ function Story({
       </div>
       <div
         className="rw-slide"
-        key={step}
+        ref={slideRef}
         aria-live="polite"
         onTouchStart={(e) => (start.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
@@ -388,26 +426,31 @@ function Story({
             setStep(Math.max(0, Math.min(last, step - Math.sign(dx))));
         }}
       >
-        <div className="rw-label">{slide.label}</div>
-        {slide.card && (
-          <Link className="rw-card" to={"/cards/" + slide.card.slug}>
-            <CardArtTile card={slide.card} name={slide.card.name} />
-          </Link>
-        )}
-        <h1>
-          {step > 0 &&
-          !final &&
-          /^\d+ (event|win|straight)/.test(slide.title) ? (
-            <Counter title={slide.title} />
-          ) : (
-            slide.title
+        <div className="rw-content" key={step}>
+          <div className="rw-label">{slide.label}</div>
+          {slide.card && slide.card !== champ && (
+            <Link className="rw-card" to={"/cards/" + slide.card.slug}>
+              <CardArtTile card={slide.card} name={slide.card.name} />
+            </Link>
           )}
-        </h1>
-        <p>{slide.detail}</p>
-        {step === last - 1 && r.badges.length > 1 && (
-          <strong className="mt-4">{r.badges.slice(1).join(" • ")}</strong>
-        )}
-        {final && <Share {...{ r, name, id, year, champ }} />}
+          <h1 data-long={slide.title.length > 11}>
+            {step > 0 &&
+            !final &&
+            /^\d+ (event|win|straight)/.test(slide.title) ? (
+              <Counter title={slide.title} />
+            ) : (
+              slide.title
+            )}
+          </h1>
+          <p>{slide.detail}</p>
+          {champ && slide.card === champ && (
+            <Link to={"/cards/" + champ.slug}>View champion →</Link>
+          )}
+          {step === last - 1 && r.badges.length > 1 && (
+            <strong className="mt-4">{r.badges.slice(1).join(" • ")}</strong>
+          )}
+          {final && <Share {...{ r, name, id, year, champ }} />}
+        </div>
       </div>
       <div className="rw-row">
         <Button disabled={!step} onClick={() => setStep(step - 1)}>
