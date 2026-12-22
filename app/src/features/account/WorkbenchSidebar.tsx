@@ -31,8 +31,8 @@ export default function WorkbenchSidebar({ children, collapsed, onToggle }: {
       aria-label={label} aria-expanded={!collapsed} aria-controls={id} onClick={onToggle}>
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
         <rect x="2" y="4" width="20" height="16" rx="3" />
-        <path d="M15 4v16" />
-        <path d={collapsed ? "m11 9-3 3 3 3" : "m7 9 3 3-3 3"} />
+        <path d="M9 4v16" />
+        <path d={collapsed ? "m13 9 3 3-3 3" : "m17 9-3 3 3 3"} />
       </svg>
     </Button>
     {!collapsed && <div role="separator" tabIndex={0} aria-label="Resize sidebar" aria-orientation="vertical"
@@ -48,7 +48,7 @@ export default function WorkbenchSidebar({ children, collapsed, onToggle }: {
           return;
         }
         const step = event.shiftKey ? 32 : 8;
-        const next = { ArrowLeft: width + step, ArrowRight: width - step, Home: minimum, End: maximum }[event.key];
+        const next = { ArrowLeft: width - step, ArrowRight: width + step, Home: minimum, End: maximum }[event.key];
         if (next === undefined) return;
         event.preventDefault();
         save(clamp(next));
@@ -62,11 +62,11 @@ export default function WorkbenchSidebar({ children, collapsed, onToggle }: {
       }}
       onPointerMove={event => {
         const start = drag.current;
-        if (start?.id === event.pointerId) setPreview(clamp(start.width + start.x - event.clientX));
+        if (start?.id === event.pointerId) setPreview(clamp(start.width + event.clientX - start.x));
       }}
       onPointerUp={event => {
         const start = drag.current;
-        if (start?.id === event.pointerId) save(clamp(start.width + start.x - event.clientX));
+        if (start?.id === event.pointerId) save(clamp(start.width + event.clientX - start.x));
       }}
       onLostPointerCapture={event => {
         if (drag.current?.id !== event.pointerId) return;

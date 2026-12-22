@@ -83,7 +83,7 @@ export function useSectionDrag(deck: EditableDeck, catalog: Map<string, Card>, d
   }
 
   const canSplit = line && line.quantity > 1 && selectedMovePrintings(line, 1) !== null;
-  const targets = drag && line && !disabled && <div data-drag-targets className="fixed right-6 top-24 z-30 max-h-[calc(100dvh-7rem)] w-72 space-y-2 overflow-auto rounded-xl border border-ctp-blue bg-ctp-mantle p-3 shadow-xl">
+  const targets = drag && line && !disabled && <div data-drag-targets className="fixed left-6 top-24 z-30 max-h-[calc(100dvh-7rem)] w-72 space-y-2 overflow-auto rounded-xl border border-ctp-blue bg-ctp-mantle p-3 shadow-xl">
     <p className="break-words text-sm font-semibold">Move {line.quantity} × {drag.name}</p>
     {destinations.map(({ key, title }) => <div key={key} className="flex gap-2">
       <div data-deck-section={key} className="flex min-h-12 flex-1 items-center justify-between rounded-lg border border-dashed border-ctp-blue px-3 text-sm">

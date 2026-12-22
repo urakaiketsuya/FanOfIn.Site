@@ -602,21 +602,6 @@ export default function MyDeckDetail() {
           onClick={feedback.recovery === "Undo" ? undoEdit : redoEdit}>{feedback.recovery}</Button>}
       </div>;
   const desktopWorkbench = desktop && !collectionView && <div ref={workbenchRef} {...sectionDrag.handlers} data-deck-workbench data-density={density} data-collapsed={collapsed || undefined} className="grid min-w-0 items-start gap-2">
-    <div className="min-w-0">
-      <fieldset disabled={busy} className="min-w-0">
-        <div ref={deckEditorRef}>{editorMode === "text" ? textEditor : grid}</div>
-        {maybeboard}
-      </fieldset>
-      <div ref={saveDockRef} className="workbench-save-dock">
-        {editing && (hasUnsavedChanges || editActions.canUndo || editActions.canRedo) ?
-          <DeckEditActions {...editActions} inline saveDisabled={!hasUnsavedChanges}
-            saveLabel={busy ? "Saving…" : saveFailed ? "Retry save" : saveAsNewVersion ? "Save version" : "Save"}>
-            {changes.length ? `${changes.length} change${changes.length === 1 ? "" : "s"}`
-              : orderChanged ? "Order changed" : hasUnsavedChanges ? "Unsaved" : "No changes"}
-          </DeckEditActions>
-          : justSaved && <span className="workbench-saved">✓ Saved</span>}
-      </div>
-    </div>
     <WorkbenchSidebar collapsed={collapsed} onToggle={() => setSidebarHidden(!collapsed)}>{(wide, toggleWidth) => <>
       {error && <Panel role="alert" tone="danger" padding="sm" className="text-sm text-ctp-red">
         {saveFailed && <strong className="block">Save failed. Your draft is still here.</strong>}{error}
@@ -656,6 +641,21 @@ export default function MyDeckDetail() {
         {editing && trimTools}
       </div>
     </>}</WorkbenchSidebar>
+    <div className="workbench-canvas min-w-0">
+      <fieldset disabled={busy} className="min-w-0">
+        <div ref={deckEditorRef}>{editorMode === "text" ? textEditor : grid}</div>
+        {maybeboard}
+      </fieldset>
+      <div ref={saveDockRef} className="workbench-save-dock">
+        {editing && (hasUnsavedChanges || editActions.canUndo || editActions.canRedo) ?
+          <DeckEditActions {...editActions} inline saveDisabled={!hasUnsavedChanges}
+            saveLabel={busy ? "Saving…" : saveFailed ? "Retry save" : saveAsNewVersion ? "Save version" : "Save"}>
+            {changes.length ? `${changes.length} change${changes.length === 1 ? "" : "s"}`
+              : orderChanged ? "Order changed" : hasUnsavedChanges ? "Unsaved" : "No changes"}
+          </DeckEditActions>
+          : justSaved && <span className="workbench-saved">✓ Saved</span>}
+      </div>
+    </div>
     {collapsed && notice && <div className="workbench-collapsed-notice">{notice}</div>}
     {sectionDrag.targets}
   </div>;
