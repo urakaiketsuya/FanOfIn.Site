@@ -1,4 +1,7 @@
+import { useChangeMotion } from "../../lib/useChangeMotion";
 import "./DeckWorkbench.css";
+import WorkbenchShortcuts from "./WorkbenchShortcuts";
+import { useWorkbenchFeedback } from "./useWorkbenchFeedback";
 import { useWorkbenchOwnership } from "./useWorkbenchOwnership";
 import DeckWorkbenchReview from "./DeckWorkbenchReview";
 import { deckDraftChanges, retainedOrderChanged } from "./deckDraftChanges";
@@ -121,7 +124,8 @@ export default function MyDeckDetail() {
     const timer = window.setTimeout(() => setJustSaved(false), 2200);
     return () => window.clearTimeout(timer);
   }, [justSaved]);
-  const [workbenchNotice, setWorkbenchNotice] = useState("");
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   function setNotice(message: string) {
     if (desktop && !collectionView && active === "decklist") setWorkbenchNotice(message);
     else announceAction(message);
@@ -199,15 +203,32 @@ export default function MyDeckDetail() {
     });
   }
 
+  function clearSaveFailure() {
+    if (!saveFailed) return;
+    setError(null);
+    setSaveFailed(false);
+  }
+
   function commitEdit(nextDeckText: string, nextMaybeboardText = maybeboardText) {
     if (nextDeckText === deckText && nextMaybeboardText === maybeboardText) return;
     editFeedback.clear();
     setWorkbenchNotice("");
     setJustSaved(false);
+    clearSaveFailure();
     commit(nextDeckText, nextMaybeboardText);
   }
-  function undoEdit() { editFeedback.clear(); setWorkbenchNotice("Change undone."); undo(); }
-  function redoEdit() { editFeedback.clear(); setWorkbenchNotice("Change redone."); redo(); }
+  function undoEdit() {
+    editFeedback.clear();
+    clearSaveFailure();
+    setWorkbenchNotice("Change undone.", "Redo");
+    undo();
+  }
+  function redoEdit() {
+    editFeedback.clear();
+    clearSaveFailure();
+    setWorkbenchNotice("Change redone.", "Undo");
+    redo();
+  }
 
   function applySharedEdit(action: DeckEdit) {
     if (busy) return false;
@@ -217,7 +238,12 @@ export default function MyDeckDetail() {
     if (next.maybeboard.reduce((n, line) => n + line.quantity, 0) > current.maybeboard.reduce((n, line) => n + line.quantity, 0)) setMaybeboardOpen(true);
     commitEdit(buildDecklistText(next), next.maybeboard.map((line) => printingCardLine(line)).join("\n"));
     setEditing(true);
-    if (!desktop) editFeedback.report(current, next, action, catalogByName, deck!.format, () => {
+    if (desktop) {
+      if (action.type === "remove") setWorkbenchNotice(`Removed ${action.name} from ${action.section}.`, "Undo");
+      if (action.type === "move") setWorkbenchNotice(`Moved ${action.quantity} × ${action.name} to ${action.destination}.`, "Undo");
+      if (action.type === "reorder") setWorkbenchNotice("Card order updated.", "Undo");
+      if (action.type === "printings") setWorkbenchNotice(`Updated printings for ${action.name}.`, "Undo");
+    } else editFeedback.report(current, next, action, catalogByName, deck!.format, () => {
       setDeckText(buildDecklistText(current)); setMaybeboardText(current.maybeboard.map(line => printingCardLine(line)).join("\n"));
       setEditHistory(history => ({ past: history.past.slice(0, -1), future: [{ deckText: buildDecklistText(next), maybeboardText: next.maybeboard.map(line => printingCardLine(line)).join("\n") }] }));
     });
@@ -275,6 +301,7 @@ export default function MyDeckDetail() {
     setChangeNote("");
     setWorkbenchNotice("");
     editFeedback.clear();
+    clearSaveFailure();
     setEditing(false);
     clearDraft();
   }
@@ -308,8 +335,8 @@ export default function MyDeckDetail() {
       editFeedback.clear();
       setWorkbenchNotice("");
       if (desktop) setJustSaved(true);
-      announceAction(saveAsNewVersion ? "Saved as a new version." : "Deck updated.");
-    });
+      else announceAction(saveAsNewVersion ? "Saved as a new version." : "Deck updated.");
+    }, desktop);
   }
 
   // Grid tiles edit the same `deckText` the raw textarea and "Add card" bar above it read/write,
@@ -328,8 +355,14 @@ export default function MyDeckDetail() {
     commitEdit(buildDecklistText(next), next.maybeboard.map((line) => printingCardLine(line)).join("\n"));
     const banned = newlyAddedBannedCards(initial, next, catalogByName, deck!.format);
     const message = banned.length ? `Selection updated. ${banned.length} banned card${banned.length === 1 ? "" : "s"} increased; review the deck warnings.` : "Selection updated.";
-    if (desktop) setWorkbenchNotice(message);
-    else notify({ message, tone: banned.length ? "warning" : "success", key: "bulk-edit" });
+    if (desktop) {
+      const count = `${cards.length} selected card${cards.length === 1 ? "" : "s"}`;
+      const summary = action.type === "remove" ? `Removed ${count}.`
+        : action.type === "move" ? `Moved selection to ${action.destination}.`
+        : action.type === "set" ? `Set ${count} to ${action.quantity} each.`
+        : `Updated quantities for ${count}.`;
+      setWorkbenchNotice(banned.length ? message : summary, "Undo");
+    } else notify({ message, tone: banned.length ? "warning" : "success", key: "bulk-edit" });
   }
   function adjustSelectedCards(cards: { section: DeckSectionKey; name: string }[], delta: number) {
     editSelected(cards, { type: "adjust", delta });
@@ -378,13 +411,15 @@ export default function MyDeckDetail() {
     setDeckText(buildDecklistText(result.deck.decklist));
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, desktopSave = false) {
+    setSaveFailed(false);
     dismiss(actionErrorToast.current);
     setBusy(true); setError(null);
     try { await action(); } catch (reason) {
       const message = reason instanceof Error ? reason.message : "The action failed. Please try again.";
       setError(message);
-      actionErrorToast.current = notify({ tone: "error", message, key: "action-error" });
+      if (desktopSave) setSaveFailed(true);
+      else actionErrorToast.current = notify({ tone: "error", message, key: "action-error" });
     }
     finally { setBusy(false); }
   }
@@ -419,6 +454,9 @@ export default function MyDeckDetail() {
   const [density, setDensity] = useBrowseState("workbench-density", "compact");
   const workbenchRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
+  const { feedback, report: setWorkbenchNotice, setFocused: setFeedbackFocused } = useWorkbenchFeedback(
+    workbenchRef, `${deckText}\0${maybeboardText}`, !!deck && desktop && !collectionView && active === "decklist" && editorMode === "cards",
+  );
   useEffect(() => {
     const workbench = workbenchRef.current;
     if (!workbench || active !== "decklist") return;
@@ -429,6 +467,10 @@ export default function MyDeckDetail() {
       const search = workbench?.querySelector<HTMLInputElement>('input[aria-keyshortcuts="/"]');
       const typing = target.isContentEditable || target.matches("input, textarea, select");
       if (!event.ctrlKey && !event.metaKey) {
+        if (event.key === "?" && !typing && !event.repeat) {
+          event.preventDefault();
+          setShortcutsOpen(true);
+        }
         if (event.key === "/" && !typing && search && !search.disabled) {
           event.preventDefault();
           search.focus();
@@ -491,7 +533,7 @@ export default function MyDeckDetail() {
       const lines = key === "maybeboard" ? maybeboardLines : workbenchDeck?.[key];
       if (key !== "maybeboard" && !lines?.length) return null;
       return <Button key={key} variant="ghost" size="sm" onClick={() => jumpToSection(key)}>
-        {title} <span>{lines?.reduce((total, line) => total + line.quantity, 0)}</span>
+        {title} <SectionCount count={lines?.reduce((total, line) => total + line.quantity, 0) ?? 0} />
       </Button>;
     })}
   </nav>;
@@ -543,18 +585,26 @@ export default function MyDeckDetail() {
       </fieldset>
     </div>
     <aside aria-label="Deck tools" className="workbench-sidebar min-w-0">
-      {error && <Panel role="alert" tone="danger" padding="sm" className="text-sm text-ctp-red">{error}</Panel>}
+      {error && <Panel role="alert" tone="danger" padding="sm" className="text-sm text-ctp-red">
+        {saveFailed && <strong className="block">Save failed. Your draft is still here.</strong>}{error}
+      </Panel>}
       {editorMode === "cards" && bucket && <Button size="sm" onClick={() => setCostSelection(null)}>Clear cost {bucket.label}</Button>}
       <div className="workbench-search px-3 pb-3">
         <fieldset disabled={busy} className="min-w-0">
-          <DeckWorkbenchSearch inventory={ownership.inventory} catalog={catalogByName} deck={{ ...(editing ? editedDecklist : deck.decklist), maybeboard: maybeboardLines }}
+          <DeckWorkbenchSearch suppressNotice={!!feedback} inventory={ownership.inventory} catalog={catalogByName} deck={{ ...(editing ? editedDecklist : deck.decklist), maybeboard: maybeboardLines }}
             summary={composition && <CompactComposition {...composition} sideboardPoints={editedSideboardPoints} />}
             onQuantity={(name, section, quantity) => applySharedEdit(quantity === 0
               ? { type: "remove", name, section }
               : { type: "quantity", name, section, quantity })} />
         </fieldset>
       </div>
-      <p role="status" className="workbench-notice empty:hidden text-sm text-ctp-subtext1">{workbenchNotice}</p>
+      {feedback && <div className="workbench-notice flex shrink-0 items-center gap-2 text-sm text-ctp-subtext1">
+        <span role="status" className="min-w-0 flex-1">{feedback.message}</span>
+        {feedback.recovery && <Button size="sm" variant="ghost" aria-label={`${feedback.recovery} last change`}
+          onFocus={() => setFeedbackFocused(true)} onBlur={() => setFeedbackFocused(false)}
+          disabled={busy || !(feedback.recovery === "Undo" ? editActions.canUndo : editActions.canRedo)}
+          onClick={feedback.recovery === "Undo" ? undoEdit : redoEdit}>{feedback.recovery}</Button>}
+      </div>}
       <div className="workbench-sidebar-scroll">
         {saveBar}
         {composition && <DeckWorkbenchStats {...composition} sideboardPoints={editedSideboardPoints}
@@ -606,6 +656,13 @@ export default function MyDeckDetail() {
     </div>
     <div ref={toolbarRef} className={inWorkbench ? "workbench-toolbar" : "mt-6"}>
       <div className="min-w-0 flex-1"><Tabs variant={inWorkbench ? "pill" : "underline"} tabs={DECK_TABS} active={active} onChange={setTab} label="Deck details" baseId="owned-deck" wrap /></div>
+      {inWorkbench && active === "decklist" && <>
+        <Button variant="ghost" size="sm" aria-haspopup="dialog" aria-keyshortcuts="?" title="Keyboard shortcuts (?)" onClick={() => setShortcutsOpen(true)}>
+          Shortcuts <kbd className="ml-1 rounded bg-ctp-surface0 px-1.5 py-1">?</kbd>
+        </Button>
+        <span className="sr-only" role="status">{busy ? "Saving deck…" : justSaved ? "Deck saved." : ""}</span>
+        {shortcutsOpen && <WorkbenchShortcuts onDismiss={() => setShortcutsOpen(false)} />}
+      </>}
       {desktop && !collectionView && active === "decklist" && editorMode === "cards" && <label className="flex items-center gap-2 text-sm text-ctp-subtext1">Card size
         <Select value={density} onChange={event => setDensity(event.target.value)}>
           <option value="compact">Compact</option>
@@ -615,7 +672,7 @@ export default function MyDeckDetail() {
       </label>}
       {inWorkbench && active === "decklist" &&
         <DeckEditActions {...editActions} inline saveDisabled={!hasUnsavedChanges} cancelDisabled={!editing}
-          saveLabel={busy ? "Saving…" : justSaved && !hasUnsavedChanges ? "✓ Saved" : saveAsNewVersion ? "Save version" : "Save"} />}
+          saveLabel={busy ? "Saving…" : saveFailed ? "Retry save" : justSaved && !hasUnsavedChanges ? "✓ Saved" : saveAsNewVersion ? "Save version" : "Save"} />}
     </div>
     {error && (!desktop || collectionView || active !== "decklist") && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
 
@@ -677,4 +734,9 @@ export default function MyDeckDetail() {
       {!desktop && <>{maybeboard}{editing && saveBar}</>}
     </TabPanel>
   </PageLayout>;
+}
+
+function SectionCount({ count }: { count: number }) {
+  const ref = useChangeMotion<HTMLSpanElement>(count, "highlight");
+  return <span ref={ref}>{count}</span>;
 }

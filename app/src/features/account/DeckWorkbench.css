@@ -226,6 +226,12 @@
   padding-top: 0;
 }
 
+@media (height > 41rem) {
+  .workbench-sidebar {
+    height: calc(100dvh - var(--tools-top) - 0.5rem);
+  }
+}
+
 @media (max-height: 41rem) {
   .workbench-sidebar {
     position: static;
@@ -283,7 +289,8 @@
 .workbench-notice {
   margin: 0 0.75rem 0.5rem;
   padding: 0.5rem 0.75rem;
-  border-left: 3px solid var(--catppuccin-color-blue);
+  border-radius: 1rem;
+  outline: 1px solid var(--identity-accent);
   background: var(--catppuccin-color-surface0);
   overflow-wrap: anywhere;
 }
@@ -422,7 +429,7 @@
 }
 
 .workbench-library[data-searching] {
-  height: max(22rem, calc(100dvh - var(--tools-top) - 2.5rem));
+  height: max(22rem, calc(100dvh - var(--tools-top) - 2rem));
 }
 
 .workbench-results {
