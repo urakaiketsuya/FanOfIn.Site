@@ -26,7 +26,7 @@ export default function Share({
   const [hide, setHide] = useState(true);
   const [format, setFormat] = useState("card");
   const pair = twin ? r.twin : undefined;
-  const tier = r.best?.place === 1 ? "Gold" : r.best && r.best.place <= 8 ? "Silver" : "Azure";
+  const tier = r.best?.place === 1 ? "Curio" : r.best && r.best.place <= 8 ? "Silver" : "Azure";
   const [message, setMessage] = useState("");
   const total = r.w + r.l + r.d;
   const stats = [

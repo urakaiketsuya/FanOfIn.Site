@@ -15,7 +15,7 @@ export function drawPlayerCard(
 ) {
   const ink = "#071321";
   const ivory = "#fff8e8";
-  const metal = pair ? "#ddc1ff" : tier === "Gold" ? "#ffdc91" :
+  const metal = pair ? "#ddc1ff" : tier === "Curio" ? "#ffdc91" :
     tier === "Silver" ? "#dce9f5" : "#9ddffe";
   const foil = ctx.createLinearGradient(0, 0, 1080, h);
   [metal, ivory, metal, "#947856", metal, ivory, metal].forEach(

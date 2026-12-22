@@ -7782,8 +7782,8 @@ Show a rival whenever there are repeated meetings. Choose one additional highlig
 take priority, followed by high streaks, top finishes and
 element loyalty according to their counts. Five or more champions or the
 Off-Meta Menace badge moves deck choices ahead of matchup results. Player
-card foil is gold for a tournament win, silver for another top-eight finish
-and azure otherwise.
+card foil is Curio for a tournament win, Silver for another top-eight finish
+and Azure otherwise.
 
 The first qualifying title is primary. Up to three more appear as badges.
 
