@@ -103,14 +103,34 @@
 .workbench-actions > div {
   padding-inline: 0.625rem;
   font-weight: 600;
+  color: var(--catppuccin-color-text);
 }
 
 .workbench-actions > button {
   border-radius: 2rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.workbench-actions > button[aria-keyshortcuts*="Control+Z"] {
+  border-end-end-radius: 0.5rem;
+  border-start-end-radius: 0.5rem;
+  margin-inline-end: -0.375rem;
+}
+
+.workbench-actions > button[aria-keyshortcuts*="Control+Shift+Z"] {
+  border-start-start-radius: 0.5rem;
+  border-end-start-radius: 0.5rem;
+}
+
+.workbench-actions > button:not([aria-keyshortcuts]):enabled:hover {
+  background: var(--catppuccin-color-surface0);
+  color: var(--catppuccin-color-text);
 }
 
 @container (width < 28rem) {
   .workbench-actions { gap: 0.125rem; }
+  .workbench-actions > button[aria-keyshortcuts*="Control+Z"] { margin-inline-end: 0; }
   .workbench-actions > div { padding-inline: 0.25rem; }
 }
 
@@ -327,11 +347,16 @@
 
 .workbench-notice {
   margin: 0 0.75rem 0.5rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.375rem 0.75rem;
   border-radius: 1rem;
-  outline: 1px solid var(--identity-accent);
-  background: var(--catppuccin-color-surface0);
+  font-size: 0.8125rem;
+  background: color-mix(in srgb, var(--identity-accent) 10%, var(--catppuccin-color-mantle));
   overflow-wrap: anywhere;
+}
+
+.workbench-notice button {
+  color: var(--catppuccin-color-blue);
+  border-radius: 2rem;
 }
 
 .workbench-cost-bar {
@@ -403,6 +428,15 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .workbench-actions, .workbench-saved {
+    animation: workbench-arrive 160ms ease-out;
+  }
+
+  @keyframes workbench-arrive {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
   .workbench-cost-bar {
     transition: height 180ms ease-out;
   }
@@ -756,4 +790,31 @@
 @media (pointer: coarse) {
   [data-deck-workbench] .deck-editor-tiles[data-card-view] { --stepper: 9rem; }
   .workbench-stacks { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+}
+
+/* Keep section controls inside the exposed canvas while the dock is widened. */
+[data-deck-workbench] .workbench-selection:has(.workbench-sections) {
+  margin-right: var(--dock-overhang, 0px);
+}
+[data-deck-workbench]:has(.workbench-selection):not(:has(.workbench-sections)) .workbench-dock {
+  max-width: 100%;
+}
+
+.workbench-sections button[aria-current="location"] {
+  background: color-mix(in srgb, var(--identity-accent) 16%, var(--catppuccin-color-mantle));
+  color: var(--catppuccin-color-text);
+  box-shadow: inset 0 0 0 1px var(--identity-accent);
+}
+
+.workbench-sections button > span {
+  display: inline-block;
+  border-radius: 1rem;
+  padding-inline: 0.375rem;
+  line-height: 1.5;
+  background: var(--catppuccin-color-base);
+}
+
+@container (width < 32rem) {
+  .workbench-sections button { padding-inline: 0.375rem; }
+  .workbench-sections button > span { padding-inline: 0.125rem; }
 }
