@@ -1,4 +1,4 @@
-import { groupDeckLocationByElement } from "../../lib/decklistArrangement";
+import { editorGroups, type EditorLayout, groupDeckLocationByElement } from "../../lib/decklistArrangement";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { Select } from "../ui/FormControl";
 import Button from "../ui/Button";
@@ -59,7 +59,7 @@ export function MaybeboardCardTile({ preview, canMoveToSong = false, format, lin
 
 type SelectedCard = { section: DeckSectionKey; name: string };
 
-export function EditableDecklistGrid({ sectionNav, ownership, warnings, highlight, format, decklist, cardsByName, onPrintings, onChangeQuantity, onAdjustSelected, onSetSelected, onMoveSelected, onRemoveSelected, onMove, onRemove, onAdd, onReorder, preview, showLegalityWarning = true, fixedOrder = false }: { sectionNav?: ReactNode; ownership?: Map<string, DeckCollectionLine>; warnings?: Map<string, string[]>; highlight?: { section: DeckSectionKey; names: Set<string> }; preview?: boolean; fixedOrder?: boolean; showLegalityWarning?: boolean; onReorder: (section: DeckSectionKey, order: number[]) => void; onAdd?: (section: DeckSectionKey) => void; format: DeckFormat; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; onPrintings: (section: DeckSectionKey, name: string, printings: CardPrintingAllocation[]) => void; onChangeQuantity: (section: DeckSectionKey, name: string, quantity: number, printings?: CardPrintingAllocation[]) => void; onAdjustSelected: (cards: SelectedCard[], delta: number) => void; onSetSelected: (cards: SelectedCard[], quantity: number) => void; onMoveSelected: (cards: SelectedCard[], destination: DeckCardDestination) => void; onRemoveSelected: (cards: SelectedCard[]) => void; onMove: (from: DeckSectionKey, to: DeckCardDestination, name: string, quantity: number, printings?: CardPrintingAllocation[]) => void; onRemove: (section: DeckSectionKey, name: string) => void }) {
+export function EditableDecklistGrid({ layout, sectionNav, ownership, warnings, highlight, format, decklist, cardsByName, onPrintings, onChangeQuantity, onAdjustSelected, onSetSelected, onMoveSelected, onRemoveSelected, onMove, onRemove, onAdd, onReorder, preview, showLegalityWarning = true, fixedOrder = false }: { layout?: EditorLayout; sectionNav?: ReactNode; ownership?: Map<string, DeckCollectionLine>; warnings?: Map<string, string[]>; highlight?: { section: DeckSectionKey; names: Set<string> }; preview?: boolean; fixedOrder?: boolean; showLegalityWarning?: boolean; onReorder: (section: DeckSectionKey, order: number[]) => void; onAdd?: (section: DeckSectionKey) => void; format: DeckFormat; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; onPrintings: (section: DeckSectionKey, name: string, printings: CardPrintingAllocation[]) => void; onChangeQuantity: (section: DeckSectionKey, name: string, quantity: number, printings?: CardPrintingAllocation[]) => void; onAdjustSelected: (cards: SelectedCard[], delta: number) => void; onSetSelected: (cards: SelectedCard[], quantity: number) => void; onMoveSelected: (cards: SelectedCard[], destination: DeckCardDestination) => void; onRemoveSelected: (cards: SelectedCard[]) => void; onMove: (from: DeckSectionKey, to: DeckCardDestination, name: string, quantity: number, printings?: CardPrintingAllocation[]) => void; onRemove: (section: DeckSectionKey, name: string) => void }) {
   const [reorderSection, setReorderSection] = useState<DeckSectionKey | null>(null);
   const [cardOrder, setCardOrder] = useBrowseState<"element" | "saved">("deck-editor-card-order", "element");
   const [bulkMode, setBulkMode] = useState(false);
@@ -68,10 +68,20 @@ export function EditableDecklistGrid({ sectionNav, ownership, warnings, highligh
   const anchor = useRef<string | null>(null);
   const songAvailable = songDeckAvailable(decklist, cardsByName);
   const sections = EDIT_SECTIONS.map((section) => ({ ...section, lines: decklist[section.key] ?? [] })).filter((section) => (onAdd && (section.key !== "song" || songAvailable)) || section.lines.length > 0);
+  const [collapsed, setCollapsed] = useState(new Set<string>());
+  const displaySections = sections.map(section => {
+    const groups = layout ? editorGroups(section.lines, cardsByName, layout)
+      : !fixedOrder && cardOrder === "element" ? groupDeckLocationByElement(section.lines, cardsByName)
+      : [{ title: "", lines: section.lines }];
+    return { ...section, groups: groups.map(group => {
+      const id = JSON.stringify([section.key, layout?.group, group.title]);
+      return { ...group, id, hidden: !!layout && collapsed.has(id) };
+    }) };
+  });
   const keyFor = (section: DeckSectionKey, name: string) => `${section}\u0000${name}`;
   const selectedCards = sections.flatMap((section) => section.lines.filter((line) => selected.has(keyFor(section.key, line.card))).map((line) => ({ section: section.key, name: line.card })));
   function selectCard(key: string, range: boolean, additive: boolean) {
-    const keys = sections.flatMap(section => section.lines.map(line => keyFor(section.key, line.card)));
+    const keys = displaySections.flatMap(section => section.groups.flatMap(group => group.hidden ? [] : group.lines.map(line => keyFor(section.key, line.card))));
     const start = anchor.current ? keys.indexOf(anchor.current) : -1;
     if (range && start >= 0) {
       const end = keys.indexOf(key);
@@ -174,7 +184,7 @@ export function EditableDecklistGrid({ sectionNav, ownership, warnings, highligh
     </label>}
     {preview ? toolbar : <details className="group" onToggle={(event) => setBulkMode(event.currentTarget.open)}><summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-sm text-ctp-subtext1">Bulk edits<DisclosureChevron className="group-open:rotate-180" /></summary>{toolbar}</details>}
     {!sections.length && <p className="p-4 text-sm text-ctp-subtext1">Find a card in the sidebar to start your deck.</p>}
-    {sections.map((section) => <details key={section.key} data-deck-section={section.key} open className="group rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:p-4">
+    {displaySections.map((section) => <details key={section.key} data-deck-section={section.key} open className="group rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:p-4">
     <summary className="flex min-h-12 cursor-pointer scroll-mt-24 list-none items-center justify-between gap-3 rounded-lg bg-ctp-surface0 px-3 text-base font-bold text-ctp-text focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/40 [&::-webkit-details-marker]:hidden"><span>{section.title}{!sectionNav || section.key === "material" || section.key === "main" ? " Deck" : ""}</span><span className="flex items-center gap-2"><span className="rounded-full bg-ctp-base px-2 py-0.5 text-xs font-normal text-ctp-subtext1">{section.lines.reduce((total, line) => total + line.quantity, 0)} {sectionNav && section.lines.length === 1 && section.lines[0].quantity === 1 ? "card" : "cards"}</span><DisclosureChevron className="text-ctp-subtext0 group-open:rotate-180" /></span></summary>
     {(fixedOrder || section.lines.length > 1) && <div className="deck-section-reorder mt-2 flex justify-end">
       <Button size="sm" variant="ghost" disabled={section.lines.length < 2} onClick={() => setReorderSection(section.key)} aria-label={`Reorder ${section.title} Deck`}>Reorder</Button>
@@ -183,9 +193,20 @@ export function EditableDecklistGrid({ sectionNav, ownership, warnings, highligh
       onDismiss={() => setReorderSection(null)}
       onApply={order => { onReorder(section.key, order); if (!fixedOrder) setCardOrder("saved"); setReorderSection(null); }} />}
     {onAdd && !section.lines.length && <div className="mt-3"><AddDeckCard section={section.title} list onAdd={() => onAdd(section.key)} /></div>}
-    {(!fixedOrder && cardOrder === "element" ? groupDeckLocationByElement(section.lines, cardsByName) : [{ title: "", lines: section.lines }]).filter(group => group.lines.length > 0).map((group, groupIndex) => <div key={group.title} className="mt-3">
-      {group.title && <h3 className="mb-2 text-sm font-semibold text-ctp-subtext1">{group.title}</h3>}
-      <div className="deck-editor-tiles grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">{onAdd && groupIndex === 0 && <AddDeckCard section={section.title} onAdd={() => onAdd(section.key)} />}{group.lines.map((line) => { const selectionKey = keyFor(section.key, line.card); return <DeckEditorCard warnings={section.key === "song" ? undefined : warnings?.get(line.card)} highlighted={highlight?.section === section.key && highlight.names.has(line.card)} preview={preview} canMoveToSong={canPlaceInSongDeck(decklist, cardsByName, line.card)} format={format} key={line.card} line={line} card={cardsByName.get(line.card)} section={section.key} selected={selected.has(selectionKey)} ownership={ownership?.get(locationCardKey(line.card))} onSelect={preview || bulkMode ? (range = false, additive = false) => selectCard(selectionKey, range, additive) : undefined} onPrintings={printings => onPrintings(section.key, line.card, printings)} onChangeQuantity={(quantity, printings) => onChangeQuantity(section.key, line.card, quantity, printings)} onMove={(destination, quantity, printings) => { onMove(section.key, destination, line.card, quantity, printings); }} onRemove={() => onRemove(section.key, line.card)} />; })}</div>
+    {section.groups.filter(group => group.lines.length > 0).map((group, groupIndex) => <div key={group.id} className="mt-3">
+      {group.title && (layout ? <h3 className="mb-2">
+        <button type="button" aria-expanded={!group.hidden} className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm font-semibold hover:bg-ctp-surface0 pointer-coarse:min-h-12"
+          onClick={() => setCollapsed(previous => {
+            const next = new Set(previous);
+            if (!next.delete(group.id)) next.add(group.id);
+            return next;
+          })}>
+          <DisclosureChevron className={group.hidden ? "" : "rotate-180"} />
+          {group.title}
+          <span className="text-xs font-normal text-ctp-subtext1">{group.lines.reduce((sum, line) => sum + line.quantity, 0)} total · {group.lines.length} unique</span>
+        </button>
+      </h3> : <h3 className="mb-2 text-sm font-semibold text-ctp-subtext1">{group.title}</h3>)}
+      {!group.hidden && <div className="deck-editor-tiles grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">{onAdd && groupIndex === 0 && <AddDeckCard section={section.title} onAdd={() => onAdd(section.key)} />}{group.lines.map((line) => { const selectionKey = keyFor(section.key, line.card); return <DeckEditorCard warnings={section.key === "song" ? undefined : warnings?.get(line.card)} highlighted={highlight?.section === section.key && highlight.names.has(line.card)} preview={preview} canMoveToSong={canPlaceInSongDeck(decklist, cardsByName, line.card)} format={format} key={line.card} line={line} card={cardsByName.get(line.card)} section={section.key} selected={selected.has(selectionKey)} ownership={ownership?.get(locationCardKey(line.card))} onSelect={preview || bulkMode ? (range = false, additive = false) => selectCard(selectionKey, range, additive) : undefined} onPrintings={printings => onPrintings(section.key, line.card, printings)} onChangeQuantity={(quantity, printings) => onChangeQuantity(section.key, line.card, quantity, printings)} onMove={(destination, quantity, printings) => { onMove(section.key, destination, line.card, quantity, printings); }} onRemove={() => onRemove(section.key, line.card)} />; })}</div>}
     </div>)}{onAdd && section.lines.length > 6 && <div className="mt-3"><AddDeckCard section={section.title} list onAdd={() => onAdd(section.key)} /></div>}
   </details>)}</div>;
 }

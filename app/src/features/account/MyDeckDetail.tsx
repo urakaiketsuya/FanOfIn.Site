@@ -1,3 +1,5 @@
+import WorkbenchLayout from "../../components/deck-editor/WorkbenchLayout";
+import type { EditorLayout } from "../../lib/decklistArrangement";
 import { useChangeMotion } from "../../lib/useChangeMotion";
 import "./DeckWorkbench.css";
 import WorkbenchShortcuts from "./WorkbenchShortcuts";
@@ -6,7 +8,6 @@ import { useWorkbenchOwnership } from "./useWorkbenchOwnership";
 import DeckWorkbenchReview from "./DeckWorkbenchReview";
 import { deckDraftChanges, retainedOrderChanged } from "./deckDraftChanges";
 import { useBrowseState } from "../../lib/useBrowseState";
-import { Select } from "../../components/ui/FormControl";
 import { useSectionDrag } from "../../components/deck-editor/useSectionDrag";
 import { deckPreviewUrl } from "../../lib/deckShareUrl";
 import DeckSharePreview from "./DeckSharePreview";
@@ -451,6 +452,7 @@ export default function MyDeckDetail() {
     if (costSelection && !bucket) setCostSelection(null);
   }, [costSelection, bucket]);
 
+  const [layout, setLayout] = useBrowseState<EditorLayout>("workbench-layout", { group: "none", sort: "original" });
   const [density, setDensity] = useBrowseState("workbench-density", "compact");
   const workbenchRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -537,7 +539,7 @@ export default function MyDeckDetail() {
       </Button>;
     })}
   </nav>;
-  const grid = <EditableDecklistGrid sectionNav={sectionNav} ownership={ownership.coverage?.byName} warnings={desktop ? editingValidation.cardWarnings : undefined} highlight={desktop && bucket ? { section: costSection, names: new Set(bucket.lines.map(line => line.name)) } : undefined} preview={desktop} fixedOrder={desktop} showLegalityWarning={false} onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={desktop ? undefined : section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editing ? editedDecklist : deck.decklist} cardsByName={workbenchCards} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />;
+  const grid = <EditableDecklistGrid layout={desktop ? layout : undefined} sectionNav={sectionNav} ownership={ownership.coverage?.byName} warnings={desktop ? editingValidation.cardWarnings : undefined} highlight={desktop && bucket ? { section: costSection, names: new Set(bucket.lines.map(line => line.name)) } : undefined} preview={desktop} fixedOrder={desktop} showLegalityWarning={false} onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={desktop ? undefined : section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editing ? editedDecklist : deck.decklist} cardsByName={workbenchCards} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />;
   const textEditor = <label className="block text-sm">Deck list text<textarea aria-label="Deck list text" rows={18} value={deckText} onChange={event => { commitEdit(event.target.value); setEditing(true); }} className="mt-2 w-full rounded-md border border-ctp-surface1 bg-ctp-base p-4 font-mono text-sm" /></label>;
   const warning = <><DeckLegalityWarning deck={editedDecklist} catalog={catalogByName} format={deck.format} constructionErrors={editingValidation.constructionErrors} plain={needsMainCards} onReviewSideboard={editedSideboardPoints !== undefined && editedSideboardPoints > SIDEBOARD_POINT_BUDGET && editorMode !== "text" ? () => {
           const section = deckEditorRef.current?.querySelector<HTMLDetailsElement>('[data-deck-section="sideboard"]');
@@ -663,13 +665,7 @@ export default function MyDeckDetail() {
         <span className="sr-only" role="status">{busy ? "Saving deck…" : justSaved ? "Deck saved." : ""}</span>
         {shortcutsOpen && <WorkbenchShortcuts onDismiss={() => setShortcutsOpen(false)} />}
       </>}
-      {desktop && !collectionView && active === "decklist" && editorMode === "cards" && <label className="flex items-center gap-2 text-sm text-ctp-subtext1">Card size
-        <Select value={density} onChange={event => setDensity(event.target.value)}>
-          <option value="compact">Compact</option>
-          <option value="standard">Standard</option>
-          <option value="large">Large</option>
-        </Select>
-      </label>}
+      {desktop && !collectionView && active === "decklist" && editorMode === "cards" && <WorkbenchLayout layout={layout} onLayout={setLayout} density={density} onDensity={setDensity} />}
       {inWorkbench && active === "decklist" &&
         <DeckEditActions {...editActions} inline saveDisabled={!hasUnsavedChanges} cancelDisabled={!editing}
           saveLabel={busy ? "Saving…" : saveFailed ? "Retry save" : justSaved && !hasUnsavedChanges ? "✓ Saved" : saveAsNewVersion ? "Save version" : "Save"} />}

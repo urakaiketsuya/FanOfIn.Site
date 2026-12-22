@@ -1,3 +1,6 @@
+import WorkbenchFilters from "./WorkbenchFilters";
+import { emptyFilters } from "./workbenchFilterState";
+import { findDeckChampionName } from "../../lib/ttsExport";
 import { type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { locationCardKey, type Card } from "@gatcg/shared";
 import { useBrowseState } from "../../lib/useBrowseState";
@@ -14,7 +17,7 @@ import { isPreviewCard } from "../../lib/previewCards";
 type Destination = DeckEditSection | "automatic";
 
 export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary, suppressNotice, onQuantity }: {
-  catalog: ReadonlyMap<string, Card>;
+  catalog: Map<string, Card>;
   deck: EditableDeck;
   inventory?: ReadonlyMap<string, { ownedQuantity: number }>;
   summary: ReactNode;
@@ -28,6 +31,15 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
   const [limit, setLimit] = useState(24);
   const [query, setQuery] = useBrowseState("workbench-search", "");
   const [destination, setDestination] = useBrowseState<Destination>("workbench-destination", "automatic");
+  const [filters, setFilters] = useBrowseState("workbench-filters", emptyFilters);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [browse, setBrowse] = useState(false);
+  const [wide, setWide] = useState(false);
+  const filterCount = Object.values(filters).filter(Boolean).length;
+  const filterSummary = [filters.pool === "deck" ? "In deck" : filters.pool === "owned" ? "Owned" : "",
+    filters.champion && "Champion class", filters.classes, filters.elements, filters.types,
+    filters.cost && `Cost ${filters.cost}`].filter(Boolean).join(" · ");
+  const champion = catalog.get(findDeckChampionName(deck.material, catalog) ?? "");
   const [open, setOpen] = useState(true);
   const [active, setActive] = useState(0);
   const [notice, setNotice] = useState("");
@@ -40,11 +52,20 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
   const catalogReady = cards.some(card => !isPreviewCard(card));
   const matches = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return [];
+    if (!open || (!term && !browse && !filterCount)) return [];
     const rank = (card: Card) => card.name.toLowerCase() === term ? 0 : card.name.toLowerCase().startsWith(term) ? 1 : 2;
     return searchCardPool(cards, catalog, query).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-  }, [cards, catalog, query]);
-  const eligible = matches.flatMap(card => {
+  }, [cards, catalog, query, browse, filterCount, open]);
+  const inDeck = new Set(EDITOR_SECTIONS.flatMap(({ key }) => key === "maybeboard" ? [] : deck[key]?.map(line => line.card) ?? []));
+  const filtered = matches.filter(card =>
+    (!filters.classes || card.classes?.includes(filters.classes)) &&
+    (!filters.elements || card.elements.includes(filters.elements)) &&
+    (!filters.types || card.types.includes(filters.types)) &&
+    (!filters.cost || card.cost?.value === filters.cost) &&
+    (!filters.champion || champion?.classes?.some(value => card.classes?.includes(value))) &&
+    (filters.pool !== "owned" || (inventory?.get(locationCardKey(card.name))?.ownedQuantity ?? 0) > 0) &&
+    (filters.pool !== "deck" || inDeck.has(card.name)));
+  const eligible = filtered.flatMap(card => {
     const section = destination === "automatic" ? automaticDeckSection(card) : destination;
     if (!deckDestinationEligibility(card, section).allowed || (section === "song" && !canPlaceInSongDeck(deck, catalog, card.name))) return [];
     const quantity = deck[section]?.find(line => line.card === card.name)?.quantity ?? 0;
@@ -52,7 +73,7 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
   });
   const results = eligible.slice(0, limit);
   const queryError = cardQueryError(query);
-  const searching = open && !!query.trim();
+  const searching = open && (!!query.trim() || browse || filterCount > 0);
   const expanded = searching && !queryError;
   const selected = Math.min(active, results.length - 1);
   const optionId = (index: number) => `${id}-option-${index}`;
@@ -65,7 +86,7 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
     const bottom = top + option.offsetHeight;
     if (top < list.scrollTop) list.scrollTop = top;
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
-  }, [expanded, id, selected, query, destination]);
+  }, [expanded, id, selected, query, destination, filters, wide]);
 
   function update(result: (typeof results)[number], quantity: number) {
     if (quantity === result.quantity) return true;
@@ -92,11 +113,11 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
     setActive(0);
     setOpen(true);
     setNotice("");
-    if (!value.trim()) setDestination("automatic");
+    if (!value.trim() && !filterCount) { setDestination("automatic"); setBrowse(false); }
     if (popup.current) popup.current.scrollTop = 0;
   }
 
-  return <div className="workbench-library" data-searching={searching || undefined}>
+  return <div className="workbench-library" data-searching={searching || undefined} data-wide={(wide && searching) || undefined}>
     <div className="relative shrink-0">
       <svg aria-hidden="true" className="pointer-events-none absolute left-4 top-3.5 size-5 text-ctp-subtext1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
       <TextInput aria-label="Add cards" aria-keyshortcuts="/" ref={input} id={id} value={query} autoComplete="off" type="text" placeholder="Find a card…"
@@ -123,6 +144,24 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
         : <kbd aria-hidden="true" className="pointer-events-none absolute right-4 top-3 rounded-md bg-ctp-mantle px-2 text-sm leading-6">/</kbd>}
       {searching && queryError && <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-ctp-red">{queryError}</p>}
     </div>
+    <div className="mt-1 flex shrink-0 items-center gap-1">
+      <Button size="sm" variant="ghost" onClick={() => {
+        if (searching) { input.current?.focus(); setOpen(false); }
+        else { setBrowse(true); setOpen(true); }
+      }} aria-label={searching ? "Deck overview" : "Browse cards"}>{searching ? "Overview" : "Browse"}</Button>
+      <Button size="sm" variant={filterCount ? "secondary" : "ghost"} aria-haspopup="dialog"
+        onClick={() => { setBrowse(true); setOpen(true); setFilterOpen(true); }}>Filters{filterCount ? ` · ${filterCount}` : ""}</Button>
+      {searching && <Button size="sm" className="ml-auto" variant="ghost" aria-pressed={wide}
+        onClick={() => setWide(!wide)}>{wide ? "Narrow" : "Widen"}</Button>}
+    </div>
+    {filterOpen && <WorkbenchFilters cards={cards} champion={champion} collection={!!inventory} filters={filters}
+      count={eligible.length} onDismiss={() => setFilterOpen(false)} onChange={next => {
+        setFilters(next);
+        setLimit(24);
+        setActive(0);
+        setNotice("");
+        if (popup.current) popup.current.scrollTop = 0;
+      }} />}
     {searching && <div className="mt-2 flex shrink-0 items-center justify-between gap-1 text-xs">
       <div className="flex min-w-0 items-center gap-2 whitespace-nowrap font-medium">
         <label htmlFor={`${id}-destination`}>Add to</label>
@@ -137,8 +176,13 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
           {destinations.map(({ key, title }) => <option key={key} value={key}>{title}</option>)}
         </Select>
       </div>
-      <Button size="sm" variant="ghost" aria-label="Deck overview" onClick={() => { input.current?.focus(); setOpen(false); }}>Overview</Button>
+      {filterCount > 0 && <Button size="sm" variant="ghost" onClick={() => {
+        setBrowse(true);
+        setFilters(emptyFilters);
+        changeQuery(query);
+      }}>Reset filters</Button>}
     </div>}
+    {searching && filterSummary && <p className="shrink-0 truncate px-1 pt-1 text-xs text-ctp-subtext1" title={filterSummary}>{filterSummary}</p>}
     {expanded && <div ref={popup} className="workbench-results state-arrive relative overflow-y-auto"
       onKeyDown={event => {
         if (event.key === "Escape") {
@@ -176,7 +220,7 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary,
               })}
             </div>)}
         </div>
-        {!results.length && <p role="status" className="p-3 text-sm text-ctp-subtext1">{matches.length ? "No matches can go in this section." : !catalogReady && catalogStatus.phase === "error" ? "Card catalog unavailable." : !catalogReady && catalogStatus.phase !== "done" ? "Loading card catalog…" : "No matching cards."}</p>}
+        {!results.length && <p role="status" className="p-3 text-sm text-ctp-subtext1">{filters.pool === "owned" && !inventory ? "Collection unavailable." : filters.champion && !champion?.classes?.length ? "No champion class available." : filtered.length ? "No matches can go in this section." : !catalogReady && catalogStatus.phase === "error" ? "Card catalog unavailable." : !catalogReady && catalogStatus.phase !== "done" ? "Loading card catalog…" : "No matching cards."}</p>}
       </div>}
     {expanded && <p role="status" className="shrink-0 px-1 pt-2 min-h-5 break-words text-xs leading-5 tabular-nums text-ctp-subtext1">{notice || (expanded && results.length ? `${eligible.length} ${eligible.length === 1 ? "match" : "matches"}` : "")}</p>}
     {searching && summary}

@@ -79,3 +79,25 @@ export function arrangeDeckSections(sections: DisplayDeckSection[], cards: Map<s
   }
   return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([title, lines]) => ({ title, lines: sort(lines) })).concat(sections.filter(s => s.title === 'Tokens').map(s => ({ ...s, lines: sort(s.lines) })));
 }
+
+export const EDITOR_GROUPS = { none: "No groups", type: "Card type", cost: "Cost", classes: "Class", element: "Element" };
+export type EditorLayout = { group: keyof typeof EDITOR_GROUPS; sort: "original" | "name" | "cost" };
+
+export function editorGroups(lines: DisplayDeckLine[], cards: Map<string, Card>, layout: EditorLayout) {
+  const ordered = layout.sort === "original" ? lines :
+    arrangeDeckSections([{ title: "", lines }], cards, new Map(), "location", layout.sort)[0].lines;
+  if (layout.group === "none") return [{ title: "", lines: ordered }];
+  const groups = new Map<string, DisplayDeckLine[]>();
+  for (const line of ordered) {
+    const card = cards.get(line.card);
+    const title = (layout.group === "cost" ? (card?.cost?.value ? `Cost ${card.cost.value}` : "No cost")
+      : layout.group === "type" ? card?.types.join(" / ")
+      : layout.group === "classes" ? card?.classes?.join(" / ")
+      : card?.elements.join(" / ")) || "Unknown";
+    const rows = groups.get(title) ?? [];
+    rows.push(line);
+    groups.set(title, rows);
+  }
+  return Array.from(groups, ([title, lines]) => ({ title, lines }))
+    .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
+}
