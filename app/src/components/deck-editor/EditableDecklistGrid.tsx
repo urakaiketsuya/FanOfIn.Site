@@ -82,7 +82,7 @@ export function EditableDecklistGrid({ ownership, warnings, highlight, format, d
     setSelected((current) => new Set([...current].filter((key) => availableKeys.has(key))));
   }, [decklist]);
   if (sections.length === 0) return <p className="text-sm text-ctp-subtext1">No cards yet. {fixedOrder ? "Use Add cards to start." : "Search above to begin building."}</p>;
-  const toolbar = <div className={preview ? "sticky top-20 z-20 flex min-h-12 items-center gap-2 bg-ctp-base" : "sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-ctp-blue/40 bg-ctp-base/95 p-2.5 shadow-lg backdrop-blur"}>
+  const toolbar = <div className={preview ? "workbench-selection sticky top-20 z-20 flex min-h-12 items-center gap-2 bg-ctp-base" : "sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-ctp-blue/40 bg-ctp-base/95 p-2.5 shadow-lg backdrop-blur"}>
       <span role="status" className="mr-auto min-w-0 text-xs text-ctp-subtext1">{selectedCards.length ? `${selectedCards.length} card${selectedCards.length === 1 ? "" : "s"} selected` : preview ? "Select cards · Shift-click for a range" : "Select cards for bulk actions"}</span>
       {selectedCards.length > 0 && <button type="button" onClick={() => { anchor.current = null; setSelected(new Set()); }} className="min-h-12 rounded-lg px-2.5 text-xs text-ctp-subtext1">Clear</button>}
       <button type="button" disabled={selectedCards.length === 0} onClick={() => onAdjustSelected(selectedCards, -1)} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm font-medium text-ctp-text disabled:opacity-40">−1 each</button>
