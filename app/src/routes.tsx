@@ -107,6 +107,7 @@ const EventDetail = lazy(() => import("./features/events/EventDetail"));
 const TournamentsIndex = lazy(() => import("./features/tournaments/TournamentsIndex"));
 const SeasonsIndex = lazy(() => import("./features/tournaments/SeasonsIndex"));
 const SeasonDetail = lazy(() => import("./features/tournaments/SeasonDetail"));
+const Rewind = lazy(() => import("./features/rewind/Rewind"));
 const PlayersIndex = lazy(() => import("./features/players/PlayersIndex"));
 const PlayerProfile = lazy(() => import("./features/players/PlayerProfile"));
 const TeamsIndex = lazy(() => import("./features/teams/TeamsIndex"));
@@ -235,6 +236,7 @@ export default function AppRoutes() {
         <Route path="/tournaments" element={<Navigate to="/events" replace />} />
         <Route path="/seasons" element={<SeasonsIndex />} />
         <Route path="/seasons/:slug" element={<SeasonDetail />} />
+        <Route path="/rewind/:year?/:id?" element={<Rewind />} />
         <Route path="/players" element={<PlayersIndex />} />
         <Route path="/players/:id" element={<PlayerProfile />} />
         <Route path="/judges" element={<JudgesRedirect />} />

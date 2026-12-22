@@ -7736,3 +7736,42 @@ Metrics weight matches, split ties equally and measure calibration in ten probab
 | 2026-12-20 | 5,237 | .243346 → .243365 | .679693 → .679732 | .013655 → .012769 |
 
 Lower is better. Results are mixed. Reassess on future held-out periods before changing forecasts.
+
+## Grand Archive Rewind
+
+`scripts/build-rewind.mjs` runs before app development and production builds.
+It groups completed individual Omnidex events by the UTC calendar year of the
+event, through the index snapshot. Attendance counts distinct roster entries
+per event, including players without a recorded match. Attendance rank is the
+percentage of players with at least as many events, rounded up (ties included).
+Best finish uses the lowest positive final placement, then the larger field.
+
+Matches use `competitionMatches` in event date, event ID and published round
+order. Streaks span events and end at a recorded loss or draw. Percentage won
+is wins divided by all recorded matches including draws. A rival requires two
+meetings. Ties favor the first opponent encountered.
+
+Champion counts use deck popularity identities with unambiguous metadata as
+fallback. Elements use public metadata or level-zero material champions.
+Signature cards count appearances in visible main decks, once per list.
+Equal counts use alphabetical order. Champion popularity uses the year's
+known champion registrations across formats.
+
+The first qualifying title is primary. Up to three more appear as badges.
+
+- Champion requires a first place.
+- Rising Star requires a gain of 20 percentage points from the first half
+  of matches to the second, at least ten each, omitting any middle match.
+- Off-Meta Menace requires at least three events and half of all entries
+  on champions under 1% popularity.
+- Gatekeeper requires 65% wins across ten or more matches against champions
+  with at least 5% popularity.
+- Specialist requires 70% wins across 15 or more matches with one champion.
+- Hot Hand requires five straight wins. Traveler requires three host countries.
+- Loyalist requires at least three registrations on one champion and 80%
+  of events with that champion. Brewer requires five different champions.
+- Grinder requires ten events and top 10% attendance.
+- Otherwise Rookie marks a first recorded year and Contender a returning player.
+
+Run `npm run prebuild --workspace=app` followed by
+`node scripts/test/rewind.test.mjs` to check the generated seasons.

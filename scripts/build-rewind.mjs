@@ -1,0 +1,231 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { competitionMatches } from "@gatcg/shared";
+import { metadataChampion } from "../pipeline/src/omnidex/decklistMetadata.ts";
+
+const read = (name) =>
+  JSON.parse(
+    readFileSync(new URL("../data/" + name + ".json", import.meta.url), "utf8"),
+  );
+const output = new URL("../app/public/rewind-data/", import.meta.url);
+mkdirSync(output, { recursive: true });
+const write = (name, data) =>
+  writeFileSync(new URL(name + ".json", output), JSON.stringify(data));
+const { events, generatedAt } = read("omnidex/index");
+const names = Object.fromEntries(
+  read("omnidex/players")
+    .players.filter((p) => p.id > 0)
+    .map((p) => [p.id, p.username]),
+);
+const champions = new Map(
+  read("analysis/deck-popularity-index").entries.map((d) => [
+    d.deckId,
+    d.championName,
+  ]),
+);
+const spirits = new Map(
+  read("card-catalog")
+    .cards.filter((c) => c.level === 0 && c.types.includes("CHAMPION"))
+    .map((c) => [c.name, c.element]),
+);
+const years = {};
+const veterans = new Set();
+const bump = (map, key) => {
+  if (key) map.set(key, (map.get(key) || 0) + 1);
+};
+const top = (map) =>
+  [...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+
+for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
+  const players = new Map();
+  const field = new Map();
+  const schedule = events
+    .filter(
+      (e) =>
+        e.date.startsWith(year) &&
+        e.status === "complete" &&
+        e.date <= generatedAt &&
+        !/team/i.test(e.format),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+  for (const e of schedule) {
+    const b = read("omnidex/events/" + e.id);
+    if (b.teams?.length || b.event.status !== "complete") continue;
+    const meta = new Map(
+      Array.isArray(b.decklistMetadata)
+        ? b.decklistMetadata.map((d) => [d.player, d])
+        : [],
+    );
+    const lists = new Map(
+      Array.isArray(b.decklists)
+        ? b.decklists
+            .filter((d) => d.visible !== false && d.decklist?.main?.length)
+            .map((d) => [d.player, d.decklist])
+        : [],
+    );
+    const picks = new Map();
+    const roster = new Map(b.players.map((p) => [p.id, p]));
+    for (const [id, p] of roster) {
+      if (!names[id]) continue;
+      if (!players.has(id))
+        players.set(id, {
+          events: 0,
+          w: 0,
+          l: 0,
+          d: 0,
+          run: 0,
+          streak: 0,
+          lists: 0,
+          champs: new Map(),
+          results: [],
+          byChampion: new Map(),
+          faced: new Map(),
+          elements: new Map(),
+          cards: new Map(),
+          opponents: new Map(),
+          countries: new Set(),
+        });
+      const r = players.get(id);
+      r.events++;
+      if (e.hostCountry && e.hostCountry !== "??")
+        r.countries.add(e.hostCountry);
+      const place = p.finalPlacement;
+      if (
+        place > 0 &&
+        place <= roster.size &&
+        (!r.best ||
+          place < r.best.place ||
+          (place === r.best.place && roster.size > r.best.size))
+      )
+        r.best = { place, size: roster.size, name: e.name };
+      const m = meta.get(id);
+      const pick = champions.get(e.id + ":" + id) || metadataChampion(m);
+      picks.set(id, pick);
+      bump(r.champs, pick);
+      bump(field, pick);
+
+      const list = lists.get(id);
+      const elements = m?.elements?.length
+        ? m.elements.map((x) => x.name)
+        : list?.material?.map((c) => spirits.get(c.card));
+      for (const element of new Set(elements)) bump(r.elements, element);
+      if (list) {
+        r.lists++;
+        for (const name of new Set(list.main.map((c) => c.card)))
+          bump(r.cards, name);
+      }
+    }
+    for (const { a, b: other, winner } of competitionMatches(
+      b.pairingsByRound,
+    )) {
+      for (const [id, opp] of [
+        [a, other],
+        [other, a],
+      ]) {
+        if (!roster.has(id) || !players.has(id)) continue;
+        const r = players.get(id);
+        const result = winner === null ? "d" : winner === id ? "w" : "l";
+        r[result]++;
+        r.results.push(Number(result === "w"));
+        const opponentPick = picks.get(opp);
+        if (opponentPick) {
+          const score = r.faced.get(opponentPick) ?? { wins: 0, total: 0 };
+          score.total++;
+          score.wins += Number(result === "w");
+          r.faced.set(opponentPick, score);
+        }
+        const pick = picks.get(id);
+        if (pick) {
+          const score = r.byChampion.get(pick) ?? { wins: 0, total: 0 };
+          score.total++;
+          score.wins += Number(result === "w");
+          r.byChampion.set(pick, score);
+        }
+        r.run = result === "w" ? r.run + 1 : 0;
+        r.streak = Math.max(r.streak, r.run);
+        if (!names[opp]) continue;
+        const rival = r.opponents.get(opp) ?? {
+          name: names[opp],
+          w: 0,
+          l: 0,
+          d: 0,
+          n: 0,
+        };
+        rival[result]++;
+        rival.n++;
+        r.opponents.set(opp, rival);
+      }
+    }
+  }
+  if (!players.size) continue;
+  const shards = {};
+  const known = [...field.values()].reduce((a, b) => a + b, 0);
+  const share = (pick) => field.get(pick) / known;
+  const counts = [...players.values()]
+    .map((p) => p.events)
+    .sort((a, b) => b - a);
+  const ranks = new Map(
+    counts.map((n, i) => [n, Math.ceil((100 * (i + 1)) / counts.length)]),
+  );
+  for (const [id, p] of players) {
+    const {
+      champs,
+      elements,
+      cards,
+      opponents,
+      countries,
+      run,
+      results,
+      byChampion,
+      faced,
+      ...stats
+    } = p;
+    const rival = [...opponents.values()].sort((a, b) => b.n - a.n)[0];
+    const champion = top(champs);
+    const half = Math.floor(results.length / 2);
+    const wins = (values) => values.reduce((sum, n) => sum + n, 0);
+    const improved =
+      half >= 10 &&
+      wins(results.slice(-half)) - wins(results.slice(0, half)) >= 0.2 * half;
+    const specialist = [...byChampion.values()].some(
+      (s) => s.total >= 15 && s.wins / s.total >= 0.7,
+    );
+    let popularGames = 0,
+      popularWins = 0,
+      rare = 0;
+    for (const [pick, score] of faced)
+      if (share(pick) >= 0.05) {
+        popularGames += score.total;
+        popularWins += score.wins;
+      }
+    for (const [pick, n] of champs) if (share(pick) < 0.01) rare += n;
+    const badges = [
+      p.best?.place === 1 && "Champion",
+      improved && "Rising Star",
+      rare >= 3 && rare >= p.events / 2 && "Off-Meta Menace",
+      popularGames >= 10 && popularWins / popularGames >= 0.65 && "Gatekeeper",
+      specialist && "Specialist",
+      p.streak >= 5 && "Hot Hand",
+      countries.size >= 3 && "Traveler",
+      champion?.[1] >= 3 && champion[1] / p.events >= 0.8 && "Loyalist",
+      champs.size >= 5 && "Brewer",
+      p.events >= 10 && ranks.get(p.events) <= 10 && "Grinder",
+    ].filter(Boolean);
+    (shards[id % 64] ??= {})[id] = {
+      ...stats,
+      champion,
+      element: top(elements),
+      signature: top(cards),
+      rival: rival?.n >= 2 ? rival : undefined,
+      rank: ranks.get(p.events),
+      badges: badges.length
+        ? badges.slice(0, 4)
+        : [!veterans.has(id) ? "Rookie" : "Contender"],
+    };
+    veterans.add(id);
+  }
+  for (const [key, data] of Object.entries(shards))
+    write(year + "-" + key, data);
+  years[year] = [...players.keys()];
+}
+write("index", { names, years, generatedAt });
+console.log("Rewind player seasons:", Object.values(years).flat().length);

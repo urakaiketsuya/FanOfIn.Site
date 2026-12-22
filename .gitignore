@@ -43,3 +43,4 @@ npm-debug.log*
 /app/test/mtgWorkshop.test.ts
 /app/test/weissWorkshop.test.ts
 tts/dist/
+/app/public/rewind-data/

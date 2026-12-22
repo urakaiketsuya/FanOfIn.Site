@@ -24,6 +24,7 @@ export default function AboutIntro({ user }: { user: AccountUser | null }) {
           <Link to="/deck-builder" className="inline-flex min-h-12 items-center rounded-lg border border-ctp-surface1 px-5 font-semibold hover:border-ctp-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">Build a deck</Link>
         </nav>
         <nav aria-label="Your tools" className="mt-2 flex flex-wrap gap-1">
+          <Link to="/rewind" className={homeLinkClass}>Your Grand Archive Rewind →</Link>
           <Link to="/collection" className={homeLinkClass}>My collection →</Link>
           <Link to="/deck-analysis" className={homeLinkClass}>Deck report →</Link>
         </nav>

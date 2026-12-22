@@ -1,0 +1,425 @@
+import { useState, useEffect, useRef } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import Button from "../../components/ui/Button";
+import CardArtTile from "../../components/CardArtTile";
+import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { matchesPlayerSearch } from "../players/playerDirectory";
+import { useChampionCardImages } from "../players/useChampionCardImages";
+import { useCardCatalog } from "../cards/useCardCatalog";
+import Soundtrack from "./Soundtrack";
+import Share from "./Share";
+import "./rewind.css";
+
+type Directory = {
+  names: Record<string, string>;
+  years: Record<string, number[]>;
+  generatedAt: string;
+};
+type Count = [string, number];
+type Score = { w: number; l: number; d: number };
+export type Recap = Score & {
+  events: number;
+  rank: number;
+  lists: number;
+  champion?: Count;
+  signature?: Count;
+  element?: Count;
+  streak: number;
+  badges: string[];
+  best?: { place: number; size: number; name: string };
+  rival?: Score & { name: string; n: number };
+};
+function useRewind<T>(file: string, enabled = true) {
+  return useQuery<T>({
+    queryKey: ["rewind", file],
+    enabled,
+    retry: 1,
+    staleTime: 300000,
+    queryFn: async ({ signal }) => {
+      const response = await fetch("/rewind-data/" + file + ".json", {
+        signal,
+      });
+      if (!response.ok) throw Error("Rewind unavailable");
+      return response.json();
+    },
+  });
+}
+export default function Rewind() {
+  useDocumentTitle("Grand Archive Rewind");
+  const { year: requested, id } = useParams();
+  const { data, isError, refetch } = useRewind<Directory>("index");
+  const years = Object.keys(data?.years ?? {})
+    .sort()
+    .reverse();
+  const year = requested ?? years[0];
+  const valid = years.includes(year);
+  const found =
+    valid &&
+    !!id &&
+    String(Number(id)) === id &&
+    data?.years[year].includes(Number(id));
+  const recap = useRewind<Record<string, Recap>>(
+    year + "-" + (Number(id) % 64),
+    !!found,
+  );
+  const player = found && id && recap.data?.[id];
+  return (
+    <section className="rw" aria-label="Grand Archive Rewind">
+      <div className="rw-orbit" aria-hidden="true">
+        {Array.from({ length: 22 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              transform:
+                "rotate(" + i * 5 + "deg) scale(" + (1 - i * 0.027) + ")",
+            }}
+          />
+        ))}
+      </div>
+      {isError || (found && recap.isError) ? (
+        <div role="alert">
+          Couldn’t load Rewind.{" "}
+          <Button onClick={() => void (found ? recap.refetch() : refetch())}>
+            Retry
+          </Button>
+        </div>
+      ) : !data || (found && recap.isPending) ? (
+        <p role="status">Gathering your year…</p>
+      ) : !valid || (id && (!found || !player)) ? (
+        <div>
+          <p>
+            No recorded events for this {valid ? "player in " + year : "year"}.
+          </p>
+          <Link to={valid ? "/rewind/" + year : "/rewind"}>Search again →</Link>
+        </div>
+      ) : id && player ? (
+        <Story
+          key={year + ":" + id}
+          year={year}
+          id={id}
+          name={data.names[id]}
+          r={player}
+        />
+      ) : (
+        <Lookup data={data} year={year} years={years} />
+      )}
+    </section>
+  );
+}
+function Lookup({
+  data,
+  year,
+  years,
+}: {
+  data: Directory;
+  year: string;
+  years: string[];
+}) {
+  const [q, setQ] = useState("");
+  const navigate = useNavigate();
+  const query = q.trim();
+  const matches = query
+    ? data.years[year]
+        .filter((id) =>
+          /^#?\d+$/.test(query)
+            ? id === Number(query.replace("#", ""))
+            : matchesPlayerSearch({ id, username: data.names[id] }, query),
+        )
+        .sort(
+          (a, b) =>
+            Number(data.names[b].toLowerCase() === query.toLowerCase()) -
+            Number(data.names[a].toLowerCase() === query.toLowerCase()),
+        )
+    : [];
+  return (
+    <div className="rw-lookup">
+      <div className="rw-label">
+        ◀︎◀︎ &nbsp; Fan of Insight &nbsp; / &nbsp; Grand Archive
+      </div>
+      <h1>
+        Rewind<span>{year}</span>
+      </h1>
+      <p>Relive your matches, your champions and your biggest moments.</p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (matches.length === 1)
+            navigate("/rewind/" + year + "/" + matches[0]);
+        }}
+      >
+        <label htmlFor="rw-id">Omnidex ID or username</label>
+        <div className="rw-row">
+          <input
+            id="rw-id"
+            autoComplete="off"
+            placeholder="Alex#1234"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <select
+            aria-label="Year"
+            value={year}
+            onChange={(e) => navigate("/rewind/" + e.target.value)}
+          >
+            {years.map((y) => (
+              <option key={y}>{y}</option>
+            ))}
+          </select>
+        </div>
+        {query && matches.length !== 1 ? (
+          <div aria-live="polite">
+            {!matches.length ? (
+              "No matching players with recorded events in " + year + "."
+            ) : (
+              <>
+                {matches.slice(0, 4).map((id) => (
+                  <Link key={id} to={"/rewind/" + year + "/" + id}>
+                    {data.names[id]} #{id} →
+                  </Link>
+                ))}
+                {matches.length > 4 && "Type more to narrow your search."}
+              </>
+            )}
+          </div>
+        ) : (
+          <Button
+            className="rw-primary"
+            type="submit"
+            disabled={!matches.length}
+          >
+            Reveal my Rewind →
+          </Button>
+        )}
+      </form>
+      <small>
+        Omnidex records through {data.generatedAt.slice(0, 10)} · No login
+        required
+      </small>
+    </div>
+  );
+}
+const record = (r: Score) => r.w + " W · " + r.l + " L · " + r.d + " D";
+const descriptions: Record<string, string> = {
+  "Off-Meta Menace":
+    "At least half your events featured champions with under 1% of known picks.",
+  Gatekeeper:
+    "You won at least 65% of ten or more matches against popular champions.",
+  Champion: "You took first place at a recorded event.",
+  "Rising Star":
+    "Your win percentage climbed at least 20 points between the first and second halves of your matches.",
+  Specialist: "You won at least 70% of 15 or more matches with one champion.",
+  "Hot Hand": "You won five or more matches in a row.",
+  Traveler: "Your events spanned at least three host countries.",
+  Loyalist: "You brought one champion to at least 80% of your events.",
+  Brewer: "You registered at least five different champions.",
+  Grinder: "You ranked in the top 10% for attendance with at least ten events.",
+  Rookie: "Your first year in our tournament records.",
+  Contender: "You returned to the tables for another year.",
+};
+function Counter({ title }: { title: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const target = parseInt(title, 10);
+    if (!target || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const start = performance.now();
+    let frame = 0;
+    function draw(time: number) {
+      const progress = Math.min(1, Math.max(0, (time - start) / 650));
+      if (ref.current)
+        ref.current.textContent = title.replace(
+          /^\d+/,
+          String(Math.round(target * (1 - (1 - progress) ** 3))),
+        );
+      if (progress < 1) frame = requestAnimationFrame(draw);
+    }
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [title]);
+  return (
+    <>
+      <span aria-hidden ref={ref}>
+        {title}
+      </span>
+      <span className="sr-only">{title}</span>
+    </>
+  );
+}
+function Story({
+  year,
+  id,
+  name,
+  r,
+}: {
+  year: string;
+  id: string;
+  name: string;
+  r: Recap;
+}) {
+  const [step, setStep] = useState(0);
+  const [auto, setAuto] = useState(false);
+  const start = useRef<number | null>(null);
+  const champ = useChampionCardImages(r.champion ? [r.champion[0]] : []).get(
+    r.champion?.[0] ?? "",
+  );
+  const signature = useCardCatalog().find((c) => c.name === r.signature?.[0]);
+  const total = r.w + r.l + r.d;
+  const slides: {
+    label: string;
+    title: string;
+    detail: string;
+    card?: typeof champ;
+  }[] = [
+    {
+      label: "Your " + year + " in Grand Archive",
+      title: name,
+      detail: "Let’s rewind to your year at the tables.",
+    },
+    {
+      label: "You showed up",
+      title: r.events + (r.events === 1 ? " event" : " events"),
+      detail:
+        r.rank <= 25
+          ? "Top " + r.rank + "% by event attendance."
+          : "Completed individual events on record.",
+    },
+  ];
+  if (total)
+    slides.push({
+      label: total + (total === 1 ? " recorded match" : " recorded matches"),
+      title: r.w + (r.w === 1 ? " win" : " wins"),
+      detail: record(r) + " · " + ((100 * r.w) / total).toFixed(1) + "% won",
+    });
+  if (r.champion)
+    slides.push({
+      label: "Most played champion",
+      title: r.champion[0],
+      detail:
+        "Registered at " + r.champion[1] + " of your " + r.events + " events.",
+      card: champ,
+    });
+  if (r.element)
+    slides.push({
+      label: "Your leading element",
+      title: r.element[0],
+      detail: "Appeared in " + r.element[1] + " event registrations.",
+    });
+  if (r.signature)
+    slides.push({
+      label: "Your signature card",
+      title: r.signature[0],
+      detail: r.signature[1] + " of " + r.lists + " published main decks.",
+      card: signature,
+    });
+  if (r.best)
+    slides.push({
+      label: "Your best finish",
+      title: "#" + r.best.place + " of " + r.best.size,
+      detail: r.best.name,
+    });
+  if (r.rival)
+    slides.push({
+      label: "Your familiar rival",
+      title: r.rival.name,
+      detail: r.rival.n + " meetings · " + record(r.rival),
+    });
+  if (r.streak > 1)
+    slides.push({
+      label: "Your longest winning streak",
+      title: r.streak + " straight",
+      detail: "Consecutive wins in recorded matches.",
+    });
+  slides.push(
+    {
+      label: "Your player personality",
+      title: "The " + r.badges[0],
+      detail: descriptions[r.badges[0]],
+    },
+    { label: year + " • Rewind", title: name, detail: "The " + r.badges[0] },
+  );
+  const last = slides.length - 1;
+  const final = step === last;
+  const slide = slides[step];
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        setStep((s) =>
+          Math.max(0, Math.min(last, s + (e.key === "ArrowRight" ? 1 : -1))),
+        );
+      }
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [last]);
+  useEffect(() => {
+    if (!auto || final) return;
+    const timer = setTimeout(() => setStep(step + 1), 6500);
+    return () => clearTimeout(timer);
+  }, [step, auto, final]);
+  return (
+    <div className="rw-story" data-element={r.element?.[0]}>
+      <div className="rw-track">
+        {slides.map((s, i) => (
+          <i key={s.label} style={{ opacity: i <= step ? 1 : 0.23 }} />
+        ))}
+      </div>
+      <div className="rw-row">
+        <Link to={"/rewind/" + year}>← Search</Link>
+        <span>
+          {step + 1} / {slides.length}
+        </span>
+        <Soundtrack />
+        {!final && (
+          <Button onClick={() => setAuto(!auto)}>
+            {auto ? "Pause" : "Autoplay"}
+          </Button>
+        )}
+      </div>
+      <div
+        className="rw-slide"
+        key={step}
+        aria-live="polite"
+        onTouchStart={(e) => (start.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          const dx = e.changedTouches[0].clientX - (start.current ?? 0);
+          if (Math.abs(dx) > 55)
+            setStep(Math.max(0, Math.min(last, step - Math.sign(dx))));
+        }}
+      >
+        <div className="rw-label">{slide.label}</div>
+        {slide.card && (
+          <Link className="rw-card" to={"/cards/" + slide.card.slug}>
+            <CardArtTile card={slide.card} name={slide.card.name} />
+          </Link>
+        )}
+        <h1>
+          {step > 0 &&
+          !final &&
+          /^\d+ (event|win|straight)/.test(slide.title) ? (
+            <Counter title={slide.title} />
+          ) : (
+            slide.title
+          )}
+        </h1>
+        <p>{slide.detail}</p>
+        {step === last - 1 && r.badges.length > 1 && (
+          <strong className="mt-4">{r.badges.slice(1).join(" • ")}</strong>
+        )}
+        {final && <Share {...{ r, name, id, year, champ }} />}
+      </div>
+      <div className="rw-row">
+        <Button disabled={!step} onClick={() => setStep(step - 1)}>
+          ← Back
+        </Button>
+        <Button
+          className="rw-primary"
+          onClick={() => setStep(final ? 0 : step + 1)}
+        >
+          {final ? "Watch again ↺" : "Next →"}
+        </Button>
+      </div>
+    </div>
+  );
+}
