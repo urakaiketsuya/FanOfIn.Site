@@ -289,7 +289,7 @@
   background: var(--identity-accent);
 }
 
-.workbench-sidebar [role="option"][aria-selected="true"] {
+.workbench-sidebar [role="gridcell"][aria-selected="true"] {
   outline: 2px solid var(--identity-accent);
   outline-offset: -2px;
 }
@@ -358,7 +358,7 @@
     transition: height 180ms ease-out;
   }
 
-  :is(.workbench-header, .workbench-toolbar, [data-deck-workbench]) :is(button, summary, a, [role="option"], article) {
+  :is(.workbench-header, .workbench-toolbar, [data-deck-workbench]) :is(button, summary, a, [role="gridcell"], article) {
     transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out, box-shadow 140ms ease-out;
   }
 }
@@ -401,42 +401,43 @@
   display: none;
 }
 
+.workbench-search:has([data-searching]) {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.workbench-search fieldset {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .workbench-library {
   display: flex;
   flex-direction: column;
-  max-height: max(22rem, calc(100dvh - var(--tools-top) - 2.5rem));
+}
+
+.workbench-library[data-searching] {
+  height: max(22rem, calc(100dvh - var(--tools-top) - 2.5rem));
 }
 
 .workbench-results {
+  flex: 1;
   margin-top: 0.5rem;
   min-height: 6rem;
   overscroll-behavior: contain;
 }
 
-.workbench-destinations, .workbench-totals {
+.workbench-totals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.25rem;
 }
 
-.workbench-destinations button:last-child:nth-child(5) {
-  grid-column: span 2;
-}
-
-.workbench-destinations button, .workbench-totals > div {
-  background: var(--catppuccin-color-base);
-  padding-inline: 0.125rem;
-}
-
-.workbench-destinations button[aria-pressed="true"] {
-  border-radius: 2rem;
-  border-color: var(--identity-accent);
-  background: color-mix(in srgb, var(--identity-accent) 18%, var(--catppuccin-color-base));
-  color: var(--catppuccin-color-text);
-}
-
 .workbench-totals > div {
-  padding-block: 0.625rem;
+  background: var(--catppuccin-color-base);
+  padding: 0.625rem 0.125rem;
   border-radius: 1.25rem;
   text-align: center;
   color: var(--catppuccin-color-subtext1);

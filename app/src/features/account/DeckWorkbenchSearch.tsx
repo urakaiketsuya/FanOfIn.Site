@@ -1,9 +1,10 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { locationCardKey, type Card } from "@gatcg/shared";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { CardResultContent } from "../../components/CardResult";
 import Button from "../../components/ui/Button";
-import { TextInput } from "../../components/ui/FormControl";
+import QuantityControl from "../../components/deck-editor/QuantityControl";
+import { Select, TextInput } from "../../components/ui/FormControl";
 import { automaticDeckSection, canPlaceInSongDeck, songDeckAvailable, EDITOR_SECTIONS, type DeckEditSection, type EditableDeck } from "../../lib/deckEditing";
 import { deckDestinationEligibility } from "../../lib/deckSectionEligibility";
 import { cardQueryError, searchCardPool } from "../cards/filters";
@@ -12,11 +13,12 @@ import { isPreviewCard } from "../../lib/previewCards";
 
 type Destination = DeckEditSection | "automatic";
 
-export default function DeckWorkbenchSearch({ catalog, deck, inventory, onAdd }: {
+export default function DeckWorkbenchSearch({ catalog, deck, inventory, summary, onQuantity }: {
   catalog: ReadonlyMap<string, Card>;
   deck: EditableDeck;
   inventory?: ReadonlyMap<string, { ownedQuantity: number }>;
-  onAdd: (name: string, section: DeckEditSection) => boolean;
+  summary: ReactNode;
+  onQuantity: (name: string, section: DeckEditSection, quantity: number) => boolean;
 }) {
   const id = useId();
   const catalogStatus = useSyncProgress();
@@ -61,13 +63,21 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, onAdd }:
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
   }, [expanded, id, selected, query, destination]);
 
-  function add(result: (typeof results)[number]) {
-    if (!onAdd(result.card.name, result.section)) {
-      setNotice(`Could not add ${result.card.name}.`);
-      return;
+  function update(result: (typeof results)[number], quantity: number) {
+    if (quantity === result.quantity) return true;
+    if (!onQuantity(result.card.name, result.section, quantity)) {
+      setNotice(`Check printings for ${result.card.name} in ${result.label}.`);
+      return false;
     }
+    setNotice(quantity === result.quantity + 1
+      ? `Added 1 × ${result.card.name} to ${result.label}.`
+      : `${result.label} · ${result.card.name} × ${quantity}`);
+    return true;
+  }
+
+  function add(result: (typeof results)[number]) {
+    if (!update(result, result.quantity + 1)) return;
     setActive(results.indexOf(result));
-    setNotice(`Added 1 × ${result.card.name} to ${result.label}.`);
     input.current?.focus({ preventScroll: true });
     input.current?.select();
   }
@@ -86,7 +96,7 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, onAdd }:
     <div className="relative shrink-0">
       <svg aria-hidden="true" className="pointer-events-none absolute left-4 top-3.5 size-5 text-ctp-subtext1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
       <TextInput aria-label="Add cards" aria-keyshortcuts="/" ref={input} id={id} value={query} autoComplete="off" type="text" placeholder="Find a card…"
-        className="w-full rounded-full! border-transparent! bg-ctp-surface0! px-12!" aria-invalid={searching && !!queryError} aria-describedby={searching && queryError ? `${id}-error` : undefined} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
+        className="w-full rounded-full! border-transparent! bg-ctp-surface0! px-12!" aria-invalid={searching && !!queryError} aria-describedby={searching && queryError ? `${id}-error` : undefined} role="combobox" aria-haspopup="grid" aria-autocomplete="list" aria-expanded={expanded}
         aria-controls={expanded ? `${id}-results` : undefined}
         aria-activedescendant={expanded && selected >= 0 ? optionId(selected) : undefined}
         onFocus={() => setOpen(true)}
@@ -109,39 +119,62 @@ export default function DeckWorkbenchSearch({ catalog, deck, inventory, onAdd }:
         : <kbd aria-hidden="true" className="pointer-events-none absolute right-4 top-3 rounded-md bg-ctp-mantle px-2 text-sm leading-6">/</kbd>}
       {searching && queryError && <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-ctp-red">{queryError}</p>}
     </div>
-    {searching && <div className="state-arrive mt-2 shrink-0">
-      <div className="flex items-center justify-between pl-2 text-xs font-semibold text-ctp-subtext1">
-        Add to
-        <Button size="sm" variant="ghost" onClick={() => { input.current?.focus(); setOpen(false); }}>Deck overview</Button>
+    {searching && <div className="mt-2 flex shrink-0 items-center justify-between gap-1 text-xs">
+      <div className="flex min-w-0 items-center gap-2 whitespace-nowrap font-medium">
+        <label htmlFor={`${id}-destination`}>Add to</label>
+        <Select id={`${id}-destination`} value={destination} onChange={event => {
+          setDestination(event.target.value as Destination);
+          setActive(0);
+          setLimit(24);
+          setNotice("");
+          if (popup.current) popup.current.scrollTop = 0;
+        }}>
+          <option value="automatic">Auto</option>
+          {destinations.map(({ key, title }) => <option key={key} value={key}>{title}</option>)}
+        </Select>
       </div>
-      <div role="group" aria-label="Add to" className="workbench-destinations">
-        {[{ key: "automatic" as const, title: "Auto" }, ...destinations].map(({ key, title }) =>
-          <Button key={key} size="sm" variant="ghost" aria-pressed={destination === key} onClick={() => {
-            setDestination(key);
-            setActive(0);
-            setLimit(24);
-            setNotice("");
-            if (popup.current) popup.current.scrollTop = 0;
-          }}>{title}</Button>)}
-      </div>
+      <Button size="sm" variant="ghost" aria-label="Deck overview" onClick={() => { input.current?.focus(); setOpen(false); }}>Overview</Button>
     </div>}
     {expanded && <div ref={popup} className="workbench-results state-arrive relative overflow-y-auto"
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          input.current?.focus({ preventScroll: true });
+          setOpen(false);
+        }
+      }}
       onScroll={event => {
         const list = event.currentTarget;
         if (limit < eligible.length && list.scrollTop + list.clientHeight >= list.scrollHeight - 80) setLimit(limit + 24);
       }}>
-        <div id={`${id}-results`} role="listbox" aria-label="Matching cards" className="grid grid-cols-2 gap-2 p-1">
-          {results.map((result, index) => <div key={result.card.name} id={optionId(index)} role="option" aria-selected={index === selected}
-            onMouseDown={event => event.preventDefault()} onClick={() => add(result)}
-            className="relative min-w-0 cursor-pointer rounded-2xl p-2 hover:bg-ctp-surface0 aria-selected:bg-ctp-surface0">
-            <CardResultContent card={result.card} name={result.card.name} />
-            <span className="absolute right-3 top-3 rounded-full bg-ctp-base px-2 py-1 text-xs font-bold text-ctp-blue">+1</span>
-            <span className="block text-xs text-ctp-subtext1">{result.label} ×{result.quantity}</span>
-            {inventory && <span className="block text-xs text-ctp-subtext1">{inventory.get(locationCardKey(result.card.name))?.ownedQuantity ?? 0} owned</span>}
-          </div>)}
+        <div id={`${id}-results`} role="grid" aria-label="Matching cards" className="space-y-2 p-1">
+          {Array.from({ length: Math.ceil(results.length / 2) }, (_, row) =>
+            <div role="row" key={row} className="grid grid-cols-2 gap-2 pointer-coarse:grid-cols-1">
+              {results.slice(row * 2, row * 2 + 2).map((result, column) => {
+                const index = row * 2 + column;
+                const { card, section, label, quantity } = result;
+                return <div key={section + card.name} id={optionId(index)} role="gridcell" aria-selected={index === selected}
+                  aria-label={`${card.name}, ${label}, ${quantity} copies`} onFocus={() => setActive(index)}
+                  className="relative flex min-w-0 flex-col rounded-2xl p-1.5 hover:bg-ctp-surface0 aria-selected:bg-ctp-surface0">
+                  <button type="button" tabIndex={-1} aria-label={`Add ${card.name} to ${label}`}
+                    className="relative block w-full text-left" onClick={() => add(result)}>
+                    <CardResultContent card={card} name={card.name} />
+                    <span className="absolute right-1 top-1 rounded-full bg-ctp-base px-2 py-1 text-xs font-bold text-ctp-blue">+1</span>
+                  </button>
+                  <span className="mt-auto pb-1 text-xs text-ctp-subtext1">{label}
+                    {inventory && ` · ${inventory.get(locationCardKey(card.name))?.ownedQuantity ?? 0} owned`}
+                  </span>
+                  <div className="deck-tile-quantity">
+                    <QuantityControl name={`search result ${card.name} in ${section}`} min={0} quantity={quantity}
+                      onChange={next => update(result, next)} />
+                  </div>
+                </div>;
+              })}
+            </div>)}
         </div>
         {!results.length && <p role="status" className="p-3 text-sm text-ctp-subtext1">{matches.length ? "No matches can go in this section." : !catalogReady && catalogStatus.phase === "error" ? "Card catalog unavailable." : !catalogReady && catalogStatus.phase !== "done" ? "Loading card catalog…" : "No matching cards."}</p>}
       </div>}
     {expanded && <p role="status" className="shrink-0 px-1 pt-2 min-h-5 break-words text-xs leading-5 tabular-nums text-ctp-subtext1">{notice || (expanded && results.length ? `${eligible.length} ${eligible.length === 1 ? "match" : "matches"}` : "")}</p>}
+    {searching && summary}
   </div>;
 }
