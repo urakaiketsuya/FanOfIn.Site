@@ -56,7 +56,8 @@ export default function DeckEditorCard({ onStageCut, view, ownership, warnings, 
   }
   const editionUuid = line.printings?.[0]?.editionUuid;
   const compact = view === "list" || view === "stacks";
-  const art = compact ? <CardArtTile artworkOnly={view === "stacks"} card={card} editionUuid={editionUuid} name={line.card} /> : <CardArtTile tags={warnings} cornerBadge={highlighted ? "Cost match" : preview ? <span key={line.quantity} className="workbench-copies state-arrive">×{line.quantity}</span> : undefined} card={card} editionUuid={editionUuid} name={line.card} />;
+  const singleMaterial = section === "material" && line.quantity === 1;
+  const art = compact ? <CardArtTile artworkOnly={view === "stacks"} card={card} editionUuid={editionUuid} name={line.card} /> : <CardArtTile tags={warnings} cornerBadge={highlighted ? "Cost match" : preview && !singleMaterial ? <span key={line.quantity} className="workbench-copies state-arrive">×{line.quantity}</span> : undefined} card={card} editionUuid={editionUuid} name={line.card} />;
   const title = card && !card.uuid?.startsWith("preview:") ? <Link to={`/cards/${card.slug}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center break-words text-sm font-medium text-ctp-text underline decoration-ctp-surface1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ctp-blue">{line.card}<span className="sr-only"> (card details in a new tab)</span></Link> : <p className="flex min-h-12 items-center break-words text-sm font-medium">{line.card}</p>;
   return <article data-selected={preview && selected || undefined} data-cost-match={highlighted || undefined} ref={changeRef} className={`state-arrive @container min-w-0 rounded-xl border bg-ctp-mantle p-2 ${selected ? "border-ctp-blue ring-2 ring-ctp-blue/30" : cardLegalityStatus(card, format) === "banned" ? "border-ctp-red/60" : preview ? "border-transparent" : "border-ctp-surface1"}`}>
     <div className={list ? "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)]" : "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:block"}>
@@ -78,7 +79,7 @@ export default function DeckEditorCard({ onStageCut, view, ownership, warnings, 
       </CardHoverPreview> : art}
       <div className="min-w-0">
         {!preview && <>{title}<CardLegalityBadge card={card} format={format} /></>}
-        <div className="deck-tile-quantity mt-1"><QuantityControl name={`${line.card} in ${section}`} quantity={line.quantity} min={0} onChange={quantity => quantity === 0 ? onRemove() : quantity < (line.printings ?? []).reduce((sum, p) => sum + p.quantity, 0) ? setReduceTo(quantity) : onChangeQuantity(quantity)} /></div>
+        {!singleMaterial && <div className="deck-tile-quantity mt-1"><QuantityControl name={`${line.card} in ${section}`} quantity={line.quantity} min={0} onChange={quantity => quantity === 0 ? onRemove() : quantity < (line.printings ?? []).reduce((sum, p) => sum + p.quantity, 0) ? setReduceTo(quantity) : onChangeQuantity(quantity)} /></div>}
         <div className={preview ? "workbench-secondary" : "contents"}>
           {preview && onSelect && ownership && <div className={ownership.missing ? "text-xs text-ctp-yellow" : "sr-only"}>
             <span className="sr-only">Owned {ownership.owned}/{ownership.required}</span>
@@ -93,7 +94,7 @@ export default function DeckEditorCard({ onStageCut, view, ownership, warnings, 
       <div className="mx-auto max-w-sm">
         <div className="mb-3 max-w-36"><CardResult card={card} name={line.card} editionUuid={line.printings?.[0]?.editionUuid} newTab /></div>
         <div className="flex flex-col gap-2">
-          {onStageCut && <Button onClick={() => { onStageCut(); setActionsOpen(false); }}>Stage one cut in tray</Button>}
+          {onStageCut && <Button onClick={() => { onStageCut(); setActionsOpen(false); }}>{singleMaterial ? "Stage cut in tray" : "Stage one cut in tray"}</Button>}
           {destinations.length > 0 && <fieldset className="mb-2 grid min-w-0 gap-2 border-b border-ctp-surface1 pb-3">
             {line.quantity > 1 && <>
               <legend className="mb-2 text-sm font-semibold">Copies to move</legend>

@@ -112,3 +112,14 @@ test("tray rejects the entire batch for stale cuts, printing conflicts and inval
   assert.equal(before.main[0].quantity, 4);
   assert.equal(before.sideboard[0].quantity, 1);
 });
+
+test("Material tray entries are single actions even after the draft changes", () => {
+  const add = { section: "material", name: "Spirit", delta: 1 } as const;
+  const cut = { ...add, delta: -1 };
+  assert.deepEqual(stageTrayChange([add], add), [add]);
+  assert.deepEqual(stageTrayChange([cut], cut), [cut]);
+  assert.deepEqual(stageTrayChange([add], cut), []);
+  const draft = previewTray(initial(), [add], catalog).deck!;
+  assert.equal(previewTray(draft, [add], catalog).deck, undefined);
+  assert.deepEqual(previewTray(draft, [cut], catalog).deck, initial());
+});
