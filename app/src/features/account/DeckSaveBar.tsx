@@ -34,14 +34,19 @@ export default function DeckSaveBar({ onUndo, onRedo, canUndo, canRedo, busy, ch
       {changedEntries > 0 && `${changedEntries} changed ${changedEntries === 1 ? "entry" : "entries"}`}{orderChanged && (changedEntries > 0 ? " · Card order changed" : "Card order changed")}{!changedEntries && !orderChanged && "No changes"}
     </DeckEditActions>;
   return <form className="contents" onSubmit={(event) => { event.preventDefault(); if (!busy && !saveDisabled) onSave(); }}>
-    {workbench ? <>{actions}{workbench.editing && settings}</> : <>{settings}{actions}</>}
+    {workbench ? <>{actions}{workbench.editing && <details className="group">
+      <summary className="flex min-h-control cursor-pointer list-none items-center justify-between px-2 text-xs font-medium">
+        {saveAsNewVersion ? "Create new version" : "Update current deck"}<DisclosureChevron className="group-open:rotate-180" />
+      </summary>
+      {settings}
+    </details>}</> : <>{settings}{actions}</>}
   </form>;
 }
 
 export function DeckEditActions({ children, onUndo, onRedo, canUndo, canRedo, busy, onCancel, onSave, saveLabel, saveDisabled, cancelDisabled, inline, submit }: Pick<DeckSaveBarProps, "onUndo" | "onRedo" | "canUndo" | "canRedo" | "busy" | "onCancel" | "onSave"> & {
   children: ReactNode; saveLabel: string; saveDisabled?: boolean; cancelDisabled?: boolean; inline?: boolean; submit?: boolean;
 }) {
-  return <div className={`mt-2 flex min-h-12 flex-wrap items-center gap-2 rounded-xl border border-ctp-blue/40 bg-ctp-mantle p-2 ${inline ? "" : "sticky bottom-2 z-20 shadow-xl"}`}>
+  return <div className={`mt-2 flex min-h-12 flex-wrap items-center gap-2 rounded-xl border border-ctp-blue/40 bg-ctp-mantle p-2 ${inline ? "sticky top-0 z-10" : "sticky bottom-2 z-20 shadow-xl"}`}>
     <div role={inline ? "status" : undefined} className={`min-w-0 basis-full text-xs text-ctp-subtext1 ${inline ? "" : "sm:flex-1 sm:basis-auto"}`}>{children}</div>
     <Button size="sm" disabled={busy || !canUndo} onClick={onUndo}>Undo</Button>
     <Button size="sm" disabled={busy || !canRedo} onClick={onRedo}>Redo</Button>

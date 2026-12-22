@@ -23,6 +23,7 @@ import { useActionNotice } from "../../components/ui/toast/useActionNotice";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import { automaticDeckSection, editDeck, type DeckEdit, type EditableDeck } from "../../lib/deckEditing";
 import DeckAddCardBrowser from "./DeckAddCardBrowser";
+import DeckWorkbenchStats from "./DeckWorkbenchStats";
 import DeckWorkbenchSearch from "./DeckWorkbenchSearch";
 import EditorDialog from "../../components/deck-editor/EditorDialog";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -427,22 +428,27 @@ export default function MyDeckDetail() {
         {maybeboard}
       </fieldset>
     </div>
-    <aside aria-label="Deck tools" className="min-w-0 space-y-4 [@media(min-height:850px)]:sticky [@media(min-height:850px)]:top-28">
+    <aside aria-label="Deck tools" className="workbench-sidebar min-w-0">
       <Panel padding="sm">
         <fieldset disabled={busy} className="min-w-0">
           <DeckWorkbenchSearch catalog={catalogByName} deck={{ ...(editing ? editedDecklist : deck.decklist), maybeboard: maybeboardLines }}
             onAdd={(name, section) => applySharedEdit({ type: "add-many", additions: [{ name, section, quantity: 1 }] })} />
+        </fieldset>
+      </Panel>
+      <div className="workbench-sidebar-scroll space-y-3">
+        {saveBar}
+        {error && <Panel role="alert" tone="danger" padding="sm" className="text-sm text-ctp-red">{error}</Panel>}
+        <p role="status" className="empty:hidden text-sm text-ctp-subtext1">{workbenchNotice}</p>
+        <DeckWorkbenchStats deck={editing ? editedDecklist : deck.decklist} catalog={workbenchCards} sideboardPoints={editedSideboardPoints} />
+        <fieldset disabled={busy} className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <EditorModeSwitch value={editorMode} onChange={setEditorMode} label="Deck editing mode" />
             <PackagePicker deck={{ ...editedDecklist, maybeboard: maybeboardLines }} catalog={catalogByName} onEdit={applySharedEdit} />
           </div>
         </fieldset>
-      </Panel>
-      {error && <Panel role="alert" tone="danger" padding="sm" className="text-sm text-ctp-red">{error}</Panel>}
-      {saveBar}
-      <p role="status" className="empty:hidden text-sm text-ctp-subtext1">{workbenchNotice}</p>
-      {editing && trimTools}
-      {warning}
+        {warning}
+        {editing && trimTools}
+      </div>
     </aside>
   </div>;
 

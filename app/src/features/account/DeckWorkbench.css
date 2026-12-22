@@ -88,3 +88,28 @@
     min-height: 3rem;
   }
 }
+
+.workbench-sidebar {
+  position: sticky;
+  top: 6rem;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 7rem);
+}
+
+.workbench-sidebar-scroll {
+  overflow-y: auto;
+  scroll-padding-block: 6.5rem 1rem;
+  padding: 0 0.25rem 0.5rem;
+}
+
+@media (max-height: 32rem) {
+  .workbench-sidebar {
+    position: static;
+    max-height: none;
+  }
+
+  .workbench-sidebar-scroll {
+    overflow: visible;
+  }
+}
