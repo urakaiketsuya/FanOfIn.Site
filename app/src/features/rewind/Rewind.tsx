@@ -207,20 +207,26 @@ const rate = (s: Score) => {
 const record = (r: Score) => r.w + " W · " + r.l + " L · " + r.d + " D";
 const descriptions: Record<string, string> = {
   "Off-Meta Menace":
-    "At least half your events featured champions with under 1% of known picks.",
+    "You played rare champions in at least half your events.",
   Gatekeeper:
-    "You won at least 65% of ten or more matches against popular champions.",
-  Champion: "You took first place at a recorded event.",
+    "You won at least 65% of your matches against popular champions.",
+  Champion: "You won a tournament.",
   "Rising Star":
-    "Your win percentage climbed at least 20 points between the first and second halves of your matches.",
-  Specialist: "You won at least 70% of 15 or more matches with one champion.",
+    "Your win rate rose by at least 20 percentage points in the second half of your season.",
+  Specialist: "You won at least 70% of your matches with one champion.",
   "Hot Hand": "You won five or more matches in a row.",
-  Traveler: "Your events spanned at least three host countries.",
-  Loyalist: "You brought one champion to at least 80% of your events.",
-  Brewer: "You registered at least five different champions.",
-  Grinder: "You ranked in the top 10% for attendance with at least ten events.",
-  Rookie: "Your first year in our tournament records.",
-  Contender: "You returned to the tables for another year.",
+  Traveler: "You played in events hosted by at least three countries.",
+  Loyalist: "You played the same champion in at least 80% of your events.",
+  Brewer: "You played at least five different champions.",
+  Grinder: "You were in the top 10% for events played.",
+  Rookie: "This was your first recorded season.",
+  Contender: "You came back for another season.",
+};
+const badgeDetails: Record<string, string> = {
+  "Off-Meta Menace": "Each rare champion made up less than 1% of picks. You played them in at least three events.",
+  Gatekeeper: "You faced popular champions at least 10 times. They each made up at least 5% of picks.",
+  Specialist: "You played at least 15 matches with that champion.",
+  Grinder: "You played at least 10 events.",
 };
 function Counter({ title }: { title: string }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -285,26 +291,27 @@ function Story({
     card?: typeof champ;
     featured?: string;
     profile?: number;
+    more?: string;
     comparison?: [string, string, string][];
     priority?: number;
   }[] = [
     {
       label: "Your " + year + " in Grand Archive",
       title: name,
-      detail: "Let’s rewind to your year at the tables.",
+      detail: "Here’s how your year went.",
     },
     {
       label: "You showed up",
       title: r.events + (r.events === 1 ? " event" : " events"),
       detail:
         r.rank <= 25
-          ? "Top " + r.rank + "% by event attendance."
-          : "Completed individual events on record.",
+          ? "Top " + r.rank + "% for events played."
+          : "Only solo events count.",
     },
   ];
   if (total)
     slides.push({
-      label: total + (total === 1 ? " recorded match" : " recorded matches"),
+      label: total + (total === 1 ? " match" : " matches"),
       title: r.w + (r.w === 1 ? " win" : " wins"),
       detail: record(r) + " · " + ((100 * r.w) / total).toFixed(1) + "% won",
     });
@@ -315,7 +322,7 @@ function Story({
       label: prev.year + " → " + year,
       title: delta ? Math.abs(delta) + (delta > 0 ? " more" : " fewer") +
         (Math.abs(delta) === 1 ? " event" : " events") : "Same pace",
-      detail: "Your seasons side by side.",
+      detail: "Here’s how you did each year.",
       comparison: [
         ["Season", prev.year, year],
         ["Events", String(prev.events), String(r.events)],
@@ -329,7 +336,7 @@ function Story({
       label: "Most played champion",
       title: r.champion[0],
       detail: r.events === 1 ? "Your pick for the season." :
-        "Registered at " + r.champion[1] + " of your " + r.events + " events.",
+        "You played this champion in " + r.champion[1] + " of your " + r.events + " events.",
       card: champ,
       featured: r.champion[0],
     });
@@ -341,7 +348,7 @@ function Story({
       priority: 3 * r.element[1] / r.events,
       title: r.element[0],
       featured: "Spirit of " + r.element[0][0] + r.element[0].slice(1).toLowerCase(),
-      detail: "Appeared in " + r.element[1] + " event registrations.",
+      detail: "You played this element in " + r.element[1] + " events.",
     });
   if (r.best && (r.best.place <= 8 || r.best.place <= r.best.size / 4))
     highlights.push({
@@ -362,7 +369,7 @@ function Story({
       label: "Your longest winning streak",
       priority: Math.min(9, r.streak),
       title: r.streak + " straight",
-      detail: "Consecutive wins in recorded matches.",
+      detail: "You won these matches in a row.",
     });
   highlights.sort((a,b) => (b.priority ?? 0) - (a.priority ?? 0));
   slides.push(...highlights.slice(0, r.events < 4 ? 1 : 2));
@@ -374,7 +381,7 @@ function Story({
     cards.push({
       label: "Your signature card",
       title: r.signature[0],
-      detail: r.signature[1] + " of " + r.lists + " published main decks. Staples excluded.",
+      detail: `You played it in ${r.signature[1]} of your ${r.lists} public main decks. We skip staples.`,
       card: catalog.find(c => c.name === r.signature?.[0]),
       featured: r.signature[0],
     });
@@ -385,15 +392,17 @@ function Story({
       title: rare.name,
       featured: rare.name,
       card: catalog.find(c => c.name === rare.name),
-      detail: `In ${rare.count} of your ${r.lists} lists. Just ${rare.decks.toLocaleString()} of ${rare.lists.toLocaleString()} published main decks in ${year} (${pct < 0.01 ? "<0.01" : pct.toFixed(2)}%).` +
-        (r.unusual?.length ? ` Also below 1% usage: ${r.unusual.join(" · ")}.` : ""),
+      detail: `${pct < 0.01 ? "Less than 0.01%" : "Only " + Number(pct.toFixed(2)) + "%"} of public main decks used this card.`,
+      more: `You played it in ${rare.count} of your ${r.lists} decks. Overall, ${rare.decks.toLocaleString()} of ${rare.lists.toLocaleString()} decks used it in ${year}.` +
+        (r.unusual?.length ? ` Other picks under 1% include ${r.unusual.join(" and ")}.` : ""),
     });
   }
   const battles: typeof slides = (r.matchups ?? []).map((m,i) => ({
     label: i ? "Toughest matchup" : "Best matchup",
     title: m.name,
     featured: m.name,
-    detail: record(m) + " · " + rate(m) + " won. Compared champions you faced at least three times.",
+    detail: record(m) + " · " + rate(m) + " won.",
+    more: "Only champions you faced at least three times count.",
   }));
   if ((r.roster?.length ?? 0) >= 5 || r.badges.includes("Off-Meta Menace") || !battles.length)
     slides.push(...cards, ...battles);
@@ -405,10 +414,11 @@ function Story({
       label: "Omnidex twin · " + t.similarity + "% match",
       title: t.name,
       profile: t.id,
-      detail: "Shared champions: " + t.champions.join(", ") +
-        (t.shared > t.champions.length ? " +" + (t.shared - t.champions.length) : "") +
-        (t.signature ? ". Shared signature pick: " + t.signature : "") +
-        (t.meetings ? ". Head to head: " + record(t.meetings) : ". No recorded meetings this season."),
+      detail: `You both played ${r.champion[0]} most.` +
+        (t.meetings ? " Your record against them was " + record(t.meetings) + "." : " You didn’t face each other in any recorded match."),
+      more: "We compared your champions, events played, favorite element and win rate." +
+        (t.shared > 1 ? ` You shared ${t.shared} champions, including ${t.champions.join(", ")}.` : "") +
+        (t.signature ? ` You both played ${t.signature}.` : ""),
       comparison: [
         ["Season", "You", "Twin"],
         ["Events", String(r.events), String(t.events)],
@@ -422,6 +432,7 @@ function Story({
       label: "Your player personality",
       title: "The " + r.badges[0],
       detail: descriptions[r.badges[0]],
+      more: badgeDetails[r.badges[0]],
     },
     { label: year + " • Rewind", title: name, detail: "The " + r.badges[0] },
   );
@@ -521,6 +532,12 @@ function Story({
             )}
           </h1>
           <p>{slide.detail}</p>
+          {slide.more && (
+            <details onToggle={e => { if (e.currentTarget.open) setAuto(false); }}>
+              <summary>More details</summary>
+              <p>{slide.more}</p>
+            </details>
+          )}
           {slide.comparison && (
             <table className="rw-compare">
               <tbody>{slide.comparison.map(([label, a, b]) => (

@@ -459,3 +459,16 @@ main:has(.rw-story) > :not(.rw) {
 .rw-compare tr + tr > * { border-top: 1px solid #ffffff18; }
 .rw-content:has(.rw-compare) h1 { font-size: clamp(34px, 7vw, 80px); }
 .rw-content:has(.rw-compare) { padding-bottom: 1vh; }
+.rw-content summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: 12px;
+  width: fit-content;
+  font-weight: 700;
+}
+.rw-content details p {
+  font-size: 1rem;
+  background: #101214df;
+  padding: 12px;
+  border-radius: 8px;
+}
