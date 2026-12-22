@@ -35,7 +35,7 @@ export default function DeckWorkbenchReview({ validation, deck, changes, orderCh
     {validation.status}{issues.length > 0 && ` · ${issues.length} affected ${issues.length === 1 ? "entry" : "entries"}`}
   </span>;
   const summary = "flex min-h-control cursor-pointer list-none items-center justify-between gap-1 px-2 text-sm font-medium";
-  return <div className="divide-y divide-ctp-surface1 rounded-lg border border-ctp-surface1 bg-ctp-mantle">
+  return <div className="divide-y divide-ctp-surface1">
     {validation.status === "Legal" ? <div className={summary}>{status}</div> : <details className="group">
       <summary className={summary}>{status}<DisclosureChevron className="group-open:rotate-180" /></summary>
       <div className="space-y-1 p-2">
