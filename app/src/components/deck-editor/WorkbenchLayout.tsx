@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DECK_SORTS, EDITOR_GROUPS, type EditorLayout } from "../../lib/decklistArrangement";
+import DisclosureChevron from "../DisclosureChevron";
 import Button from "../ui/Button";
 import DialogSheet from "../ui/DialogSheet";
 import { Select } from "../ui/FormControl";
@@ -11,7 +12,7 @@ export default function WorkbenchLayout({ layout, onLayout, density, onDensity }
   const [open, setOpen] = useState(false);
   const view = layout.view ?? "grid";
   return <>
-    <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>Layout &amp; sort</Button>
+    <Button size="sm" className="flex items-center gap-1 rounded-full" aria-haspopup="dialog" onClick={() => setOpen(true)}>View <DisclosureChevron /></Button>
     {open && <DialogSheet title="Deck layout" onDismiss={() => setOpen(false)}
       footer={<Button variant="primary" onClick={() => setOpen(false)}>Done</Button>}>
       <div className="grid gap-4 text-sm [&_select]:mt-1 [&_select]:w-full">

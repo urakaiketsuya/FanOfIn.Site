@@ -471,7 +471,7 @@ export default function MyDeckDetail() {
   const [collapsed, setSidebarHidden] = useBrowseState("workbench-sidebar-hidden", false);
   useEffect(() => { if (desktop && error) setSidebarHidden(false); }, [desktop, error, setSidebarHidden]);
   const workbenchRef = useRef<HTMLDivElement>(null);
-  const toolbarRef = useRef<HTMLDivElement>(null);
+  const saveDockRef = useRef<HTMLDivElement>(null);
   const { feedback, report: setWorkbenchNotice, setFocused: setFeedbackFocused } = useWorkbenchFeedback(
     workbenchRef, `${deckText}\0${maybeboardText}`, !!deck && desktop && !collectionView && active === "decklist" && editorMode === "cards",
   );
@@ -503,7 +503,7 @@ export default function MyDeckDetail() {
       if (key === "z" && (!typing || (target === search && (!search.value || (search.selectionStart === 0 && search.selectionEnd === search.value.length))))) {
         event.preventDefault();
         const shortcut = event.shiftKey ? "Control+Shift+Z" : "Control+Z";
-        toolbarRef.current?.querySelector<HTMLButtonElement>(`button[aria-keyshortcuts~="${shortcut}"]`)?.click();
+        saveDockRef.current?.querySelector<HTMLButtonElement>(`button[aria-keyshortcuts~="${shortcut}"]`)?.click();
       }
       if (key === "s" && !event.shiftKey) {
         event.preventDefault();
@@ -512,7 +512,7 @@ export default function MyDeckDetail() {
         if (target.matches('input[type="number"]')) target.blur();
         requestAnimationFrame(() => {
           if (workbench?.isConnected && !workbench.closest("[hidden]") && !document.querySelector("dialog[open]")) {
-            toolbarRef.current?.querySelector<HTMLButtonElement>('button[aria-keyshortcuts~="Control+S"]')?.click();
+            saveDockRef.current?.querySelector<HTMLButtonElement>('button[aria-keyshortcuts~="Control+S"]')?.click();
           }
         });
       }
@@ -614,6 +614,15 @@ export default function MyDeckDetail() {
         <div ref={deckEditorRef}>{editorMode === "text" ? textEditor : grid}</div>
         {maybeboard}
       </fieldset>
+      <div ref={saveDockRef} className="workbench-save-dock">
+        {editing && (hasUnsavedChanges || editActions.canUndo || editActions.canRedo) ?
+          <DeckEditActions {...editActions} inline saveDisabled={!hasUnsavedChanges}
+            saveLabel={busy ? "Saving…" : saveFailed ? "Retry save" : saveAsNewVersion ? "Save version" : "Save"}>
+            {changes.length ? `${changes.length} change${changes.length === 1 ? "" : "s"}`
+              : orderChanged ? "Order changed" : hasUnsavedChanges ? "Unsaved" : "No changes"}
+          </DeckEditActions>
+          : justSaved && <span className="workbench-saved">✓ Saved</span>}
+      </div>
     </div>
     <WorkbenchSidebar collapsed={collapsed} onToggle={() => setSidebarHidden(!collapsed)}>{(wide, toggleWidth) => <>
       {error && <Panel role="alert" tone="danger" padding="sm" className="text-sm text-ctp-red">
@@ -680,19 +689,16 @@ export default function MyDeckDetail() {
         }}>{editing ? (tab === "decklist" ? "Add cards" : "View draft") : "Edit deck"}</Button>}
         <MenuDetails className="relative"><summary className="flex min-h-12 cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-4 py-2 text-sm font-medium text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary><div className="absolute right-0 top-full z-30 mt-2 grid max-h-[60dvh] max-w-[calc(100vw-2rem)] overflow-y-auto [&>a]:min-h-control [&>button]:min-h-control min-w-52 gap-1 rounded-xl border border-ctp-surface1 bg-ctp-base p-2 shadow-xl">{!inWorkbench && playtest}<Link to={`/deck-review?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "tune" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Improve deck</Link><Link to={`/match-log?deck=${encodeURIComponent(deck.id)}`} onClick={(event) => { if (!allowNavigation()) event.preventDefault(); else trackEvent("deck_workflow_opened", { action: "record" }); }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-blue hover:bg-ctp-mantle">Record a match</Link><Link to={comparePath} state={{ compareOwnedDeckId: deck.id }} className="rounded-lg px-3 py-2.5 text-sm text-ctp-subtext1 hover:bg-ctp-mantle">Compare decks</Link><div className="my-1 border-t border-ctp-surface1" /><DecklistActions decklist={deck.decklist} cardsByName={catalogByName} deckTitle={deck.title} deckOwner={exportOwner} /></div></MenuDetails> </>} decklist={deck.decklist} title={deck.title} championName={savedChampionName} format={deck.format} visibility={deck.visibility} />
     </div>
-    <div ref={toolbarRef} className={inWorkbench ? "workbench-toolbar" : "mt-6"}>
+    <div className={inWorkbench ? "workbench-toolbar" : "mt-6"}>
       <div className="min-w-0 flex-1"><Tabs variant={inWorkbench ? "pill" : "underline"} tabs={DECK_TABS} active={active} onChange={setTab} label="Deck details" baseId="owned-deck" wrap /></div>
+      {desktop && !collectionView && active === "decklist" && editorMode === "cards" && <WorkbenchLayout layout={layout} onLayout={setLayout} density={density} onDensity={setDensity} />}
       {inWorkbench && active === "decklist" && <>
-        <Button variant="ghost" size="sm" aria-haspopup="dialog" aria-keyshortcuts="?" title="Keyboard shortcuts (?)" onClick={() => setShortcutsOpen(true)}>
-          Shortcuts <kbd className="ml-1 rounded bg-ctp-surface0 px-1.5 py-1">?</kbd>
+        <Button variant="ghost" size="sm" className="rounded-full" aria-haspopup="dialog" aria-keyshortcuts="?" title="Keyboard shortcuts (?)" onClick={() => setShortcutsOpen(true)}>
+          <span className="sr-only">Keyboard shortcuts</span><span aria-hidden="true" className="text-base">?</span>
         </Button>
         <span className="sr-only" role="status">{busy ? "Saving deck…" : justSaved ? "Deck saved." : ""}</span>
         {shortcutsOpen && <WorkbenchShortcuts onDismiss={() => setShortcutsOpen(false)} />}
       </>}
-      {desktop && !collectionView && active === "decklist" && editorMode === "cards" && <WorkbenchLayout layout={layout} onLayout={setLayout} density={density} onDensity={setDensity} />}
-      {inWorkbench && active === "decklist" &&
-        <DeckEditActions {...editActions} inline saveDisabled={!hasUnsavedChanges} cancelDisabled={!editing}
-          saveLabel={busy ? "Saving…" : saveFailed ? "Retry save" : justSaved && !hasUnsavedChanges ? "✓ Saved" : saveAsNewVersion ? "Save version" : "Save"} />}
     </div>
     {error && (!desktop || collectionView || active !== "decklist" || collapsed) && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
 

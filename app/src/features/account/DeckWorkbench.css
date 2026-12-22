@@ -68,17 +68,58 @@
 }
 
 .workbench-toolbar {
-  position: sticky;
-  top: 4.5625rem;
-  z-index: 25;
   padding: 0.5rem 0;
   background: var(--catppuccin-color-base);
 }
 
-.workbench-actions {
-  padding-left: 0.75rem;
-  margin-left: 0.25rem;
-  border-left: 1px solid var(--catppuccin-color-surface1);
+/* The slot stays in flow even when the draft is clean. */
+.workbench-save-dock {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 21;
+  height: 5rem;
+  margin-right: var(--dock-overhang, 0px);
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.workbench-actions, .workbench-saved {
+  pointer-events: auto;
+  padding: 0.375rem;
+  border: 1px solid var(--catppuccin-color-surface2);
+  border-radius: 2rem;
+  background: var(--catppuccin-color-mantle);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 22%);
+  white-space: nowrap;
+}
+
+.workbench-saved {
+  padding: 0.75rem 1.25rem;
+  color: var(--catppuccin-color-green);
+}
+
+.workbench-actions > div {
+  padding-inline: 0.625rem;
+  font-weight: 600;
+}
+
+.workbench-actions > button {
+  border-radius: 2rem;
+}
+
+@container (width < 28rem) {
+  .workbench-actions { gap: 0.125rem; }
+  .workbench-actions > div { padding-inline: 0.25rem; }
+}
+
+@container (width < 25rem) {
+  .workbench-actions > div { display: none; }
+}
+
+[data-deck-workbench] > div:first-child > fieldset :focus-visible {
+  scroll-margin-block: calc(var(--tools-top) + 4rem) 6rem;
 }
 
 .workbench-actions > button:last-child {
@@ -89,7 +130,7 @@
 }
 
 [data-deck-workbench] {
-  --tools-top: 8.8125rem;
+  --tools-top: 4.5625rem;
   grid-template-columns: minmax(0, 1fr) 320px;
   font-variant-numeric: tabular-nums;
 }
@@ -115,7 +156,7 @@
   padding-inline: 0;
   font-size: 1.125rem;
   letter-spacing: -0.015em;
-  scroll-margin-top: 13rem;
+  scroll-margin-top: calc(var(--tools-top) + 4rem);
 }
 
 [data-deck-workbench] details[data-deck-section] > summary .rounded-full {
@@ -602,7 +643,7 @@
 }
 .workbench-collapsed-notice {
   position: fixed;
-  bottom: 1rem;
+  bottom: 6rem;
   right: 1rem;
   z-index: 23;
   max-width: 26rem;

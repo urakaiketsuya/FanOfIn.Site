@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import Button from "../../components/ui/Button";
 import { useBrowseState } from "../../lib/useBrowseState";
 
@@ -15,10 +15,17 @@ export default function WorkbenchSidebar({ children, collapsed, onToggle }: {
   const drag = useRef<{ id: number; x: number; width: number } | null>(null);
   const width = preview ?? clamp(saved);
   // Drag previews only resize the container. Rebuild results on commit.
+  const dock = useRef<HTMLDivElement>(null);
+  // Only the floating controls follow the width preview. The card track stays fixed.
+  useLayoutEffect(() => {
+    const canvas = dock.current?.parentElement;
+    canvas?.style.setProperty("--dock-overhang", collapsed ? "0px" : `${width - minimum}px`);
+    return () => { canvas?.style.removeProperty("--dock-overhang"); };
+  }, [collapsed, width]);
   const wide = saved > minimum;
   const contents = useMemo(() => children(wide, () => save(wide ? minimum : maximum)), [children, wide, save]);
   const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
-  return <div className="workbench-dock" style={{ width: collapsed ? 48 : width }}
+  return <div ref={dock} className="workbench-dock" style={{ width: collapsed ? 48 : width }}
     data-resizing={preview !== undefined || undefined} data-expanded={!collapsed}>
     <Button size="sm" variant="ghost" className="workbench-toggle" title={label}
       aria-label={label} aria-expanded={!collapsed} aria-controls={id} onClick={onToggle}>
