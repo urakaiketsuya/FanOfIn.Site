@@ -730,7 +730,7 @@ export default function MyDeckDetail() {
         </details>
         <details className={manageDisclosure} open={tab === "history"} onToggle={event => { if (event.currentTarget.open) setShowHistory(true); }}>
           <summary className={manageSummary}>Version history<DisclosureChevron className="group-open:rotate-180" /></summary>
-          {(showHistory || tab === "history") && <div className="pb-4"><DeckVersionHistory key={`${deck.id}:${deck.revision}`} deck={deck} busy={busy} onRestore={restoreVersion} /></div>}
+          {(showHistory || tab === "history") && <div className="pb-4"><DeckVersionHistory comparisonCatalog={desktop ? catalogByName : undefined} key={`${deck.id}:${deck.revision}`} deck={deck} busy={busy} onRestore={restoreVersion} /></div>}
         </details>
       </div>
     </TabPanel>
