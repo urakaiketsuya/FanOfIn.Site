@@ -387,6 +387,46 @@ export default function MyDeckDetail() {
     return !editing || !hasUnsavedChanges || window.confirm("Leave this page? Your draft will be kept so you can resume it later.");
   }
 
+  const workbenchRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const workbench = workbenchRef.current;
+    if (!workbench || active !== "decklist") return;
+    function handleShortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.altKey || document.querySelector("dialog[open]")) return;
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || target.closest('[role="dialog"], [role="alertdialog"]')) return;
+      const search = workbench?.querySelector<HTMLInputElement>('input[aria-keyshortcuts="/"]');
+      const typing = target.isContentEditable || target.matches("input, textarea, select");
+      if (!event.ctrlKey && !event.metaKey) {
+        if (event.key === "/" && !typing && search && !search.disabled) {
+          event.preventDefault();
+          search.focus();
+          search.select();
+        }
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (key === "z" && (!typing || (target === search && !search.value))) {
+        event.preventDefault();
+        const shortcut = event.shiftKey ? "Control+Shift+Z" : "Control+Z";
+        workbench?.querySelector<HTMLButtonElement>(`button[aria-keyshortcuts~="${shortcut}"]`)?.click();
+      }
+      if (key === "s" && !event.shiftKey) {
+        event.preventDefault();
+        if (event.repeat) return;
+        // Commit a pending numeric edit on blur before submitting the latest draft.
+        if (target.matches('input[type="number"]')) target.blur();
+        requestAnimationFrame(() => {
+          if (workbench?.isConnected && !workbench.closest("[hidden]") && !document.querySelector("dialog[open]")) {
+            workbench.querySelector<HTMLButtonElement>('button[aria-keyshortcuts~="Control+S"]')?.click();
+          }
+        });
+      }
+    }
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [active, desktop, collectionView, deck, publicView]);
+
   if (publicView) return <PublicDeckDetail key={deckId} />;
   if (deck === undefined) return <PageLayout width="fluid" data-component="MyDeckDetail"><InlineState className="mt-10">Loading deck…</InlineState></PageLayout>;
   if (deck?.publicSlug && location.pathname !== `/decks/${deck.publicSlug}`) return <Navigate to={{ pathname: `/decks/${deck.publicSlug}`, search: location.search, hash: location.hash }} replace state={location.state} />;
@@ -397,7 +437,7 @@ export default function MyDeckDetail() {
   const comparePath = `/compare?custom=${encodeURIComponent(encodeCustomDecks([{ label: deck.title, decklist: deck.decklist, format: deck.format }]))}`;
   const goldfishPath = `/goldfish?deck=${encodeURIComponent(deck.id)}&custom=${encodeURIComponent(encodeCustomDecks([{ label: deck.title, decklist: deck.decklist, format: deck.format }]))}`;
   const editedSideboardPoints = cardCatalog.length === 0 ? undefined : editedDecklist.sideboard.reduce((sum, line) => sum + line.quantity * sideboardPointCost(catalogByName.get(line.card)), 0);
-  const grid = <EditableDecklistGrid fixedOrder={desktop} showLegalityWarning={false} onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={desktop ? undefined : section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editing ? editedDecklist : deck.decklist} cardsByName={workbenchCards} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />;
+  const grid = <EditableDecklistGrid preview={desktop} fixedOrder={desktop} showLegalityWarning={false} onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={desktop ? undefined : section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editing ? editedDecklist : deck.decklist} cardsByName={workbenchCards} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />;
   const textEditor = <label className="block text-sm">Deck list text<textarea aria-label="Deck list text" rows={18} value={deckText} onChange={event => { commitEdit(event.target.value); setEditing(true); }} className="mt-2 w-full rounded-md border border-ctp-surface1 bg-ctp-base p-4 font-mono text-sm" /></label>;
   const warning = <><DeckLegalityWarning deck={editedDecklist} catalog={catalogByName} format={deck.format} constructionErrors={editingValidation.constructionErrors} plain={needsMainCards} onReviewSideboard={editedSideboardPoints !== undefined && editedSideboardPoints > SIDEBOARD_POINT_BUDGET && editorMode !== "text" ? () => {
           const section = deckEditorRef.current?.querySelector<HTMLDetailsElement>('[data-deck-section="sideboard"]');
@@ -419,9 +459,9 @@ export default function MyDeckDetail() {
           <p className="mt-2 text-xs text-ctp-subtext0">{trimPreview.affected.length === 0 ? `No cards exceed ${trimMax}×.` : `${trimPreview.affected.length} card${trimPreview.affected.length === 1 ? "" : "s"} will lose ${trimPreview.copiesRemoved} total cop${trimPreview.copiesRemoved === 1 ? "y" : "ies"}: ${trimPreview.affected.slice(0, 4).map((line) => `${line.card} ${line.quantity}×→${trimMax}×`).join(" · ")}${trimPreview.affected.length > 4 ? ` · +${trimPreview.affected.length - 4} more` : ""}`}</p>
 
         </details>;
-  const maybeboard = <MaybeboardPanel onAdd={desktop ? undefined : () => { setAddDestination("maybeboard"); setCardInput(""); setBrowserOpen(true); }} onPrintings={(name, printings) => applySharedEdit({ type: "printings", section: "maybeboard", name, printings })} open={maybeboardOpen} onOpenChange={setMaybeboardOpen} format={deck.format} editing={editing} busy={busy} maybeboardText={maybeboardText} maybeboardLines={maybeboardLines} cardsByName={catalogByName} onMoveAll={addMaybeboardToEditor} onSave={() => void saveMaybeboard()} onChangeQuantity={changeMaybeboardQuantity} onMove={moveMaybeboardCard} onRemove={removeMaybeboardCard} onTextChange={text => editing ? commitEdit(deckText, text) : setMaybeboardText(text)} />;
+  const maybeboard = <MaybeboardPanel preview={desktop} onAdd={desktop ? undefined : () => { setAddDestination("maybeboard"); setCardInput(""); setBrowserOpen(true); }} onPrintings={(name, printings) => applySharedEdit({ type: "printings", section: "maybeboard", name, printings })} open={maybeboardOpen} onOpenChange={setMaybeboardOpen} format={deck.format} editing={editing} busy={busy} maybeboardText={maybeboardText} maybeboardLines={maybeboardLines} cardsByName={catalogByName} onMoveAll={addMaybeboardToEditor} onSave={() => void saveMaybeboard()} onChangeQuantity={changeMaybeboardQuantity} onMove={moveMaybeboardCard} onRemove={removeMaybeboardCard} onTextChange={text => editing ? commitEdit(deckText, text) : setMaybeboardText(text)} />;
   const saveBar = <DeckSaveBar workbench={desktop ? { dirty: hasUnsavedChanges, editing } : undefined} onUndo={undoEdit} onRedo={redoEdit} canUndo={editHistory.past.length > 0} canRedo={editHistory.future.length > 0} busy={busy} orderChanged={orderChanged} changedEntries={editedCardChangeCount + (maybeboardText !== savedMaybeboardText ? 1 : 0)} currentChampion={deck.championName} detectedChampion={editedChampionName} detailsOpen={saveDetailsOpen} saveAsNewVersion={saveAsNewVersion} changeNote={changeNote} onDetailsOpenChange={setSaveDetailsOpen} onSaveModeChange={setSaveAsNewVersion} onChangeNote={setChangeNote} onCancel={cancelEditing} onSave={saveEditedDeck} />;
-  const desktopWorkbench = desktop && !collectionView && <div data-deck-workbench className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_19rem] items-start gap-6">
+  const desktopWorkbench = desktop && !collectionView && <div ref={workbenchRef} data-deck-workbench className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_19rem] items-start gap-6">
     <div className="min-w-0">
       <fieldset disabled={busy} className="min-w-0">
         <div ref={deckEditorRef}>{editorMode === "text" ? textEditor : grid}</div>

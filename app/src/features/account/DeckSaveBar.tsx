@@ -48,9 +48,9 @@ export function DeckEditActions({ children, onUndo, onRedo, canUndo, canRedo, bu
 }) {
   return <div className={`mt-2 flex min-h-12 flex-wrap items-center gap-2 rounded-xl border border-ctp-blue/40 bg-ctp-mantle p-2 ${inline ? "sticky top-0 z-10" : "sticky bottom-2 z-20 shadow-xl"}`}>
     <div role={inline ? "status" : undefined} className={`min-w-0 basis-full text-xs text-ctp-subtext1 ${inline ? "" : "sm:flex-1 sm:basis-auto"}`}>{children}</div>
-    <Button size="sm" disabled={busy || !canUndo} onClick={onUndo}>Undo</Button>
-    <Button size="sm" disabled={busy || !canRedo} onClick={onRedo}>Redo</Button>
+    <Button size="sm" aria-keyshortcuts={inline ? "Control+Z Meta+Z" : undefined} disabled={busy || !canUndo} onClick={onUndo}>Undo</Button>
+    <Button size="sm" aria-keyshortcuts={inline ? "Control+Shift+Z Meta+Shift+Z" : undefined} disabled={busy || !canRedo} onClick={onRedo}>Redo</Button>
     <button type="button" disabled={busy || cancelDisabled} onClick={onCancel} className="min-h-12 shrink-0 rounded-md px-3 py-2 text-sm text-ctp-subtext1 disabled:opacity-50">Cancel</button>
-    <button disabled={busy || saveDisabled} type={submit ? "submit" : "button"} onClick={submit ? undefined : onSave} className="min-h-12 shrink-0 rounded-md bg-ctp-blue px-4 py-2 text-sm font-medium text-ctp-base disabled:opacity-50">{saveLabel}</button>
+    <button aria-keyshortcuts={inline ? "Control+S Meta+S" : undefined} disabled={busy || saveDisabled} type={submit ? "submit" : "button"} onClick={submit ? undefined : onSave} className="min-h-12 shrink-0 rounded-md bg-ctp-blue px-4 py-2 text-sm font-medium text-ctp-base disabled:opacity-50">{saveLabel}</button>
   </div>;
 }

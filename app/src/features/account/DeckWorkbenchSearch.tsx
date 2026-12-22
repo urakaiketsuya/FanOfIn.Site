@@ -84,9 +84,9 @@ export default function DeckWorkbenchSearch({ catalog, deck, onAdd }: {
   }
 
   return <div className="space-y-2">
-    <label htmlFor={id} className="block text-sm font-semibold">Add cards</label>
+    <label htmlFor={id} className="block text-sm font-semibold">Add cards <kbd aria-hidden="true" className="float-right rounded border border-ctp-surface1 px-2 text-xs">/</kbd></label>
     <div className="relative">
-      <TextInput ref={input} id={id} value={query} autoComplete="off" placeholder="Search cards"
+      <TextInput aria-keyshortcuts="/" ref={input} id={id} value={query} autoComplete="off" placeholder="Search cards"
         className="w-full" aria-invalid={!!queryError} aria-describedby={queryError ? `${id}-error` : undefined} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
         aria-controls={expanded ? `${id}-results` : undefined}
         aria-activedescendant={expanded && selected >= 0 ? optionId(selected) : undefined}
