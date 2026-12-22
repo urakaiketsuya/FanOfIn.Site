@@ -23,22 +23,23 @@ export function TagStatus({store, card}: {store: PersonalTags; card?: Card}) {
   if (store.status === "error") return <div role="alert">Could not load your tags. <Button onClick={store.refresh}>Retry</Button></div>;
   return <p role="status">Loading tags…</p>;
 }
-export function TagAction({card, detail = false}: {card: Card; detail?: boolean}) {
+export function TagAction({card, detail = false, hideEditor = false}: {card: Card; detail?: boolean; hideEditor?: boolean}) {
   const ctx = useContext(PersonalContext);
   if (!ctx) return null;
   const { store, filter } = ctx;
   const tags = store.byCard.get(card.uuid) ?? [];
   const visible = tags.slice(0, detail || store.display === "expanded" ? tags.length : store.display === "compact" ? 0 : 2);
   const open = () => store.show({card});
+  if (hideEditor && !visible.length) return null;
   return <div className={detail ? "mt-4 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-3" : "flex min-w-0 flex-wrap items-center gap-1"}>
-    <div className={detail ? "flex items-center justify-between gap-2" : "absolute end-2 top-2 rounded-lg bg-ctp-base/95 shadow-sm"}>
+    {!hideEditor && <div className={detail ? "flex items-center justify-between gap-2" : "absolute end-2 top-2 rounded-lg bg-ctp-base/95 shadow-sm"}>
       {detail && <h2 className="text-sm font-semibold">My tags</h2>}
       <Button size="sm" variant="ghost" aria-label={`Manage my tags for ${card.name}`} aria-haspopup="dialog" onClick={open}
         title={tags.length ? `My tags (${tags.length})` : "Add a personal tag"} className="inline-flex items-center justify-center gap-1.5">
         <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-5 ${tags.length ? "text-ctp-blue" : ""}`} fill={tags.length ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8"><path d="M3 3h9l9 9-9 9-9-9Z" strokeLinejoin="round"/><circle cx="8" cy="8" r="1.6" className={tags.length ? "text-ctp-base" : ""} fill="currentColor" stroke="none"/></svg>
         {detail ? "Edit" : visible.length > 0 && tags.length > visible.length ? `+${tags.length - visible.length}` : null}
       </Button>
-    </div>
+    </div>}
     {visible.map(tag => <Button key={tag.id} size="sm" variant="ghost" className="inline-flex max-w-full items-center gap-1.5 px-1" onClick={() => filter ? filter(tag) : open()}>
       <Dot color={tag.color}/><span className="min-w-0 break-words">{tag.name}</span>
     </Button>)}

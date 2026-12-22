@@ -320,7 +320,7 @@ export default function CardsBrowse() {
           )}
 
           <BulkTags cards={filtered}>
-          {filtered.length > 0 && (!filters.tags?.size || !!cardTags.data) && <CardGrid renderControls={collection.renderControls} renderTags={card => <TagAction card={card}/>} cards={filtered} pickEdition={pickEdition} prices={priceSort ? prices : undefined} winRates={sort === "win-rate" ? winRates : undefined} />}
+          {filtered.length > 0 && (!filters.tags?.size || !!cardTags.data) && <CardGrid renderControls={collection.renderControls} renderTags={card => <TagAction card={card} hideEditor/>} cards={filtered} pickEdition={pickEdition} prices={priceSort ? prices : undefined} winRates={sort === "win-rate" ? winRates : undefined} />}
           </BulkTags>
 
         </>
