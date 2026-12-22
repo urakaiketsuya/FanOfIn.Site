@@ -51,8 +51,8 @@ export default function DeckEditorCard({ line, card, section, onChangeQuantity, 
       <CardArtTile card={card} editionUuid={line.printings?.[0]?.editionUuid} name={line.card} />
       <div className="min-w-0">
         {title}<CardLegalityBadge card={card} format={format} />
-        <div className="mt-1"><QuantityControl name={`${line.card} in ${section}`} quantity={line.quantity} min={0} onChange={quantity => quantity === 0 ? onRemove() : quantity < (line.printings ?? []).reduce((sum, p) => sum + p.quantity, 0) ? setReduceTo(quantity) : onChangeQuantity(quantity)} /></div>
-        <Button ref={actionsTrigger} variant="ghost" className="mt-1 w-full" aria-label={`Actions for ${line.card} in ${section}`} onClick={() => { setMoveQuantity(line.quantity); setMovingPrintings(undefined); setActionsOpen(true); }}>Actions</Button>
+        <div className="deck-tile-quantity mt-1"><QuantityControl name={`${line.card} in ${section}`} quantity={line.quantity} min={0} onChange={quantity => quantity === 0 ? onRemove() : quantity < (line.printings ?? []).reduce((sum, p) => sum + p.quantity, 0) ? setReduceTo(quantity) : onChangeQuantity(quantity)} /></div>
+        <Button ref={actionsTrigger} variant="ghost" className="deck-tile-actions mt-1 w-full" aria-label={`Actions for ${line.card} in ${section}`} onClick={() => { setMoveQuantity(line.quantity); setMovingPrintings(undefined); setActionsOpen(true); }}>Actions</Button>
         <PrintingSummary line={line} card={card} />
       </div>
     </div>
