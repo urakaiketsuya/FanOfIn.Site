@@ -290,7 +290,8 @@
 }
 
 .workbench-sidebar [role="option"][aria-selected="true"] {
-  box-shadow: inset 3px 0 var(--identity-accent);
+  outline: 2px solid var(--identity-accent);
+  outline-offset: -2px;
 }
 
 [data-deck-workbench] .deck-editor-tiles > article :is(a[target="_blank"], [data-drag-card] + p) {
