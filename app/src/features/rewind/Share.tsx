@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Card } from "@gatcg/shared";
 import Button from "../../components/ui/Button";
+import { drawPlayerCard } from "./drawPlayerCard";
 import { gatcgApi } from "../../lib/api/client";
 import { cutoutsForChampion } from "../products/characterArt";
 import type { Recap } from "./Rewind";
@@ -11,6 +12,7 @@ export default function Share({
   id,
   year,
   champ,
+  portrait,
   twin = false,
 }: {
   r: Recap;
@@ -18,6 +20,7 @@ export default function Share({
   id: string;
   year: string;
   champ?: Card;
+  portrait?: string;
   twin?: boolean;
 }) {
   const [hide, setHide] = useState(true);
@@ -35,6 +38,15 @@ export default function Share({
         ]
       : []),
   ];
+  async function copyLink() {
+    const url = `https://fanofin.site/rewind/${year}/${id}/`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setMessage("Player link copied.");
+    } catch {
+      setMessage(url);
+    }
+  }
   async function save(share: boolean) {
     setMessage("Preparing image…");
     try {
@@ -42,51 +54,10 @@ export default function Share({
       canvas.width = 1080;
       const h = (canvas.height = format === "card" ? 1512 : format === "portrait" ? 1920 : 1080);
       const ctx = canvas.getContext("2d")!;
-      const bg = ctx.createLinearGradient(0, 0, 1080, h);
-      bg.addColorStop(0, "#1b3a57");
-      bg.addColorStop(1, "#17191b");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, 1080, h);
-      ctx.strokeStyle = "#a4c8e128";
-      ctx.lineWidth = 9;
-      for (let i = 0; i < 6; i++) {
-        ctx.beginPath();
-        ctx.ellipse(
-          950,
-          80,
-          730 - i * 16,
-          330 - i * 9,
-          i * 0.08,
-          0,
-          Math.PI * 2,
-        );
-        ctx.stroke();
-      }
-      const line = (text: string, y: number, size: number, color = "#fff") => {
-        ctx.textAlign = "center";
-        ctx.font = "900 " + size + "px sans-serif";
-        ctx.fillStyle = color;
-        ctx.fillText(text, 540, y, size > 60 ? 960 : 930);
-      };
-      const accent = pair ? "#cfbfff" : tier === "Gold" ? "#ffda87" : tier === "Silver" ? "#dce7ef" : "#a4c8e1";
-      const foil = ctx.createLinearGradient(0, 0, 1080, h);
-      [accent, "#ffffff", "#75a1bf", accent, "#ffffff", accent].forEach(
-        (color, index) => foil.addColorStop(index / 5, color),
-      );
-      ctx.strokeStyle = foil;
-      for (const inset of [20, 43]) {
-        ctx.lineWidth = inset === 20 ? 18 : 3;
-        ctx.beginPath();
-        ctx.roundRect(inset, inset, 1080 - inset * 2, h - inset * 2, 44);
-        ctx.stroke();
-      }
-      line("FAN OF INSIGHT    /    REWIND " + year, 106, 35, accent);
-      line(name + (hide ? "" : " #" + id), 211, 90);
-      line(pair ? "× " + pair.name : "The " + r.badges[0], 287, 60, accent);
       const local = r.champion && cutoutsForChampion(r.champion[0])[0]?.image;
       const art = champ?.editions[0]?.image;
-      const sources = [art && gatcgApi.imageUrl(art), local];
-      let drew = false;
+      const sources = [portrait && "/rewind-data/" + portrait, art && gatcgApi.imageUrl(art), local, "/media/products/PRD/banner.jpg"];
+      let illustration;
       for (const src of sources) {
         if (!src) continue;
         const img = new Image();
@@ -97,27 +68,16 @@ export default function Share({
             img.decode(),
             new Promise((_, reject) => setTimeout(reject, 3000)),
           ]);
-          const scale = Math.min(1, 940 / img.width, (h - 725) / img.height);
-          const height = scale * img.height;
-          const width = scale * img.width;
-          ctx.drawImage(img, 540 - width / 2, (h - 85 - height) / 2, width, height);
-          drew = true;
+          const printed = !!art && src === gatcgApi.imageUrl(art);
+          illustration = { img, printed, cutout: src === local };
           break;
         } catch {
           /* Offline fallback below. */
         }
       }
-      if (!drew) {
-        line("✦", h / 2 - 40, 180, accent);
-        line(r.element?.[0] ?? "GRAND ARCHIVE", h / 2 + 50, 48);
-      }
-      line(pair ? pair.similarity + "% OMNIDEX TWINS" : r.champion?.[0] ?? "Grand Archive", h - 321, 64, accent);
-      line(pair ? pair.champions.join("  •  ") : stats.join("  •  "), h - 237, 46);
-      line(pair ? name + "  " + r.w + "W / " + r.events + " events     •     " +
-        pair.name + "  " + pair.w + "W / " + pair.events + " events" :
-        [r.w + " W", r.l + " L", r.d + " D", r.best && "Best finish #" + r.best.place].filter(Boolean).join("    ·    "),
-        h - 168, 38);
-      line((pair ? "DUO" : tier.toUpperCase() + " FOIL") + "    ✦    fanofin.site/rewind", h - 88, 32, accent);
+      drawPlayerCard(ctx, h, {
+        name: name + (hide ? "" : " #" + id), year, r, pair, tier, illustration,
+      });
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob((b) => (b ? resolve(b) : reject())),
       );
@@ -155,7 +115,7 @@ export default function Share({
             checked={hide}
             onChange={() => setHide(!hide)}
           />{" "}
-          Hide ID
+          Hide ID on image
         </label>
         <select
           aria-label="Image size"
@@ -170,6 +130,7 @@ export default function Share({
       <div className="rw-row">
         <Button onClick={() => void save(false)}>{pair ? "Save twin card" : "Download PNG"}</Button>
         <Button onClick={() => void save(true)}>{pair ? "Share twins" : "Share image"}</Button>
+        {!pair && <Button onClick={() => void copyLink()}>Copy player link</Button>}
       </div>
       <small role="status">{message}</small>
     </div>

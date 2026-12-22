@@ -1,3 +1,4 @@
+import { buildPortraits } from "./rewind-art.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { competitionMatches } from "@gatcg/shared";
 import { metadataChampion } from "../pipeline/src/omnidex/decklistMetadata.ts";
@@ -320,5 +321,6 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
     write(year + "-" + key, data);
   years[year] = [...players.keys()];
 }
-write("index", { names, years, generatedAt, artwork });
+const portraits = await buildPortraits(catalog, output);
+write("index", { names, years, generatedAt, artwork, portraits });
 console.log("Rewind player seasons:", Object.values(years).flat().length);

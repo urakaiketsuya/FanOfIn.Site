@@ -34,5 +34,6 @@ run('ingestion tests', 'npm', ['run', 'worker:test']);
 run('public API tests', 'npm', ['run', 'api:test']);
 run('published artifacts', process.execPath, ['--import', 'tsx', 'scripts/check-release-data.ts']);
 run('production build and app typecheck', 'npm', ['run', 'build']);
+run('Rewind seasons and share previews', process.execPath, ['--test', 'scripts/test/rewind.test.mjs', 'scripts/test/rewind-pages.test.mjs']);
 run('release identity', process.execPath, ['scripts/write-release-metadata.mjs']);
 console.log('\nAutomated release checks passed. Complete the manual launch checklist before release.');

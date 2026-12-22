@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import sharp from "sharp";
+import { escapeHtml } from "../discovery-social-image.mjs";
+
+const root = new URL("../../app/dist/", import.meta.url);
+const read = file => readFileSync(new URL(file, root), "utf8");
+const { names, years } = JSON.parse(read("rewind-data/index.json"));
+
+for (const [year, ids] of Object.entries(years)) {
+  test(year + " public previews are personalized without JavaScript", async () => {
+    const shards = new Map();
+    for (const id of ids) {
+      const key = id % 64;
+      if (!shards.has(key)) shards.set(key, JSON.parse(read(`rewind-data/${year}-${key}.json`)));
+      const r = shards.get(key)[id];
+      const path = `rewind/${year}/${id}/`;
+      const html = read(path + "index.html");
+      const url = "https://fanofin.site/" + path;
+      const name = escapeHtml(names[id]);
+      for (const field of ["og:title", "twitter:title"]) {
+        assert.ok(html.includes(`"${field}" content="${name} · Grand Archive Rewind ${year}"`), path);
+      }
+      for (const field of ["og:image", "twitter:image"]) {
+        assert.ok(html.includes(`"${field}" content="${url}preview.jpg"`), path);
+      }
+      assert.ok(html.includes(`property="og:url" content="${url}"`), path);
+      assert.ok(html.includes(`rel="canonical" href="${url}"`), path);
+      assert.ok(html.includes(`${r.w}W  ${r.l}L  ${r.d}D`), path);
+      assert.ok(html.includes('name="robots" content="noindex"'), path);
+      assert.ok(html.includes('type="module"'), path);
+      const image = await sharp(readFileSync(new URL(path + "preview.jpg", root))).metadata();
+      assert.deepEqual([image.format, image.width, image.height], ["jpeg", 600, 315]);
+    }
+  });
+}

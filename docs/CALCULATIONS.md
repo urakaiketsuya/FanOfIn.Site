@@ -7803,3 +7803,16 @@ The first qualifying title is primary. Up to three more appear as badges.
 
 Run `npm run prebuild --workspace=app` followed by
 `node scripts/test/rewind.test.mjs` to check the generated seasons.
+
+### Rewind sharing
+
+The app build publishes a static HTML page and a 600 × 315 JPEG for each
+recorded player season at `/rewind/{year}/{id}/`. The Open Graph and Twitter
+tags work without JavaScript. Pages use public results and are marked
+`noindex`. Copying a player link includes the Omnidex ID in the URL.
+Hiding the ID applies only to the PNG. Social platforms may cache older images.
+
+The illustration comes from a bundled printing of the top champion, with
+a landscape for seasons without a known champion. The public preview uses
+the same player, title and match totals as the recap. Check the generated
+pages after the app build with `node scripts/test/rewind-pages.test.mjs`.

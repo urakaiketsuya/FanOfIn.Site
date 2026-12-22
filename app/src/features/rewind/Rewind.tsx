@@ -13,6 +13,7 @@ import "./rewind.css";
 
 type Directory = {
   artwork?: Record<string, Banner[]>;
+  portraits?: Record<string, string>;
   names: Record<string, string>;
   years: Record<string, number[]>;
   generatedAt: string;
@@ -100,6 +101,7 @@ export default function Rewind() {
           id={id}
           name={data.names[id]}
           artwork={data.artwork}
+          portrait={player.champion ? data.portraits?.[player.champion[0]] : undefined}
           r={player}
         />
       ) : (
@@ -258,6 +260,7 @@ function Counter({ title }: { title: string }) {
   );
 }
 function Story({
+  portrait,
   artwork,
   year,
   id,
@@ -269,6 +272,7 @@ function Story({
   name: string;
   r: Recap;
   artwork?: Directory["artwork"];
+  portrait?: string;
 }) {
   const [{ step, backward }, move] = useState({ step: 0, backward: false });
   const setStep = (to: number) =>
@@ -565,7 +569,7 @@ function Story({
               ))}</tbody>
             </table>
           )}
-          {slide.profile && <Share {...{ r, name, id, year, champ }} twin />}
+          {slide.profile && <Share {...{ r, name, id, year, champ, portrait }} twin />}
           {slide.profile && (
             <Link to={"/players/" + slide.profile}>View player profile →</Link>
           )}
@@ -575,7 +579,7 @@ function Story({
           {step === last - 1 && r.badges.length > 1 && (
             <strong className="mt-4">{r.badges.slice(1).join(" • ")}</strong>
           )}
-          {final && <Share {...{ r, name, id, year, champ }} />}
+          {final && <Share {...{ r, name, id, year, champ, portrait }} />}
         </div>
       </div>
       <div className="rw-row">
