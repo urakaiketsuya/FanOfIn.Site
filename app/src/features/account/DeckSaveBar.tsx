@@ -4,7 +4,7 @@ import DisclosureChevron from "../../components/DisclosureChevron";
 interface DeckSaveBarProps {
   onUndo: () => void; onRedo: () => void; canUndo: boolean; canRedo: boolean;
   busy: boolean;
-  workbench?: { dirty: boolean; editing: boolean };
+  workbench?: { dirty: boolean; editing: boolean; review: ReactNode };
   changedEntries: number;
   orderChanged: boolean;
   currentChampion: string | null;
@@ -34,7 +34,7 @@ export default function DeckSaveBar({ onUndo, onRedo, canUndo, canRedo, busy, ch
       {changedEntries > 0 && `${changedEntries} changed ${changedEntries === 1 ? "entry" : "entries"}`}{orderChanged && (changedEntries > 0 ? " · Card order changed" : "Card order changed")}{!changedEntries && !orderChanged && "No changes"}
     </DeckEditActions>;
   return <form className="contents" onSubmit={(event) => { event.preventDefault(); if (!busy && !saveDisabled) onSave(); }}>
-    {workbench ? <>{actions}{workbench.editing && <details className="group">
+    {workbench ? <>{actions}{workbench.review}{workbench.editing && <details className="group">
       <summary className="flex min-h-control cursor-pointer list-none items-center justify-between px-2 text-xs font-medium">
         {saveAsNewVersion ? "Create new version" : "Update current deck"}<DisclosureChevron className="group-open:rotate-180" />
       </summary>

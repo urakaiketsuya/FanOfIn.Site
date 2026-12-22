@@ -19,7 +19,8 @@ import QuantityControl from "./QuantityControl";
 import { deckDestinationEligibility } from "../../lib/deckSectionEligibility";
 import { EDITOR_SECTIONS, type DeckEditSection } from "../../lib/deckEditing";
 
-export default function DeckEditorCard({ highlighted, preview, line, card, section, onChangeQuantity, onPrintings, onMove, onRemove, selected, onSelect, list = false, stats, format = "UNKNOWN", canMoveToSong = false }: {
+export default function DeckEditorCard({ warnings, highlighted, preview, line, card, section, onChangeQuantity, onPrintings, onMove, onRemove, selected, onSelect, list = false, stats, format = "UNKNOWN", canMoveToSong = false }: {
+  warnings?: string[];
   highlighted?: boolean;
   preview?: boolean;
   canMoveToSong?: boolean;
@@ -50,7 +51,7 @@ export default function DeckEditorCard({ highlighted, preview, line, card, secti
     });
   }
   const editionUuid = line.printings?.[0]?.editionUuid;
-  const art = <CardArtTile cornerBadge={highlighted ? "Cost match" : undefined} card={card} editionUuid={editionUuid} name={line.card} />;
+  const art = <CardArtTile tags={warnings} cornerBadge={highlighted ? "Cost match" : undefined} card={card} editionUuid={editionUuid} name={line.card} />;
   const title = card && !card.uuid?.startsWith("preview:") ? <Link to={`/cards/${card.slug}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center break-words text-sm font-medium text-ctp-text underline decoration-ctp-surface1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ctp-blue">{line.card}<span className="sr-only"> (card details in a new tab)</span></Link> : <p className="flex min-h-12 items-center break-words text-sm font-medium">{line.card}</p>;
   return <article data-cost-match={highlighted || undefined} ref={changeRef} className={`state-arrive @container min-w-0 rounded-xl border bg-ctp-mantle p-2 ${selected ? "border-ctp-blue ring-2 ring-ctp-blue/30" : cardLegalityStatus(card, format) === "banned" ? "border-ctp-red/60" : "border-ctp-surface1"}`}>
     <div className={list ? "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)]" : "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:block"}>
@@ -59,7 +60,7 @@ export default function DeckEditorCard({ highlighted, preview, line, card, secti
         {title}
       </CardHoverPreview> : art}
       <div className="min-w-0">
-        {!preview && title}<CardLegalityBadge card={card} format={format} />
+        {!preview && <>{title}<CardLegalityBadge card={card} format={format} /></>}
         <div className="deck-tile-quantity mt-1"><QuantityControl name={`${line.card} in ${section}`} quantity={line.quantity} min={0} onChange={quantity => quantity === 0 ? onRemove() : quantity < (line.printings ?? []).reduce((sum, p) => sum + p.quantity, 0) ? setReduceTo(quantity) : onChangeQuantity(quantity)} /></div>
         <Button ref={actionsTrigger} variant="ghost" className="deck-tile-actions mt-1 w-full" aria-label={`Actions for ${line.card} in ${section}`} onClick={() => { setMoveQuantity(line.quantity); setMovingPrintings(undefined); setActionsOpen(true); }}>Actions</Button>
         <PrintingSummary line={line} card={card} />
