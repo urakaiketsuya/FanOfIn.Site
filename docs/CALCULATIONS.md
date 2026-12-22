@@ -7754,8 +7754,17 @@ meetings. Ties favor the first opponent encountered.
 Champion counts use deck popularity identities with unambiguous metadata as
 fallback. Elements use public metadata or level-zero material champions.
 Signature cards count appearances in visible main decks, once per list.
+Exclude cards present in at least 10% of that year's visible main decks
+or at least 50% of lists for any champion the player registered that year
+(minimum 20 published lists per champion). Omit the slide if none qualify.
 Equal counts use alphabetical order. Champion popularity uses the year's
 known champion registrations across formats.
+
+An Omnidex twin shares the player's top champion that year. Rank other players
+by champion set intersection over union (40%), smaller divided by larger event
+count (30%), same known leading element (20%), and one minus the absolute gap
+in win fractions (10%, zero points if either has no matches). Lower ID breaks
+ties. Matches need not be mutual. Skip the slide if there is no candidate.
 
 The first qualifying title is primary. Up to three more appear as badges.
 

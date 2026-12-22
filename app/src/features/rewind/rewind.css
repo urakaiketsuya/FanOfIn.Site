@@ -1,8 +1,6 @@
 .rw {
-  --accent: #dbff70;
-  background:
-    radial-gradient(ellipse at 95% 25%, #7934ec, transparent 65%),
-    linear-gradient(135deg, #1e1044, #0c0b20);
+  --accent: var(--catppuccin-color-blue);
+  background: var(--catppuccin-color-base);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -14,27 +12,12 @@
   padding: 24px 18px;
   overflow-wrap: anywhere;
 }
-.rw-orbit {
-  position: absolute;
-  z-index: -1;
-  width: max(72vw, 640px);
-  aspect-ratio: 1;
-  right: -26%;
-  top: -38%;
-  pointer-events: none;
-  opacity: 0.38;
-}
-.rw-orbit i {
-  position: absolute;
-  inset: 0 19%;
-  border: clamp(5px, 1vw, 18px) solid #ff789f;
-  border-radius: 50%;
-}
-.rw-orbit i:nth-child(3n) {
-  border-color: #f9b5ff;
-}
 .rw-lookup {
-  width: min(100%, 960px);
+  width: min(100%, 1060px);
+  background-color: var(--catppuccin-color-mantle);
+  border: 1px solid var(--catppuccin-color-surface0);
+  border-radius: 16px;
+  padding: clamp(18px, 5vw, 64px);
 }
 .rw-lookup > * {
   max-width: 440px;
@@ -47,27 +30,26 @@
   color: var(--accent);
 }
 .rw h1 {
-  font-weight: 950;
-  letter-spacing: -0.075em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   line-height: 0.95;
   font-size: clamp(42px, 9vw, 94px);
   margin: 20px 0;
   text-wrap: balance;
 }
 .rw-lookup h1 {
-  font-size: clamp(56px, 17vw, 136px);
-  font-style: italic;
+  font-size: clamp(34px, 8vw, 72px);
   max-width: none;
 }
 .rw-lookup h1 span {
-  display: block;
   color: var(--accent);
 }
 .rw p {
-  font-size: clamp(17px, 2vw, 22px);
+  font-size: clamp(16px, 1.5vw, 20px);
   line-height: 1.35;
 }
 .rw form {
+  grid-template-columns: minmax(0, 1fr);
   margin: 26px 0 12px;
   display: grid;
   gap: 10px;
@@ -98,9 +80,9 @@
   justify-content: start;
 }
 .rw :is(select, input:not([type="checkbox"]), button) {
-  border: 1px solid #fff6;
-  border-radius: 14px;
-  background: #211738;
+  border: 1px solid #45515b;
+  border-radius: 8px;
+  background: #17191b;
   color: white;
   padding: 10px 12px;
 }
@@ -109,14 +91,14 @@
   min-width: 0;
 }
 .rw input::placeholder {
-  color: #c2b9db;
+  color: #b9c2ca;
 }
 .rw button:hover {
-  background: #472c71;
+  background: #343b42;
 }
 .rw button.rw-primary {
   background: var(--accent);
-  color: #19112a;
+  color: #101214;
   flex: 1;
   font-size: 1rem;
   font-weight: 800;
@@ -129,13 +111,13 @@
   outline-offset: 3px;
 }
 .rw small {
-  color: #e2daff;
+  color: #d6dbe0;
 }
 @media (min-width: 800px) {
-  .rw-orbit {
-    top: -14%;
-    right: -14%;
-    opacity: 0.92;
+  .rw-lookup {
+    background: linear-gradient(90deg, #25292d 42%, transparent 75%),
+      url("/media/products/DOA/cutouts/lorraine-spirit-ruler.png") right center / auto 112% no-repeat,
+      linear-gradient(120deg, #25292d, var(--color-forest-surface));
   }
   .rw-lookup p {
     text-shadow: 0 1px 5px #111;
@@ -143,8 +125,7 @@
 }
 /* The story owns the viewport. Keep ordinary site navigation on search. */
 [data-component="App"]:has(.rw-story) > :not(main),
-main:has(.rw-story) > :not(.rw),
-.rw:has(.rw-story) > .rw-orbit {
+main:has(.rw-story) > :not(.rw) {
   display: none;
 }
 .rw:has(.rw-story) {
@@ -155,9 +136,9 @@ main:has(.rw-story) > :not(.rw),
 .rw-story {
   width: 100%;
   grid-template-columns: minmax(0, 1fr);
-  --base: #250953;
-  --pop: #aa44fc;
-  --sun: #ff658f;
+  --base: #17191b;
+  --pop: #1b3a57;
+  --sun: #28445c;
   --entry: 1;
   position: relative;
   isolation: isolate;
@@ -170,31 +151,31 @@ main:has(.rw-story) > :not(.rw),
   background: var(--base);
 }
 .rw-story[data-theme="1"] {
-  --base: #180b59;
-  --pop: #274aff;
-  --sun: #56ffd9;
+  --base: #101214;
+  --pop: #34495c;
+  --sun: #344653;
 }
 .rw-story[data-theme="2"] {
-  --base: #48072e;
-  --pop: #ee2262;
-  --sun: #ffad32;
+  --base: #17191b;
+  --pop: #463e50;
+  --sun: #504558;
 }
 .rw-story[data-theme="3"] {
-  --base: #003843;
-  --pop: #009b94;
-  --sun: #ceff30;
+  --base: #101214;
+  --pop: #254448;
+  --sun: #305255;
 }
 .rw-story[data-back="true"] {
   --entry: -1;
 }
 .rw-story[data-element="FIRE"] {
-  --accent: #ffc398;
+  --accent: #f38ba8;
 }
 .rw-story[data-element="WATER"] {
-  --accent: #94efff;
+  --accent: #a4c8e1;
 }
 .rw-story[data-element="WIND"] {
-  --accent: #87ffdd;
+  --accent: #a6e3a1;
 }
 .rw-art,
 .rw-shade,
@@ -230,7 +211,8 @@ main:has(.rw-story) > :not(.rw),
 }
 .rw-rings i {
   position: absolute;
-  border: 3px solid var(--accent);
+  border: 1px solid var(--accent);
+  opacity: 0.18;
   border-radius: 50%;
 }
 .rw-figure {
@@ -252,15 +234,15 @@ main:has(.rw-story) > :not(.rw),
 }
 .rw-shade {
   background: linear-gradient(
-    #09051adc,
+    #101214dc,
     transparent 24%,
     transparent 35%,
-    #090519d9 65%,
-    #08061b 100%
+    #101214d9 65%,
+    #101214 100%
   );
 }
 .rw-story[data-final="true"] .rw-shade {
-  background-color: #0a062772;
+  background-color: #10121472;
 }
 .rw-track {
   display: flex;
@@ -280,7 +262,7 @@ main:has(.rw-story) > :not(.rw),
 .rw-story button {
   border-radius: 50px;
   padding-inline: 14px;
-  background: #0e092680;
+  background: #10121480;
   backdrop-filter: blur(16px);
 }
 .rw-story > .rw-row:last-child {
@@ -300,12 +282,12 @@ main:has(.rw-story) > :not(.rw),
   min-width: 0;
   margin: auto 0 0;
   padding: 24px 0 5dvh;
-  text-shadow: 0 2px 12px #08031b99;
+  text-shadow: 0 2px 12px #10121499;
 }
 .rw-content .rw-label {
   display: inline-block;
   background: var(--accent);
-  color: #100923;
+  color: #101214;
   padding: 6px 12px;
   transform: rotate(-3deg);
   text-shadow: none;
@@ -355,8 +337,8 @@ main:has(.rw-story) > :not(.rw),
   }
   .rw-shade {
     background:
-      linear-gradient(90deg, #0a041cd9 0%, #0a041ca6 34%, transparent 73%),
-      linear-gradient(#09051a99, transparent 22%, transparent 80%, #09051a99);
+      linear-gradient(90deg, #101214d9 0%, #101214a6 34%, transparent 73%),
+      linear-gradient(#10121499, transparent 22%, transparent 80%, #10121499);
   }
   .rw-content {
     width: 58%;
@@ -385,9 +367,6 @@ main:has(.rw-story) > :not(.rw),
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .rw-orbit {
-    animation: rw-turn 90s linear infinite;
-  }
   .rw-lookup h1 {
     animation: rw-rise 0.45s;
   }

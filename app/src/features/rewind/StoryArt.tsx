@@ -1,29 +1,53 @@
 import { useState } from "react";
 import { gatcgApi } from "../../lib/api/client";
-import { cutoutsForChampion } from "../products/characterArt";
+import { CHARACTER_CUTOUTS, cutoutsForChampion } from "../products/characterArt";
 
 export type Banner = { tall?: string; wide?: string };
 
 export default function StoryArt({
-  champion,
-  banners,
+  roster,
+  artwork,
+  featured,
+  seed,
   step,
 }: {
-  champion?: string;
-  banners?: Banner[];
+  roster: string[];
+  artwork?: Record<string, Banner[]>;
+  featured?: string;
+  seed: number;
   step: number;
 }) {
-  const cuts = champion ? cutoutsForChampion(champion) : [];
-  const cut = cuts.length ? cuts[step % cuts.length] : undefined;
-  const banner = banners?.length ? banners[step % banners.length] : undefined;
-  const src =
-    cut?.image || (banner && gatcgApi.imageUrl(banner.tall || banner.wide!));
+  // Visit each registered champion before cycling through alternate prints.
+  const groups = roster.map(cutoutsForChampion);
+  const prints = groups.flatMap((cuts, i) =>
+    cuts.map((cut, j) => ({ ...cut, order: j * groups.length + i })),
+  ).sort((a, b) => a.order - b.order);
+  const banners = roster.flatMap((name) => artwork?.[name] ?? []);
+  const focus = featured && featured === roster[0];
+  const options = focus ? artwork?.[featured] ?? [] : banners;
+  const bannerIndex = Math.floor(step / 2);
+  const banner = options[(seed + bannerIndex) % options.length];
   const [failed, setFailed] = useState(false);
+  const local = featured && CHARACTER_CUTOUTS[featured];
+  const preferred = focus ? groups[0]?.[1] ?? groups[0]?.[0] : undefined;
+  const useBanner = !failed && banner && !local &&
+    (focus
+      ? !preferred || groups[0].length === 1
+      : bannerIndex < options.length && step % 2 === (prints.length ? 1 : 0));
+  // Fill short rosters with distinct media-kit illustrations, even offline.
+  const extras = Object.values(CHARACTER_CUTOUTS).filter(
+    (url) => !prints.some((p) => p.image === url),
+  );
+  // Reserve the second print for the top champion reveal.
+  const rotation = prints.filter((p) => p.image !== groups[0]?.[1]?.image);
+  const cut = local || preferred?.image || rotation[step]?.image ||
+    extras[(seed + step) % extras.length];
+  const src = useBanner ? gatcgApi.imageUrl(banner.tall || banner.wide!) : cut;
   return (
     <div className="rw-art" aria-hidden="true">
       <div className="rw-sun" />
       <div className="rw-rings">
-        {Array.from({ length: 9 }, (_, i) => (
+        {Array.from({ length: 3 }, (_, i) => (
           <i
             key={i}
             style={{
@@ -33,9 +57,9 @@ export default function StoryArt({
           />
         ))}
       </div>
-      {src && !failed && (
-        <picture className={cut ? "rw-figure" : "rw-banner"}>
-          {!cut && banner?.wide && (
+      {src && (
+        <picture className={useBanner ? "rw-banner" : "rw-figure"}>
+          {useBanner && banner?.wide && (
             <source
               media="(orientation: landscape)"
               srcSet={gatcgApi.imageUrl(banner.wide)}

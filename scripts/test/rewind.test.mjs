@@ -22,6 +22,16 @@ for (const [year, ids] of Object.entries(years)) {
       const key = id % 64;
       if (!shards.has(key)) shards.set(key, read(year + "-" + key));
       const r = shards.get(key)[id];
+      if (r.twin) {
+        const key = r.twin.id % 64;
+        if (!shards.has(key)) shards.set(key, read(year + "-" + key));
+        const peer = shards.get(key)[r.twin.id];
+        assert.notEqual(id, r.twin.id);
+        assert.equal(r.twin.name, names[r.twin.id]);
+        assert.equal(peer.champion[0], r.champion[0]);
+        assert.equal(r.twin.events, peer.events);
+        assert.equal(r.twin.shared, r.roster.filter(c => peer.roster.includes(c)).length);
+      }
       assert.ok(r.events > 0 && r.streak <= r.w && r.lists <= r.events);
       assert.ok(!r.champion || r.champion[1] <= r.events);
       assert.ok(!r.signature || r.signature[1] <= r.lists);

@@ -38,13 +38,13 @@ export default function Share({
       const h = (canvas.height = portrait ? 1920 : 1080);
       const ctx = canvas.getContext("2d")!;
       const bg = ctx.createLinearGradient(0, 0, 1080, h);
-      bg.addColorStop(0, "#5310b8");
-      bg.addColorStop(1, "#0a1029");
+      bg.addColorStop(0, "#1b3a57");
+      bg.addColorStop(1, "#17191b");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 1080, h);
-      ctx.strokeStyle = "#ff709764";
+      ctx.strokeStyle = "#a4c8e128";
       ctx.lineWidth = 9;
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 6; i++) {
         ctx.beginPath();
         ctx.ellipse(
           950,
@@ -63,10 +63,10 @@ export default function Share({
         ctx.fillStyle = color;
         ctx.fillText(text, 540, y, size > 60 ? 960 : 930);
       };
-      const lime = "#d4ff66";
-      line("GRAND ARCHIVE    /    REWIND " + year, 115, 48, lime);
+      const accent = "#a4c8e1";
+      line("GRAND ARCHIVE    /    REWIND " + year, 115, 48, accent);
       line(name + (hide ? "" : " #" + id), 265, 108);
-      line("The " + r.badges[0], 350, 60, lime);
+      line("The " + r.badges[0], 350, 60, accent);
       const art = champ?.editions[0]?.image;
       let drew = false;
       if (art) {
@@ -85,9 +85,9 @@ export default function Share({
           /* Cross-origin artwork can be unavailable offline. */
         }
       }
-      if (!drew) line("◀◀", h / 2 + 50, 220, lime);
+      if (!drew) line("◀◀", h / 2 + 50, 220, accent);
       line(r.champion?.[0] ?? "Grand Archive", h - 310, 66);
-      line(stats.join("  •  "), h - 215, 51, lime);
+      line(stats.join("  •  "), h - 215, 51, accent);
       if (r.best)
         line(
           "Best finish   #" + r.best.place + " of " + r.best.size,

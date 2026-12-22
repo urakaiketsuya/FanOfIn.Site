@@ -25,11 +25,13 @@ export type Recap = Score & {
   rank: number;
   lists: number;
   champion?: Count;
+  roster?: string[];
   signature?: Count;
   element?: Count;
   streak: number;
   badges: string[];
   best?: { place: number; size: number; name: string };
+  twin?: { id: number; name: string; events: number; shared: number };
   rival?: Score & { name: string; n: number };
 };
 function useRewind<T>(file: string, enabled = true) {
@@ -68,17 +70,6 @@ export default function Rewind() {
   const player = found && id && recap.data?.[id];
   return (
     <section className="rw" aria-label="Grand Archive Rewind">
-      <div className="rw-orbit" aria-hidden="true">
-        {Array.from({ length: 22 }, (_, i) => (
-          <i
-            key={i}
-            style={{
-              transform:
-                "rotate(" + i * 5 + "deg) scale(" + (1 - i * 0.027) + ")",
-            }}
-          />
-        ))}
-      </div>
       {isError || (found && recap.isError) ? (
         <div role="alert">
           Couldn’t load Rewind.{" "}
@@ -101,7 +92,7 @@ export default function Rewind() {
           year={year}
           id={id}
           name={data.names[id]}
-          banners={player.champion && data.artwork?.[player.champion[0]]}
+          artwork={data.artwork}
           r={player}
         />
       ) : (
@@ -138,10 +129,10 @@ function Lookup({
   return (
     <div className="rw-lookup">
       <div className="rw-label">
-        ◀︎◀︎ &nbsp; Fan of Insight &nbsp; / &nbsp; Grand Archive
+        Grand Archive · Year in review
       </div>
       <h1>
-        Rewind<span>{year}</span>
+        Rewind <span>{year}</span>
       </h1>
       <p>Relive your matches, your champions and your biggest moments.</p>
       <form
@@ -250,7 +241,7 @@ function Counter({ title }: { title: string }) {
   );
 }
 function Story({
-  banners,
+  artwork,
   year,
   id,
   name,
@@ -260,7 +251,7 @@ function Story({
   id: string;
   name: string;
   r: Recap;
-  banners?: Banner[];
+  artwork?: Directory["artwork"];
 }) {
   const [{ step, backward }, move] = useState({ step: 0, backward: false });
   const setStep = (to: number) =>
@@ -281,6 +272,8 @@ function Story({
     title: string;
     detail: string;
     card?: typeof champ;
+    featured?: string;
+    profile?: number;
   }[] = [
     {
       label: "Your " + year + " in Grand Archive",
@@ -309,19 +302,22 @@ function Story({
       detail:
         "Registered at " + r.champion[1] + " of your " + r.events + " events.",
       card: champ,
+      featured: r.champion[0],
     });
   if (r.element)
     slides.push({
       label: "Your leading element",
       title: r.element[0],
+      featured: "Spirit of " + r.element[0][0] + r.element[0].slice(1).toLowerCase(),
       detail: "Appeared in " + r.element[1] + " event registrations.",
     });
   if (r.signature)
     slides.push({
       label: "Your signature card",
       title: r.signature[0],
-      detail: r.signature[1] + " of " + r.lists + " published main decks.",
+      detail: r.signature[1] + " of " + r.lists + " published main decks. Staples excluded.",
       card: signature,
+      featured: r.signature[0],
     });
   if (r.best)
     slides.push({
@@ -335,6 +331,15 @@ function Story({
       title: r.rival.name,
       detail: r.rival.n + " meetings · " + record(r.rival),
     });
+  if (r.twin && r.champion) {
+    const { name, id, events, shared } = r.twin;
+    slides.push({
+      label: "Your Omnidex twin",
+      title: name,
+      profile: id,
+      detail: `You both played ${r.champion[0]} most. ${shared > 1 ? shared + " champions in common · " : ""}Events played: ${r.events} vs. ${events}.`,
+    });
+  }
   if (r.streak > 1)
     slides.push({
       label: "Your longest winning streak",
@@ -393,8 +398,10 @@ function Story({
       <StoryArt
         key={step}
         step={step}
-        champion={r.champion?.[0]}
-        banners={banners}
+        roster={r.roster ?? (r.champion ? [r.champion[0]] : [])}
+        artwork={artwork}
+        featured={slide.featured}
+        seed={Number(id) + Number(year)}
       />
       <div className="rw-track">
         {slides.map((s, i) => (
@@ -443,6 +450,9 @@ function Story({
             )}
           </h1>
           <p>{slide.detail}</p>
+          {slide.profile && (
+            <Link to={"/players/" + slide.profile}>View player profile →</Link>
+          )}
           {champ && slide.card === champ && (
             <Link to={"/cards/" + champ.slug}>View champion →</Link>
           )}

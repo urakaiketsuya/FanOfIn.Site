@@ -50,6 +50,15 @@ const top = (map) =>
 for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
   const players = new Map();
   const field = new Map();
+  const usage = new Map();
+  function cohort(key) {
+    if (!usage.has(key)) usage.set(key, { lists: 0, cards: new Map() });
+    return usage.get(key);
+  }
+  const overall = cohort(null);
+  function staple(group, name, threshold) {
+    return (group.cards.get(name) ?? 0) >= group.lists * threshold;
+  }
   const schedule = events
     .filter(
       (e) =>
@@ -122,8 +131,12 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
       for (const element of new Set(elements)) bump(r.elements, element);
       if (list) {
         r.lists++;
-        for (const name of new Set(list.main.map((c) => c.card)))
+        const groups = pick ? [overall, cohort(pick)] : [overall];
+        for (const group of groups) group.lists++;
+        for (const name of new Set(list.main.map((c) => c.card))) {
           bump(r.cards, name);
+          for (const group of groups) bump(group.cards, name);
+        }
       }
     }
     for (const { a, b: other, winner } of competitionMatches(
@@ -170,6 +183,7 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
   }
   if (!players.size) continue;
   const shards = {};
+  const peers = new Map();
   const known = [...field.values()].reduce((a, b) => a + b, 0);
   const share = (pick) => field.get(pick) / known;
   const counts = [...players.values()]
@@ -193,6 +207,13 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
     } = p;
     const rival = [...opponents.values()].sort((a, b) => b.n - a.n)[0];
     const champion = top(champs);
+    const roster = [...champs.keys()].sort((a, b) =>
+      champs.get(b) - champs.get(a) || a.localeCompare(b));
+    const common = roster.map(cohort).filter((group) => group.lists >= 20);
+    for (const name of cards.keys()) {
+      if (staple(overall, name, 0.1) || common.some((g) => staple(g, name, 0.5)))
+        cards.delete(name);
+    }
     const half = Math.floor(results.length / 2);
     const wins = (values) => values.reduce((sum, n) => sum + n, 0);
     const improved =
@@ -225,6 +246,7 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
     (shards[id % 64] ??= {})[id] = {
       ...stats,
       champion,
+      roster,
       element: top(elements),
       signature: top(cards),
       rival: rival?.n >= 2 ? rival : undefined,
@@ -233,7 +255,35 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
         ? badges.slice(0, 4)
         : [!veterans.has(id) ? "Rookie" : "Contender"],
     };
+    if (champion) {
+      if (!peers.has(champion[0])) peers.set(champion[0], []);
+      peers.get(champion[0]).push(id);
+    }
     veterans.add(id);
+  }
+  const recap = (id) => shards[id % 64][id];
+  for (const ids of peers.values()) {
+    for (const id of ids) {
+      const a = recap(id);
+      const picks = new Set(a.roster);
+      let best = -1;
+      for (const other of ids) {
+        if (other === id) continue;
+        const b = recap(other);
+        const shared = b.roster.filter((pick) => picks.has(pick)).length;
+        const overlap = shared / (picks.size + b.roster.length - shared);
+        const activity = Math.min(a.events, b.events) / Math.max(a.events, b.events);
+        const element = a.element && a.element[0] === b.element?.[0];
+        const ma = a.w + a.l + a.d;
+        const mb = b.w + b.l + b.d;
+        const record = ma && mb ? 1 - Math.abs(a.w / ma - b.w / mb) : 0;
+        const score = 4 * overlap + 3 * activity + (element ? 2 : 0) + record;
+        if (score > best || (score === best && other < a.twin.id)) {
+          best = score;
+          a.twin = { id: other, name: names[other], events: b.events, shared };
+        }
+      }
+    }
   }
   for (const [key, data] of Object.entries(shards))
     write(year + "-" + key, data);
