@@ -160,3 +160,41 @@ export function editDeckSelection(deck: EditableDeck, selected: { section: DeckE
   }
   return next;
 }
+
+export type TrayChange = { section: DeckEditSection; name: string; delta: number };
+
+/** Net opposing experiments on the same line without merging different sections. */
+export function stageTrayChange(tray: TrayChange[], change: TrayChange): TrayChange[] {
+  const index = tray.findIndex(item => item.section === change.section && item.name === change.name);
+  const delta = (tray[index]?.delta ?? 0) + change.delta;
+  if (!Number.isSafeInteger(delta)) return tray;
+  if (!delta) return tray.filter((_, i) => i !== index);
+  if (index < 0) return [...tray, change];
+  return tray.map((item, i) => i === index ? { ...change, delta } : item);
+}
+
+/** Preview against the live draft. Cuts free slots before additions are checked. */
+export function previewTray(deck: EditableDeck, tray: TrayChange[], catalog: ReadonlyMap<string, Card>) {
+  let next = deck;
+  const ordered = [...tray].sort((a, b) => {
+    const rank = (item: TrayChange) => item.delta < 0 ? 0 : item.section === "song" ? 2 : 1;
+    return rank(a) - rank(b);
+  });
+  for (const { section, name, delta } of ordered) {
+    const label = EDITOR_SECTIONS.find(item => item.key === section)?.title;
+    if (!label || !Number.isSafeInteger(delta) || !delta) return { error: "Remove the invalid tray entry." };
+    const line = next[section]?.find(item => item.card === name);
+    const quantity = (line?.quantity ?? 0) + delta;
+    if (quantity < 0) return { error: `Only ${line?.quantity ?? 0} × ${name} in ${label}. Reduce the cut.` };
+    if (delta > 0 && !catalog.has(name)) return { error: `${name} is unavailable in the catalog.` };
+    if (quantity && quantity < (line?.printings ?? []).reduce((sum, p) => sum + p.quantity, 0)) {
+      return { error: `Choose which printings of ${name} to keep in ${label} before cutting copies.` };
+    }
+    const updated = editDeck(next, delta > 0
+      ? { type: "add-many", additions: [{ section, name, quantity: delta }] }
+      : quantity ? { type: "quantity", section, name, quantity } : { type: "remove", section, name }, catalog);
+    if (updated === next) return { error: `Cannot apply ${name} in ${label}. Check the section and quantity.` };
+    next = updated;
+  }
+  return { deck: next };
+}

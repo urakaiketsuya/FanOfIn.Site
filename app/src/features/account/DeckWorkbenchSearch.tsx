@@ -1,3 +1,4 @@
+import PlaytestTray from "../../components/deck-editor/PlaytestTray";
 import WorkbenchFilters from "./WorkbenchFilters";
 import { emptyFilters } from "./workbenchFilterState";
 import { findDeckChampionName } from "../../lib/ttsExport";
@@ -8,7 +9,7 @@ import { CardResultContent } from "../../components/CardResult";
 import Button from "../../components/ui/Button";
 import QuantityControl from "../../components/deck-editor/QuantityControl";
 import { Select, TextInput } from "../../components/ui/FormControl";
-import { automaticDeckSection, canPlaceInSongDeck, songDeckAvailable, EDITOR_SECTIONS, type DeckEditSection, type EditableDeck } from "../../lib/deckEditing";
+import { automaticDeckSection, canPlaceInSongDeck, songDeckAvailable, EDITOR_SECTIONS, type DeckEditSection, type TrayChange, type EditableDeck } from "../../lib/deckEditing";
 import { deckDestinationEligibility } from "../../lib/deckSectionEligibility";
 import { cardQueryError, searchCardPool } from "../cards/filters";
 import { useSyncProgress } from "../../lib/sync/SyncProvider";
@@ -16,7 +17,11 @@ import { isPreviewCard } from "../../lib/previewCards";
 
 type Destination = DeckEditSection | "automatic";
 
-export default function DeckWorkbenchSearch({ wide, toggleWidth, catalog, deck, inventory, summary, suppressNotice, onQuantity }: {
+export default function DeckWorkbenchSearch({ tray, onStage, onApplyTray, busy, wide, toggleWidth, catalog, deck, inventory, summary, suppressNotice, onQuantity }: {
+  tray: TrayChange[];
+  onStage: (change: TrayChange) => void;
+  onApplyTray: (deck: EditableDeck) => void;
+  busy: boolean;
   wide: boolean;
   toggleWidth: () => void;
   catalog: Map<string, Card>;
@@ -34,6 +39,7 @@ export default function DeckWorkbenchSearch({ wide, toggleWidth, catalog, deck, 
   const [query, setQuery] = useBrowseState("workbench-search", "");
   const [destination, setDestination] = useBrowseState<Destination>("workbench-destination", "automatic");
   const [filters, setFilters] = useBrowseState("workbench-filters", emptyFilters);
+  const [trayOpen, setTrayOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [browse, setBrowse] = useState(false);
   const filterCount = Object.values(filters).filter(Boolean).length;
@@ -145,16 +151,27 @@ export default function DeckWorkbenchSearch({ wide, toggleWidth, catalog, deck, 
         : <kbd aria-hidden="true" className="pointer-events-none absolute right-4 top-3 rounded-md bg-ctp-mantle px-2 text-sm leading-6">/</kbd>}
       {searching && queryError && <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-ctp-red">{queryError}</p>}
     </div>
-    <div className="mt-1 flex shrink-0 items-center gap-1">
+    <div className="mt-1 flex shrink-0 flex-wrap items-center gap-1 [&>button]:px-1.5">
       <Button size="sm" variant="ghost" onClick={() => {
         if (searching) { input.current?.focus(); setOpen(false); }
         else { setBrowse(true); setOpen(true); }
       }} aria-label={searching ? "Deck overview" : "Browse cards"}>{searching ? "Overview" : "Browse"}</Button>
       <Button size="sm" variant={filterCount ? "secondary" : "ghost"} aria-haspopup="dialog"
         onClick={() => { setBrowse(true); setOpen(true); setFilterOpen(true); }}>Filters{filterCount ? ` · ${filterCount}` : ""}</Button>
+      <Button size="sm" variant={tray.length ? "secondary" : "ghost"} aria-label="Playtesting tray" aria-haspopup="dialog"
+        onClick={() => setTrayOpen(true)}>Tray{tray.length ? ` · ${tray.length}` : ""}</Button>
       {searching && <Button size="sm" className="ml-auto" variant="ghost" aria-pressed={wide}
         onClick={toggleWidth}>{wide ? "Narrow" : "Widen"}</Button>}
     </div>
+    {trayOpen && <PlaytestTray deck={deck} catalog={catalog} tray={tray} busy={busy}
+      onStage={onStage} onDismiss={() => setTrayOpen(false)}
+      onApply={next => { onApplyTray(next); setTrayOpen(false); setNotice(""); }}
+      onSearch={() => {
+        setTrayOpen(false);
+        setBrowse(true);
+        setOpen(true);
+        requestAnimationFrame(() => { input.current?.focus(); input.current?.select(); });
+      }} />}
     {filterOpen && <WorkbenchFilters cards={cards} champion={champion} collection={!!inventory} filters={filters}
       count={eligible.length} onDismiss={() => setFilterOpen(false)} onChange={next => {
         setFilters(next);
@@ -202,6 +219,7 @@ export default function DeckWorkbenchSearch({ wide, toggleWidth, catalog, deck, 
               {results.slice(row * 2, row * 2 + 2).map((result, column) => {
                 const index = row * 2 + column;
                 const { card, section, label, quantity } = result;
+                const staged = tray.find(item => item.name === card.name && item.section === section)?.delta;
                 return <div key={section + card.name} id={optionId(index)} role="gridcell" aria-selected={index === selected}
                   aria-label={`${card.name}, ${label}, ${quantity} copies`} onFocus={() => setActive(index)}
                   className="relative flex min-w-0 flex-col rounded-2xl p-1.5 hover:bg-ctp-surface0 aria-selected:bg-ctp-surface0">
@@ -217,6 +235,11 @@ export default function DeckWorkbenchSearch({ wide, toggleWidth, catalog, deck, 
                     <QuantityControl name={`search result ${card.name} in ${section}`} min={0} quantity={quantity}
                       onChange={next => update(result, next)} />
                   </div>
+                  <Button size="sm" variant="ghost" aria-label={`Stage addition of ${card.name} in ${label}`}
+                    onClick={() => {
+                      onStage({ section, name: card.name, delta: 1 });
+                      setNotice(`Tray updated · +1 × ${card.name} in ${label}.`);
+                    }}>+ Tray{staged && ` · ${staged > 0 ? "+" : ""}${staged}`}</Button>
                 </div>;
               })}
             </div>)}

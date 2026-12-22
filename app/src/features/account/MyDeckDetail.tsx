@@ -32,7 +32,7 @@ import { printingCardLine, extractDeckPrintings, newlyAddedBannedCards } from "@
 import { useDeckEditFeedback } from "../../components/deck-editor/useDeckEditFeedback";
 import { useActionNotice } from "../../components/ui/toast/useActionNotice";
 import { useToast } from "../../components/ui/toast/ToastContext";
-import { automaticDeckSection, editDeck, editDeckSelection, type SelectedDeckEdit, type DeckEdit, type EditableDeck } from "../../lib/deckEditing";
+import { stageTrayChange, type TrayChange, automaticDeckSection, editDeck, editDeckSelection, type SelectedDeckEdit, type DeckEdit, type EditableDeck } from "../../lib/deckEditing";
 import DeckAddCardBrowser from "./DeckAddCardBrowser";
 import { deckAccent, identityStyle } from "./deckAppearance";
 import { basicDeckStats, secretDeckChampion } from "@gatcg/shared";
@@ -453,6 +453,19 @@ export default function MyDeckDetail() {
     if (costSelection && !bucket) setCostSelection(null);
   }, [costSelection, bucket]);
 
+  const [tray, setTray] = useBrowseState<TrayChange[]>("playtesting-tray", []);
+  function stageChange(change: TrayChange) {
+    setTray(previous => stageTrayChange(previous, change));
+    setWorkbenchNotice("");
+  }
+  function applyTray(next: EditableDeck) {
+    if (busy || !tray.length) return;
+    commitEdit(buildDecklistText(next), next.maybeboard.map(line => printingCardLine(line)).join("\n"));
+    setEditing(true);
+    if (tray.some(item => item.section === "maybeboard")) setMaybeboardOpen(true);
+    setTray([]);
+    setWorkbenchNotice("Tray applied to draft.", "Undo");
+  }
   const [layout, setLayout] = useBrowseState<EditorLayout>("workbench-layout", { group: "none", sort: "original" });
   const [density, setDensity] = useBrowseState("workbench-density", "compact");
   const [collapsed, setSidebarHidden] = useBrowseState("workbench-sidebar-hidden", false);
@@ -545,7 +558,10 @@ export default function MyDeckDetail() {
       </Button>;
     })}
   </nav>;
-  const grid = <EditableDecklistGrid layout={desktop ? layout : undefined} sectionNav={sectionNav} ownership={ownership.coverage?.byName} warnings={desktop ? editingValidation.cardWarnings : undefined} highlight={desktop && bucket ? { section: costSection, names: new Set(bucket.lines.map(line => line.name)) } : undefined} preview={desktop} fixedOrder={desktop} showLegalityWarning={false} onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={desktop ? undefined : section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editing ? editedDecklist : deck.decklist} cardsByName={workbenchCards} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />;
+  const grid = <EditableDecklistGrid onStageCut={desktop ? (section, name) => {
+    stageChange({ section, name, delta: -1 });
+    setWorkbenchNotice(`Tray updated · −1 × ${name} in ${section}.`);
+  } : undefined} layout={desktop ? layout : undefined} sectionNav={sectionNav} ownership={ownership.coverage?.byName} warnings={desktop ? editingValidation.cardWarnings : undefined} highlight={desktop && bucket ? { section: costSection, names: new Set(bucket.lines.map(line => line.name)) } : undefined} preview={desktop} fixedOrder={desktop} showLegalityWarning={false} onReorder={(section, order) => applySharedEdit({ type: "reorder", section, order })} onAdd={desktop ? undefined : section => { setAddDestination(section); setCardInput(""); setBrowserOpen(true); }} onPrintings={(section, name, printings) => applySharedEdit({ type: "printings", section, name, printings })} format={deck.format} decklist={editing ? editedDecklist : deck.decklist} cardsByName={workbenchCards} onChangeQuantity={changeEditedQuantity} onAdjustSelected={adjustSelectedCards} onSetSelected={setSelectedCardsQuantity} onMoveSelected={moveSelectedCards} onRemoveSelected={removeSelectedCards} onMove={moveEditedCard} onRemove={removeEditedCard} />;
   const textEditor = <label className="block text-sm">Deck list text<textarea aria-label="Deck list text" rows={18} value={deckText} onChange={event => { commitEdit(event.target.value); setEditing(true); }} className="mt-2 w-full rounded-md border border-ctp-surface1 bg-ctp-base p-4 font-mono text-sm" /></label>;
   const warning = <><DeckLegalityWarning deck={editedDecklist} catalog={catalogByName} format={deck.format} constructionErrors={editingValidation.constructionErrors} plain={needsMainCards} onReviewSideboard={editedSideboardPoints !== undefined && editedSideboardPoints > SIDEBOARD_POINT_BUDGET && editorMode !== "text" ? () => {
           const section = deckEditorRef.current?.querySelector<HTMLDetailsElement>('[data-deck-section="sideboard"]');
@@ -606,7 +622,7 @@ export default function MyDeckDetail() {
       {editorMode === "cards" && bucket && <Button size="sm" onClick={() => setCostSelection(null)}>Clear cost {bucket.label}</Button>}
       <div className="workbench-search px-3 pb-3">
         <fieldset disabled={busy} className="min-w-0">
-          <DeckWorkbenchSearch wide={wide} toggleWidth={toggleWidth} suppressNotice={!!feedback} inventory={ownership.inventory} catalog={catalogByName} deck={{ ...(editing ? editedDecklist : deck.decklist), maybeboard: maybeboardLines }}
+          <DeckWorkbenchSearch tray={tray} onStage={stageChange} onApplyTray={applyTray} busy={busy} wide={wide} toggleWidth={toggleWidth} suppressNotice={!!feedback} inventory={ownership.inventory} catalog={catalogByName} deck={{ ...(editing ? editedDecklist : deck.decklist), maybeboard: maybeboardLines }}
             summary={composition && <CompactComposition {...composition} sideboardPoints={editedSideboardPoints} />}
             onQuantity={(name, section, quantity) => applySharedEdit(quantity === 0
               ? { type: "remove", name, section }
