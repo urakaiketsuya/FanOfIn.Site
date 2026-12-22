@@ -291,6 +291,7 @@ function Story({
     card?: typeof champ;
     featured?: string;
     profile?: number;
+    picks?: string[];
     more?: string;
     comparison?: [string, string, string][];
     priority?: number;
@@ -357,11 +358,11 @@ function Story({
       title: "#" + r.best.place + " of " + r.best.size,
       detail: r.best.name,
     });
-  if (r.rival && r.rival.name !== r.twin?.name)
-    highlights.push({
+  if (r.rival)
+    slides.push({
       label: "Your familiar rival",
-      priority: Math.min(9, r.rival.n),
-      title: r.rival.name,
+      title: r.rival.name + ", Rivaled Stallion",
+      card: catalog.find(c => c.name === "Red Hare, Unrivaled Stallion"),
       detail: r.rival.n + " meetings · " + record(r.rival),
     });
   if (r.streak >= (total >= 20 ? 4 : 2))
@@ -388,19 +389,20 @@ function Story({
   if (rare) {
     const pct = 100 * rare.decks / rare.lists;
     cards.push({
-      label: same ? "Signature & rarest pick" : "Your rarest pick",
+      label: same ? "Signature & rarest picks" : "Your rarest picks",
       title: rare.name,
       featured: rare.name,
-      card: catalog.find(c => c.name === rare.name),
+      picks: [rare.name, ...(r.unusual ?? [])],
       detail: `${pct < 0.01 ? "Less than 0.01%" : "Only " + Number(pct.toFixed(2)) + "%"} of public main decks used this card.`,
       more: `You played it in ${rare.count} of your ${r.lists} decks. Overall, ${rare.decks.toLocaleString()} of ${rare.lists.toLocaleString()} decks used it in ${year}.` +
-        (r.unusual?.length ? ` Other picks under 1% include ${r.unusual.join(" and ")}.` : ""),
+        (r.unusual?.length ? " The other cards tied for rarest or appeared in under 1% of decks." : ""),
     });
   }
   const battles: typeof slides = (r.matchups ?? []).map((m,i) => ({
     label: i ? "Toughest matchup" : "Best matchup",
     title: m.name,
     featured: m.name,
+    card: i === 0 ? catalog.find(c => c.name === "Bring Down the Mighty") : undefined,
     detail: record(m) + " · " + rate(m) + " won.",
     more: "Only champions you faced at least three times count.",
   }));
@@ -411,10 +413,11 @@ function Story({
   if (r.twin && r.champion) {
     const t = r.twin;
     slides.push({
-      label: "Omnidex twin · " + t.similarity + "% match",
+      label: "Who was your twinsicle?",
+      card: catalog.find(c => c.name === "Twinsicle"),
       title: t.name,
       profile: t.id,
-      detail: `You both played ${r.champion[0]} most.` +
+      detail: `${t.similarity}% match · You both played ${r.champion[0]} most.` +
         (t.meetings ? " Your record against them was " + record(t.meetings) + "." : " You didn’t face each other in any recorded match."),
       more: "We compared your champions, events played, favorite element and win rate." +
         (t.shared > 1 ? ` You shared ${t.shared} champions, including ${t.champions.join(", ")}.` : "") +
@@ -517,8 +520,25 @@ function Story({
       >
         <div className="rw-content" key={step}>
           <div className="rw-label">{slide.label}</div>
+          {slide.picks && (
+            <div className="rw-picks" aria-label="Rare cards" role="group"
+              onTouchStart={e => { e.stopPropagation(); setAuto(false); }}
+              onTouchEnd={e => e.stopPropagation()}
+              onFocus={() => setAuto(false)}
+              onScroll={() => setAuto(false)}>
+              {slide.picks.map(pick => {
+                const card = catalog.find(c => c.name === pick);
+                return card ? (
+                  <Link key={pick} to={"/cards/" + card.slug}>
+                    <CardArtTile card={card} name={pick} loading="lazy" />
+                    <span>{pick}</span>
+                  </Link>
+                ) : <span key={pick}>{pick}</span>;
+              })}
+            </div>
+          )}
           {slide.card && slide.card !== champ && (
-            <Link className="rw-card" to={"/cards/" + slide.card.slug}>
+            <Link className="rw-card" aria-label={slide.card.name} to={"/cards/" + slide.card.slug}>
               <CardArtTile card={slide.card} name={slide.card.name} />
             </Link>
           )}

@@ -472,3 +472,30 @@ main:has(.rw-story) > :not(.rw) {
   padding: 12px;
   border-radius: 8px;
 }
+.rw-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(25vw, 110px), 1fr));
+  max-width: 600px;
+  max-height: 38dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 12px;
+  padding: 8px;
+  margin-top: 16px;
+  background: #101214b8;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.rw .rw-picks a {
+  display: block;
+  text-align: center;
+}
+.rw-picks span { display: block; margin-top: 4px; }
+.rw-content:has(.rw-compare) .rw-card {
+  float: right;
+  width: min(22vw, 14dvh);
+  margin: 0 6px 10px 14px;
+  transform: rotate(4deg);
+}
+.rw-content:has(.rw-compare) .rw-label { max-width: 67%; }
+.rw-compare { clear: both; }

@@ -211,9 +211,9 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
     const champion = top(champs);
     const roster = [...champs.keys()].sort((a, b) =>
       champs.get(b) - champs.get(a) || a.localeCompare(b));
-    const common = roster.map(cohort).filter((group) => group.lists >= 20);
+    const common = roster.map(cohort).filter((group) => group.lists >= 5);
     for (const name of cards.keys()) {
-      if (staple(overall, name, 0.1) || common.some((g) => staple(g, name, 0.5)))
+      if (staple(overall, name, 0.1) || common.some((g) => staple(g, name, 0.25)))
         cards.delete(name);
     }
     const distinct = [...cards].map(([name, count]) => ({
@@ -262,7 +262,9 @@ for (const year of new Set(events.map((e) => e.date.slice(0, 4)).sort())) {
       element: top(elements),
       signature: top(cards),
       rare: distinct[0],
-      unusual: distinct.slice(1).filter(c => c.decks / c.lists < 0.01).slice(0, 2).map(c => c.name),
+      unusual: distinct.slice(1)
+        .filter(c => c.decks === distinct[0].decks || c.decks / c.lists < 0.01)
+        .map(c => c.name),
       previous: Number(previous?.year) === Number(year) - 1 ? previous : undefined,
       matchups: strongest?.rate > toughest?.rate ? [strongest, toughest] : undefined,
       rival: rival?.n >= 2 ? rival : undefined,

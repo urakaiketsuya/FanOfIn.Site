@@ -7755,8 +7755,8 @@ Champion counts use deck popularity identities with unambiguous metadata as
 fallback. Elements use public metadata or level-zero material champions.
 Signature cards count appearances in visible main decks, once per list.
 Exclude cards present in at least 10% of that year's visible main decks
-or at least 50% of lists for any champion the player registered that year
-(minimum 20 published lists per champion). Omit the slide if none qualify.
+or at least 25% of lists for any champion the player registered that year
+(minimum five published lists per champion). Omit the slide if none qualify.
 Equal counts use alphabetical order. Champion popularity uses the year's
 known champion registrations across formats.
 
@@ -7775,11 +7775,11 @@ in the denominator. Rank opposing champions with three or more recorded
 matches by win fraction, breaking ties by sample size then encounter order.
 Show the pair only when the rates differ. Rarest picks use the same staple
 exclusions as signatures, ordered by fewest published main decks that year,
-then most personal appearances and alphabetical name. Show up to two other
-choices below 1% usage. These are deck frequencies, not print rarities.
+then most personal appearances and alphabetical name. Show every tie for the rarest pick and every other
+choice below 1% usage. These are deck frequencies, not print rarities.
 
-Choose one highlight below four events, otherwise up to two. Wins at events
-take priority, followed by high streaks or frequent rivals, top finishes and
+Show a rival whenever there are repeated meetings. Choose one additional highlight below four events, otherwise up to two. Wins at events
+take priority, followed by high streaks, top finishes and
 element loyalty according to their counts. Five or more champions or the
 Off-Meta Menace badge moves deck choices ahead of matchup results. Player
 card foil is gold for a tournament win, silver for another top-eight finish
