@@ -52,14 +52,14 @@ export default function DeckEditorCard({ ownership, warnings, highlighted, previ
     });
   }
   const editionUuid = line.printings?.[0]?.editionUuid;
-  const art = <CardArtTile tags={warnings} cornerBadge={highlighted ? "Cost match" : undefined} card={card} editionUuid={editionUuid} name={line.card} />;
+  const art = <CardArtTile tags={warnings} cornerBadge={highlighted ? "Cost match" : preview ? <span key={line.quantity} className="workbench-copies state-arrive">×{line.quantity}</span> : undefined} card={card} editionUuid={editionUuid} name={line.card} />;
   const title = card && !card.uuid?.startsWith("preview:") ? <Link to={`/cards/${card.slug}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center break-words text-sm font-medium text-ctp-text underline decoration-ctp-surface1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ctp-blue">{line.card}<span className="sr-only"> (card details in a new tab)</span></Link> : <p className="flex min-h-12 items-center break-words text-sm font-medium">{line.card}</p>;
-  return <article data-cost-match={highlighted || undefined} ref={changeRef} className={`state-arrive @container min-w-0 rounded-xl border bg-ctp-mantle p-2 ${selected ? "border-ctp-blue ring-2 ring-ctp-blue/30" : cardLegalityStatus(card, format) === "banned" ? "border-ctp-red/60" : "border-ctp-surface1"}`}>
+  return <article data-selected={preview && selected || undefined} data-cost-match={highlighted || undefined} ref={changeRef} className={`state-arrive @container min-w-0 rounded-xl border bg-ctp-mantle p-2 ${selected ? "border-ctp-blue ring-2 ring-ctp-blue/30" : cardLegalityStatus(card, format) === "banned" ? "border-ctp-red/60" : preview ? "border-transparent" : "border-ctp-surface1"}`}>
     <div className={list ? "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)]" : "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:block"}>
       {preview ? <CardHoverPreview anchored image={cardWithPrinting(card, editionUuid)?.editions[0]?.image} alt={line.card}>
         {onSelect && <button type="button" aria-label={`Select ${line.card} in ${section}`} aria-pressed={selected}
           onClick={event => onSelect(event.shiftKey, event.metaKey || event.ctrlKey)}
-          className="absolute left-0 top-0 z-10 grid size-7 pointer-coarse:size-12 place-items-center rounded-md bg-ctp-base/90 text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">
+          className="workbench-check absolute left-0 top-0 z-10 grid size-7 pointer-coarse:size-12 place-items-center rounded-md bg-ctp-base/90 text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">
           <span aria-hidden="true" className="grid size-5 place-items-center rounded border border-current text-sm font-bold">{selected ? "✓" : ""}</span>
         </button>}
         <span draggable onClick={event => onSelect?.(event.shiftKey, event.metaKey || event.ctrlKey)} data-drag-card={line.card} title="Drag to move copies between sections" className="block cursor-grab select-none [&_img]:pointer-events-none">{art}</span>
@@ -68,11 +68,13 @@ export default function DeckEditorCard({ ownership, warnings, highlighted, previ
       <div className="min-w-0">
         {!preview && <>{title}<CardLegalityBadge card={card} format={format} /></>}
         <div className="deck-tile-quantity mt-1"><QuantityControl name={`${line.card} in ${section}`} quantity={line.quantity} min={0} onChange={quantity => quantity === 0 ? onRemove() : quantity < (line.printings ?? []).reduce((sum, p) => sum + p.quantity, 0) ? setReduceTo(quantity) : onChangeQuantity(quantity)} /></div>
-        {preview && onSelect && <div className="flex min-h-5 items-center justify-center gap-1 text-[11px] tabular-nums text-ctp-subtext1">
-          {ownership && <><span>Owned {ownership.owned}/{ownership.required}</span>
-            {ownership.missing > 0 && <span className="text-ctp-yellow">· {ownership.missing} short</span>}</>}
-        </div>}
-        <Button ref={actionsTrigger} variant="ghost" className="deck-tile-actions mt-1 w-full" aria-label={`Actions for ${line.card} in ${section}`} onClick={() => { setMoveQuantity(line.quantity); setMovingPrintings(undefined); setActionsOpen(true); }}>Actions</Button>
+        <div className={preview ? "workbench-secondary" : "contents"}>
+          {preview && onSelect && ownership && <div className={ownership.missing ? "text-xs text-ctp-yellow" : "sr-only"}>
+            <span className="sr-only">Owned {ownership.owned}/{ownership.required}</span>
+            {ownership.missing > 0 && <span>{ownership.missing} short</span>}
+          </div>}
+          <Button ref={actionsTrigger} variant="ghost" className="deck-tile-actions mt-1 w-full" aria-label={`Actions for ${line.card} in ${section}`} onClick={() => { setMoveQuantity(line.quantity); setMovingPrintings(undefined); setActionsOpen(true); }}>Actions</Button>
+        </div>
         <PrintingSummary line={line} card={card} />
       </div>
     </div>

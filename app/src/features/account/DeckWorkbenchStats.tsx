@@ -1,7 +1,7 @@
+import { DeckSectionTotals } from "./DeckSectionBalance";
 import Button from "../../components/ui/Button";
 import { type basicDeckStats, type BasicStatRow } from "@gatcg/shared";
 import Panel from "../../components/ui/Panel";
-import DeckSectionBalance from "./DeckSectionBalance";
 
 type Composition = ReturnType<typeof basicDeckStats>;
 export type CostSelection = { curve: "reserve" | "memory" | "progression"; label: string };
@@ -44,8 +44,7 @@ export default function DeckWorkbenchStats({ main, material, sideboard, sideboar
   sideboardPoints?: number;
 }) {
   return <Panel padding="sm" className="space-y-4" aria-label="Deck composition">
-    <h2 className="text-sm font-semibold">Deck composition</h2>
-    <DeckSectionBalance compact counts={{ main: main.total, material: material.total, sideboard }} sideboardPoints={sideboardPoints} />
+    <DeckSectionTotals counts={{ main: main.total, material: material.total, sideboard }} sideboardPoints={sideboardPoints} />
     {main.total > 0 && <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ctp-subtext1" aria-label="Main deck types">
       {main.types.map(row => <span className="capitalize" key={row.label}>{row.label.toLowerCase()} <strong className="text-ctp-text">{row.count}</strong></span>)}
     </div>}

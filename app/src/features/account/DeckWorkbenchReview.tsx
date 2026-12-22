@@ -32,19 +32,19 @@ export default function DeckWorkbenchReview({ validation, deck, changes, orderCh
       : <div key={key} className={className}>{content}</div>;
   }
   const status = <span role="status" className={validation.status === "Legal" ? "text-ctp-green" : validation.status === "Illegal" ? "text-ctp-red" : "text-ctp-yellow"}>
-    {validation.status}{issues.length > 0 && ` · ${issues.length} affected ${issues.length === 1 ? "entry" : "entries"}`}
+    {validation.status}{issues.length > 0 && ` · ${issues.length} affected`}
   </span>;
   const summary = "flex min-h-control cursor-pointer list-none items-center justify-between gap-1 px-2 text-sm font-medium";
   return <div className="divide-y divide-ctp-surface1">
-    {validation.status === "Legal" ? <div className={summary}>{status}</div> : <details className="group">
-      <summary className={summary}>{status}<DisclosureChevron className="group-open:rotate-180" /></summary>
+    {validation.status === "Legal" ? <div className={summary}><strong>Overview</strong>{status}</div> : <details className="group">
+      <summary className={summary}><strong>Overview</strong>{status}<DisclosureChevron className="group-open:rotate-180" /></summary>
       <div className="space-y-1 p-2">
         {validation.deckWarnings.map(message => <p key={message} className="text-xs text-ctp-subtext1">{message}</p>)}
         {issues.map(issue => row(issue.section, issue.title, issue.name, issue.messages.join(" · ")))}
       </div>
     </details>}
     {(changes.length > 0 || orderChanged) && <details className="group">
-      <summary className={summary}>Draft changes<DisclosureChevron className="group-open:rotate-180" /></summary>
+      <summary className={summary}>Draft changes {changes.length || ""}<DisclosureChevron className="group-open:rotate-180" /></summary>
       <div className="space-y-1 p-2">
         {orderChanged && <p className="text-xs">Card order changed</p>}
         {changes.map(change => {
