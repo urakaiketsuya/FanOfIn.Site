@@ -3,7 +3,7 @@ import DeckPrintingSheet from "./DeckPrintingSheet";
 import PrintingChoices from "../PrintingChoices";
 import PrintingSummary from "../PrintingSummary";
 import { selectedMovePrintings } from "../../lib/deckEditing";
-import type { CardPrintingAllocation } from "@gatcg/shared";
+import type { CardPrintingAllocation, DeckCollectionLine } from "@gatcg/shared";
 import Button from "../ui/Button";
 import CardResult from "../CardResult";
 import CardLegalityBadge from "./CardLegalityBadge";
@@ -19,7 +19,8 @@ import QuantityControl from "./QuantityControl";
 import { deckDestinationEligibility } from "../../lib/deckSectionEligibility";
 import { EDITOR_SECTIONS, type DeckEditSection } from "../../lib/deckEditing";
 
-export default function DeckEditorCard({ warnings, highlighted, preview, line, card, section, onChangeQuantity, onPrintings, onMove, onRemove, selected, onSelect, list = false, stats, format = "UNKNOWN", canMoveToSong = false }: {
+export default function DeckEditorCard({ ownership, warnings, highlighted, preview, line, card, section, onChangeQuantity, onPrintings, onMove, onRemove, selected, onSelect, list = false, stats, format = "UNKNOWN", canMoveToSong = false }: {
+  ownership?: DeckCollectionLine;
   warnings?: string[];
   highlighted?: boolean;
   preview?: boolean;
@@ -29,7 +30,7 @@ export default function DeckEditorCard({ warnings, highlighted, preview, line, c
   line: OmnidexDecklistCardLine; card?: Card; section: DeckEditSection;
   onPrintings?: (printings: CardPrintingAllocation[]) => void;
   onChangeQuantity: (quantity: number, printings?: CardPrintingAllocation[]) => void; onMove: (destination: DeckEditSection, quantity: number, printings?: CardPrintingAllocation[]) => void;
-  onRemove: () => void; selected?: boolean; onSelect?: () => void; list?: boolean;
+  onRemove: () => void; selected?: boolean; onSelect?: (range?: boolean, additive?: boolean) => void; list?: boolean;
 }) {
   const changeRef = useChangeMotion<HTMLElement>(`${section}:${line.quantity}:${JSON.stringify(line.printings ?? [])}`, "highlight");
   const actionsTrigger = useRef<HTMLButtonElement>(null);
@@ -56,12 +57,21 @@ export default function DeckEditorCard({ warnings, highlighted, preview, line, c
   return <article data-cost-match={highlighted || undefined} ref={changeRef} className={`state-arrive @container min-w-0 rounded-xl border bg-ctp-mantle p-2 ${selected ? "border-ctp-blue ring-2 ring-ctp-blue/30" : cardLegalityStatus(card, format) === "banned" ? "border-ctp-red/60" : "border-ctp-surface1"}`}>
     <div className={list ? "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)]" : "grid grid-cols-1 items-start gap-3 @min-[260px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:block"}>
       {preview ? <CardHoverPreview anchored image={cardWithPrinting(card, editionUuid)?.editions[0]?.image} alt={line.card}>
-        <span draggable data-drag-card={line.card} title="Drag to move copies between sections" className="block cursor-grab select-none [&_img]:pointer-events-none">{art}</span>
+        {onSelect && <button type="button" aria-label={`Select ${line.card} in ${section}`} aria-pressed={selected}
+          onClick={event => onSelect(event.shiftKey, event.metaKey || event.ctrlKey)}
+          className="absolute left-0 top-0 z-10 grid size-7 pointer-coarse:size-12 place-items-center rounded-md bg-ctp-base/90 text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">
+          <span aria-hidden="true" className="grid size-5 place-items-center rounded border border-current text-sm font-bold">{selected ? "✓" : ""}</span>
+        </button>}
+        <span draggable onClick={event => onSelect?.(event.shiftKey, event.metaKey || event.ctrlKey)} data-drag-card={line.card} title="Drag to move copies between sections" className="block cursor-grab select-none [&_img]:pointer-events-none">{art}</span>
         {title}
       </CardHoverPreview> : art}
       <div className="min-w-0">
         {!preview && <>{title}<CardLegalityBadge card={card} format={format} /></>}
         <div className="deck-tile-quantity mt-1"><QuantityControl name={`${line.card} in ${section}`} quantity={line.quantity} min={0} onChange={quantity => quantity === 0 ? onRemove() : quantity < (line.printings ?? []).reduce((sum, p) => sum + p.quantity, 0) ? setReduceTo(quantity) : onChangeQuantity(quantity)} /></div>
+        {preview && onSelect && <div className="flex min-h-5 items-center justify-center gap-1 text-[11px] tabular-nums text-ctp-subtext1">
+          {ownership && <><span>Owned {ownership.owned}/{ownership.required}</span>
+            {ownership.missing > 0 && <span className="text-ctp-yellow">· {ownership.missing} short</span>}</>}
+        </div>}
         <Button ref={actionsTrigger} variant="ghost" className="deck-tile-actions mt-1 w-full" aria-label={`Actions for ${line.card} in ${section}`} onClick={() => { setMoveQuantity(line.quantity); setMovingPrintings(undefined); setActionsOpen(true); }}>Actions</Button>
         <PrintingSummary line={line} card={card} />
       </div>
@@ -91,6 +101,6 @@ export default function DeckEditorCard({ warnings, highlighted, preview, line, c
     </EditorDialog>}
     {card && (printingOpen || reduceTo !== null) && <DeckPrintingSheet card={card} line={reduceTo !== null ? { ...line, quantity: reduceTo } : line} onDismiss={() => { setPrintingOpen(false); setReduceTo(null); }} onApply={value => { if (reduceTo !== null) onChangeQuantity(reduceTo, value); else onPrintings?.(value); }} />}
     {stats && <div className="mt-2 border-t border-ctp-surface1 pt-2">{stats}</div>}
-    {onSelect && <label className="flex min-h-12 items-center gap-2 px-2 text-xs"><input type="checkbox" checked={selected ?? false} onChange={onSelect} />Select {line.card}</label>}
+    {!preview && onSelect && <label className="flex min-h-12 items-center gap-2 px-2 text-xs"><input type="checkbox" checked={selected ?? false} onChange={() => onSelect()} />Select {line.card}</label>}
   </article>;
 }

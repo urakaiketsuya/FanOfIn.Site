@@ -124,7 +124,7 @@
 [data-deck-workbench][data-density="large"] { --tile-width: 13rem; }
 
 [data-deck-workbench] details[data-deck-section] > summary {
-  scroll-margin-top: 6rem;
+  scroll-margin-top: 9rem;
 }
 
 [data-deck-workbench] [data-cost-match] {
