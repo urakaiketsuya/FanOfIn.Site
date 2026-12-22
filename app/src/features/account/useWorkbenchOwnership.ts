@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { computeDeckCollectionStatus, locationCardKey, type CollectionEntry, type OmnidexDecklist } from "@gatcg/shared";
+import { collectionTotalsByCard, computeDeckCollectionStatus, locationCardKey, type CollectionEntry, type OmnidexDecklist } from "@gatcg/shared";
 import { accountApi } from "../../lib/accountApi";
 import { subscribeCollectionChanges } from "../../lib/collectionEvents";
 
@@ -24,11 +24,12 @@ export function useWorkbenchOwnership(deck?: OmnidexDecklist) {
     return () => { revision++; unsubscribe(); };
   }, [enabled, attempt]);
 
+  const inventory = useMemo(() => entries ? collectionTotalsByCard(entries) : undefined, [entries]);
   const coverage = useMemo(() => {
     if (!deck || !entries) return;
     const status = computeDeckCollectionStatus(deck, entries, true);
     const byName = new Map(status.lines.map(line => [locationCardKey(line.card), line]));
     return { status, byName };
   }, [deck, entries]);
-  return { coverage, failed: entries === null, retry() { setEntries(undefined); setAttempt(value => value + 1); } };
+  return { inventory, coverage, failed: entries === null, retry() { setEntries(undefined); setAttempt(value => value + 1); } };
 }

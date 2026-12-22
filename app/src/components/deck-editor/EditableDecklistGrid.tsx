@@ -12,7 +12,7 @@ import type { DeckFormat } from "@gatcg/shared";
 import DeckEditorCard from "./DeckEditorCard";
 import DisclosureChevron from "../DisclosureChevron";
 import type { Card, OmnidexDecklist, OmnidexDecklistCardLine } from "@gatcg/shared";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { deckDestinationEligibility } from "../../lib/deckSectionEligibility";
 
 export type DeckSectionKey = keyof OmnidexDecklist;
@@ -48,7 +48,7 @@ export function MaybeboardCardTile({ preview, canMoveToSong = false, format, lin
 
 type SelectedCard = { section: DeckSectionKey; name: string };
 
-export function EditableDecklistGrid({ ownership, warnings, highlight, format, decklist, cardsByName, onPrintings, onChangeQuantity, onAdjustSelected, onSetSelected, onMoveSelected, onRemoveSelected, onMove, onRemove, onAdd, onReorder, preview, showLegalityWarning = true, fixedOrder = false }: { ownership?: Map<string, DeckCollectionLine>; warnings?: Map<string, string[]>; highlight?: { section: DeckSectionKey; names: Set<string> }; preview?: boolean; fixedOrder?: boolean; showLegalityWarning?: boolean; onReorder: (section: DeckSectionKey, order: number[]) => void; onAdd?: (section: DeckSectionKey) => void; format: DeckFormat; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; onPrintings: (section: DeckSectionKey, name: string, printings: CardPrintingAllocation[]) => void; onChangeQuantity: (section: DeckSectionKey, name: string, quantity: number, printings?: CardPrintingAllocation[]) => void; onAdjustSelected: (cards: SelectedCard[], delta: number) => void; onSetSelected: (cards: SelectedCard[], quantity: number) => void; onMoveSelected: (cards: SelectedCard[], destination: DeckCardDestination) => void; onRemoveSelected: (cards: SelectedCard[]) => void; onMove: (from: DeckSectionKey, to: DeckCardDestination, name: string, quantity: number, printings?: CardPrintingAllocation[]) => void; onRemove: (section: DeckSectionKey, name: string) => void }) {
+export function EditableDecklistGrid({ sectionNav, ownership, warnings, highlight, format, decklist, cardsByName, onPrintings, onChangeQuantity, onAdjustSelected, onSetSelected, onMoveSelected, onRemoveSelected, onMove, onRemove, onAdd, onReorder, preview, showLegalityWarning = true, fixedOrder = false }: { sectionNav?: ReactNode; ownership?: Map<string, DeckCollectionLine>; warnings?: Map<string, string[]>; highlight?: { section: DeckSectionKey; names: Set<string> }; preview?: boolean; fixedOrder?: boolean; showLegalityWarning?: boolean; onReorder: (section: DeckSectionKey, order: number[]) => void; onAdd?: (section: DeckSectionKey) => void; format: DeckFormat; decklist: OmnidexDecklist; cardsByName: Map<string, Card>; onPrintings: (section: DeckSectionKey, name: string, printings: CardPrintingAllocation[]) => void; onChangeQuantity: (section: DeckSectionKey, name: string, quantity: number, printings?: CardPrintingAllocation[]) => void; onAdjustSelected: (cards: SelectedCard[], delta: number) => void; onSetSelected: (cards: SelectedCard[], quantity: number) => void; onMoveSelected: (cards: SelectedCard[], destination: DeckCardDestination) => void; onRemoveSelected: (cards: SelectedCard[]) => void; onMove: (from: DeckSectionKey, to: DeckCardDestination, name: string, quantity: number, printings?: CardPrintingAllocation[]) => void; onRemove: (section: DeckSectionKey, name: string) => void }) {
   const [reorderSection, setReorderSection] = useState<DeckSectionKey | null>(null);
   const [cardOrder, setCardOrder] = useBrowseState<"element" | "saved">("deck-editor-card-order", "element");
   const [bulkMode, setBulkMode] = useState(false);
@@ -81,12 +81,14 @@ export function EditableDecklistGrid({ ownership, warnings, highlight, format, d
     if (anchor.current && !availableKeys.has(anchor.current)) anchor.current = null;
     setSelected((current) => new Set([...current].filter((key) => availableKeys.has(key))));
   }, [decklist]);
-  if (sections.length === 0) return <p className="text-sm text-ctp-subtext1">No cards yet. {fixedOrder ? "Use Add cards to start." : "Search above to begin building."}</p>;
+  if (!sectionNav && sections.length === 0) return <p className="text-sm text-ctp-subtext1">No cards yet. {fixedOrder ? "Use Add cards to start." : "Search above to begin building."}</p>;
   const toolbar = <div className={preview ? "workbench-selection sticky top-20 z-20 flex min-h-12 items-center gap-2 bg-ctp-base" : "sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-ctp-blue/40 bg-ctp-base/95 p-2.5 shadow-lg backdrop-blur"}>
+      {sectionNav && !selectedCards.length ? sectionNav : <>
       <span role="status" className="mr-auto min-w-0 text-xs text-ctp-subtext1">{selectedCards.length ? `${selectedCards.length} card${selectedCards.length === 1 ? "" : "s"} selected` : preview ? "Select cards · Shift-click for a range" : "Select cards for bulk actions"}</span>
       {selectedCards.length > 0 && <button type="button" onClick={() => { anchor.current = null; setSelected(new Set()); }} className="min-h-12 rounded-lg px-2.5 text-xs text-ctp-subtext1">Clear</button>}
       <button type="button" disabled={selectedCards.length === 0} onClick={() => onAdjustSelected(selectedCards, -1)} className="min-h-12 rounded-lg border border-ctp-surface1 px-3 text-sm font-medium text-ctp-text disabled:opacity-40">−1 each</button>
       <button type="button" disabled={selectedCards.length === 0} onClick={() => onAdjustSelected(selectedCards, 1)} className="min-h-12 rounded-lg bg-ctp-blue px-3 text-sm font-medium text-ctp-base disabled:opacity-40">+1 each</button>
+      </>}
       <MenuDetails className="relative">
         <summary className="flex min-h-12 cursor-pointer list-none items-center rounded-lg border border-ctp-surface1 px-3 text-sm text-ctp-subtext1 [&::-webkit-details-marker]:hidden">More <DisclosureChevron className="ml-1" /></summary>
         <div className="absolute right-0 top-full z-30 mt-2 max-h-[55dvh] overflow-y-auto w-60 rounded-xl border border-ctp-surface1 bg-ctp-base p-3 shadow-xl">
@@ -107,8 +109,9 @@ export function EditableDecklistGrid({ ownership, warnings, highlight, format, d
       </Select>
     </label>}
     {preview ? toolbar : <details className="group" onToggle={(event) => setBulkMode(event.currentTarget.open)}><summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-sm text-ctp-subtext1">Bulk edits<DisclosureChevron className="group-open:rotate-180" /></summary>{toolbar}</details>}
+    {!sections.length && <p className="p-4 text-sm text-ctp-subtext1">Find a card in the sidebar to start your deck.</p>}
     {sections.map((section) => <details key={section.key} data-deck-section={section.key} open className="group rounded-xl border border-ctp-surface1 bg-ctp-base p-3 sm:p-4">
-    <summary className="flex min-h-12 cursor-pointer scroll-mt-24 list-none items-center justify-between gap-3 rounded-lg bg-ctp-surface0 px-3 text-base font-bold text-ctp-text focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/40 [&::-webkit-details-marker]:hidden"><span>{section.title} Deck</span><span className="flex items-center gap-2"><span className="rounded-full bg-ctp-base px-2 py-0.5 text-xs font-normal text-ctp-subtext1">{section.lines.reduce((total, line) => total + line.quantity, 0)} cards</span><DisclosureChevron className="text-ctp-subtext0 group-open:rotate-180" /></span></summary>
+    <summary className="flex min-h-12 cursor-pointer scroll-mt-24 list-none items-center justify-between gap-3 rounded-lg bg-ctp-surface0 px-3 text-base font-bold text-ctp-text focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/40 [&::-webkit-details-marker]:hidden"><span>{section.title}{!sectionNav || section.key === "material" || section.key === "main" ? " Deck" : ""}</span><span className="flex items-center gap-2"><span className="rounded-full bg-ctp-base px-2 py-0.5 text-xs font-normal text-ctp-subtext1">{section.lines.reduce((total, line) => total + line.quantity, 0)} {sectionNav && section.lines.length === 1 && section.lines[0].quantity === 1 ? "card" : "cards"}</span><DisclosureChevron className="text-ctp-subtext0 group-open:rotate-180" /></span></summary>
     {(fixedOrder || section.lines.length > 1) && <div className="deck-section-reorder mt-2 flex justify-end">
       <Button size="sm" variant="ghost" disabled={section.lines.length < 2} onClick={() => setReorderSection(section.key)} aria-label={`Reorder ${section.title} Deck`}>Reorder</Button>
     </div>}

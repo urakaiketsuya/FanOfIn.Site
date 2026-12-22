@@ -12,7 +12,7 @@ function sectionAt(element: Element) {
 
 /** Only drags started on this workbench can change its draft. */
 export function useSectionDrag(deck: EditableDeck, catalog: Map<string, Card>, disabled: boolean, apply: (edit: DeckEdit) => boolean) {
-  const [drag, setDrag] = useState<{ source: Section; name: string } | null>(null);
+  const [drag, setDrag] = useState<{ source: Section; name: string; art: HTMLElement } | null>(null);
   const [over, setOver] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (!over) return;
@@ -21,9 +21,11 @@ export function useSectionDrag(deck: EditableDeck, catalog: Map<string, Card>, d
   }, [over]);
   useEffect(() => {
     if (!drag) return;
+    drag.art.classList.add("deck-dragging");
     window.addEventListener("dragend", reset);
     window.addEventListener("drop", reset);
     return () => {
+      drag.art.classList.remove("deck-dragging");
       window.removeEventListener("dragend", reset);
       window.removeEventListener("drop", reset);
     };
@@ -41,14 +43,15 @@ export function useSectionDrag(deck: EditableDeck, catalog: Map<string, Card>, d
 
   function onDragStart(event: DragEvent<HTMLDivElement>) {
     const element = event.target as Element;
-    const name = element.closest<HTMLElement>("[data-drag-card]")?.dataset.dragCard;
+    const art = element.closest<HTMLElement>("[data-drag-card]");
+    const name = art?.dataset.dragCard;
     const source = sectionAt(element);
-    if (!source || !name) return;
+    if (!source || !art || !name) return;
     if (disabled) { event.preventDefault(); return; }
     event.dataTransfer.clearData();
     event.dataTransfer.setData("application/x-deck-card", name);
     event.dataTransfer.effectAllowed = "move";
-    setDrag({ source, name });
+    setDrag({ source, name, art });
   }
 
   function targetAt(event: DragEvent<HTMLDivElement>) {

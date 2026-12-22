@@ -1,9 +1,10 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Card } from "@gatcg/shared";
+import { locationCardKey, type Card } from "@gatcg/shared";
 import { useBrowseState } from "../../lib/useBrowseState";
-import CardArtTile from "../../components/CardArtTile";
-import { Select, TextInput } from "../../components/ui/FormControl";
-import { automaticDeckSection, canPlaceInSongDeck, EDITOR_SECTIONS, type DeckEditSection, type EditableDeck } from "../../lib/deckEditing";
+import { CardResultContent } from "../../components/CardResult";
+import Button from "../../components/ui/Button";
+import { TextInput } from "../../components/ui/FormControl";
+import { automaticDeckSection, canPlaceInSongDeck, songDeckAvailable, EDITOR_SECTIONS, type DeckEditSection, type EditableDeck } from "../../lib/deckEditing";
 import { deckDestinationEligibility } from "../../lib/deckSectionEligibility";
 import { cardQueryError, searchCardPool } from "../cards/filters";
 import { useSyncProgress } from "../../lib/sync/SyncProvider";
@@ -11,9 +12,10 @@ import { isPreviewCard } from "../../lib/previewCards";
 
 type Destination = DeckEditSection | "automatic";
 
-export default function DeckWorkbenchSearch({ catalog, deck, onAdd }: {
+export default function DeckWorkbenchSearch({ catalog, deck, inventory, onAdd }: {
   catalog: ReadonlyMap<string, Card>;
   deck: EditableDeck;
+  inventory?: ReadonlyMap<string, { ownedQuantity: number }>;
   onAdd: (name: string, section: DeckEditSection) => boolean;
 }) {
   const id = useId();
@@ -26,6 +28,8 @@ export default function DeckWorkbenchSearch({ catalog, deck, onAdd }: {
   const [open, setOpen] = useState(true);
   const [active, setActive] = useState(0);
   const [notice, setNotice] = useState("");
+  const destinations = EDITOR_SECTIONS.filter(({ key }) =>
+    key !== "song" || destination === "song" || deck.song?.length || songDeckAvailable(deck, catalog));
   const cards = useMemo(() => [...new Map([...catalog.values()].map(card => [card.name, card])).values()], [catalog]);
   const catalogReady = cards.some(card => !isPreviewCard(card));
   const matches = useMemo(() => {
@@ -42,7 +46,8 @@ export default function DeckWorkbenchSearch({ catalog, deck, onAdd }: {
   });
   const results = eligible.slice(0, limit);
   const queryError = cardQueryError(query);
-  const expanded = open && !!query.trim() && !queryError;
+  const searching = open && !!query.trim();
+  const expanded = searching && !queryError;
   const selected = Math.min(active, results.length - 1);
   const optionId = (index: number) => `${id}-option-${index}`;
 
@@ -67,18 +72,29 @@ export default function DeckWorkbenchSearch({ catalog, deck, onAdd }: {
     input.current?.select();
   }
 
-  return <div className="space-y-2">
-    <label htmlFor={id} className="block text-sm font-semibold">Add cards <kbd aria-hidden="true" className="float-right rounded border border-ctp-surface1 px-2 text-xs">/</kbd></label>
-    <div className="relative">
-      <TextInput aria-keyshortcuts="/" ref={input} id={id} value={query} autoComplete="off" type="search" placeholder="Search cards"
-        className="w-full" aria-invalid={!!queryError} aria-describedby={queryError ? `${id}-error` : undefined} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
+  function changeQuery(value: string) {
+    setQuery(value);
+    setLimit(24);
+    setActive(0);
+    setOpen(true);
+    setNotice("");
+    if (!value.trim()) setDestination("automatic");
+    if (popup.current) popup.current.scrollTop = 0;
+  }
+
+  return <div className="workbench-library" data-searching={searching || undefined}>
+    <div className="relative shrink-0">
+      <svg aria-hidden="true" className="pointer-events-none absolute left-4 top-3.5 size-5 text-ctp-subtext1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <TextInput aria-label="Add cards" aria-keyshortcuts="/" ref={input} id={id} value={query} autoComplete="off" type="text" placeholder="Find a card…"
+        className="w-full rounded-full! border-transparent! bg-ctp-surface0! px-12!" aria-invalid={searching && !!queryError} aria-describedby={searching && queryError ? `${id}-error` : undefined} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
         aria-controls={expanded ? `${id}-results` : undefined}
         aria-activedescendant={expanded && selected >= 0 ? optionId(selected) : undefined}
         onFocus={() => setOpen(true)}
-        onChange={event => { setQuery(event.target.value); setLimit(24); setActive(0); setOpen(true); setNotice(""); }}
+        onClick={() => setOpen(true)}
+        onChange={event => changeQuery(event.target.value)}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing) return;
-          if (event.key === "Escape" && expanded) { event.preventDefault(); setOpen(false); }
+          if (event.key === "Escape" && searching) { event.preventDefault(); setOpen(false); }
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
             setOpen(true);
@@ -89,30 +105,43 @@ export default function DeckWorkbenchSearch({ catalog, deck, onAdd }: {
           }
           if (event.key === "Enter" && expanded && results[selected]) { event.preventDefault(); if (!event.repeat) add(results[selected]); }
         }} />
-      {queryError && <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-ctp-red">{queryError}</p>}
+      {query ? <Button variant="ghost" aria-label="Clear search" className="absolute right-0 top-0 rounded-full! text-xl" onClick={() => { changeQuery(""); input.current?.focus(); }}>×</Button>
+        : <kbd aria-hidden="true" className="pointer-events-none absolute right-4 top-3 rounded-md bg-ctp-mantle px-2 text-sm leading-6">/</kbd>}
+      {searching && queryError && <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-ctp-red">{queryError}</p>}
     </div>
-    <label className="flex items-center justify-between gap-2 text-sm text-ctp-subtext1">Add to
-      <Select value={destination} onChange={event => { setDestination(event.target.value as Destination); setActive(0); setLimit(24); setOpen(true); setNotice(""); }}>
-        <option value="automatic">Automatic</option>
-        {EDITOR_SECTIONS.map(section => <option key={section.key} value={section.key}>{section.title}</option>)}
-      </Select>
-    </label>
-    {expanded && <div ref={popup} className="relative max-h-[clamp(4rem,calc(100dvh-38rem),18rem)] overflow-y-auto rounded-lg border border-ctp-surface1 bg-ctp-base"
+    {searching && <div className="state-arrive mt-2 shrink-0">
+      <div className="flex items-center justify-between pl-2 text-xs font-semibold text-ctp-subtext1">
+        Add to
+        <Button size="sm" variant="ghost" onClick={() => { input.current?.focus(); setOpen(false); }}>Deck overview</Button>
+      </div>
+      <div role="group" aria-label="Add to" className="workbench-destinations">
+        {[{ key: "automatic" as const, title: "Auto" }, ...destinations].map(({ key, title }) =>
+          <Button key={key} size="sm" variant="ghost" aria-pressed={destination === key} onClick={() => {
+            setDestination(key);
+            setActive(0);
+            setLimit(24);
+            setNotice("");
+            if (popup.current) popup.current.scrollTop = 0;
+          }}>{title}</Button>)}
+      </div>
+    </div>}
+    {expanded && <div ref={popup} className="workbench-results state-arrive relative overflow-y-auto"
       onScroll={event => {
         const list = event.currentTarget;
         if (limit < eligible.length && list.scrollTop + list.clientHeight >= list.scrollHeight - 80) setLimit(limit + 24);
       }}>
-        <div id={`${id}-results`} role="listbox" aria-label="Matching cards">
+        <div id={`${id}-results`} role="listbox" aria-label="Matching cards" className="grid grid-cols-2 gap-2 p-1">
           {results.map((result, index) => <div key={result.card.name} id={optionId(index)} role="option" aria-selected={index === selected}
             onMouseDown={event => event.preventDefault()} onClick={() => add(result)}
-            className={`flex min-h-control cursor-pointer items-center gap-3 p-2 ${index === selected ? "bg-ctp-surface1" : "hover:bg-ctp-surface0"}`}>
-            <div className="w-9 shrink-0"><CardArtTile card={result.card} name={result.card.name} /></div>
-            <div className="min-w-0 break-words text-sm">{result.card.name}<span className="block text-xs text-ctp-subtext1">{result.label} · {result.quantity} {result.quantity === 1 ? "copy" : "copies"}</span></div>
-            <span className="ml-auto shrink-0 text-sm font-semibold text-ctp-blue">+1</span>
+            className="relative min-w-0 cursor-pointer rounded-2xl p-2 hover:bg-ctp-surface0 aria-selected:bg-ctp-surface0">
+            <CardResultContent card={result.card} name={result.card.name} />
+            <span className="absolute right-3 top-3 rounded-full bg-ctp-base px-2 py-1 text-xs font-bold text-ctp-blue">+1</span>
+            <span className="block text-xs text-ctp-subtext1">{result.label} ×{result.quantity}</span>
+            {inventory && <span className="block text-xs text-ctp-subtext1">{inventory.get(locationCardKey(result.card.name))?.ownedQuantity ?? 0} owned</span>}
           </div>)}
         </div>
         {!results.length && <p role="status" className="p-3 text-sm text-ctp-subtext1">{matches.length ? "No matches can go in this section." : !catalogReady && catalogStatus.phase === "error" ? "Card catalog unavailable." : !catalogReady && catalogStatus.phase !== "done" ? "Loading card catalog…" : "No matching cards."}</p>}
       </div>}
-    <p role="status" className="min-h-5 break-words text-xs leading-5 tabular-nums text-ctp-subtext1">{notice || (expanded && results.length ? `${eligible.length} ${eligible.length === 1 ? "match" : "matches"}` : "")}</p>
+    {expanded && <p role="status" className="shrink-0 px-1 pt-2 min-h-5 break-words text-xs leading-5 tabular-nums text-ctp-subtext1">{notice || (expanded && results.length ? `${eligible.length} ${eligible.length === 1 ? "match" : "matches"}` : "")}</p>}
   </div>;
 }

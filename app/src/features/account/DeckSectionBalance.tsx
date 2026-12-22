@@ -4,6 +4,26 @@ const SECTIONS = [
   { key: "sideboard", label: "Sideboard", target: 15, color: "bg-ctp-yellow" },
 ] as const;
 
+export function DeckSectionTotals({ counts, sideboardPoints }: {
+  counts: Record<typeof SECTIONS[number]["key"], number>;
+  sideboardPoints?: number;
+}) {
+  return <dl className="workbench-totals">
+    {SECTIONS.map(({ key, label, target }) => {
+      const points = key === "sideboard";
+      const measured = points ? sideboardPoints : counts[key];
+      const over = measured !== undefined && measured > target && key !== "main";
+      return <div key={key}>
+        <dt>{label}</dt>
+        <dd>{counts[key]}</dd>
+        <dd className={over ? "text-xs text-ctp-red" : "text-xs"}>
+          {points ? measured === undefined ? "Cards" : `${measured} / ${target} pts` : key === "main" ? `Target ${target}` : `Max ${target}`}
+        </dd>
+      </div>;
+    })}
+  </dl>;
+}
+
 export default function DeckSectionBalance({ counts, sideboardPoints, maybeboard = 0, compact = false }: { counts: { main: number; material: number; sideboard: number }; sideboardPoints?: number; maybeboard?: number; compact?: boolean }) {
   return <div data-component="DeckSectionBalance" className={compact ? "space-y-2" : "mt-4 grid gap-3 sm:grid-cols-3"}>
     {SECTIONS.map((section) => {

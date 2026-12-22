@@ -35,7 +35,7 @@ export default function DeckSaveBar({ onUndo, onRedo, canUndo, canRedo, busy, ch
     </>;
   const actions = <DeckEditActions {...{ onUndo, onRedo, canUndo, canRedo, busy, onCancel, onSave }} submit saveLabel={saveAsNewVersion ? "Save version" : "Save"}>{status}</DeckEditActions>;
   return <form className="contents" onSubmit={(event) => { event.preventDefault(); if (!busy && !saveDisabled) onSave(); }}>
-    {workbench ? <><div role="status" className="px-3 pt-3 text-xs text-ctp-subtext1">{status}</div>{workbench.review}{workbench.editing && <details className="group">
+    {workbench ? <><div role="status" className="sr-only">{status}</div>{workbench.review}{workbench.editing && <details className="group">
       <summary className="flex min-h-control cursor-pointer list-none items-center justify-between px-2 text-xs font-medium">
         {saveAsNewVersion ? "Create new version" : "Update current deck"}<DisclosureChevron className="group-open:rotate-180" />
       </summary>
