@@ -1,7 +1,7 @@
 import WorkbenchSidebar from "./WorkbenchSidebar";
 import WorkbenchLayout from "../../components/deck-editor/WorkbenchLayout";
 import type { EditorLayout } from "../../lib/decklistArrangement";
-import { useChangeMotion } from "../../lib/useChangeMotion";
+import WorkbenchSections from "./WorkbenchSections";
 import "./DeckWorkbench.css";
 import WorkbenchShortcuts from "./WorkbenchShortcuts";
 import { useWorkbenchFeedback } from "./useWorkbenchFeedback";
@@ -549,15 +549,8 @@ export default function MyDeckDetail() {
     summary?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
-  const sectionNav = desktop && <nav aria-label="Deck sections" className="workbench-sections">
-    {[...EDIT_SECTIONS, { key: "maybeboard" as const, title: "Maybe" }].map(({ key, title }) => {
-      const lines = key === "maybeboard" ? maybeboardLines : workbenchDeck?.[key];
-      if (key !== "maybeboard" && !lines?.length) return null;
-      return <Button key={key} variant="ghost" size="sm" onClick={() => jumpToSection(key)}>
-        {title} <SectionCount count={lines?.reduce((total, line) => total + line.quantity, 0) ?? 0} />
-      </Button>;
-    })}
-  </nav>;
+  const sectionNav = desktop && <WorkbenchSections deck={{ ...(workbenchDeck ?? deck.decklist), maybeboard: maybeboardLines }}
+    onJump={jumpToSection} />;
   const grid = <EditableDecklistGrid onStageCut={desktop ? (section, name) => {
     stageChange({ section, name, delta: -1 });
     setWorkbenchNotice(section === "material" ? `Staged cut of ${name} from Material.` : `Tray updated · −1 × ${name} in ${section}.`);
@@ -760,9 +753,4 @@ export default function MyDeckDetail() {
       {!desktop && <>{maybeboard}{editing && saveBar}</>}
     </TabPanel>
   </PageLayout>;
-}
-
-function SectionCount({ count }: { count: number }) {
-  const ref = useChangeMotion<HTMLSpanElement>(count, "highlight");
-  return <span ref={ref}>{count}</span>;
 }
