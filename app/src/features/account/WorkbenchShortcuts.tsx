@@ -3,7 +3,9 @@ import DialogSheet from "../../components/ui/DialogSheet";
 export default function WorkbenchShortcuts({ onDismiss }: { onDismiss: () => void }) {
   const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
   const shortcuts = [
-    ["Find a card", "/"],
+    ["Open sidebar and find a card", "/"],
+    ["Resize focused sidebar divider", "←", "→"],
+    ["Minimum or maximum sidebar width", "Home", "End"],
     ["Browse search results", "↑", "↓"],
     ["Add the highlighted card", "Enter"],
     ["Return to the overview from search", "Esc"],
