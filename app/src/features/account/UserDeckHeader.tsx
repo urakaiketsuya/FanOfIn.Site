@@ -55,7 +55,7 @@ export default function UserDeckHeader({ title, championName, format, eyebrow, d
       </div>
       {statLine && <p className="break-words text-sm text-ctp-subtext1">{statLine}</p>}
       {socialActions && <div role="group" aria-label="Deck social actions" className="flex flex-wrap items-center gap-1 [&>button:first-child]:pl-0">{socialActions}</div>}
-      {actions && <div className="relative mt-1 flex flex-wrap items-center gap-2 [&>details[data-action-menu]]:static">{actions}</div>}
+      {actions && <div className="deck-panorama-actions relative mt-1 flex flex-wrap items-center gap-2 [&>details[data-action-menu]]:static">{actions}</div>}
       {description && <details className="group mt-1 max-w-3xl"><summary className="inline-flex min-h-control items-center cursor-pointer list-none text-sm font-medium text-ctp-blue [&::-webkit-details-marker]:hidden">About this deck <DisclosureChevron className="ml-1 inline-block transition-transform group-open:rotate-180" /></summary><p className="whitespace-pre-wrap break-words pb-1 text-sm leading-6 text-ctp-subtext1">{description}</p></details>}
     </div>
   </header>;

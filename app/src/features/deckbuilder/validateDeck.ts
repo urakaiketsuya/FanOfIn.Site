@@ -5,6 +5,8 @@ export type DeckValidationStatus = "Legal" | "Incomplete" | "Illegal";
 
 export interface DeckValidationResult {
   cardIssues: DeckCardIssue[];
+  cardWarnings: Map<string, string[]>;
+  deckWarnings: string[];
   status: DeckValidationStatus;
   reasons: string[];
   constructionErrors: string[];
@@ -37,6 +39,17 @@ export function validateDeck(
 ): DeckValidationResult {
   const convert = (lines: Line[]) => lines.map(line => ({ card: line.cardName, quantity: line.quantity }));
   const cardIssues = deckCardIssues({ main: convert(sections.main), material: convert(sections.material), sideboard: convert(sections.sideboard) }, cardsByName, format);
+  const cardWarnings = new Map<string, string[]>();
+  function warn(name: string, message: string) {
+    const warnings = cardWarnings.get(name) ?? [];
+    if (!warnings.includes(message)) warnings.push(message);
+    cardWarnings.set(name, warnings);
+  }
+  for (const issue of cardIssues) {
+    if (issue.code === "banned") warn(issue.card, "Banned");
+    if (issue.code === "unavailable") warn(issue.card, "Unavailable");
+    if (issue.code === "unverified" && format !== "UNKNOWN") warn(issue.card, "Unverified");
+  }
   const formatErrors = cardIssues.filter(issue => issue.code === "banned").map(issue => `${issue.card} is banned in ${format === "PANTHEON" ? "Pantheon" : "Standard"} (${issue.section}).`);
   for (const issue of cardIssues) {
     if (issue.code === "unavailable") formatErrors.push(`${issue.card} is unavailable in Standard (${issue.section}).`);
@@ -44,6 +57,7 @@ export function validateDeck(
   const illegal: string[] = [];
   const unverified = new Set(cardIssues.filter(issue => issue.code === "unverified").map(issue => issue.card)).size;
   const incomplete: string[] = format === "UNKNOWN" ? ["Choose a format to verify legality."] : unverified ? [`Legality unverified for ${unverified} card${unverified === 1 ? "" : "s"} without a catalog ${format} record.`] : [];
+  const deckWarnings = [...incomplete];
   const all = [...sections.main, ...sections.material, ...sections.sideboard];
   // Guo Jia's Fatestone plan can put regalia directly onto the field from Material
   // (Chosen Disciple), without materializing them through their printed element.
@@ -65,22 +79,29 @@ export function validateDeck(
   for (const [name, quantity] of totals) {
     const card = cardsByName.get(name);
     if (!card) {
+      warn(name, "Missing card data");
       incomplete.push(`${name}: card data unavailable, so legality cannot be checked.`);
       continue;
     }
     const formatLimit = cardFormatLimit(card, format);
     const copyLimit = formatLimit ?? (format === "PANTHEON" ? 1 : 4);
     const label = format === "PANTHEON" ? "Pantheon" : "Standard";
-    if (format !== "UNKNOWN" && formatLimit !== 0 && quantity > copyLimit) illegal.push(`${name}: ${quantity} copies exceeds the ${copyLimit}-copy ${label} limit.`);
+    if (format !== "UNKNOWN" && formatLimit !== 0 && quantity > copyLimit) {
+      warn(name, `${quantity}/${copyLimit} copies`);
+      illegal.push(`${name}: ${quantity} copies exceeds the ${copyLimit}-copy ${label} limit.`);
+    }
     const materialFatestone = hasGuoJia && card.types.includes("REGALIA") && card.subtypes.includes("FATESTONE") &&
       sections.material.some(line => line.cardName === name && line.quantity > 0) &&
       ![...sections.main, ...sections.sideboard].some(line => line.cardName === name && line.quantity > 0);
     if (!materialFatestone && !card.types.includes("CHAMPION") && effectiveIdentityElements.size > 0 &&
         !isDeckElementCompatible(card, effectiveIdentityElements, activeMaterialCards)) {
+      warn(name, "Off-element");
       illegal.push(`${name} is outside the Champion/Spirit element identity.`);
     }
   }
 
+  const cardIllegalCount = illegal.length;
+  const cardIncompleteCount = incomplete.length;
   const mainTotal = sections.main.reduce((sum, line) => sum + line.quantity, 0);
   const materialTotal = sections.material.reduce((sum, line) => sum + line.quantity, 0);
   const sideboardTotal = sections.sideboard.reduce((sum, line) => sum + line.quantity, 0);
@@ -105,6 +126,8 @@ export function validateDeck(
   const blockers = [...formatErrors, ...illegal];
   return {
     cardIssues,
+    cardWarnings,
+    deckWarnings: [...illegal.slice(cardIllegalCount), ...deckWarnings, ...incomplete.slice(cardIncompleteCount)],
     constructionErrors: illegal,
     status: blockers.length > 0 ? "Illegal" : incomplete.length > 0 ? "Incomplete" : "Legal",
     reasons: [...blockers, ...incomplete],

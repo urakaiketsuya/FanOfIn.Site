@@ -14,12 +14,13 @@ interface CardHoverPreviewProps {
   backAlt?: string;
   /** Use only when children fill a card-art box, with no name or statistics below it. */
   artOnly?: boolean;
+  anchored?: boolean;
   alt: string;
   children: ReactNode;
 }
 
 /** Wraps text (a decklist card name, etc.) with a floating card image that follows the cursor on hover. */
-export default function CardHoverPreview({ image, backImage, backAlt, artOnly = false, alt, children }: CardHoverPreviewProps) {
+export default function CardHoverPreview({ image, backImage, backAlt, artOnly = false, anchored = false, alt, children }: CardHoverPreviewProps) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [showBack, setShowBack] = useState(false);
   const [failedFaces, setFailedFaces] = useState<Set<"front" | "back">>(new Set());
@@ -29,6 +30,23 @@ export default function CardHoverPreview({ image, backImage, backAlt, artOnly = 
     setShowBack(false);
     setFailedFaces(new Set());
   }, [image, backImage, backAlt]);
+
+  const visible = pos !== null;
+  useEffect(() => {
+    if (!anchored || !visible) return;
+    function dismiss() { setPos(null); }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") dismiss();
+    }
+    window.addEventListener("keydown", escape);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [anchored, visible]);
 
   if (!image) return <>{children}</>;
 
@@ -46,9 +64,11 @@ export default function CardHoverPreview({ image, backImage, backAlt, artOnly = 
 
   // Keyboard/touch users have no cursor to follow – anchor the preview to the focused element's
   // right edge instead, so tabbing through a card name still shows the card.
-  function handleFocus(e: FocusEvent) {
+  function handleFocus(e: FocusEvent | MouseEvent) {
     const rect = e.currentTarget.getBoundingClientRect();
-    setPos(clamp(rect.right + CURSOR_OFFSET, rect.top));
+    const right = rect.right + CURSOR_OFFSET;
+    const left = rect.left - CURSOR_OFFSET - PREVIEW_WIDTH;
+    setPos(clamp(anchored && right + PREVIEW_WIDTH > window.innerWidth ? left : right, rect.top));
   }
 
   function showFace(event: MouseEvent<HTMLButtonElement>, back: boolean) {
@@ -62,9 +82,10 @@ export default function CardHoverPreview({ image, backImage, backAlt, artOnly = 
   return (
     <span
       data-component="CardHoverPreview"
-      className={artOnly ? "relative block h-full" : "relative"}
-      onMouseEnter={handleMove}
-      onMouseMove={handleMove}
+      className={anchored ? "relative block" : artOnly ? "relative block h-full" : "relative"}
+      onDragStart={anchored ? () => setPos(null) : undefined}
+      onMouseEnter={anchored ? handleFocus : handleMove}
+      onMouseMove={anchored ? undefined : handleMove}
       onMouseLeave={() => setPos(null)}
       onFocus={handleFocus}
       onBlur={(event) => {
