@@ -35,7 +35,13 @@ export default function DeckOverview({ decklist, extraSections, cardsByName, onD
       setColumns(columns + 1);
     }
   }, [columns, size, view, grouping]);
-  const sections = [...extraSections, { title: "Material", lines: decklist.material }, { title: "Main", lines: decklist.main }, { title: "Sideboard", lines: decklist.sideboard }];
+  const sections = [
+    ...extraSections,
+    { title: "Material", lines: decklist.material },
+    { title: "Main", lines: decklist.main },
+    { title: "Sideboard", lines: decklist.sideboard },
+    { title: "Song", lines: decklist.song ?? [] },
+  ];
   const entries = sections.flatMap((section, sectionIndex) => section.lines.flatMap((line, index) => {
     const printings = line.printings ?? [];
     const remaining = line.quantity - printings.reduce((sum, printing) => sum + printing.quantity, 0);
