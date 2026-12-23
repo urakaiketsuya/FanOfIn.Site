@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { BrowseComparisonChoice } from "./BrowseComparison";
 import { buildComparison } from "./browseComparisonModel";
@@ -73,7 +74,7 @@ export default function TournamentBuildsView({
   const popularityStatus = usePublishedDataStatus("analysis-deck-popularity-index", "/data/analysis/deck-popularity-index.json");
   const cardIndexStatus = usePublishedDataStatus("analysis-deck-card-index", "/data/analysis/deck-card-index.json");
   const cardCatalog = useCardCatalog();
-  const cardsByName = useMemo(() => new Map(cardCatalog.map((card) => [card.name, card])), [cardCatalog]);
+  const cardsByName = catalogByExactName(cardCatalog);
 
   const priceIndexData = useDeckPriceIndexData();
   const priceStatus = usePublishedDataStatus("analysis-deck-price-index", "/data/analysis/deck-price-index.json");

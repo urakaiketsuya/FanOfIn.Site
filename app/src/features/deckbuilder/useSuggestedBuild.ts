@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import { useMemo } from "react";
 import type { Card, CardQuantityBucket, CardQuantityStatsData } from "@gatcg/shared";
 import type { RatingPillar } from "../../lib/deckIdentity";
@@ -50,7 +51,7 @@ export function useSuggestedBuild(
 ): SuggestedBuild {
   const cardCatalog = useCardCatalog();
   const settledCardCatalog = useDebouncedValue(cardCatalog, CATALOG_SETTLE_MS);
-  const cardsByName = useMemo(() => new Map(settledCardCatalog.map((card) => [card.name, card])), [settledCardCatalog]);
+  const cardsByName = catalogByExactName(settledCardCatalog);
   const quantityBucketsByName = useMemo(() => {
     const map = new Map<string, CardQuantityBucket[]>();
     for (const card of cardQuantityStatsData?.cards ?? []) map.set(card.name, card.quantities);

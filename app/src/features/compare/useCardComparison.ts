@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import { useMemo } from "react";
 import type { Card, CardStat } from "@gatcg/shared";
 import { useCardStatsData } from "../archetypes/data";
@@ -14,7 +15,7 @@ export interface CardComparisonRow {
 export function useCardComparison(names: string[]): CardComparisonRow[] {
   const cardStatsData = useCardStatsData();
   const cardCatalog = useCardCatalog();
-  const catalogByName = useMemo(() => new Map(cardCatalog.map((c) => [c.name, c])), [cardCatalog]);
+  const catalogByName = catalogByExactName(cardCatalog);
   const statByName = useMemo(() => new Map((cardStatsData?.cards ?? []).map((c) => [c.name, c])), [cardStatsData]);
 
   return useMemo(

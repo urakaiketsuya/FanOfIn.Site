@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import { cardImagePath } from "../../lib/previewCards";
 import DeckSightingSummary from "./DeckSightingSummary";
 import DecklistActions from "../events/DecklistActions";
@@ -110,7 +111,7 @@ export default function DeckDetail() {
   const rawCardIndexData = detail?.cards ?? fullCardIndex;
   const cardIndexData = rawCardIndexData?.cardNames ? rawCardIndexData : undefined;
   const catalog = useCardCatalog();
-  const catalogByName = useMemo(() => new Map(catalog.map((c) => [c.name, c])), [catalog]);
+  const catalogByName = catalogByExactName(catalog);
   const fastDeck = useMemo(() => {
     if (!matchingSightings || matchingSightings.length === 0 || !cardIndexData) return null;
     const entry = cardIndexData.decks.find((d) => d.deckId === matchingSightings[0].deckId);

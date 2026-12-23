@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import { RarityFilter } from "../../components/filters/CardRarityControls";
 import { isRaritySort, RARITY_SORT_LABELS, type RaritySort } from "./rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
@@ -58,7 +59,7 @@ export default function CardStatsIndex() {
   const keywordsStatus = usePublishedDataStatus("analysis-keyword-stats", "/data/analysis/keyword-stats.json", view === "keywords");
   const compositionStatus = usePublishedDataStatus("analysis-composition-win-rates", "/data/analysis/composition-win-rates.json", view === "composition");
   const cardCatalog = useCardCatalog();
-  const catalogByName = useMemo(() => new Map(cardCatalog.map(card => [card.name, card])), [cardCatalog]);
+  const catalogByName = catalogByExactName(cardCatalog);
   const keywordStatsData = useKeywordStatsData(view === "keywords");
   const compositionData = useCompositionWinRateData(view === "composition");
   const communityCardInclusion = useCommunityBlendedCardInclusion();

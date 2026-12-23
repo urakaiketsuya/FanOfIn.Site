@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import { CALCULATORS_ENABLED } from "../../lib/archivedCalculators";
 import FixtureComparison from "../analytics/FixtureComparison";
 import { useMemo, useState } from "react";
@@ -19,7 +20,7 @@ const lines = (entries: OmnidexDecklist["main"]) => entries.map((entry) => ({ na
 export default function MatchupPlanning({ decks, decklists, baselineKey }: Props) {
   const navigate = useNavigate();
   const catalog = useCardCatalog();
-  const catalogByName = useMemo(() => new Map(catalog.map((card) => [card.name, card])), [catalog]);
+  const catalogByName = catalogByExactName(catalog);
   const opponents = decks.filter((deck) => deck.key !== baselineKey);
   const [opponentKey, setOpponentKey] = useState<string | null>(opponents[0]?.key ?? null);
   const { collection, collectionLoaded } = useSavedCollection();

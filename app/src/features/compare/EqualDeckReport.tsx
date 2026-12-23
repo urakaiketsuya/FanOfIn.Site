@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import type { OmnidexDecklist } from '@gatcg/shared';
 import { useCardCatalog } from '../cards/useCardCatalog';
@@ -12,7 +13,7 @@ import type { ComparedDeck } from './types';
 
 export default function EqualDeckReport({ decks, decklists, onRetry }: { decks: ComparedDeck[]; decklists: Map<string, OmnidexDecklist | null>; onRetry: () => void }) {
   const catalog = useCardCatalog();
-  const cards = useMemo(() => new Map(catalog.map(c => [c.name, c])), [catalog]);
+  const cards = catalogByExactName(catalog);
   const inputs = useMemo(() => decks.map(deck => {
     const list = decklists.get(deck.key);
     return { ...deck, status: list ? undefined : decklists.has(deck.key) ? 'Decklist unavailable' : 'Loading decklist…',

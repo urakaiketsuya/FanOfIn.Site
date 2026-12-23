@@ -9,7 +9,7 @@ Keep each change independently reviewable. Separate behavior fixes from structur
 | --- | --- | --- |
 | 1 ✓ | Baseline tournament suggestions, catalog processing and deck decoding. Add characterization tests. | Reproducible timings and passing focused tests below |
 | 2 ✓ | Consolidate six binomial coefficient implementations in shared. Compare Spirit predicates and tag validation paths before sharing equivalent rules. | Boundary and numerical parity tests, unchanged server enforcement and normalization |
-| 3 | Share preview merging and name indexes per equivalent snapshot. Extract common section transformations where consumers agree. | Check sync invalidation, selected previews, live versus settled data, champion scope and offline fallback |
+| 3 ✓ | Share preview merging and name indexes per equivalent snapshot. Extract common section transformations where consumers agree. | Check sync invalidation, selected previews, live versus settled data, champion scope and offline fallback |
 | 4 | Index main, material and combined presence once per Spirit population. Reuse counts for lock placement and core selection. | Compare full ordered builds and evidence on identical inputs. Aim to halve 1,000-deck median time. |
 | 5 | Extract simple metric tiles and responsive grids from Builder calculators. Keep specialized charts independent. | Compare visual hierarchy, labels and keyboard flow on mobile and desktop |
 | 6 | Split My Decks metadata, publication and history from editing. Keep draft and request ownership stable. | Exercise failed saves, retries, version restore, tab URLs and focus restoration |
@@ -71,3 +71,26 @@ official alias replacement and checks prior snapshot isolation. Extend these che
   trims comma-separated input and drops empty fields. The worker checks count before deduplication,
   collapses whitespace before length validation, rejects control characters and blocked language,
   and preserves the first spelling. Metadata updates and publication retain server-side enforcement.
+
+## Phase 3 results
+
+[Catalog selectors](../app/src/lib/catalogSelectors.ts) share preview merging, exact-name lookup and Spirit
+aliases by array identity. Treat the arrays and derived maps as immutable. New IndexedDB snapshots get new
+results. The previous snapshot remains usable by debounced consumers. Disabled readers skip previews.
+Builder keeps its separate fetched preview source, retained selections when browsing is off, and trimmed
+editor lookups. Changes to selected names no longer rebuild the catalog when browsing is on.
+
+[Section helpers](../app/src/lib/deckSections.ts) decode after filtering and keep section presence separate
+from quantity maps. A one-time comparison of all 8,270 Lorraine rows matched original metadata, ordering
+and section quantities. No additional cache retains decoded populations.
+
+Run `npm run bench:refactor` from `app`. Each four-consumer trial starts with a fresh snapshot.
+With the Phase 1 data and machine, median merge plus exact-name indexing time for four consumers went
+from 52.22 ms independently to 15.54 ms shared (70% less). This synthetic comparison excludes React,
+network and IndexedDB. Decoding took 58.94 ms. Use the unchanged recommendation benchmark for Phase 4.
+
+A Chrome probe using a three-row fixture verified that a scoped request skipped both full indexes.
+A simulated 404 fetched both fallback indexes, with the same two matching rows after champion filtering.
+The probe also checked disabled consumers, shared snapshot identity, selection changes, retained previews
+and a subsequent IndexedDB write. For repeatable unit coverage run
+`node --import tsx --test test/catalogSelectors.test.ts test/deckSections.test.ts test/spiritAliases.test.ts` from `app`.

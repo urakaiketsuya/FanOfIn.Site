@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import { useMemo, useState } from 'react';
 import { REPORT_DRAW_CHECKPOINTS, type OmnidexDecklist } from '@gatcg/shared';
 import { useCardCatalog } from '../cards/useCardCatalog';
@@ -10,7 +11,7 @@ import { type ComparedDeck } from './types';
 
 export default function DrawAccessExplorer({ decks, decklists, onRetry, cardsOnly = false }: { cardsOnly?: boolean; decks: ComparedDeck[]; decklists: Map<string, OmnidexDecklist | null>; onRetry: () => void }) {
   const catalog = useCardCatalog();
-  const cards = useMemo(() => new Map(catalog.map(c => [c.name, c])), [catalog]);
+  const cards = catalogByExactName(catalog);
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
   const [seen, setSeen] = useState(10);
