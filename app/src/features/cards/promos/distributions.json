@@ -1,0 +1,1752 @@
+[
+  {
+    "method": "Anime Expo",
+    "eligibility": "One promo pack per $40 in merchandise",
+    "dateLabel": "Event",
+    "availability": "Jul 1, 2022 to Jul 4, 2022",
+    "sources": [
+      "https://www.gatcg.com/article/anime-expo-2022"
+    ],
+    "editionIds": [
+      "9f4dd122bc"
+    ]
+  },
+  {
+    "method": "Anime Expo",
+    "eligibility": "Guaranteed Garapon roll reward, foil chance",
+    "dateLabel": "Event",
+    "availability": "Jul 1, 2022 to Jul 4, 2022",
+    "sources": [
+      "https://www.gatcg.com/article/anime-expo-2022",
+      "https://www.gatcg.com/article/anime-expo-2022-wrap-up"
+    ],
+    "editionIds": [
+      "49f0ff889A"
+    ]
+  },
+  {
+    "method": "Anime Expo",
+    "eligibility": "Garapon lottery prize",
+    "dateLabel": "Event",
+    "availability": "Jul 1, 2022 to Jul 4, 2022",
+    "sources": [
+      "https://www.gatcg.com/article/anime-expo-2022"
+    ],
+    "editionIds": [
+      "b86fb93157"
+    ]
+  },
+  {
+    "method": "Discord",
+    "eligibility": "Contests and giveaways",
+    "dateLabel": "Availability",
+    "availability": null,
+    "sources": [
+      "https://www.gatcg.com/article/upcoming-promotional-cards"
+    ],
+    "editionIds": [
+      "GwFYbuvGp5"
+    ]
+  },
+  {
+    "method": "Anime Frontier",
+    "eligibility": "Seasonal handout",
+    "dateLabel": "Event",
+    "availability": "Dec 2, 2022 to Dec 4, 2022",
+    "sources": [
+      "https://www.gatcg.com/article/anime-frontier-2022",
+      "https://www.gatcg.com/article/upcoming-promotional-cards"
+    ],
+    "editionIds": [
+      "SPeGjoHFJn"
+    ]
+  },
+  {
+    "method": "Anime Frontier",
+    "eligibility": "One promo pack per $40 in merchandise",
+    "dateLabel": "Event",
+    "availability": "Dec 2, 2022 to Dec 4, 2022",
+    "sources": [
+      "https://www.gatcg.com/article/anime-frontier-2022",
+      "https://www.gatcg.com/article/upcoming-promotional-cards"
+    ],
+    "editionIds": [
+      "S1hgfVi6FV"
+    ]
+  },
+  {
+    "method": "Ambassador award",
+    "eligibility": "Selected community members receive a foil",
+    "dateLabel": "Availability",
+    "availability": "Dec 2022 to Dec 2023",
+    "sources": [
+      "https://www.gatcg.com/article/upcoming-promotional-cards"
+    ],
+    "editionIds": [
+      "ZeyLj8pYOB"
+    ]
+  },
+  {
+    "method": "Anime Expo",
+    "eligibility": "Booth giveaway and foil prize draw",
+    "dateLabel": "Event",
+    "availability": "Jul 1, 2023 to Jul 4, 2023",
+    "sources": [
+      "https://www.gatcg.com/article/anime-expo-2023",
+      "https://www.anime-expo.org/2023/01/09/anime-expo-2023-registration-opens-in-january/"
+    ],
+    "editionIds": [
+      "s5jwsl7ddc"
+    ]
+  },
+  {
+    "method": "Ascent Ontario",
+    "eligibility": "Entry promo",
+    "dateLabel": "Event",
+    "availability": "Feb 10, 2024 to Feb 11, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-ontario-2024"
+    ],
+    "editionIds": [
+      "9q0vk89o7b"
+    ]
+  },
+  {
+    "method": "Ascent Ontario",
+    "eligibility": "Top 16 or 32",
+    "dateLabel": "Event",
+    "availability": "Feb 10, 2024 to Feb 11, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-ontario-2024"
+    ],
+    "editionIds": [
+      "kr6f6xgvue"
+    ]
+  },
+  {
+    "method": "Ascent Houston",
+    "eligibility": "Path of Silver top eight overall",
+    "dateLabel": "Event",
+    "availability": "Sep 30, 2023 to Oct 1, 2023",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-houston-2023-event-structure-and-packages"
+    ],
+    "editionIds": [
+      "vskyslv2qq"
+    ]
+  },
+  {
+    "method": "Fractured Crown",
+    "eligibility": "Included in sealed event kits",
+    "dateLabel": "Availability",
+    "availability": "2023 FTC launch",
+    "sources": [
+      "https://www.gatcg.com/article/ban-and-restricted-update-june-19th-2023"
+    ],
+    "editionIds": [
+      "b80e81bi66",
+      "xo7mv5s4ux"
+    ]
+  },
+  {
+    "method": "Ascent Houston",
+    "eligibility": "Foil Nationals qualifier prize",
+    "dateLabel": "Event",
+    "availability": "Sep 30, 2023 to Oct 1, 2023",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-houston-2023-event-structure-and-packages"
+    ],
+    "editionIds": [
+      "aloqk1c7wj"
+    ]
+  },
+  {
+    "method": "Nationals",
+    "eligibility": "Exchange the eligible invitation for a CPR upgrade",
+    "dateLabel": "Availability",
+    "availability": "2024 Nationals",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2024-breakdown-and-pre-registration-information"
+    ],
+    "editionIds": [
+      "5h52fm2dwf",
+      "s8rwpvjoz8",
+      "qd65w08tx5",
+      "xzd03w1sub"
+    ]
+  },
+  {
+    "method": "Dawn of Ashes Store Championship",
+    "eligibility": "Winner receives a Nationals qualifier",
+    "dateLabel": "Event",
+    "availability": "Jul 29, 2023 to Aug 20, 2023",
+    "sources": [
+      "https://www.gatcg.com/article/dawn-of-ashes-store-championship-list",
+      "https://www.gatcg.com/article/nationals-2024-breakdown-and-pre-registration-information"
+    ],
+    "editionIds": [
+      "lzjmwthr88"
+    ]
+  },
+  {
+    "method": "FTC Store Championship",
+    "eligibility": "Winner receives a Nationals qualifier",
+    "dateLabel": "Availability",
+    "availability": "after Oct 29, 2023",
+    "sources": [
+      "https://www.gatcg.com/article/store-championship-applications"
+    ],
+    "editionIds": [
+      "30s70u3ayy"
+    ]
+  },
+  {
+    "method": "Fractured Crown Regional",
+    "eligibility": "Nationals qualifier prize",
+    "dateLabel": "Availability",
+    "availability": "2023 FTC season",
+    "sources": [
+      "https://www.gatcg.com/article/fractured-crown-season-regional-event-list"
+    ],
+    "editionIds": [
+      "pgzenxkwmp"
+    ]
+  },
+  {
+    "method": "Fractured Crown playset trade-in",
+    "eligibility": "One set for four foil cards",
+    "dateLabel": "First trade-in",
+    "availability": "Sep 30, 2023",
+    "sources": [
+      "https://www.gatcg.com/article/fractured-crown-set-redemption-event"
+    ],
+    "editionIds": [
+      "30s60t3ayy"
+    ]
+  },
+  {
+    "method": "Fractured Crown playset trade-in",
+    "eligibility": "Three sets for four foils and one CPR",
+    "dateLabel": "First trade-in",
+    "availability": "Sep 30, 2023",
+    "sources": [
+      "https://www.gatcg.com/article/fractured-crown-set-redemption-event"
+    ],
+    "editionIds": [
+      "liapiblsgg"
+    ]
+  },
+  {
+    "method": "Ascent Worlds",
+    "eligibility": "Path of Steel prize",
+    "dateLabel": "Event",
+    "availability": "May 11, 2024 to May 12, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-worlds-ticket-packages-and-location"
+    ],
+    "editionIds": [
+      "7xsxirr246"
+    ]
+  },
+  {
+    "method": "World Championship",
+    "eligibility": "Tournament winner",
+    "dateLabel": "Availability",
+    "availability": "2024 Worlds",
+    "sources": [
+      "https://api.gatcg.com/cards/images/2zw7a98f7b.jpg"
+    ],
+    "editionIds": [
+      "2zw7a98f7b"
+    ]
+  },
+  {
+    "method": "Regional entry",
+    "eligibility": "ALC Sapphire Pack with one random foil",
+    "dateLabel": "Availability",
+    "availability": "2024 ALC season",
+    "sources": [
+      "https://www.gatcg.com/article/alchemical-revolution-season-regional-event-list"
+    ],
+    "editionIds": [
+      "lut5793lvq",
+      "f24i25fc1a",
+      "rsagp8m8o1",
+      "j194h6lahm",
+      "jr3dijq63n",
+      "obfsyrd9a9",
+      "5m7sqe6kd7",
+      "hocc33ms0k",
+      "xj0clcb6jh",
+      "xltxu2efuv",
+      "ollknd8dyh",
+      "7ikmhyi3sp",
+      "hwpisznne5",
+      "o3cm9lbewo",
+      "mius8n486e",
+      "2fb4qwxvzo",
+      "kpajitwys9",
+      "39i1f0htbu",
+      "1xaye3aeck",
+      "v6bcizvgh3",
+      "uizs1Mzx32",
+      "z4gyy924yf",
+      "zlj7zd609h",
+      "54wwektdqc",
+      "s5d53zcape",
+      "mqnv77mnua",
+      "xhsfjx2vhd",
+      "edg616r9zb",
+      "df9rbwliao",
+      "iblsgg7xgw",
+      "4e2e47pgfa",
+      "nl1gx1y69j",
+      "4xjpposhch",
+      "2bbmoql2c7",
+      "wkl0jnw3ir",
+      "i9s76qdpfi",
+      "0iqmywcr83"
+    ]
+  },
+  {
+    "method": "Alchemical Revolution",
+    "eligibility": "Stamped foil launch kit for local events",
+    "dateLabel": "Product release",
+    "availability": "Jan 26, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/alchemical-revolution-event-packs-and-launch-promos"
+    ],
+    "editionIds": [
+      "c26bn55g9b",
+      "1i4p0mr492",
+      "gq56djg0bo"
+    ]
+  },
+  {
+    "method": "Nationals",
+    "eligibility": "Four nonfoil copies for eligible preregistered players",
+    "dateLabel": "Availability",
+    "availability": "Mar 2, 2024 onward",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2024-breakdown-and-pre-registration-information"
+    ],
+    "editionIds": [
+      "85xb4y7f32"
+    ]
+  },
+  {
+    "method": "Ascent Worlds",
+    "eligibility": "Entry package, foil by tier",
+    "dateLabel": "Event",
+    "availability": "May 11, 2024 to May 12, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-worlds-ticket-packages-and-location"
+    ],
+    "editionIds": [
+      "Zqdd531d88"
+    ]
+  },
+  {
+    "method": "Ascent Worlds",
+    "eligibility": "Super VIP package",
+    "dateLabel": "Event",
+    "availability": "May 11, 2024 to May 12, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-worlds-ticket-packages-and-location"
+    ],
+    "editionIds": [
+      "96c75b5dbd"
+    ]
+  },
+  {
+    "method": "ALC Store Championship",
+    "eligibility": "Winner receives a Nationals qualifier",
+    "dateLabel": "Availability",
+    "availability": "after Mar 9, 2024 to Apr 30, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/alchemical-revolution-store-championship-application"
+    ],
+    "editionIds": [
+      "Auizkwj12m"
+    ]
+  },
+  {
+    "method": "Nationals",
+    "eligibility": "Submit matching qualifier for CPR upgrade",
+    "dateLabel": "Availability",
+    "availability": "2025 Nationals",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2025-information"
+    ],
+    "editionIds": [
+      "m9bvWCyWsC",
+      "lObzMQy7rO",
+      "XjB6Ofshyj",
+      "NFpQjXlskq",
+      "pp12CvxWZE",
+      "GJW0oFYZCF",
+      "tTFFH1OnSO"
+    ]
+  },
+  {
+    "method": "Ascent or Regional",
+    "eligibility": "Nationals qualifier prize",
+    "dateLabel": "Availability",
+    "availability": "2024 qualifying season",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2025-information"
+    ],
+    "editionIds": [
+      "q3hvrj5bcb"
+    ]
+  },
+  {
+    "method": "Worlds cosplay",
+    "eligibility": "Nonfoil participation and foil contest prize",
+    "dateLabel": "Event",
+    "availability": "May 11, 2024 to May 12, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/cosplay-details",
+      "https://www.gatcg.com/article/ascent-worlds-ticket-packages-and-location"
+    ],
+    "editionIds": [
+      "opIZ01nzaq"
+    ]
+  },
+  {
+    "method": "Worlds cosplay",
+    "eligibility": "Contest prize",
+    "dateLabel": "Event",
+    "availability": "May 11, 2024 to May 12, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/cosplay-details",
+      "https://www.gatcg.com/article/ascent-worlds-ticket-packages-and-location"
+    ],
+    "editionIds": [
+      "c56d6a9cZA"
+    ]
+  },
+  {
+    "method": "Worlds",
+    "eligibility": "Four stamped foil copies for qualified players",
+    "dateLabel": "Pickup",
+    "availability": "May 2024",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2024-breakdown-and-pre-registration-information"
+    ],
+    "editionIds": [
+      "a45b4b4Plo"
+    ]
+  },
+  {
+    "method": "Path of Silver",
+    "eligibility": "Top eight in Mystique, Ferocity or Valor",
+    "dateLabel": "Event",
+    "availability": "May 11, 2024 to May 12, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/worlds-path-of-silver"
+    ],
+    "editionIds": [
+      "liaohblsgg"
+    ]
+  },
+  {
+    "method": "Ascent Taipei",
+    "eligibility": "Entry promo",
+    "dateLabel": "Event",
+    "availability": "Jun 8, 2024 to Jun 9, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-taipei-announcement"
+    ],
+    "editionIds": [
+      "jyhlusgp77"
+    ]
+  },
+  {
+    "method": "Mercurial Heart",
+    "eligibility": "Stamped local store launch kit",
+    "dateLabel": "Product release",
+    "availability": "May 17, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/mrc2010221"
+    ],
+    "editionIds": [
+      "qw4o1n4gyg",
+      "okxl1px1y6"
+    ]
+  },
+  {
+    "method": "Ascent Worlds",
+    "eligibility": "Path of Silver top eight overall",
+    "dateLabel": "Event",
+    "availability": "May 11, 2024 to May 12, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/worlds-path-of-silver"
+    ],
+    "editionIds": [
+      "IZo1n210lm"
+    ]
+  },
+  {
+    "method": "Store Championship",
+    "eligibility": "Winner receives a Nationals qualifier",
+    "dateLabel": "Availability",
+    "availability": "2025 Nationals qualification",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2025-information",
+      "https://www.gatcg.com/article/store-championship-faq-and-guidelines"
+    ],
+    "editionIds": [
+      "c5dae92loi"
+    ]
+  },
+  {
+    "method": "Regional",
+    "eligibility": "Nationals qualifier prize",
+    "dateLabel": "Availability",
+    "availability": "2024 qualifying season",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2025-information"
+    ],
+    "editionIds": [
+      "3de9f6c1ae"
+    ]
+  },
+  {
+    "method": "Ascent Taipei",
+    "eligibility": "Top 32",
+    "dateLabel": "Event",
+    "availability": "Jun 8, 2024 to Jun 9, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-taipei-announcement"
+    ],
+    "editionIds": [
+      "36k10jvfwq"
+    ]
+  },
+  {
+    "method": "Ascent Chicago",
+    "eligibility": "Top eight",
+    "dateLabel": "Event",
+    "availability": "Aug 3, 2024 to Aug 4, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-chicago-2024"
+    ],
+    "editionIds": [
+      "poqwen120n"
+    ]
+  },
+  {
+    "method": "Regional entry",
+    "eligibility": "Sapphire Pack with one random foil",
+    "dateLabel": "Availability",
+    "availability": null,
+    "sources": [
+      "https://ga-mainsite-common.s3.us-west-2.amazonaws.com/media/GA_Regionals_Operations_Doc_PRD_15cfe8b3de.pdf#page=8"
+    ],
+    "editionIds": [
+      "4y7f32uk3i",
+      "a8n3koltv5",
+      "klszvfq3hv",
+      "rj5bcbe4z4",
+      "pyx9bd7pzu",
+      "5veutc0c25",
+      "n5d8ljzevp",
+      "nv7hwnua6r",
+      "sftw2vhnnm",
+      "q6af099kno",
+      "j0a5uijyhl",
+      "usgp77qw4o",
+      "1n4gygokxl",
+      "1px1y6isyz",
+      "5li24qu8d6",
+      "17gzdyfs0s",
+      "qmywc18cai",
+      "tu9agxk4f2",
+      "6jpi300z3s",
+      "otewmx02wd",
+      "xj85xb4y7f",
+      "32uk3ir1o0",
+      "qtb31xa8n3",
+      "koltv5klsz",
+      "vfq3hvrj5b",
+      "cbe4z4pyx9",
+      "bd7pzuj68m",
+      "tc0c25n5d8",
+      "ljzevpnv7h",
+      "wnua6rsftw",
+      "2vhnnmq6af",
+      "099knoj0a5",
+      "uijyhlusgp",
+      "77qw4o1n4g",
+      "ygokxl1px1",
+      "y6isyz5li2",
+      "4qu8d6sppo"
+    ]
+  },
+  {
+    "method": "Ascent Singapore",
+    "eligibility": "Path of Silver category score prize",
+    "dateLabel": "Event",
+    "availability": "Sep 28, 2024 to Sep 29, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/Ascent-Singapore-2024-Recap",
+      "https://www.gatcg.com/article/ascent-singapore-2024"
+    ],
+    "editionIds": [
+      "a4wZF39Kqy"
+    ]
+  },
+  {
+    "method": "Revelfest",
+    "eligibility": "Draw winners receive the card with MRC rank rewards",
+    "dateLabel": "Draw",
+    "availability": "after Oct 25, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/omnidex-mercurial-heart-season-rank-rewards-notice"
+    ],
+    "editionIds": [
+      "480r4e3w10"
+    ]
+  },
+  {
+    "method": "AMB Store Championship",
+    "eligibility": "Winner receives a Nationals qualifier",
+    "dateLabel": "Availability",
+    "availability": "Nov 16, 2024 to Feb 2025",
+    "sources": [
+      "https://www.gatcg.com/article/mortal-ambition-store-championships"
+    ],
+    "editionIds": [
+      "wtfe5umsgo"
+    ]
+  },
+  {
+    "method": "Mortal Ambition Regional",
+    "eligibility": "Nationals qualifier prize",
+    "dateLabel": "Event",
+    "availability": "Nov 16, 2024 to Feb 2025",
+    "sources": [
+      "https://www.gatcg.com/article/mortal-ambition-regionals",
+      "https://www.gatcg.com/article/nationals-2025-information"
+    ],
+    "editionIds": [
+      "6cuig7d63c"
+    ]
+  },
+  {
+    "method": "Ascent Utrecht",
+    "eligibility": "Top 32",
+    "dateLabel": "Event",
+    "availability": "Jan 25, 2025 to Jan 26, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-utrecht-2025"
+    ],
+    "editionIds": [
+      "x99w8eraxx"
+    ]
+  },
+  {
+    "method": "Ascent Utrecht",
+    "eligibility": "Entry promo",
+    "dateLabel": "Event",
+    "availability": "Jan 25, 2025 to Jan 26, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-utrecht-2025"
+    ],
+    "editionIds": [
+      "8hx5it6xku"
+    ]
+  },
+  {
+    "method": "AMB Store Championship",
+    "eligibility": "32 stamped copies per store prize kit",
+    "dateLabel": "Availability",
+    "availability": "Nov 16, 2024 to Feb 2025",
+    "sources": [
+      "https://www.gatcg.com/article/mortal-ambition-store-championships"
+    ],
+    "editionIds": [
+      "50ydsvtyor"
+    ]
+  },
+  {
+    "method": "Regional entry",
+    "eligibility": "AMB Sapphire Pack with one random foil",
+    "dateLabel": "Event",
+    "availability": "Nov 16, 2024 to Feb 2025",
+    "sources": [
+      "https://www.gatcg.com/article/mortal-ambition-regionals"
+    ],
+    "editionIds": [
+      "jat8yb15h4",
+      "g0pvb5opp2",
+      "gne14eqh03",
+      "wbcozpiyxk",
+      "1yojfn9h2k",
+      "5157a75tk9",
+      "4s7e1s4j80",
+      "0y70wyimx5",
+      "wubyks276f",
+      "9jud3me1b1",
+      "wbfq66tiag",
+      "nwsz8loh7n",
+      "o1cyvjd9kj",
+      "qbmdnazyeb",
+      "ryeo8nc7nj",
+      "f0wenxp6jp",
+      "1gnec6ks37",
+      "un83xp82y2",
+      "ij3xmpnb6p",
+      "7ungilyl5o",
+      "crkfz77fzl",
+      "p8bwkgkrnu",
+      "tgymiqbzs1",
+      "g29edh85du",
+      "zvwedqdxh0",
+      "4s7783472f",
+      "o8d63d61dr"
+    ]
+  },
+  {
+    "method": "Ascent Melbourne",
+    "eligibility": "Path of Steel top eight",
+    "dateLabel": "Event",
+    "availability": "Sep 12, 2026 to Sep 13, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-melbourne-2026"
+    ],
+    "editionIds": [
+      "oygqvol4so"
+    ]
+  },
+  {
+    "method": "Ascent Santa Clara",
+    "eligibility": "Path of Steel top eight",
+    "dateLabel": "Event",
+    "availability": "Dec 7, 2024 to Dec 8, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-santa-clara"
+    ],
+    "editionIds": [
+      "sadde31r0b"
+    ]
+  },
+  {
+    "method": "Kongming, Yuletide Cheer",
+    "eligibility": "Three nonfoils and one foil per set",
+    "dateLabel": "Planned shipping",
+    "availability": "Feb 2025 to Apr 2025",
+    "sources": [
+      "https://www.gatcg.com/article/kongming-yuletide-cheer-merchandise-set"
+    ],
+    "editionIds": [
+      "sg3XcZN3TG"
+    ]
+  },
+  {
+    "method": "Kongming, Yuletide Cheer",
+    "eligibility": "Chance of a CPR in the foil slot",
+    "dateLabel": "Planned shipping",
+    "availability": "Feb 2025 to Apr 2025",
+    "sources": [
+      "https://www.gatcg.com/article/kongming-yuletide-cheer-merchandise-set"
+    ],
+    "editionIds": [
+      "yHQ0pn3uXT"
+    ]
+  },
+  {
+    "method": "Ascent Santa Clara",
+    "eligibility": "Path of Silver category score prize",
+    "dateLabel": "Event",
+    "availability": "Dec 7, 2024 to Dec 8, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/recap-ascent-santa-clara-2024",
+      "https://www.gatcg.com/article/ascent-santa-clara"
+    ],
+    "editionIds": [
+      "rf9ez2c3n8"
+    ]
+  },
+  {
+    "method": "World Championship",
+    "eligibility": "Tournament winner",
+    "dateLabel": "Availability",
+    "availability": "2025 Worlds",
+    "sources": [
+      "https://api.gatcg.com/cards/images/l1hbQvhLCE.jpg"
+    ],
+    "editionIds": [
+      "l1hbQvhLCE"
+    ]
+  },
+  {
+    "method": "Supporter Pack 3",
+    "eligibility": "Random CPR pull",
+    "dateLabel": "Product release",
+    "availability": "Jun 27, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/introducing-supporter-pack-3"
+    ],
+    "editionIds": [
+      "wka2WRwXly"
+    ]
+  },
+  {
+    "method": "Nationals",
+    "eligibility": "Day two qualifiers",
+    "dateLabel": "Availability",
+    "availability": "Apr 5, 2025 to May 25, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2025-information"
+    ],
+    "editionIds": [
+      "SSgbxE61Z4"
+    ]
+  },
+  {
+    "method": "Nationals",
+    "eligibility": "Gauntlet or Worlds qualification, quantity by finish",
+    "dateLabel": "Availability",
+    "availability": "Apr 5, 2025 to May 25, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2025-information"
+    ],
+    "editionIds": [
+      "dLq6BAJHIc"
+    ]
+  },
+  {
+    "method": "Ascent Worlds Singapore",
+    "eligibility": "Path of Steel top four teams",
+    "dateLabel": "Event",
+    "availability": "Aug 14, 2026 to Aug 16, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-worlds-2026"
+    ],
+    "editionIds": [
+      "OKJyfFMdKf"
+    ]
+  },
+  {
+    "method": "Worlds 2025",
+    "eligibility": "Path of Silver overall top eight",
+    "dateLabel": "Availability",
+    "availability": "Worlds 2025",
+    "sources": [
+      "https://www.gatcg.com/article/Path-of-Silver-Update"
+    ],
+    "editionIds": [
+      "szknbabbwd"
+    ]
+  },
+  {
+    "method": "Ascent Osaka",
+    "eligibility": "Path of Steel top eight",
+    "dateLabel": "Event",
+    "availability": "Oct 31, 2026 to Nov 1, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-osaka-2026"
+    ],
+    "editionIds": [
+      "PVQvLidigt"
+    ]
+  },
+  {
+    "method": "Taipei festival",
+    "eligibility": "Grand Archive booth foil, Limnos booth nonfoil",
+    "dateLabel": "Event",
+    "availability": "Feb 6, 2025 to Feb 10, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/Limnos-promotional-collaboration"
+    ],
+    "editionIds": [
+      "LoRGiUdXep"
+    ]
+  },
+  {
+    "method": "Abyssal Heaven",
+    "eligibility": "Foil in the local store launch kit",
+    "dateLabel": "Product release",
+    "availability": "Mar 7, 2025",
+    "sources": [
+      "https://ga-mainsite-common.s3.us-west-2.amazonaws.com/media/HVN_Product_Sheet_v1_82e2abef10.pdf#page=6",
+      "https://www.gatcg.com/article/lgs-exclusives"
+    ],
+    "editionIds": [
+      "w5mRbFXdvd",
+      "CcxESGXhlh"
+    ]
+  },
+  {
+    "method": "HVN Store Championship",
+    "eligibility": "Winner receives a Nationals qualifier",
+    "dateLabel": "Availability",
+    "availability": "2025 HVN season",
+    "sources": [
+      "https://www.gatcg.com/article/abyssal-heaven-store-championships"
+    ],
+    "editionIds": [
+      "lmcLnuLNan"
+    ]
+  },
+  {
+    "method": "Abyssal Heaven Regional",
+    "eligibility": "Nationals qualifier prize",
+    "dateLabel": "Availability",
+    "availability": "2025 HVN season",
+    "sources": [
+      "https://www.gatcg.com/article/abyssal-heaven-regionals",
+      "https://www.gatcg.com/article/nationals-2026-information"
+    ],
+    "editionIds": [
+      "i1bXBGo4hs"
+    ]
+  },
+  {
+    "method": "Ascent",
+    "eligibility": "Nationals qualifier prize",
+    "dateLabel": "Availability",
+    "availability": "2026 Nationals qualification",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2026-information"
+    ],
+    "editionIds": [
+      "XUI3Ma97Bn",
+      "pEmsTSl6zG",
+      "SM5SqYWSbX"
+    ]
+  },
+  {
+    "method": "HVN Store Championship",
+    "eligibility": "32 stamped copies per store prize kit",
+    "dateLabel": "Availability",
+    "availability": "2025 HVN season",
+    "sources": [
+      "https://www.gatcg.com/article/abyssal-heaven-store-championships"
+    ],
+    "editionIds": [
+      "vgkkQcBeSe"
+    ]
+  },
+  {
+    "method": "Path of Silver",
+    "eligibility": "Trade four cards for nonfoil or five for foil",
+    "dateLabel": "Event",
+    "availability": "Worlds 2025",
+    "sources": [
+      "https://www.gatcg.com/article/Path-of-Silver-Update"
+    ],
+    "editionIds": [
+      "5gb7e00aWA"
+    ]
+  },
+  {
+    "method": "Regional entry",
+    "eligibility": "HVN Sapphire Pack with one random foil",
+    "dateLabel": "Availability",
+    "availability": "2025 HVN season",
+    "sources": [
+      "https://www.gatcg.com/article/abyssal-heaven-regionals"
+    ],
+    "editionIds": [
+      "quKo9YIjX2",
+      "MQM7dDYw5O",
+      "WHT7MWjEYS",
+      "2mqkxdAaiz",
+      "ZTjGk3mRPJ",
+      "rKOpg6hrIk",
+      "WoyfIkT2Ey",
+      "1FdEqy4X7o",
+      "j8VZFlV6hK",
+      "SXy6ujjCxB",
+      "3fvHBR4USC",
+      "tAWiDTqw9N",
+      "dmWt8Qmqe4",
+      "LnniBeHHF7",
+      "Wtx1yaLXi0",
+      "oSxJe7Rgxc",
+      "KDplg8vAHL",
+      "KuKaajy5WG",
+      "anlwG6Ylkv",
+      "q8mu0AjeSh",
+      "GzIO8WBap5",
+      "qlSsdsfWAv",
+      "cTxMyJwQTQ",
+      "lyBbGkdxMk",
+      "cgb0ndhY9O",
+      "vY5jjP3AH8",
+      "fvjhUpabeF",
+      "azRRtd9B2c",
+      "PBvFtKLGBI",
+      "xx0v62x81K",
+      "yjS7rvcIRl",
+      "Ki2T3oBdUr",
+      "RZ1aI5PJyB",
+      "oQ7U1WnmSK",
+      "Q0cUeegh8S",
+      "vOVKp7s9lG",
+      "hHHBBP751R",
+      "y1KlfWdbA6",
+      "PeEASPp7wP",
+      "cxcxumiTSP",
+      "qwBUCpiDlj",
+      "idSLyXc5Yf",
+      "INaXmyyFyj"
+    ]
+  },
+  {
+    "method": "Creator’s Guild",
+    "eligibility": "One CPR per eligible partner per first-edition release",
+    "dateLabel": "Availability",
+    "availability": "DTR, PTM, RDO and PRD seasons",
+    "sources": [
+      "https://www.gatcg.com/article/the-creators-guild"
+    ],
+    "editionIds": [
+      "KqibwbvIpi"
+    ]
+  },
+  {
+    "method": "Revelfest",
+    "eligibility": "Store giveaways for participants and a foil draw with season rewards",
+    "dateLabel": "Availability",
+    "availability": "Jul 18, 2025 to Jul 25, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/revelfest-update-announcement"
+    ],
+    "editionIds": [
+      "Kofoxxkm28"
+    ]
+  },
+  {
+    "method": "DTR Store Championship",
+    "eligibility": "Winner receives a Nationals qualifier",
+    "dateLabel": "Availability",
+    "availability": "Aug 16, 2025 to Nov 30, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/dtr-store-championship-list",
+      "https://www.gatcg.com/article/dtr-store-championships"
+    ],
+    "editionIds": [
+      "2Q2j1bDNVw"
+    ]
+  },
+  {
+    "method": "Distorted Reflections Regional",
+    "eligibility": "Nationals qualifier prize",
+    "dateLabel": "Availability",
+    "availability": "2025 DTR season",
+    "sources": [
+      "https://www.gatcg.com/article/dtr-regionals",
+      "https://www.gatcg.com/article/nationals-2026-information"
+    ],
+    "editionIds": [
+      "S9T7HK09bP"
+    ]
+  },
+  {
+    "method": "DTR Store Championship",
+    "eligibility": "32 stamped copies per store prize kit",
+    "dateLabel": "Availability",
+    "availability": "Aug 16, 2025 to Nov 30, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/dtr-store-championship-list",
+      "https://www.gatcg.com/article/dtr-store-championships"
+    ],
+    "editionIds": [
+      "RvkEhbuWMj"
+    ]
+  },
+  {
+    "method": "Revelfest",
+    "eligibility": "Store giveaways for participants and a foil draw with season rewards",
+    "dateLabel": "Availability",
+    "availability": "Nov 28, 2025 to Dec 5, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/dtr-revelfest-information"
+    ],
+    "editionIds": [
+      "8wX5vbwzYD"
+    ]
+  },
+  {
+    "method": "Regional entry",
+    "eligibility": "DTR Sapphire Pack with one random foil",
+    "dateLabel": "Availability",
+    "availability": "2025 DTR season",
+    "sources": [
+      "https://www.gatcg.com/article/dtr-regionals"
+    ],
+    "editionIds": [
+      "uOBi22WxvS",
+      "iveOuieEiE",
+      "iokiIfSQ1a",
+      "olFR71yzcL",
+      "eA9eIrVMK7",
+      "Fs8QtFG5TB",
+      "gFiqLCD8wA",
+      "wdHrDYTGHD",
+      "kdx2xpVKVI",
+      "ECHLGgac88",
+      "hZkZnEKOn2",
+      "Mir8OYPIJk",
+      "iJlA41YwBm",
+      "YGEENIvNTc",
+      "lEO6iZYkGV",
+      "Fr7Ja0AZy9",
+      "gJ0p3BqmYm",
+      "N3FAPGbZUo",
+      "ZLmMJ83gtT",
+      "LucF0S62WE",
+      "J0fC0imp8d",
+      "Pvl7Azi9lg",
+      "icXwmSeByP",
+      "0cvIdODabQ",
+      "lHfxXjUJv4",
+      "ikbXxrlmgd",
+      "rj25BE7mF7",
+      "0bZfKxr4Ac",
+      "5XQa1DFhEe",
+      "JPOWnTmxGt",
+      "QAHYMG4W4U",
+      "M73gq4L7eR",
+      "jTF3RiKOGR",
+      "TFWgZvusVG",
+      "9rkIBJZ8Ck",
+      "1mxytLcmc8",
+      "ssIZaAIAZW",
+      "dzUD6mt63T",
+      "DrgLumqeRT",
+      "073L053Iz4",
+      "HtMoA8flDm"
+    ]
+  },
+  {
+    "method": "Anime Expo",
+    "eligibility": "Convention giveaway",
+    "dateLabel": "Event",
+    "availability": "Jul 3, 2025 to Jul 6, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/announcement-convention-promo-and-quicksilver-cup",
+      "https://www.anime-expo.org/ax/schedule-2025/"
+    ],
+    "editionIds": [
+      "qtPcanay9A"
+    ]
+  },
+  {
+    "method": "PTM Store Championship",
+    "eligibility": "Winner receives a Nationals qualifier",
+    "dateLabel": "Availability",
+    "availability": "Dec 26, 2025 to Mar 31, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ptm-store-championships",
+      "https://www.gatcg.com/article/ptm-store-championship-application-notice"
+    ],
+    "editionIds": [
+      "F2t9zyVo8h"
+    ]
+  },
+  {
+    "method": "Phantom Monarchs Regional",
+    "eligibility": "Nationals qualifier prize",
+    "dateLabel": "Event",
+    "availability": "Jan 17, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/phantom-monarchs-regionals"
+    ],
+    "editionIds": [
+      "frJTYVP7bc"
+    ]
+  },
+  {
+    "method": "PTM Store Championship",
+    "eligibility": "32 stamped copies per store prize kit",
+    "dateLabel": "Availability",
+    "availability": "Dec 26, 2025 to Mar 31, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ptm-store-championships",
+      "https://www.gatcg.com/article/ptm-store-championship-application-notice"
+    ],
+    "editionIds": [
+      "uUbRlF7tHD"
+    ]
+  },
+  {
+    "method": "Revelfest",
+    "eligibility": "Store giveaways for participants and a foil draw with season rewards",
+    "dateLabel": "Availability",
+    "availability": "Mar 27, 2026 to Apr 3, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/phantom-monarchs-revelfest-information"
+    ],
+    "editionIds": [
+      "E2t3pUCGWB"
+    ]
+  },
+  {
+    "method": "Regional entry",
+    "eligibility": "PTM Sapphire Pack with one random foil",
+    "dateLabel": "Availability",
+    "availability": "2026 PTM Regionals",
+    "sources": [
+      "https://www.gatcg.com/article/phantom-monarchs-regionals"
+    ],
+    "editionIds": [
+      "65FKnpxW33",
+      "bQ3DI4a934",
+      "vHa1KtCHdr",
+      "PLzcMSvq05",
+      "TxLROtckLp",
+      "iMe1QIiqCN",
+      "b5pUVGMF0Z",
+      "KhpT99CHOC",
+      "XEBuIGWULs",
+      "hlL42eqFZ2",
+      "Tc37wcHDUi",
+      "3lplz1nGBy",
+      "mtBHxuyOy9",
+      "ywaIvocRGG",
+      "v7vorPXpTv",
+      "8SuCiFINzM",
+      "UVfpeTv6Bl",
+      "Vig9ak9ADr",
+      "vFlTkYJbCQ",
+      "a2C2cNbE3d",
+      "OEly0dYjxm",
+      "kHoT5f4Be3",
+      "d1SDpRzSnN",
+      "GbAO9CDtCx",
+      "wusEbW2X8m",
+      "IRXb8h1rEB"
+    ]
+  },
+  {
+    "method": "Hoshikawa Sara",
+    "eligibility": "Free at AnimeJapan booth J20, foil via booth activities",
+    "dateLabel": "Event",
+    "availability": "Mar 22, 2025 to Mar 23, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/Hoshikawa_Sara_Collaboration"
+    ],
+    "editionIds": [
+      "J1O6YnRo8u"
+    ]
+  },
+  {
+    "method": "Ascent Akihabara",
+    "eligibility": "General admission, VIP foil",
+    "dateLabel": "Event",
+    "availability": "Nov 22, 2025 to Nov 23, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/Hoshikawa_Sara_Collaboration",
+      "https://www.gatcg.com/article/ascent-aki-2025"
+    ],
+    "editionIds": [
+      "CBRUhIzWV7"
+    ]
+  },
+  {
+    "method": "Ascent Akihabara",
+    "eligibility": "Stamped CPR for the Path of Steel top 100",
+    "dateLabel": "Event",
+    "availability": "Nov 22, 2025 to Nov 23, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/Hoshikawa_Sara_Collaboration",
+      "https://www.gatcg.com/article/ascent-aki-2025"
+    ],
+    "editionIds": [
+      "3IQLMKdJK5"
+    ]
+  },
+  {
+    "method": "Hoshikawa Sara",
+    "eligibility": "Japanese partner store prize, foil for store champions and regional winners",
+    "dateLabel": "Availability",
+    "availability": "Mar 29, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/Hoshikawa_Sara_Collaboration"
+    ],
+    "editionIds": [
+      "cy3b5JTHZs"
+    ]
+  },
+  {
+    "method": "World Championship",
+    "eligibility": "Tournament winner",
+    "dateLabel": "Availability",
+    "availability": "2026 Worlds",
+    "sources": [
+      "https://api.gatcg.com/cards/images/tlTsnFNlat.jpg"
+    ],
+    "editionIds": [
+      "tlTsnFNlat"
+    ]
+  },
+  {
+    "method": "Supporter Pack 4",
+    "eligibility": "Random CPR pull",
+    "dateLabel": "Product release",
+    "availability": "Jul 2, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/introducing-supporter-pack-4"
+    ],
+    "editionIds": [
+      "dIkLGC8vE7"
+    ]
+  },
+  {
+    "method": "Nationals",
+    "eligibility": "Day two qualifiers • foil",
+    "dateLabel": "Availability",
+    "availability": "May 8, 2026 to Jun 28, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2026-information"
+    ],
+    "editionIds": [
+      "5DZyldzouU"
+    ]
+  },
+  {
+    "method": "Nationals",
+    "eligibility": "CPR prize by final placing, quantity varies by regional prize chart",
+    "dateLabel": "Availability",
+    "availability": "May 8, 2026 to Jun 28, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/nationals-2026-information"
+    ],
+    "editionIds": [
+      "ux7V6NILkj"
+    ]
+  },
+  {
+    "method": "Ascent Worlds Singapore",
+    "eligibility": "Ticket package, finish by tier",
+    "dateLabel": "Event",
+    "availability": "Aug 14, 2026 to Aug 16, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-worlds-2026"
+    ],
+    "editionIds": [
+      "FJSmoLZ1dh"
+    ]
+  },
+  {
+    "method": "Ascent Worlds Singapore",
+    "eligibility": "Super VIP package",
+    "dateLabel": "Event",
+    "availability": "Aug 14, 2026 to Aug 16, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-worlds-2026"
+    ],
+    "editionIds": [
+      "j1uctXPlHY"
+    ]
+  },
+  {
+    "method": "Worlds Singapore",
+    "eligibility": "Path of Silver top eight overall, stamped CPR",
+    "dateLabel": "Event",
+    "availability": "Aug 14, 2026 to Aug 16, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/recap-worlds-2026",
+      "https://www.gatcg.com/article/ascent-worlds-2026"
+    ],
+    "editionIds": [
+      "pEzLKnJVzv"
+    ]
+  },
+  {
+    "method": "Ascent Manila",
+    "eligibility": "Trade two eligible Mortal Ambition First Edition CSRs for one CPR",
+    "dateLabel": "Event",
+    "availability": "Jan 3, 2026 to Jan 4, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/mortal-ambition-csr-redemption-event"
+    ],
+    "editionIds": [
+      "SQcZzeGM7i"
+    ]
+  },
+  {
+    "method": "TCGplayer",
+    "eligibility": "First 4,500 eligible orders of $100 or more",
+    "dateLabel": "Availability",
+    "availability": "Jan 29, 2026",
+    "sources": [
+      "https://seller.tcgplayer.com/blog/get-your-exclusive-grand-archive-tcg-break-apart-promo-card"
+    ],
+    "editionIds": [
+      "pJJckOK8Cr"
+    ]
+  },
+  {
+    "method": "Lunar Blessings",
+    "eligibility": "Arisanna artwork, four matching nonfoils plus one random foil across sets",
+    "dateLabel": "On sale",
+    "availability": "Jan 27, 2026 global / Jan 28, 2026 Asia",
+    "sources": [
+      "https://www.gatcg.com/article/lunar-blessings-merchandise-set"
+    ],
+    "editionIds": [
+      "h3eTmElEIq"
+    ]
+  },
+  {
+    "method": "Lunar Blessings",
+    "eligibility": "Lorraine artwork, four matching nonfoils plus one random foil across sets",
+    "dateLabel": "On sale",
+    "availability": "Jan 27, 2026 global / Jan 28, 2026 Asia",
+    "sources": [
+      "https://www.gatcg.com/article/lunar-blessings-merchandise-set"
+    ],
+    "editionIds": [
+      "D3ok7tq33m"
+    ]
+  },
+  {
+    "method": "Lunar Blessings",
+    "eligibility": "Tristan artwork, four matching nonfoils plus one random foil across sets",
+    "dateLabel": "On sale",
+    "availability": "Jan 27, 2026 global / Jan 28, 2026 Asia",
+    "sources": [
+      "https://www.gatcg.com/article/lunar-blessings-merchandise-set"
+    ],
+    "editionIds": [
+      "RFINvlDt94"
+    ]
+  },
+  {
+    "method": "Lunar Blessings",
+    "eligibility": "Rai artwork, four matching nonfoils plus one random foil across sets",
+    "dateLabel": "On sale",
+    "availability": "Jan 27, 2026 global / Jan 28, 2026 Asia",
+    "sources": [
+      "https://www.gatcg.com/article/lunar-blessings-merchandise-set"
+    ],
+    "editionIds": [
+      "jn70csc6cE"
+    ]
+  },
+  {
+    "method": "RDO Store Championship",
+    "eligibility": "Winner receives a Nationals qualifier",
+    "dateLabel": "Availability",
+    "availability": "Apr 25, 2026 to Jul 31, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-store-championships",
+      "https://www.gatcg.com/article/Rdo-store-championship-application-notice"
+    ],
+    "editionIds": [
+      "L2Lx6JbMtO"
+    ]
+  },
+  {
+    "method": "Radiant Origins Regional",
+    "eligibility": "Nationals qualifier prize",
+    "dateLabel": "Event",
+    "availability": "Apr 25, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals"
+    ],
+    "editionIds": [
+      "BCLp1dlDJ2"
+    ]
+  },
+  {
+    "method": "Ascent",
+    "eligibility": "Nationals qualifier award",
+    "dateLabel": "Availability",
+    "availability": null,
+    "sources": [
+      "https://api.gatcg.com/cards/images/oVi8RyWstm.jpg"
+    ],
+    "editionIds": [
+      "oVi8RyWstm"
+    ]
+  },
+  {
+    "method": "Ascent Las Vegas",
+    "eligibility": "Entry promo",
+    "dateLabel": "Event",
+    "availability": "May 9, 2026 to May 10, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-lasvegas-2026"
+    ],
+    "editionIds": [
+      "TsCNSOJcI5"
+    ]
+  },
+  {
+    "method": "RDO Store Championship",
+    "eligibility": "32 stamped copies per store prize kit",
+    "dateLabel": "Availability",
+    "availability": "Apr 25, 2026 to Jul 31, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-store-championships",
+      "https://www.gatcg.com/article/Rdo-store-championship-application-notice"
+    ],
+    "editionIds": [
+      "domXcrn4t4"
+    ]
+  },
+  {
+    "method": "Revelfest",
+    "eligibility": "Store giveaways for participants and a foil draw with season rewards",
+    "dateLabel": "Availability",
+    "availability": "Aug 7, 2026 to Aug 13, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-revelfest-information"
+    ],
+    "editionIds": [
+      "x0MKei1gZ3"
+    ]
+  },
+  {
+    "method": "Seaside Splash",
+    "eligibility": "Nico artwork, four matching nonfoils plus one random foil across sets",
+    "dateLabel": "On sale",
+    "availability": "Sep 8, 2026 global / Sep 9, 2026 Asia",
+    "sources": [
+      "https://www.gatcg.com/article/seaside-splash-merchandise-set"
+    ],
+    "editionIds": [
+      "7XU8vIlCUo"
+    ]
+  },
+  {
+    "method": "Seaside Splash",
+    "eligibility": "Merlin artwork, four matching nonfoils plus one random foil across sets",
+    "dateLabel": "On sale",
+    "availability": "Sep 8, 2026 global / Sep 9, 2026 Asia",
+    "sources": [
+      "https://www.gatcg.com/article/seaside-splash-merchandise-set"
+    ],
+    "editionIds": [
+      "CrSH9Mev6F"
+    ]
+  },
+  {
+    "method": "Seaside Splash",
+    "eligibility": "Tonoris artwork, four matching nonfoils plus one random foil across sets",
+    "dateLabel": "On sale",
+    "availability": "Sep 8, 2026 global / Sep 9, 2026 Asia",
+    "sources": [
+      "https://www.gatcg.com/article/seaside-splash-merchandise-set"
+    ],
+    "editionIds": [
+      "fHM4IO6DYt"
+    ]
+  },
+  {
+    "method": "Ascent Osaka",
+    "eligibility": "Entry package, finish by tier",
+    "dateLabel": "Event",
+    "availability": "Oct 31, 2026 to Nov 1, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-osaka-2026"
+    ],
+    "editionIds": [
+      "t82uUpodsw"
+    ]
+  },
+  {
+    "method": "Distorted Reflections Alter Edition",
+    "eligibility": "One foil per New-to-Alter Bundle",
+    "dateLabel": "Product release",
+    "availability": "Oct 16, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/distorted-reflections-product-information",
+      "https://ga-mainsite-common.s3.us-west-2.amazonaws.com/media/Distorted_Reflections_Alter_Edtion_Product_Sheet_7d658a9d1b.pdf#page=3"
+    ],
+    "editionIds": [
+      "WmPfQHEZQd"
+    ]
+  },
+  {
+    "method": "Anime Matsuri",
+    "eligibility": "One promo pack per $40 in merchandise",
+    "dateLabel": "Event",
+    "availability": "Jul 29, 2022 to Jul 31, 2022",
+    "sources": [
+      "https://www.gatcg.com/article/anime-matsuri-2022"
+    ],
+    "editionIds": [
+      "9f4dd122bc"
+    ]
+  },
+  {
+    "method": "Anime Matsuri",
+    "eligibility": "Garapon lottery prize",
+    "dateLabel": "Event",
+    "availability": "Jul 29, 2022 to Jul 31, 2022",
+    "sources": [
+      "https://www.gatcg.com/article/anime-matsuri-2022"
+    ],
+    "editionIds": [
+      "b86fb93157"
+    ]
+  },
+  {
+    "method": "Collect-a-Con Long Beach",
+    "eligibility": "One promo pack per $40 in merchandise",
+    "dateLabel": "Event",
+    "availability": "Aug 20, 2022 to Aug 21, 2022",
+    "sources": [
+      "https://www.gatcg.com/article/collect-a-con-long-beach"
+    ],
+    "editionIds": [
+      "9f4dd122bc"
+    ]
+  },
+  {
+    "method": "Collect-a-Con Long Beach",
+    "eligibility": "Garapon lottery prize",
+    "dateLabel": "Event",
+    "availability": "Aug 20, 2022 to Aug 21, 2022",
+    "sources": [
+      "https://www.gatcg.com/article/collect-a-con-long-beach"
+    ],
+    "editionIds": [
+      "b86fb93157"
+    ]
+  },
+  {
+    "method": "Ascent Chicago",
+    "eligibility": "Entry promo",
+    "dateLabel": "Event",
+    "availability": "Aug 3, 2024 to Aug 4, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-chicago-2024"
+    ],
+    "editionIds": [
+      "jyhlusgp77"
+    ]
+  },
+  {
+    "method": "Ascent Chicago",
+    "eligibility": "Top 32",
+    "dateLabel": "Event",
+    "availability": "Aug 3, 2024 to Aug 4, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-chicago-2024"
+    ],
+    "editionIds": [
+      "36k10jvfwq"
+    ]
+  },
+  {
+    "method": "Ascent London",
+    "eligibility": "Trade two eligible Mortal Ambition First Edition CSRs for one CPR",
+    "dateLabel": "Event",
+    "availability": "Jan 24, 2026 to Jan 25, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/mortal-ambition-csr-redemption-event"
+    ],
+    "editionIds": [
+      "SQcZzeGM7i"
+    ]
+  },
+  {
+    "method": "Ascent Los Angeles",
+    "eligibility": "Trade two eligible Mortal Ambition First Edition CSRs for one CPR",
+    "dateLabel": "Event",
+    "availability": "Mar 28, 2026 to Mar 29, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/mortal-ambition-csr-redemption-event"
+    ],
+    "editionIds": [
+      "SQcZzeGM7i"
+    ]
+  },
+  {
+    "method": "Auckland Card Show",
+    "eligibility": "Quicksilver Cup day two stamped prize",
+    "dateLabel": "Event",
+    "availability": "Aug 9, 2025 to Aug 10, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/quicksilver-cup-2025"
+    ],
+    "editionIds": [
+      "qtPcanay9A"
+    ]
+  },
+  {
+    "method": "Ascent Dallas",
+    "eligibility": "Entry package, finish by tier",
+    "dateLabel": "Event",
+    "availability": "Dec 4, 2026 to Dec 6, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-dallas-2026"
+    ],
+    "editionIds": [
+      "t82uUpodsw"
+    ]
+  },
+  {
+    "method": "Singapore",
+    "eligibility": "Cosplay contest CPR prize",
+    "dateLabel": "Event",
+    "availability": "Sep 28, 2024 to Sep 29, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/Ascent-Singapore-2024-Recap",
+      "https://www.gatcg.com/article/ascent-singapore-2024"
+    ],
+    "editionIds": [
+      "c56d6a9cZA"
+    ]
+  },
+  {
+    "method": "Santa Clara",
+    "eligibility": "Cosplay contest CPR prize",
+    "dateLabel": "Event",
+    "availability": "Dec 7, 2024 to Dec 8, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/recap-ascent-santa-clara-2024",
+      "https://www.gatcg.com/article/ascent-santa-clara"
+    ],
+    "editionIds": [
+      "c56d6a9cZA"
+    ]
+  },
+  {
+    "method": "Worlds Singapore",
+    "eligibility": "Cosplay contest CPR prize",
+    "dateLabel": "Event",
+    "availability": "Aug 14, 2026 to Aug 16, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/recap-worlds-2026",
+      "https://www.gatcg.com/article/ascent-worlds-2026"
+    ],
+    "editionIds": [
+      "c56d6a9cZA"
+    ]
+  },
+  {
+    "method": "Dallas",
+    "eligibility": "Cosplay contest CPR prize",
+    "dateLabel": "Event",
+    "availability": "Dec 4, 2026 to Dec 6, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/recap-ascent-dallas-2026",
+      "https://www.gatcg.com/article/ascent-dallas-2026"
+    ],
+    "editionIds": [
+      "c56d6a9cZA"
+    ]
+  },
+  {
+    "method": "Ascent Worlds Singapore",
+    "eligibility": "Entry package, finish by tier",
+    "dateLabel": "Event",
+    "availability": "Aug 14, 2026 to Aug 16, 2026",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-worlds-2026"
+    ],
+    "editionIds": [
+      "TsCNSOJcI5"
+    ]
+  }
+]

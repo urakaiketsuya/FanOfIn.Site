@@ -142,7 +142,7 @@ export default function CardsBrowse() {
       <PageHeader spacing="contained" title="Cards" actions={<Button variant="ghost" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setExploreOpen(true); }}>Explore<DisclosureChevron /></Button>} />
       {exploreOpen && <DialogSheet title="Explore cards" onDismiss={() => setExploreOpen(false)}>
         <nav aria-label="Related card pages" className="grid gap-2">
-          {[["/cards/staples", "Card staples"], ["/cards/tags", "Tag galleries"], ["/cards/packages", "Packages"], ["/cards/stats", "Card stats"], ["/artists", "Browse artists"], ["/cards/search-reference", "Search reference"]].map(([to, label]) => <Link key={to} to={to} className="flex min-h-12 items-center rounded-lg px-3 text-ctp-blue hover:bg-ctp-surface0 focus-visible:outline-2">{label}</Link>)}
+          {[["/cards/promos", "Promo cards"], ["/cards/staples", "Card staples"], ["/cards/tags", "Tag galleries"], ["/cards/packages", "Packages"], ["/cards/stats", "Card stats"], ["/artists", "Browse artists"], ["/cards/search-reference", "Search reference"]].map(([to, label]) => <Link key={to} to={to} className="flex min-h-12 items-center rounded-lg px-3 text-ctp-blue hover:bg-ctp-surface0 focus-visible:outline-2">{label}</Link>)}
         </nav>
       </DialogSheet>}
       <div className="mt-3">
