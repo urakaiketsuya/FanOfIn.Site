@@ -13,7 +13,7 @@ Keep each change independently reviewable. Separate behavior fixes from structur
 | 4 ✓ | Index main, material and combined presence once per Spirit population. Reuse counts for lock placement and core selection. | Compare full ordered builds and evidence on identical inputs. Aim to halve 1,000-deck median time. |
 | 5 ✓ | Extract simple metric tiles and responsive grids from Builder calculators. Keep specialized charts independent. | Compare visual hierarchy, labels and keyboard flow on mobile and desktop |
 | 6 ✓ | Split My Decks metadata, publication and history from editing. Keep draft and request ownership stable. | Exercise failed saves, retries, version restore, tab URLs and focus restoration |
-| 7 | Extract independently managed views in Champion, Archetype and Deck detail. | Verify navigation, lazy loading and result parity |
+| 7 ✓ | Extract independently managed views in Champion, Archetype and Deck detail. | Verify navigation, lazy loading and result parity |
 | 8 | Review account and API duplication, remove confirmed dead paths and repeat profiling. | Compare production bundle, render timing, IndexedDB sync and mobile memory against pre-change captures |
 
 Before touching each UI or loading path, capture its browser baseline. Check 360–390 px and desktop layouts,
@@ -158,3 +158,22 @@ empty and expanded history, primer and history deep links, form validation, draf
 version creation, save and restore retries, cancellation, focus restoration, 48 px controls and overflow.
 No live account writes were performed. Run the focused tests from `app` with
 `TSX_TSCONFIG_PATH=tsconfig.app.json node --import tsx --test test/{ownedDeckActions,deckEditSession,deckVersionHistory,deckDraftChanges,deckEditing}.test.ts`.
+
+## Phase 7 results
+
+- `ChampionSimilarity` loads event names, similarity and composition evidence when the
+  Similar decks panel mounts. Secret champions retain their qualifying deck filter.
+- `ArchetypeVariants` owns the overlap and champion filters, expanded decklist and card lookup.
+  It stays mounted across tabs, gates decoding on the active view and resets local state by build ID.
+  The champion filter retains its existing browse preference key. Variant controls wrap on mobile.
+- `DeckSimilarity` indexes sightings and ranks distinct signatures inside the open disclosure.
+  The page retains the partition fallback, full deck lookup, sideboard choice and URL state.
+
+For browser parity, compare `/champions/Lorraine/stats?tab=similar`,
+`/archetypes/szgmmc?tab=variants` and `/decks/kzygtu?tab=related` against the same local snapshot.
+Check that default views skip similarity and full card index downloads. Open the views, compare
+ordered results, change the overlap threshold, switch tabs and return, then close the related
+disclosure with Enter and check that the URL switches to `?tab=performance`.
+
+Run the focused tests from `app` with
+`TSX_TSCONFIG_PATH=tsconfig.app.json node --import tsx --test test/{archetypeReport,championAccess,championMatchups,deckDetailData,observedBuildVariants,popularityAggregation,popularityWorkerClient}.test.ts`.

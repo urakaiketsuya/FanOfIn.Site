@@ -13,7 +13,7 @@ import { decodeCardLines, deckDetailPartition, secretDeckChampion, type DeckDeta
 import { useDeckPopularity, buildPopularDeck } from "../popular/useDeckPopularity";
 import { useDeckPopularityIndexData } from "../topdecks/data";
 import { usePlayerNameById, useEventNameById } from "../tournaments/data";
-import { useCardImpactData, useMatchupCardImpactData, useSimilarityData, useDeckCardIndexData } from "../archetypes/data";
+import { useCardImpactData, useMatchupCardImpactData, useDeckCardIndexData } from "../archetypes/data";
 import { useCardsByNames } from "../events/useCardsByNames";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import { useDeckWinConditions } from "./useDeckWinConditions";
@@ -33,12 +33,12 @@ import UserDecklistPanel from "../account/UserDecklistPanel";
 import UserDeckStats, { type DeckStatsTab } from "../account/UserDeckStats";
 import { toTopDecksListEntry } from "../topdecks/topDecksListEntry";
 import PageLayout from "../../components/layout/PageLayout";
-import Button from "../../components/ui/Button";
+import DeckSimilarity from "./DeckSimilarity";
 import Section from "../../components/ui/Section";
 import { InlineState, EmptyState } from "../../components/ui/ContentState";
 import MethodologyNote from "../../components/ui/MethodologyNote";
 import { encodeCustomDecks } from "../../lib/compareShareLink";
-import { DeckSightingHistory, SimilarDecksSection } from "./DeckDetailSections";
+import { DeckSightingHistory } from "./DeckDetailSections";
 import PlayerLink from "../players/PlayerLink";
 import { accountApi } from "../../lib/accountApi";
 import { trackEvent } from "../../lib/analytics";
@@ -95,7 +95,6 @@ export default function DeckDetail() {
     usePublishedDataStatus("analysis-matchup-card-impact","/data/analysis/matchup-card-impact.json",historyOpened),
   ];
   const historyError = historyStatuses.find(status=>status.phase === "error");
-  const similarityStatus = usePublishedDataStatus("analysis-similarity","/data/analysis/similarity.json",needsRelated);
   const popularityStatus = usePublishedDataStatus("analysis-deck-popularity-index", "/data/analysis/deck-popularity-index.json");
   const cardIndexStatus = usePublishedDataStatus("analysis-deck-card-index", "/data/analysis/deck-card-index.json");
   const eventNameById = useEventNameById();
@@ -271,35 +270,6 @@ export default function DeckDetail() {
     }
     return bars;
   }, [instances]);
-
-  const similarityData = useSimilarityData(needsRelated);
-  const deckIdToSignature = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const d of decks) {
-      for (const id of d.deckIds) map.set(id, d.signature);
-    }
-    return map;
-  }, [decks]);
-
-  const similarDecks = useMemo(() => {
-    if (!deck || !similarityData) return [];
-    const bestScoreBySignature = new Map<string, number>();
-    for (const deckId of deck.deckIds) {
-      const entry = similarityData.decks.find((d) => d.deckId === deckId);
-      if (!entry) continue;
-      for (const match of entry.topMatches) {
-        const targetSignature = deckIdToSignature.get(match.deckId);
-        if (!targetSignature || targetSignature === deck.signature) continue;
-        const existing = bestScoreBySignature.get(targetSignature);
-        if (existing === undefined || match.score > existing) bestScoreBySignature.set(targetSignature, match.score);
-      }
-    }
-    return Array.from(bestScoreBySignature.entries())
-      .map(([signature, score]) => ({ deck: decks.find((d) => d.signature === signature), score }))
-      .filter((s): s is { deck: (typeof decks)[number]; score: number } => !!s.deck)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 5);
-  }, [deck, similarityData, deckIdToSignature, decks]);
 
   if (loading || (!deck && fullUniverseError)) {
     return (
@@ -515,7 +485,18 @@ export default function DeckDetail() {
           if (!open && tab === "related") setTab("performance");
         }}>
           <summary className="flex min-h-control cursor-pointer list-none items-center justify-between font-semibold text-ctp-text [&::-webkit-details-marker]:hidden">Tournament sightings and similar decks<DisclosureChevron className="group-open:rotate-180" /></summary>
-          {needsRelated && <div className="space-y-8 pb-4"><DeckSightingHistory sightingsByMonth={sightingsByMonth} instances={instancesForList} playerName={playerName} />{fullUniverseError ? <div role="alert"><p>{fullUniverseError}</p><Button onClick={retryFullUniverse}>Retry similar decks</Button></div> : similarityStatus.phase === "error" ? <div role="alert"><p>Similar decks could not load.</p><button type="button" className="min-h-12 px-3 text-ctp-blue" onClick={similarityStatus.retry}>Retry similar decks</button></div> : fullUniverseLoading || !similarityData ? <InlineState>Loading similar decks…</InlineState> : <SimilarDecksSection decks={similarDecks} />}</div>}
+          {needsRelated && (
+            <div className="space-y-8 pb-4">
+              <DeckSightingHistory sightingsByMonth={sightingsByMonth} instances={instancesForList} playerName={playerName} />
+              <DeckSimilarity
+                deck={deck}
+                decks={decks}
+                loading={fullUniverseLoading}
+                error={fullUniverseError}
+                retry={retryFullUniverse}
+              />
+            </div>
+          )}
         </details>}
         {tab === "related" && <DeckStats buildId={myClusterId} decklist={decklist} cardsByName={cardsByName} format="STANDARD" championName={deck.championName} />}
         <UserDeckStats decklist={decklist} championName={deck.championName} format="STANDARD" title={deck.championName ?? "Deck"} extraTabs={deckStatsExtraTabs} />
