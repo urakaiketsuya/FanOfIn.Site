@@ -1748,5 +1748,888 @@
     "editionIds": [
       "TsCNSOJcI5"
     ]
+  },
+  {
+    "method": "Omnidex · Mercurial Heart",
+    "eligibility": "Peak rank of Bronze (600 CP) or higher. Foil mailed after the season. Complete Omnidex profile required by Oct 25 at 11:59 PM CST.",
+    "dateLabel": "Season start",
+    "availability": "May 23, 2024",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mercurial_Heart_Season_Guide.pdf#page=2",
+      "https://www.gatcg.com/article/omnidex-mercurial-heart-season-rank-rewards-notice"
+    ],
+    "editionIds": [
+      "yuutx1ckl1"
+    ]
+  },
+  {
+    "method": "Omnidex · Mercurial Heart",
+    "eligibility": "Peak rank of Silver (1,000 CP) or higher. Foil mailed after the season. Complete Omnidex profile required by Oct 25 at 11:59 PM CST.",
+    "dateLabel": "Season start",
+    "availability": "May 23, 2024",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mercurial_Heart_Season_Guide.pdf#page=2",
+      "https://www.gatcg.com/article/omnidex-mercurial-heart-season-rank-rewards-notice"
+    ],
+    "editionIds": [
+      "6qzppv6tvx"
+    ]
+  },
+  {
+    "method": "Omnidex · Mercurial Heart",
+    "eligibility": "Peak rank of Gold (1,500 CP) or higher. Foil mailed after the season. Complete Omnidex profile required by Oct 25 at 11:59 PM CST.",
+    "dateLabel": "Season start",
+    "availability": "May 23, 2024",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mercurial_Heart_Season_Guide.pdf#page=2",
+      "https://www.gatcg.com/article/omnidex-mercurial-heart-season-rank-rewards-notice"
+    ],
+    "editionIds": [
+      "44o00fq1oa"
+    ]
+  },
+  {
+    "method": "Omnidex · Mercurial Heart",
+    "eligibility": "Finish the season in the top 100 at Ascendant or higher with at least 1,500 CP. Mailed after the season. Complete Omnidex profile required by Oct 25 at 11:59 PM CST.",
+    "dateLabel": "Season start",
+    "availability": "May 23, 2024",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mercurial_Heart_Season_Guide.pdf#page=2",
+      "https://www.gatcg.com/article/omnidex-mercurial-heart-season-rank-rewards-notice"
+    ],
+    "editionIds": [
+      "JNn56sIbGc"
+    ]
+  },
+  {
+    "method": "Judge rewards · Mercurial Heart",
+    "eligibility": "One promo per level reached at season end across levels 5, 7, 9 and 11.",
+    "dateLabel": "Season start",
+    "availability": "May 23, 2024",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mercurial_Heart_Season_Guide.pdf#page=5"
+    ],
+    "editionIds": [
+      "14xwa7q1d8"
+    ]
+  },
+  {
+    "method": "Omnidex · Mortal Ambition",
+    "eligibility": "Peak rank of Bronze (600 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Oct 18, 2024",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mortal%20Ambition%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "soyks7rjf9"
+    ]
+  },
+  {
+    "method": "Omnidex · Mortal Ambition",
+    "eligibility": "Peak rank of Silver (1,000 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Oct 18, 2024",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mortal%20Ambition%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "zbh6gbyumt"
+    ]
+  },
+  {
+    "method": "Omnidex · Mortal Ambition",
+    "eligibility": "Peak rank of Gold (1,500 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Oct 18, 2024",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mortal%20Ambition%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "kdbm4n7a24"
+    ]
+  },
+  {
+    "method": "Omnidex · Mortal Ambition",
+    "eligibility": "Finish the season in the top 100 at Ascendant or higher with at least 1,500 CP. Mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Oct 18, 2024",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mortal%20Ambition%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "mhrh2lrtRt"
+    ]
+  },
+  {
+    "method": "Judge rewards · Mortal Ambition",
+    "eligibility": "Judge at least three events this season. One promo per level reached at season end across levels 5, 8, 11 and 14.",
+    "dateLabel": "Season start",
+    "availability": "Oct 18, 2024",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mortal%20Ambition%20Season%20Guide.pdf#page=5"
+    ],
+    "editionIds": [
+      "scmcnw34ek"
+    ]
+  },
+  {
+    "method": "Omnidex · Abyssal Heaven",
+    "eligibility": "Peak rank of Silver (1,000 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Mar 14, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Abyssal%20Heaven%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "tG2mPAKIIU"
+    ]
+  },
+  {
+    "method": "Omnidex · Abyssal Heaven",
+    "eligibility": "Peak rank of Gold (1,500 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Mar 14, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Abyssal%20Heaven%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "G5AaW2kvvi"
+    ]
+  },
+  {
+    "method": "Omnidex · Abyssal Heaven",
+    "eligibility": "Peak rank of Platinum (1,900 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Mar 14, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Abyssal%20Heaven%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "L8LzuRB2Sx"
+    ]
+  },
+  {
+    "method": "Omnidex · Abyssal Heaven",
+    "eligibility": "Finish the season in the top 100 at Ascendant or higher with at least 1,500 CP. Mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Mar 14, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Abyssal%20Heaven%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "aWtQSUFmxA"
+    ]
+  },
+  {
+    "method": "Judge rewards · Abyssal Heaven",
+    "eligibility": "Judge at least three events this season. One promo per level reached at season end across levels 6, 9, 13 and 16.",
+    "dateLabel": "Season start",
+    "availability": "Mar 14, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Abyssal%20Heaven%20Season%20Guide.pdf#page=5"
+    ],
+    "editionIds": [
+      "dEthNCCTMY"
+    ]
+  },
+  {
+    "method": "Omnidex · Distorted Reflections",
+    "eligibility": "Peak rank of Silver (1,000 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Aug 1, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Distorted%20Reflections%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "IMHkXAkIXu"
+    ]
+  },
+  {
+    "method": "Omnidex · Distorted Reflections",
+    "eligibility": "Peak rank of Gold (1,500 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Aug 1, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Distorted%20Reflections%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "GbmU1fj0ep"
+    ]
+  },
+  {
+    "method": "Omnidex · Distorted Reflections",
+    "eligibility": "Peak rank of Platinum (1,900 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Aug 1, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Distorted%20Reflections%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "AsYk9qAUYR"
+    ]
+  },
+  {
+    "method": "Judge rewards · Distorted Reflections",
+    "eligibility": "Judge at least three events this season. One promo per level reached at season end across levels 7, 12, 17 and 22.",
+    "dateLabel": "Season start",
+    "availability": "Aug 1, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Distorted%20Reflections%20Season%20Guide.pdf#page=6"
+    ],
+    "editionIds": [
+      "FaH7fjG7c1"
+    ]
+  },
+  {
+    "method": "Omnidex · Phantom Monarchs",
+    "eligibility": "Peak rank of Silver (1,000 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Dec 12, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Phantom%20Monarchs%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "VUZk9afBUR"
+    ]
+  },
+  {
+    "method": "Omnidex · Phantom Monarchs",
+    "eligibility": "Peak rank of Gold (1,500 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Dec 12, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Phantom%20Monarchs%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "rkJSsiZ15k"
+    ]
+  },
+  {
+    "method": "Omnidex · Phantom Monarchs",
+    "eligibility": "Peak rank of Platinum (1,900 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Dec 12, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Phantom%20Monarchs%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "RYlntxKv70"
+    ]
+  },
+  {
+    "method": "Judge rewards · Phantom Monarchs",
+    "eligibility": "Judge at least three events this season. One promo per level reached at season end across levels 7, 13, 18 and 23.",
+    "dateLabel": "Season start",
+    "availability": "Dec 12, 2025",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Phantom%20Monarchs%20Season%20Guide.pdf#page=7"
+    ],
+    "editionIds": [
+      "Rnp4csFs2l"
+    ]
+  },
+  {
+    "method": "Omnidex · Radiant Origins",
+    "eligibility": "Peak rank of Silver (1,000 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Apr 10, 2026",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "yLecVBd7Up"
+    ]
+  },
+  {
+    "method": "Omnidex · Radiant Origins",
+    "eligibility": "Peak rank of Gold (1,500 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Apr 10, 2026",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "91eitudHZg"
+    ]
+  },
+  {
+    "method": "Omnidex · Radiant Origins",
+    "eligibility": "Peak rank of Platinum (1,900 CP) or higher. Foil mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Apr 10, 2026",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "phZSqzGtNr"
+    ]
+  },
+  {
+    "method": "Omnidex · Radiant Origins",
+    "eligibility": "Finish the season in the top 100 at Ascendant or higher with at least 1,500 CP. Mailed after the season.",
+    "dateLabel": "Season start",
+    "availability": "Apr 10, 2026",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=2"
+    ],
+    "editionIds": [
+      "syK8jcXoZS"
+    ]
+  },
+  {
+    "method": "Judge rewards · Radiant Origins",
+    "eligibility": "Judge at least three events this season. One promo per level reached at season end across levels 8, 14, 19 and 24.",
+    "dateLabel": "Season start",
+    "availability": "Apr 10, 2026",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=7"
+    ],
+    "editionIds": [
+      "OrTzXJA5Iz"
+    ]
+  },
+  {
+    "method": "Nationals qualifier upgrade",
+    "eligibility": "Use Exorcise Curses to qualify. Receive the original and its CPR after the event.",
+    "dateLabel": "Event",
+    "availability": "2025 Nationals",
+    "sources": [
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/Mercurial_Heart_Season_Guide.pdf#page=4",
+      "https://www.gatcg.com/article/nationals-2025-information"
+    ],
+    "editionIds": [
+      "Lhm2zjCvPM"
+    ]
+  },
+  {
+    "method": "Ascent Houston",
+    "eligibility": "Path of Steel top 8 · Houston stamp",
+    "dateLabel": "Event",
+    "availability": "Sep 30 to Oct 1, 2023",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-houston-2023-event-structure-and-packages"
+    ],
+    "editionIds": [
+      "h7q6eocoeh"
+    ]
+  },
+  {
+    "method": "Ascent Auckland",
+    "eligibility": "Path of Steel placement prize · Auckland stamp",
+    "dateLabel": "Event",
+    "availability": "Dec 2, 2023 weekend",
+    "sources": [
+      "https://www.gatcg.com/article/recap-ascent-auckland-2023"
+    ],
+    "editionIds": [
+      "h7q6eocoeh"
+    ]
+  },
+  {
+    "method": "Ascent Ontario",
+    "eligibility": "Path of Steel top 8 · Ontario stamp",
+    "dateLabel": "Event",
+    "availability": "Feb 10–11, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-ontario-2024"
+    ],
+    "editionIds": [
+      "1yq4xr18ww"
+    ]
+  },
+  {
+    "method": "Ascent Taipei",
+    "eligibility": "Path of Steel top 8 · Taipei stamp",
+    "dateLabel": "Event",
+    "availability": "Jun 8–9, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-taipei-announcement"
+    ],
+    "editionIds": [
+      "1yq4xr18ww"
+    ]
+  },
+  {
+    "method": "Ascent Christchurch",
+    "eligibility": "Path of Steel top 8 · Christchurch stamp",
+    "dateLabel": "Event",
+    "availability": "Nov 22–24, 2024",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-christchurch-2024"
+    ],
+    "editionIds": [
+      "1yq4xr18ww"
+    ]
+  },
+  {
+    "method": "Ascent Utrecht",
+    "eligibility": "Path of Steel top 8 · Utrecht stamp",
+    "dateLabel": "Event",
+    "availability": "Jan 25–26, 2025",
+    "sources": [
+      "https://www.gatcg.com/article/ascent-utrecht-2025"
+    ],
+    "editionIds": [
+      "1yq4xr18ww"
+    ]
+  },
+  {
+    "method": "Anime Expo · Nova Aokami",
+    "eligibility": "Convention promo debut at Anime Expo 2025, also offered at selected conventions.",
+    "dateLabel": "Debut",
+    "availability": "Jul 3–6, 2025",
+    "sources": [
+      "https://x.com/grandarchivetcg/status/1938064405989937351",
+      "https://www.anime-expo.org/ax/schedule-2025/"
+    ],
+    "editionIds": [
+      "1Rsy0drz59"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Distorted Reflections 2025",
+    "sources": [
+      "https://www.gatcg.com/article/dtr-regionals",
+      "https://api.gatcg.com/cards/images/vttwFqINCR.jpg"
+    ],
+    "editionIds": [
+      "vttwFqINCR"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Distorted Reflections 2025",
+    "sources": [
+      "https://www.gatcg.com/article/dtr-regionals",
+      "https://api.gatcg.com/cards/images/PdhmyY7wXB.jpg"
+    ],
+    "editionIds": [
+      "PdhmyY7wXB"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Distorted Reflections 2025",
+    "sources": [
+      "https://www.gatcg.com/article/dtr-regionals",
+      "https://api.gatcg.com/cards/images/e9GpprAru1.jpg"
+    ],
+    "editionIds": [
+      "e9GpprAru1"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/LaUOdlR4a4.jpg"
+    ],
+    "editionIds": [
+      "LaUOdlR4a4"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/MZdG6ZtdqM.jpg"
+    ],
+    "editionIds": [
+      "MZdG6ZtdqM"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/ABgRx3S8mk.jpg"
+    ],
+    "editionIds": [
+      "ABgRx3S8mk"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/Fg0YhviDoq.jpg"
+    ],
+    "editionIds": [
+      "Fg0YhviDoq"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/DPCwux65kJ.jpg"
+    ],
+    "editionIds": [
+      "DPCwux65kJ"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/4nZFNzTkT7.jpg"
+    ],
+    "editionIds": [
+      "4nZFNzTkT7"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/dVC6E7Uxqc.jpg"
+    ],
+    "editionIds": [
+      "dVC6E7Uxqc"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/Om0KNdOp0V.jpg"
+    ],
+    "editionIds": [
+      "Om0KNdOp0V"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/WAdia3wfjC.jpg"
+    ],
+    "editionIds": [
+      "WAdia3wfjC"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/slFc5Zt1PU.jpg"
+    ],
+    "editionIds": [
+      "slFc5Zt1PU"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/dtvZY1i8Ir.jpg"
+    ],
+    "editionIds": [
+      "dtvZY1i8Ir"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/v1Ld2vJovh.jpg"
+    ],
+    "editionIds": [
+      "v1Ld2vJovh"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/lvkB3SB8Ws.jpg"
+    ],
+    "editionIds": [
+      "lvkB3SB8Ws"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/VOdJNOGXpZ.jpg"
+    ],
+    "editionIds": [
+      "VOdJNOGXpZ"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/TSybxZP2Iq.jpg"
+    ],
+    "editionIds": [
+      "TSybxZP2Iq"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/qISyV3HTOM.jpg"
+    ],
+    "editionIds": [
+      "qISyV3HTOM"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/gFPi2vF08J.jpg"
+    ],
+    "editionIds": [
+      "gFPi2vF08J"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/emOfLN1FIr.jpg"
+    ],
+    "editionIds": [
+      "emOfLN1FIr"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/HzIrkcpOub.jpg"
+    ],
+    "editionIds": [
+      "HzIrkcpOub"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/MbBVjY8UJV.jpg"
+    ],
+    "editionIds": [
+      "MbBVjY8UJV"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/HM9NcnQL8y.jpg"
+    ],
+    "editionIds": [
+      "HM9NcnQL8y"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/ZwxXH9kn23.jpg"
+    ],
+    "editionIds": [
+      "ZwxXH9kn23"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/HLaWd7Rz8h.jpg"
+    ],
+    "editionIds": [
+      "HLaWd7Rz8h"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/cvT1tceyLy.jpg"
+    ],
+    "editionIds": [
+      "cvT1tceyLy"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/ar63QzO4et.jpg"
+    ],
+    "editionIds": [
+      "ar63QzO4et"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/6uwIlU6i17.jpg"
+    ],
+    "editionIds": [
+      "6uwIlU6i17"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/fA6rC5bU8e.jpg"
+    ],
+    "editionIds": [
+      "fA6rC5bU8e"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/tAmvDt1BxW.jpg"
+    ],
+    "editionIds": [
+      "tAmvDt1BxW"
+    ]
+  },
+  {
+    "method": "Regional Sapphire Pack",
+    "eligibility": "Regional entry and top finishers · one random foil per pack",
+    "dateLabel": "Season",
+    "availability": "Radiant Origins 2026",
+    "sources": [
+      "https://www.gatcg.com/article/radiant-origins-regionals",
+      "https://storage.googleapis.com/grand-archive-omnidex-prod.appspot.com/season/RDO%20Season%20Guide.pdf#page=5",
+      "https://api.gatcg.com/cards/images/ZHeo8x6Y0N.jpg"
+    ],
+    "editionIds": [
+      "ZHeo8x6Y0N"
+    ]
   }
 ]
