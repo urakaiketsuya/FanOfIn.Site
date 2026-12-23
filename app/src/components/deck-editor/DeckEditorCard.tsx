@@ -79,7 +79,7 @@ export default function DeckEditorCard({ onStageCut, view, ownership, warnings, 
       </CardHoverPreview> : art}
       <div className="min-w-0">
         {!preview && <>{title}<CardLegalityBadge card={card} format={format} /></>}
-        {!singleMaterial && <div className="deck-tile-quantity mt-1"><QuantityControl name={`${line.card} in ${section}`} quantity={line.quantity} min={0} onChange={quantity => quantity === 0 ? onRemove() : quantity < (line.printings ?? []).reduce((sum, p) => sum + p.quantity, 0) ? setReduceTo(quantity) : onChangeQuantity(quantity)} /></div>}
+        <div className="deck-tile-quantity mt-1"><QuantityControl name={`${line.card} in ${section}`} quantity={line.quantity} min={0} max={section === "material" ? 1 : undefined} onChange={quantity => quantity === 0 ? onRemove() : quantity < (line.printings ?? []).reduce((sum, p) => sum + p.quantity, 0) ? setReduceTo(quantity) : onChangeQuantity(quantity)} /></div>
         <div className={preview ? "workbench-secondary" : "contents"}>
           {preview && onSelect && ownership && <div className={ownership.missing ? "text-xs text-ctp-yellow" : "sr-only"}>
             <span className="sr-only">Owned {ownership.owned}/{ownership.required}</span>
