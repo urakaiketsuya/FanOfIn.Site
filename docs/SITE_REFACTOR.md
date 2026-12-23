@@ -12,7 +12,7 @@ Keep each change independently reviewable. Separate behavior fixes from structur
 | 3 ✓ | Share preview merging and name indexes per equivalent snapshot. Extract common section transformations where consumers agree. | Check sync invalidation, selected previews, live versus settled data, champion scope and offline fallback |
 | 4 ✓ | Index main, material and combined presence once per Spirit population. Reuse counts for lock placement and core selection. | Compare full ordered builds and evidence on identical inputs. Aim to halve 1,000-deck median time. |
 | 5 ✓ | Extract simple metric tiles and responsive grids from Builder calculators. Keep specialized charts independent. | Compare visual hierarchy, labels and keyboard flow on mobile and desktop |
-| 6 | Split My Decks metadata, publication and history from editing. Keep draft and request ownership stable. | Exercise failed saves, retries, version restore, tab URLs and focus restoration |
+| 6 ✓ | Split My Decks metadata, publication and history from editing. Keep draft and request ownership stable. | Exercise failed saves, retries, version restore, tab URLs and focus restoration |
 | 7 | Extract independently managed views in Champion, Archetype and Deck detail. | Verify navigation, lazy loading and result parity |
 | 8 | Review account and API duplication, remove confirmed dead paths and repeat profiling. | Compare production bundle, render timing, IndexedDB sync and mobile memory against pre-change captures |
 
@@ -137,3 +137,24 @@ empty and populated history, keyboard answer selection, sideboard gain, matchup 
 removal, control sizing and overflow. On the local Match Log route at 360 and 1366 px, verified
 device-only recovery from an unavailable account connection and recorded a win by keyboard in an
 isolated browser session. No authenticated account was used.
+
+## Phase 6 results
+
+[MyDeckDetail](../app/src/features/account/MyDeckDetail.tsx) retains card editing, undo history,
+draft recovery, workbench layout and URL tabs. [DeckManagement](../app/src/features/account/DeckManagement.tsx)
+keeps details and primer drafts mounted across tab switches. It reuses the existing publication preview
+and lazy version history. [useOwnedDeck](../app/src/features/account/useOwnedDeck.ts) handles loading,
+account mutations and feedback. [Deck version actions](../app/src/features/account/deckVersionActions.ts)
+retain separate request IDs for retries of identical saves and restores, including a write followed by
+a failed refresh.
+
+Before extraction, changing visibility reset an edited quantity and deleted the stored draft on both
+mobile and desktop. Metadata refresh now preserves the editor and checks for concurrent card changes.
+A matching stored draft can follow a metadata-only timestamp change before the mobile editor resumes it.
+Version restore asks before replacing a draft and clears history only after a successful refresh.
+
+Chrome checks used intercepted account responses at 375 and 1366 px. Covered load failure and retry,
+empty and expanded history, primer and history deep links, form validation, draft reload, publication,
+version creation, save and restore retries, cancellation, focus restoration, 48 px controls and overflow.
+No live account writes were performed. Run the focused tests from `app` with
+`TSX_TSCONFIG_PATH=tsconfig.app.json node --import tsx --test test/{ownedDeckActions,deckEditSession,deckVersionHistory,deckDraftChanges,deckEditing}.test.ts`.
