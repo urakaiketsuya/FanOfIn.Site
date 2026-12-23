@@ -65,11 +65,13 @@ function CardGridItem({ renderTags, renderControls, card, edition, prices, winRa
   useEffect(() => setShowBack(false), [edition?.uuid]);
   const faceName = showBack ? reverseFace?.name ?? `${card.name} reverse face` : card.name;
   const faceEdition = showBack ? reverseFace?.edition : edition;
+  const detailUrl = `/cards/${card.slug}` + (faceEdition && faceEdition.uuid !== card.editions[0]?.uuid
+    ? `?edition=${encodeURIComponent(faceEdition.uuid)}` : "");
 
   return (
     <article className={`group relative min-w-0 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-2 transition-colors hover:border-ctp-blue ${compact ? "flex flex-wrap items-center gap-3" : ""}`}>
       <div className={compact ? `relative shrink-0 ${layout === "List" ? "w-12" : "w-24"}` : "relative"}>
-        <Link to={`/cards/${card.slug}`} aria-label={`Open ${faceName}`} className="block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/50">
+        <Link to={detailUrl} aria-label={`Open ${faceName}`} className="block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/50">
           <CardArtTile card={faceEdition ? { ...card, editions: [faceEdition] } : card} name={faceName} />
         </Link>
         {reverseFace && (
@@ -84,7 +86,7 @@ function CardGridItem({ renderTags, renderControls, card, edition, prices, winRa
           </button>
         )}
       </div>
-      <Link to={`/cards/${card.slug}`} className="mt-1 flex min-h-12 min-w-0 flex-1 items-center break-words rounded px-1 text-sm font-medium text-ctp-text hover:text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">{faceName}</Link>
+      <Link to={detailUrl} className="mt-1 flex min-h-12 min-w-0 flex-1 items-center break-words rounded px-1 text-sm font-medium text-ctp-text hover:text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">{faceName}</Link>
       {winRates?.has(card.name) && <p className="px-1 text-sm text-ctp-subtext1">{(winRates.get(card.name)! * 100).toFixed(1)}% adjusted win rate</p>}
       {prices && <p className="px-1 text-sm text-ctp-subtext1">{prices.has(card.name) ? `From ${formatUsd(prices.get(card.name)!)}` : "Price unavailable"}</p>}
       {renderTags?.(card)}

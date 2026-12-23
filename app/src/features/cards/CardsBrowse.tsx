@@ -51,7 +51,6 @@ export default function CardsBrowse() {
   useDocumentTitle("Cards", "Browse and search the full Grand Archive TCG card database. Filter by class, element, type, and set.");
   const cards = useCardCatalog();
   const collection = useIndexCollection(cards);
-  const collectionActive = !!collection.renderControls;
   const syncProgress = useSyncProgress();
   const options = useQuery({ queryKey: ["option-definitions"], queryFn: gatcgApi.getOptionDefinitions });
   const featuredSets = useFeaturedSets();
@@ -135,13 +134,13 @@ export default function CardsBrowse() {
       const eligible = eligibleCardEditions(card, filters, cardTags.lookup).filter(edition => Number.isFinite(edition.rarity) && edition.rarity > 0);
       return eligible.sort((a, b) => a.rarity - b.rarity)[0] ?? card.editions[0];
     };
-    if (collectionActive && filters.name.trim()) {
+    if (filters.name.trim()) {
       const parsed = parseFilterQuery(filters.name);
       return (card: (typeof cards)[number]) => eligibleCardEditions(card, filters, cardTags.lookup, parsed)[0];
     }
     if (!filters.sets.size && !filters.printingSets?.size && !filters.rarities?.size && !filters.artist.trim() && !filters.tags?.size) return undefined;
     return (card: (typeof cards)[number]) => editionWithTag(card, filters, cardTags.lookup) ?? card.editions.find(ed => matchesEdition(ed, filters)) ?? card.editions[0];
-  }, [filters, cardTags.lookup, sort, collectionActive]);
+  }, [filters, cardTags.lookup, sort]);
 
   function browseSet(prefix: string) {
     setSearchParams(previous => {

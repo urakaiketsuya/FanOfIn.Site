@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {Card} from '@gatcg/shared';
-import {emptyFilterState, filterCards, matchesEdition, searchCardPool} from '../src/features/cards/filters';
+import {emptyFilterState, filterCards, matchesEdition, searchCardPrintings, searchCardPool} from '../src/features/cards/filters';
 import {emptyCatalogFilters, filterCatalog, sortCatalogNames} from '../src/components/deck-editor/catalogFilters';
 import {rarityOptions} from '../src/features/cards/rarities';
 const card = {name:'Test', editions:[{rarity:1,set:{prefix:'DOA'},illustrator:'Alpha'},{rarity:7,set:{prefix:'DOA 1st'},illustrator:'Beta'},{rarity:3,set:{prefix:'MRC'},illustrator:'Gamma'}]} as Card;
@@ -49,4 +49,18 @@ test('rarity orders by the lowest eligible printing and keeps unknown cards last
  assert.deepEqual(searchCardPool(pool, catalog, 'edition:"DOA 1st"', { rarity: '1', sort: '' }), []);
  assert.deepEqual(searchCardPool(pool, catalog, 'edition:"DOA 1st"', { rarity: '7', sort: '' }), [card]);
  assert.deepEqual(sortCatalogNames(pool.map(item => item.name), catalog, 'rarity-desc'), [rare.name, card.name, unknown.name]);
+});
+
+test('promo search selects either promo rarity on the matching printing', () => {
+ const mixed = { ...card, editions: [...card.editions, ...[6, 9].map(rarity => ({
+  ...card.editions[0], rarity, set: { ...card.editions[0].set, prefix: 'P24' },
+ }))] };
+ const results = (query: string) => searchCardPrintings(mixed, query).map(ed => ed.rarity);
+ assert.deepEqual(results('Test promo'), [6, 9]);
+ assert.deepEqual(results('is:promo AND edition:P24'), [6, 9]);
+ assert.deepEqual(results('rarity:promo edition:MRC'), []);
+ assert.deepEqual(results('r:pr'), [6]);
+ assert.deepEqual(results('rarity:CPR'), [9]);
+ assert.deepEqual(results('-promo'), [1, 7, 3]);
+ assert.deepEqual(results('"promo"'), []);
 });

@@ -67,6 +67,10 @@ export function matchesSearchClauses(fields: { name: readonly string[]; effect: 
   });
 }
 
+const promoRarityCodes = new Map([
+  ['PROMO', ['6', '9']], ['PR', ['6']], ['CPR', ['9']],
+]);
+
 /** Strict bounded grammar: whitespace ANDs text clauses; facet inclusions remain any-of. */
 function parseFlatQuery(query: string): ParsedFilterQuery {
   const numeric: NumericSearchClause[] = [];
@@ -86,7 +90,8 @@ function parseFlatQuery(query: string): ParsedFilterQuery {
   if (token) tokens.push(token);
   for (const token of tokens) {
     const exclude = token.startsWith('-');
-    const unsigned = exclude ? token.slice(1) : token;
+    const term = exclude ? token.slice(1) : token;
+    const unsigned = /^(?:is:)?promos?$/i.test(term) ? 'rarity:promo' : term;
     const comparison = unsigned.match(/^([a-z_]+)(:|!=|>=|<=|=|>|<)(.*)$/i);
     if (comparison && Object.hasOwn(NUMERIC_FIELDS, comparison[1].toLowerCase())) {
       if (!/^-?\d+(?:\.\d+)?$/.test(comparison[3]) || !Number.isFinite(Number(comparison[3]))) return fail('Enter a finite numeric value.');
@@ -120,9 +125,13 @@ function parseFlatQuery(query: string): ParsedFilterQuery {
     }
     if (key === 'tagStatus' && !/^(un)?tagged$/i.test(value)) return fail('Use is:tagged or is:untagged.');
     value = key === 'myTags' ? personalTagKey(value) : key === 'tags' ? canonicalCardTag(value.toLowerCase()) : value.toUpperCase();
-    const signed = exclude ? `-${value}` : includeFilterValue(value), values = facets[key] ?? new Set<string>();
-    if (values.has(exclude ? includeFilterValue(value) : `-${value}`)) return fail(`Choose include or exclude for ${value}.`);
-    values.add(signed); facets[key] = values;
+    const codes = key === 'rarities' ? promoRarityCodes.get(value) : undefined;
+    const values = facets[key] ?? new Set<string>();
+    for (const item of codes ?? [value]) {
+      if (values.has(exclude ? includeFilterValue(item) : `-${item}`)) return fail(`Choose include or exclude for ${item}.`);
+      values.add(exclude ? `-${item}` : includeFilterValue(item));
+    }
+    facets[key] = values;
   }
   return { text: plain.join(' '), facets, clauses, ...(numeric.length ? { numeric } : {}) };
 }
