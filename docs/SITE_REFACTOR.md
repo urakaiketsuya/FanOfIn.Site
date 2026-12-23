@@ -11,7 +11,7 @@ Keep each change independently reviewable. Separate behavior fixes from structur
 | 2 ✓ | Consolidate six binomial coefficient implementations in shared. Compare Spirit predicates and tag validation paths before sharing equivalent rules. | Boundary and numerical parity tests, unchanged server enforcement and normalization |
 | 3 ✓ | Share preview merging and name indexes per equivalent snapshot. Extract common section transformations where consumers agree. | Check sync invalidation, selected previews, live versus settled data, champion scope and offline fallback |
 | 4 ✓ | Index main, material and combined presence once per Spirit population. Reuse counts for lock placement and core selection. | Compare full ordered builds and evidence on identical inputs. Aim to halve 1,000-deck median time. |
-| 5 | Extract simple metric tiles and responsive grids from Builder calculators. Keep specialized charts independent. | Compare visual hierarchy, labels and keyboard flow on mobile and desktop |
+| 5 ✓ | Extract simple metric tiles and responsive grids from Builder calculators. Keep specialized charts independent. | Compare visual hierarchy, labels and keyboard flow on mobile and desktop |
 | 6 | Split My Decks metadata, publication and history from editing. Keep draft and request ownership stable. | Exercise failed saves, retries, version restore, tab URLs and focus restoration |
 | 7 | Extract independently managed views in Champion, Archetype and Deck detail. | Verify navigation, lazy loading and result parity |
 | 8 | Review account and API duplication, remove confirmed dead paths and repeat profiling. | Compare production bundle, render timing, IndexedDB sync and mobile memory against pre-change captures |
@@ -121,3 +121,19 @@ seventh main names. It and the fully locked build specified sideboard sections. 
 partial build inferred sections. Regression cases in `suggestedBuildModules.test.ts` and
 `recommendationCoverage.test.ts` cover overlapping sections, threshold boundaries, element fallback,
 placement ties, unseen locks and a forced Fatestone with no observations.
+
+## Phase 5 results
+
+[MetricGrid](../app/src/components/ui/MetricGrid.tsx) renders label and value pairs as a definition
+list. Eight deck tools and both match log summaries share the grid. Keep the labels unique within
+a summary and format values before passing them in. Four- and six-column summaries start with two
+columns on phones. The game plan and standalone calculators share [timing and stage metrics](../app/src/features/deckbuilder/components/PlanMetrics.tsx).
+Specialized metrics with tones, evidence or charts retain their own presentation.
+
+The calculator dashboard remains archived. A temporary Chrome harness mounted the actual components
+with the Tonoris Water fixture and simulated saved-deck history. All 44 label/value pairs matched the
+pre-refactor results at 375 and 1366 px, including all four game plan views. Checked loading, failure,
+empty and populated history, keyboard answer selection, sideboard gain, matchup switching, expansion,
+removal, control sizing and overflow. On the local Match Log route at 360 and 1366 px, verified
+device-only recovery from an unavailable account connection and recorded a win by keyboard in an
+isolated browser session. No authenticated account was used.
