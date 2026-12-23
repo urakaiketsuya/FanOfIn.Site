@@ -113,3 +113,33 @@ test('a full imported list still gets omitted core suggestions; sideboard sighti
   const noCore=buildTournamentSuggestedDeck(onlySide,'Spirit of Water',locks,new Set(),false,catalog,new Map(),sections);
   assert.ok(!noCore.suggestions.some(c=>c.cardName==='Cordelia, Aurous Kaiser' && c.reason==='observed-core'));
 });
+
+test('mixed population preserves lock placement, ranked order and evidence', () => {
+  const rows = peers();
+  for (const [index, row] of rows.entries()) {
+    row.winRate = index < 6 ? 0.75 : 0.25;
+    if (index >= 6) row.main.delete('Academy Guide');
+    if (index >= 8) row.main.delete('Dungeon Guide');
+    row.sideboard.set('Censer of Restful Peace', 1);
+  }
+  const locks = new Map([['Engulf', 2], ['Backup Charger', 1], ['Censer of Restful Peace', 1]]);
+  const result = buildTournamentSuggestedDeck(rows, 'Spirit of Water', locks, new Set(['Frostbind']),
+    false, catalog, new Map(), new Map([['Censer of Restful Peace', 'sideboard']]));
+  assert.equal(result.matchingDeckCount, 12);
+  assert.equal(result.baselineWinRate, 0.5);
+  assert.deepEqual(result.unresolved, { main: 8, material: 1, sideboard: 0 });
+  assert.deepEqual(result.main.map(card => card.cardName), [
+    'Engulf', 'Atmos Armor Type-Ares', 'Automata Genesis', 'Blade of Creation', 'Cordelia, Aurous Kaiser',
+    'Dormant Sacrificial Altar', 'Edge of Tomorrow', 'Epicurean Institute', 'Fracturize', 'Hub of Innovation',
+    'Lucca, Gateway Manager', 'Mad Tea Party', 'Neos Sight', 'Song of Frost', 'Storm of Thorns',
+    'The Eternal Kingdom', 'Academy Guide',
+  ]);
+  const sections = [result.main, result.material, result.sideboard];
+  assert.deepEqual(sections.map(lines => lines.filter(card => card.locked).map(card => [card.cardName, card.quantity])),
+    [[['Engulf', 2]], [['Backup Charger', 1]], [['Censer of Restful Peace', 1]]]);
+  assert.ok(![...sections.flat(), ...result.suggestions].some(card => card.cardName === 'Frostbind'));
+  const ranked = result.main.at(-1)!;
+  assert.equal(ranked.quantity, 3);
+  assert.equal(ranked.adjustedLift, 0.1875);
+  assert.deepEqual(ranked.sample, { with: 6, without: 6 });
+});
