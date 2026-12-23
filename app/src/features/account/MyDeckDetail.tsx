@@ -1,4 +1,5 @@
-import { MAX_DECK_TAGS, MAX_DECK_TAG_LENGTH, MIN_DECK_TAG_LENGTH, validDeckTagLength } from "@gatcg/shared";
+import DeckManagement from "./DeckManagement";
+import { useOwnedDeck } from "./useOwnedDeck";
 import WorkbenchSidebar from "./WorkbenchSidebar";
 import WorkbenchLayout from "../../components/deck-editor/WorkbenchLayout";
 import type { EditorLayout } from "../../lib/decklistArrangement";
@@ -12,7 +13,7 @@ import { deckDraftChanges, retainedOrderChanged } from "./deckDraftChanges";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { useSectionDrag } from "../../components/deck-editor/useSectionDrag";
 import { deckPreviewUrl } from "../../lib/deckShareUrl";
-import DeckSharePreview from "./DeckSharePreview";
+
 import DeckLegalityWarning from "../../components/deck-editor/DeckLegalityWarning";
 import ChampionMessage from "../../components/ChampionMessage";
 import { indexDeckCards } from "../../lib/deckCardLookup";
@@ -20,7 +21,7 @@ import { addCardToSnapshot, type CardDeckAddition } from "./cardDeckDraft";
 import PackagePicker from "../../components/deck-editor/PackagePicker";
 import DecklistActions from "../events/DecklistActions";
 import DeckStats from "../../components/DeckStats";
-import CopyDeckLink from "./CopyDeckLink";
+
 import PublicDeckDetail from "./PublicDeckDetail";
 import MenuDetails from "../../components/ui/MenuDetails";
 import type { CardPrintingAllocation } from "@gatcg/shared";
@@ -42,8 +43,8 @@ import DeckWorkbenchSearch from "./DeckWorkbenchSearch";
 import EditorDialog from "../../components/deck-editor/EditorDialog";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useLocation, useNavigate, Navigate, Link, useParams } from "react-router-dom";
-import type { OmnidexDecklistCardLine, SavedDeckDetail } from "@gatcg/shared";
-import { accountApi, AccountApiError } from "../../lib/accountApi";
+import type { OmnidexDecklistCardLine } from "@gatcg/shared";
+import { accountApi } from "../../lib/accountApi";
 import { trackEvent } from "../../lib/analytics";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { buildEditableDeckText as buildDecklistText } from "../events/DecklistView";
@@ -55,7 +56,7 @@ import UserDeckHeader from "./UserDeckHeader";
 import UserDecklistPanel from "./UserDecklistPanel";
 import PageLayout from "../../components/layout/PageLayout";
 import UserDeckStats from "./UserDeckStats";
-import DeckPrimerEditor from "./DeckPrimerEditor";
+
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import { useTabParam } from "../../lib/useTabParam";
 import Panel from "../../components/ui/Panel";
@@ -66,7 +67,7 @@ import DeckSectionBalance from "./DeckSectionBalance";
 import { MAIN_DECK_MINIMUM, SIDEBOARD_POINT_BUDGET, sideboardPointCost, validateDeck } from "../deckbuilder/validateDeck";
 import { EditableDecklistGrid, EDIT_SECTIONS, type DeckCardDestination, type DeckSectionKey } from "../../components/deck-editor/EditableDecklistGrid";
 import DeckSaveBar, { DeckEditActions } from "./DeckSaveBar";
-import { DeckVersionHistory } from "./MyDeckDetailSections";
+
 import DeckMatchLogSummary from "./DeckMatchLogSummary";
 
 type DeckTab = "stats" | "decklist" | "performance" | "primer" | "manage" | "history";
@@ -76,10 +77,6 @@ const DECK_TABS: { key: DeckTab; label: string }[] = [
   { key: "manage", label: "Manage" },
 ];
 const DECK_TAB_KEYS: DeckTab[] = [...DECK_TABS.map(({ key }) => key), "stats", "primer", "history"];
-const manageDisclosure = "group rounded-xl border border-ctp-surface1 bg-ctp-mantle px-4";
-const manageSummary = "flex min-h-control cursor-pointer list-none items-center justify-between font-semibold text-ctp-text [&::-webkit-details-marker]:hidden";
-
-const tagLengthMessage = `Each tag must be ${MIN_DECK_TAG_LENGTH}–${MAX_DECK_TAG_LENGTH} characters.`;
 
 export default function MyDeckDetail() {
   const { id: deckId = "" } = useParams<{ id: string }>();
@@ -92,12 +89,8 @@ export default function MyDeckDetail() {
     void accountApi.session().then(session => { if (active) setExportOwner(session.user?.displayName); }).catch(() => {});
     return () => { active = false; };
   }, []);
-  const [deck, setDeck] = useState<SavedDeckDetail | null>();
-  const [error, setError] = useState<string | null>(null);
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  const [loadingDeck, setLoadingDeck] = useState(true);
-  const [publicView, setPublicView] = useState(false);
   const deckEditorRef = useRef<HTMLDivElement>(null);
+  const [managementDirty, setManagementDirty] = useState(false);
   const [editing, setEditing] = useState(false);
   const [desktop, setDesktop] = useState(() => window.matchMedia("(min-width: 64rem)").matches);
   const [collectionView, setCollectionView] = useState(false);
@@ -116,11 +109,10 @@ export default function MyDeckDetail() {
   const [saveAsNewVersion, setSaveAsNewVersion] = useState(false);
   const [saveDetailsOpen, setSaveDetailsOpen] = useState(false);
   const [trimMax, setTrimMax] = useState(3);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [primerMarkdown, setPrimerMarkdown] = useState("");
-  const [tagsText, setTagsText] = useState("");
-  const [busy, setBusy] = useState(false);
+  const {
+    deck, loadingDeck, publicView, retryLoad, busy, error, setError, saveFailed, clearSaveFailure,
+    saveVersion, restoreVersion, saveMaybeboard, saveDetails, savePrimer, publish, previewSaved,
+  } = useOwnedDeck(deckId, { setDeckText, setMaybeboardText });
   const editFeedback = useDeckEditFeedback();
   const announceAction = useActionNotice();
   const [justSaved, setJustSaved] = useState(false);
@@ -130,16 +122,16 @@ export default function MyDeckDetail() {
     return () => window.clearTimeout(timer);
   }, [justSaved]);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+
   function setNotice(message: string) {
     if (desktop && !collectionView && active === "decklist") setWorkbenchNotice(message);
     else announceAction(message);
   }
-  const { notify, dismiss } = useToast();
-  const actionErrorToast = useRef("");
+  const { notify } = useToast();
+
   const [tab, setTab] = useTabParam<DeckTab>("tab", DECK_TAB_KEYS, "decklist");
   const active = tab === "stats" ? "performance" : tab === "primer" || tab === "history" ? "manage" : tab;
-  const [showHistory, setShowHistory] = useState(false);
+
   const [cardInput, setCardInput] = useState("");
   const [addDestination, setAddDestination] = useState<"automatic" | "main" | "material" | "sideboard" | "maybeboard" | "song">("automatic");
   const cardCatalog = useCardCatalog();
@@ -183,35 +175,8 @@ export default function MyDeckDetail() {
     deck?.publicSlug && deck.visibility !== "private"
       ? { src: deckPreviewUrl(deck.publicSlug, deck.updatedAt), type: "image/png", alt: deck.title } : undefined);
 
-  useEffect(() => {
-    let active = true;
-    setLoadingDeck(true);
-    void accountApi.deck(deckId).then(({ deck: result }) => {
-      if (active) { setError(null); setDeck(result); setTitle(result.title); setDescription(result.description); setPrimerMarkdown(result.primerMarkdown); setTagsText(result.tags.join(", ")); setDeckText(buildDecklistText(result.decklist)); setMaybeboardText(result.maybeboard.map((line) => printingCardLine(line)).join("\n")); }
-    }).catch((reason: unknown) => {
-      if (!active) return;
-      if (/^[a-f0-9]{32}$/.test(deckId) && reason instanceof AccountApiError && [401, 403, 404].includes(reason.status)) {
-        setPublicView(true);
-      }
-      setError(reason instanceof AccountApiError && reason.status === 401 ? "Sign in to view this deck." : reason instanceof TypeError ? "We could not connect to your deck. Try loading it again." : reason instanceof Error ? reason.message : "Deck could not be loaded");
-      setDeck(null);
-    }).finally(() => { if (active) setLoadingDeck(false); });
-    return () => { active = false; };
-  }, [deckId, loadAttempt, setDeckText, setMaybeboardText]);
-
-  async function saveMaybeboard() {
-    const maybeboard = maybeboardLines;
-    await run(async () => {
-      await accountApi.updateDeckMetadata(deck!.id, { maybeboard });
-      setDeck((current) => current ? { ...current, maybeboard } : current);
-      setNotice("Maybeboard saved.");
-    });
-  }
-
-  function clearSaveFailure() {
-    if (!saveFailed) return;
-    setError(null);
-    setSaveFailed(false);
+  async function saveBoard() {
+    if (await saveMaybeboard(maybeboardLines)) setNotice("Maybeboard saved.");
   }
 
   function commitEdit(nextDeckText: string, nextMaybeboardText = maybeboardText) {
@@ -298,50 +263,41 @@ export default function MyDeckDetail() {
     if (hasUnsavedChanges && !window.confirm(`Discard ${editedCardChangeCount || "the"} unsaved deck change${editedCardChangeCount === 1 ? "" : "s"}?`)) return;
     setDeckText(buildDecklistText(deck!.decklist));
     setMaybeboardText(savedMaybeboardText);
-    setEditHistory({ past: [], future: [] });
     setCardInput("");
     setAddDestination("automatic");
-    setSaveAsNewVersion(false);
-    setSaveDetailsOpen(false);
-    setChangeNote("");
-    setWorkbenchNotice("");
-    editFeedback.clear();
     clearSaveFailure();
+    finishVersionChange();
+  }
+
+  function finishVersionChange() {
+    setChangeNote("");
+    setSaveDetailsOpen(false);
+    setSaveAsNewVersion(false);
     setEditing(false);
+    setEditHistory({ past: [], future: [] });
     clearDraft();
+    editFeedback.clear();
+    setWorkbenchNotice("");
   }
 
-  const pendingRestore = useRef<{ key: string; requestId: string } | null>(null);
-  const pendingSave = useRef<{ payload: string; requestId: string } | null>(null);
-
-  function restoreVersion(versionId: string) {
-    void run(async () => {
-      const key = `${deck!.id}:${deck!.revision}:${versionId}`;
-      if (pendingRestore.current?.key !== key) pendingRestore.current = { key, requestId: crypto.randomUUID() };
-      await accountApi.restoreDeckVersion(deck!.id, versionId, { expectedRevision: deck!.revision, requestId: pendingRestore.current.requestId });
-      await refresh();
-    });
+  async function restoreSavedVersion(versionId: string) {
+    if ((hasUnsavedChanges || readDraft()) && !window.confirm("Replace your unsaved card changes with this version?")) return false;
+    if (!await restoreVersion(versionId)) return false;
+    finishVersionChange();
+    return true;
   }
 
-  function saveEditedDeck() {
-    void run(async () => {
-      if (editedChampionName !== deck!.championName && !window.confirm(`Change Champion from ${deck!.championName ?? "none"} to ${editedChampionName ?? "none"}?`)) return;
-      const input = { decklist: editedDecklist, format: deck!.format, championName: editedChampionName,
-        maybeboard: maybeboardLines, expectedRevision: deck!.revision, ...(saveAsNewVersion ? { changeNote } : {}) };
-      const payload = JSON.stringify({ deckId: deck!.id, saveAsNewVersion, input });
-      if (pendingSave.current?.payload !== payload) pendingSave.current = { payload, requestId: crypto.randomUUID() };
-      const command = { ...input, requestId: pendingSave.current.requestId };
-      if (saveAsNewVersion) await accountApi.createDeckVersion(deck!.id, command);
-      else await accountApi.updateDeckDecklist(deck!.id, command);
-      trackEvent(saveAsNewVersion ? "deck_version_saved" : "deck_updated");
-      await refresh(); setChangeNote(""); setSaveDetailsOpen(false); setSaveAsNewVersion(false); setEditing(false);
-      setEditHistory({ past: [], future: [] });
-      clearDraft();
-      editFeedback.clear();
-      setWorkbenchNotice("");
-      if (desktop) setJustSaved(true);
-      else announceAction(saveAsNewVersion ? "Saved as a new version." : "Deck updated.");
+  async function saveEditedDeck() {
+    if (!deck || busy) return;
+    if (editedChampionName !== deck.championName && !window.confirm(`Change Champion from ${deck.championName ?? "none"} to ${editedChampionName ?? "none"}?`)) return;
+    const saved = await saveVersion({
+      decklist: editedDecklist, championName: editedChampionName, maybeboard: maybeboardLines,
+      ...(saveAsNewVersion ? { changeNote } : {}),
     }, desktop);
+    if (!saved) return;
+    finishVersionChange();
+    if (desktop) setJustSaved(true);
+    else announceAction(saveAsNewVersion ? "Saved as a new version." : "Deck updated.");
   }
 
   // Grid tiles edit the same `deckText` the raw textarea and "Add card" bar above it read/write,
@@ -403,30 +359,6 @@ export default function MyDeckDetail() {
     commitEdit(buildDecklistText(next), next.maybeboard.map((line) => printingCardLine(line)).join("\n"));
     setEditing(true);
     setNotice("Maybeboard cards moved to the deck editor. Save deck changes to apply them.");
-  }
-
-  async function refresh() {
-    const result = await accountApi.deck(deckId);
-    setDeck(result.deck);
-    setTitle(result.deck.title);
-    setDescription(result.deck.description);
-    setPrimerMarkdown(result.deck.primerMarkdown);
-    setTagsText(result.deck.tags.join(", "));
-    setMaybeboardText(result.deck.maybeboard.map((line) => printingCardLine(line)).join("\n"));
-    setDeckText(buildDecklistText(result.deck.decklist));
-  }
-
-  async function run(action: () => Promise<void>, desktopSave = false) {
-    setSaveFailed(false);
-    dismiss(actionErrorToast.current);
-    setBusy(true); setError(null);
-    try { await action(); } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "The action failed. Please try again.";
-      setError(message);
-      if (desktopSave) setSaveFailed(true);
-      else actionErrorToast.current = notify({ tone: "error", message, key: "action-error" });
-    }
-    finally { setBusy(false); }
   }
 
   function allowNavigation() {
@@ -526,8 +458,8 @@ export default function MyDeckDetail() {
 
   if (publicView) return <PublicDeckDetail key={deckId} />;
   if (deck === undefined) return <PageLayout width="fluid" data-component="MyDeckDetail"><InlineState className="mt-10">Loading deck…</InlineState></PageLayout>;
-  if (deck?.publicSlug && location.pathname !== `/decks/${deck.publicSlug}`) return <Navigate to={{ pathname: `/decks/${deck.publicSlug}`, search: location.search, hash: location.hash }} replace state={location.state} />;
-  if (!deck) return <PageLayout width="fluid" data-component="MyDeckDetail"><EmptyState title="Deck unavailable" description={error} action={<div className="flex flex-wrap items-center justify-center gap-3"><Button variant="primary" disabled={loadingDeck} onClick={() => setLoadAttempt((attempt) => attempt + 1)}>{loadingDeck ? "Retrying…" : "Retry loading deck"}</Button><Link to="/decks/edit" className="inline-flex min-h-control items-center text-ctp-blue hover:underline">Back to My Decks</Link></div>} /></PageLayout>;
+  if (!managementDirty && !hasUnsavedChanges && deck?.publicSlug && location.pathname !== `/decks/${deck.publicSlug}`) return <Navigate to={{ pathname: `/decks/${deck.publicSlug}`, search: location.search, hash: location.hash }} replace state={location.state} />;
+  if (!deck) return <PageLayout width="fluid" data-component="MyDeckDetail"><EmptyState title="Deck unavailable" description={error} action={<div className="flex flex-wrap items-center justify-center gap-3"><Button variant="primary" disabled={loadingDeck} onClick={retryLoad}>{loadingDeck ? "Retrying…" : "Retry loading deck"}</Button><Link to="/decks/edit" className="inline-flex min-h-control items-center text-ctp-blue hover:underline">Back to My Decks</Link></div>} /></PageLayout>;
   const editedMainCount = editedDecklist.main.reduce((total, line) => total + line.quantity, 0);
   const editingValidation = validateDeck({ main: editedDecklist.main.map((line) => ({ cardName: line.card, quantity: line.quantity })), material: editedDecklist.material.map((line) => ({ cardName: line.card, quantity: line.quantity })), sideboard: editedDecklist.sideboard.map((line) => ({ cardName: line.card, quantity: line.quantity })) }, catalogByName, new Set(["NORM"]), deck.format);
   const needsMainCards = editingValidation.status !== "Illegal" && deck.format !== "UNKNOWN" && editedMainCount < MAIN_DECK_MINIMUM;
@@ -579,7 +511,7 @@ export default function MyDeckDetail() {
           <p className="mt-2 text-xs text-ctp-subtext0">{trimPreview.affected.length === 0 ? `No cards exceed ${trimMax}×.` : `${trimPreview.affected.length} card${trimPreview.affected.length === 1 ? "" : "s"} will lose ${trimPreview.copiesRemoved} total cop${trimPreview.copiesRemoved === 1 ? "y" : "ies"}: ${trimPreview.affected.slice(0, 4).map((line) => `${line.card} ${line.quantity}×→${trimMax}×`).join(" · ")}${trimPreview.affected.length > 4 ? ` · +${trimPreview.affected.length - 4} more` : ""}`}</p>
 
         </details>;
-  const maybeboard = <MaybeboardPanel preview={desktop} onAdd={desktop ? undefined : () => { setAddDestination("maybeboard"); setCardInput(""); setBrowserOpen(true); }} onPrintings={(name, printings) => applySharedEdit({ type: "printings", section: "maybeboard", name, printings })} open={maybeboardOpen} onOpenChange={setMaybeboardOpen} format={deck.format} editing={editing} busy={busy} maybeboardText={maybeboardText} maybeboardLines={maybeboardLines} cardsByName={catalogByName} onMoveAll={addMaybeboardToEditor} onSave={() => void saveMaybeboard()} onChangeQuantity={changeMaybeboardQuantity} onMove={moveMaybeboardCard} onRemove={removeMaybeboardCard} onTextChange={text => {
+  const maybeboard = <MaybeboardPanel preview={desktop} onAdd={desktop ? undefined : () => { setAddDestination("maybeboard"); setCardInput(""); setBrowserOpen(true); }} onPrintings={(name, printings) => applySharedEdit({ type: "printings", section: "maybeboard", name, printings })} open={maybeboardOpen} onOpenChange={setMaybeboardOpen} format={deck.format} editing={editing} busy={busy} maybeboardText={maybeboardText} maybeboardLines={maybeboardLines} cardsByName={catalogByName} onMoveAll={addMaybeboardToEditor} onSave={() => void saveBoard()} onChangeQuantity={changeMaybeboardQuantity} onMove={moveMaybeboardCard} onRemove={removeMaybeboardCard} onTextChange={text => {
     if (desktop || editing) {
       commitEdit(deckText, text);
       setEditing(true);
@@ -663,7 +595,6 @@ export default function MyDeckDetail() {
     {sectionDrag.targets}
   </div>;
 
-
   return <PageLayout width="fluid" data-component="MyDeckDetail"
     style={inWorkbench ? identityStyle(deckAccent(secretDeckChampion(deck.decklist) ?? savedChampionName)) : undefined}>
     <Link to="/decks/edit" onClick={(event) => { if (!allowNavigation()) event.preventDefault(); }} className="inline-flex min-h-control items-center text-sm text-ctp-blue hover:underline">← My Decks</Link>
@@ -699,52 +630,10 @@ export default function MyDeckDetail() {
     {error && (!desktop || collectionView || active !== "decklist" || collapsed) && <Panel tone="danger" padding="sm" className="mt-4 text-sm text-ctp-red">{error}</Panel>}
 
     <TabPanel baseId="owned-deck" tab="manage" active={active} keepMounted className="mt-6">
-      <div className="space-y-3">
-        <details className={manageDisclosure} open={tab !== "primer" && tab !== "history"}>
-          <summary className={manageSummary}>Details and sharing<DisclosureChevron className="group-open:rotate-180" /></summary>
-          <div className="pb-4">
-            <p className="mt-1 text-xs text-ctp-subtext0">Updated {new Date(deck.updatedAt).toLocaleDateString()}</p>
-            <form className="mt-3 space-y-2" onSubmit={(event) => {
-              event.preventDefault();
-              void run(async () => {
-                const tags = tagsText.split(",").map((tag) => tag.trim()).filter(Boolean);
-                if (tags.length > MAX_DECK_TAGS) throw new Error(`Use no more than ${MAX_DECK_TAGS} tags.`);
-                if (tags.some((tag) => !validDeckTagLength(tag))) throw new Error(tagLengthMessage);
-                await accountApi.updateDeckMetadata(deck.id, { title, description, tags });
-                if (title.trim() !== deck.title) trackEvent("deck_renamed");
-                await refresh();
-              });
-            }}>
-              <input required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} aria-label="Deck title" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
-              <textarea rows={3} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe this deck (optional)" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
-              <input value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder={`Tags separated by commas (up to ${MAX_DECK_TAGS})`} aria-label="Deck tags" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
-              <p className="text-xs text-ctp-subtext0">{tagLengthMessage} Examples: Control, Tournament, Budget.</p>
-              <button disabled={busy} type="submit" className="rounded border border-ctp-surface1 px-3 py-1.5 text-sm disabled:opacity-50">Save details</button>
-            </form>
-            <div className="mt-4 border-t border-ctp-surface1 pt-4">
-              <label className="text-sm text-ctp-subtext1" htmlFor="deck-visibility">Who can view this deck?</label>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <select id="deck-visibility" value={deck.visibility} disabled={busy} onChange={(event) => void run(async () => { const visibility = event.target.value as SavedDeckDetail["visibility"]; await accountApi.publishDeck(deck.id, visibility); trackEvent("deck_published", { visibility }); await refresh(); })} className="rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm">
-                  <option value="private">Private</option><option value="unlisted">Unlisted – link only</option><option value="public">Public</option>
-                </select>
-                {deck.publicSlug && deck.visibility !== "private" && <><Link to={`/decks/${deck.publicSlug}`} className="rounded border border-ctp-blue px-3 py-1.5 text-sm text-ctp-blue">View published deck</Link><CopyDeckLink publicSlug={deck.publicSlug} />
-                  <DeckSharePreview deck={deck} catalog={catalogByName} onSaved={(signatureOverrides, updatedAt, revision, previousRevision) =>
-                    setDeck(current => current?.id === deck.id && current.revision === previousRevision
-                      ? { ...current, signatureOverrides, updatedAt, revision } : current)} /></>}
-              </div>
-              <p className="mt-2 text-xs text-ctp-subtext0">New decks are public by default. Once a deck is Public or Unlisted, its link always reflects your latest saved edits – set it to Private to take it down.</p>
-            </div>
-          </div>
-        </details>
-        <details className={manageDisclosure} open={tab === "primer"}>
-          <summary className={manageSummary}>Primer<DisclosureChevron className="group-open:rotate-180" /></summary>
-          <div className="pb-4"><DeckPrimerEditor decklist={deck.decklist} primerMarkdown={primerMarkdown} setPrimerMarkdown={setPrimerMarkdown} savedMarkdown={deck.primerMarkdown} busy={busy} onSave={() => run(async () => { await accountApi.updateDeckMetadata(deck.id, { primerMarkdown }); await refresh(); })} /></div>
-        </details>
-        <details className={manageDisclosure} open={tab === "history"} onToggle={event => { if (event.currentTarget.open) setShowHistory(true); }}>
-          <summary className={manageSummary}>Version history<DisclosureChevron className="group-open:rotate-180" /></summary>
-          {(showHistory || tab === "history") && <div className="pb-4"><DeckVersionHistory comparisonCatalog={desktop ? catalogByName : undefined} key={`${deck.id}:${deck.revision}`} deck={deck} busy={busy} onRestore={restoreVersion} /></div>}
-        </details>
-      </div>
+      <DeckManagement deck={deck} busy={busy} catalog={catalogByName} desktop={desktop}
+        section={tab === "primer" || tab === "history" ? tab : "manage"}
+        onDirtyChange={setManagementDirty} onSaveDetails={saveDetails} onSavePrimer={savePrimer} onPublish={publish}
+        onPreviewSaved={previewSaved} onRestore={restoreSavedVersion} />
     </TabPanel>
     <TabPanel baseId="owned-deck" tab="performance" active={active} className="space-y-6">
       <DeckStats showClarent decklist={editing ? editedDecklist : deck.decklist} cardsByName={catalogByName} format={deck.format} championName={editing ? editedChampionName : savedChampionName} />
