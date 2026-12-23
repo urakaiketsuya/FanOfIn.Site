@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { BrowseComparisonChoice } from "./BrowseComparison";
 import { sightingComparison } from "./browseComparisonModel";
@@ -79,7 +80,7 @@ export default function DeckSightingsView({
   const cardIndexData = useDeckCardIndexData(deckContentFilterCount(contentFilters) > 0);
   const contentFiltersLoading = deckContentFilterCount(contentFilters) > 0 && !cardIndexData?.cardNames;
   const cardCatalog = useCardCatalog();
-  const cardsByName = useMemo(() => new Map(cardCatalog.map((card) => [card.name, card])), [cardCatalog]);
+  const cardsByName = catalogByExactName(cardCatalog);
 
   const contentRelevanceByDeckId = useMemo(() => {
     if (deckContentFilterCount(contentFilters) === 0) return null;

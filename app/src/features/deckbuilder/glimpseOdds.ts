@@ -5,8 +5,6 @@ import type { Card } from "@gatcg/shared";
 export interface GlimpseSource { name: string; copies: number; glimpse: number; reserveCost: number | null; }
 export interface GlimpseAdjustedOdds { natural: number; setup: number; combined: number; sourceAvailable: number; revealHit: number; expectedActivations: number; }
 
-}
-
 export function glimpseSources(lines: { name: string; quantity: number }[], cards: Map<string, Card>): GlimpseSource[] {
   return lines.flatMap((line) => {
     const card = cards.get(line.name);

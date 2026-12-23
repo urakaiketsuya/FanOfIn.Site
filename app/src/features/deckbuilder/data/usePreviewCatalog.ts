@@ -21,7 +21,8 @@ export function usePreviewCatalog(official: Card[], selectedNames: string[]) {
       .finally(() => { if (!abort.signal.aborted) setLoading(false); });
     return () => abort.abort();
   }, [needed, attempt]);
-  const selectedKey = JSON.stringify(selectedNames);
+  // Selection only affects the catalog when preview browsing is off.
+  const selectedKey = enabled ? "[]" : JSON.stringify(selectedNames);
   const catalog = useMemo(() => mergePreviewCards(official.filter(card => !isPreviewCard(card)), previews, enabled, JSON.parse(selectedKey)), [official, previews, enabled, selectedKey]);
   function toggle(value: boolean) { setEnabled(value); try { sessionStorage.setItem('builder-preview-cards', String(value)); } catch { /* Draft remains available. */ } }
   return { catalog, previews, previewEnabled: enabled, setPreviewEnabled: toggle, previewError: error, previewLoading: loading, retryPreviews: () => setAttempt(n => n + 1) };

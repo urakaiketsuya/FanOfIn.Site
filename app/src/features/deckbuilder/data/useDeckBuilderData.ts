@@ -1,7 +1,8 @@
+import { catalogByExactName, catalogSpiritNames } from "../../../lib/catalogSelectors";
 import { indexDeckCards } from "../../../lib/deckCardLookup";
 import { usePreviewCatalog } from "./usePreviewCatalog";
 import { useMemo } from "react";
-import { buildSpiritCanonicalNames, type DeckFormat } from "@gatcg/shared";
+import { type DeckFormat } from "@gatcg/shared";
 import { useCommunityBlendedCardInclusion, useCommunityBlendedCoOccurrence, useCommunityCardInclusion, useCommunityCoOccurrence } from "../../community/data";
 import { useDeckPopularityIndexData } from "../../topdecks/data";
 import { useArchetypeTaxonomyData, useCardImpactData, useCardQuantityStatsData, useCompositionWinRateData, useMatchupCardImpactData } from "../../archetypes/data";
@@ -35,11 +36,11 @@ export function useDeckBuilderData({ championName, format, includeDecodedDecks, 
   const hasChampion = championName !== null;
   const popularityIndex = useDeckPopularityIndexData(hasChampion);
   const liveCatalog = useCardCatalog();
-  const liveCatalogByName = useMemo(() => new Map(liveCatalog.map((card) => [card.name, card])), [liveCatalog]);
+  const liveCatalogByName = catalogByExactName(liveCatalog);
   const preview = usePreviewCatalog(liveCatalog, selectedNames);
   const catalog = preview.catalog;
   const catalogByName = useMemo(() => indexDeckCards(catalog), [catalog]);
-  const spiritCanonicalNames = useMemo(() => buildSpiritCanonicalNames(catalog), [catalog]);
+  const spiritCanonicalNames = catalogSpiritNames(catalog);
 
   const { collection, collectionLoaded, collectionError, retryCollection } = useSavedCollection();
   const collectionOwnedByName = useMemo(() => { const totals = new Map<string, number>(); for (const entry of collection) totals.set(entry.cardName, (totals.get(entry.cardName) ?? 0) + entry.ownedQuantity); return totals; }, [collection]);

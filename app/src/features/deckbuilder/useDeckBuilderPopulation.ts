@@ -1,5 +1,7 @@
+import { decodeDeckSections, sectionQuantities } from "../../lib/deckSections";
+import { catalogByExactName, catalogSpiritNames } from "../../lib/catalogSelectors";
 import { useMemo } from "react";
-import { buildSpiritCanonicalNames, findSpiritName, decodeCardLines } from "@gatcg/shared";
+import { findSpiritName } from "@gatcg/shared";
 import {useChampionDeckData} from "../decks/useChampionDeckData";
 import { useCardCatalog } from "../cards/useCardCatalog";
 
@@ -57,8 +59,8 @@ export function useDeckBuilderPopulation(championName: string | null, minEventDa
   const {cards:rawCardIndexData,popularity:popularityIndexData} = useChampionDeckData(championName);
   const cardIndexData = rawCardIndexData?.cardNames ? rawCardIndexData : undefined;
   const cardCatalog = useCardCatalog();
-  const cardsByName = useMemo(() => new Map(cardCatalog.map((c) => [c.name, c])), [cardCatalog]);
-  const spiritCanonicalNames = useMemo(() => buildSpiritCanonicalNames(cardCatalog), [cardCatalog]);
+  const cardsByName = catalogByExactName(cardCatalog);
+  const spiritCanonicalNames = catalogSpiritNames(cardCatalog);
 
   return useMemo((): DeckBuilderPopulation => {
     if (!championName) return { rows: [], spiritsPresent: [], loading: false };
@@ -80,18 +82,16 @@ export function useDeckBuilderPopulation(championName: string | null, minEventDa
       const info = infoByDeckId.get(entry.deckId);
       if (!info) continue;
 
-      const mainLines = decodeCardLines(entry.main, cardIndexData.cardNames);
-      const materialLines = decodeCardLines(entry.material, cardIndexData.cardNames);
-      const sideboardLines = decodeCardLines(entry.sideboard, cardIndexData.cardNames);
-      const rawSpiritName = findSpiritName(materialLines, cardsByName);
+      const { main, material, sideboard } = decodeDeckSections(entry, cardIndexData.cardNames);
+      const rawSpiritName = findSpiritName(material, cardsByName);
       const spiritName = rawSpiritName ? (spiritCanonicalNames.get(rawSpiritName) ?? rawSpiritName) : null;
       if (spiritName) spirits.add(spiritName);
 
       rows.push({
         deckId: entry.deckId,
-        main: new Map(mainLines.map((l) => [l.name, l.quantity])),
-        material: canonicalizeSpiritCardMap(materialLines.map((l) => [l.name, l.quantity] as const), spiritCanonicalNames),
-        sideboard: new Map(sideboardLines.map((l) => [l.name, l.quantity])),
+        main: sectionQuantities(main),
+        material: canonicalizeSpiritCardMap(material.map((l) => [l.name, l.quantity] as const), spiritCanonicalNames),
+        sideboard: sectionQuantities(sideboard),
         spiritName,
         winRate: info.winRate,
         hasResults: info.hasResults, championName, matches: info.matches,

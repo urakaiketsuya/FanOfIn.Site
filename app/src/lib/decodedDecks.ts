@@ -1,5 +1,7 @@
+import { decodeDeckSections, sectionQuantities } from "./deckSections";
+import { catalogByExactName } from "./catalogSelectors";
 import { useMemo } from "react";
-import { findSpiritName, decodeCardLines, weightedJaccard, type Card, type DeckCardIndexData, type DeckPopularityIndexData } from "@gatcg/shared";
+import { findSpiritName, weightedJaccard, type Card, type DeckCardIndexData, type DeckPopularityIndexData } from "@gatcg/shared";
 import { useDeckCardIndexData } from "../features/archetypes/data";
 import { useDeckPopularityIndexData } from "../features/topdecks/data";
 import { useCardCatalog } from "../features/cards/useCardCatalog";
@@ -47,17 +49,15 @@ export function decodeAllDecks(
     const info = infoByDeckId.get(entry.deckId);
     if (!info) continue;
 
-    const mainLines = decodeCardLines(entry.main, cardIndexData.cardNames);
-    const materialLines = decodeCardLines(entry.material, cardIndexData.cardNames);
-    const sideboardLines = decodeCardLines(entry.sideboard, cardIndexData.cardNames);
+    const { main, material, sideboard } = decodeDeckSections(entry, cardIndexData.cardNames);
 
     decks.push({
       deckId: entry.deckId,
       championName: info.championName,
-      spiritName: findSpiritName(materialLines, cardsByName),
-      main: new Map(mainLines.map((l) => [l.name, l.quantity])),
-      material: new Map(materialLines.map((l) => [l.name, l.quantity])),
-      sideboard: new Map(sideboardLines.map((l) => [l.name, l.quantity])),
+      spiritName: findSpiritName(material, cardsByName),
+      main: sectionQuantities(main),
+      material: sectionQuantities(material),
+      sideboard: sectionQuantities(sideboard),
       winRate: info.winRate,
     });
   }
@@ -105,7 +105,7 @@ export function useAllDecodedDecks(enabled = true): AllDecodedDecks {
   const popularityIndexData = enabled ? rawPopularityIndexData : undefined;
   const cardCatalog = useCardCatalog(enabled);
   const settledCardCatalog = useDebouncedValue(cardCatalog, CATALOG_SETTLE_MS);
-  const cardsByName = useMemo(() => new Map(settledCardCatalog.map((c) => [c.name, c])), [settledCardCatalog]);
+  const cardsByName = catalogByExactName(settledCardCatalog);
 
   const decks = useMemo(() => {
     if (!enabled || !cardIndexData || !popularityIndexData) return [];

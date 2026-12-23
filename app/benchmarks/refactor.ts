@@ -4,6 +4,7 @@ import { cpus } from "node:os";
 import { shortHash, type Card, type DeckDetailData } from "@gatcg/shared";
 import { buildTournamentSuggestedDeck } from "../src/features/deckbuilder/suggestedBuild/buildTournamentSuggestedDeck";
 import { decodeAllDecks } from "../src/lib/decodedDecks";
+import { catalogByExactName, displayCatalog } from "../src/lib/catalogSelectors";
 import { withSpoilerCards } from "../src/lib/spoilerCatalog";
 
 function read<T>(path: string): T {
@@ -29,6 +30,17 @@ const shard = read<DeckDetailData>("analysis/champion-decks/" + shortHash("Lorra
 console.log(process.version, cpus()[0].model, catalog.generatedAt, shard.cards.generatedAt);
 const merged = measure("Merge previews", () => withSpoilerCards(catalog.cards));
 const byName = measure("Index names", () => new Map(merged.map(card => [card.name, card])));
+// Four independent consumers of one fresh IndexedDB snapshot per timed call.
+const separate = measure("Four independent catalogs", () => {
+  const snapshot = catalog.cards.slice();
+  return Array.from({ length: 4 }, () => new Map(withSpoilerCards(snapshot).map(card => [card.name, card])));
+});
+const shared = measure("Four shared catalogs", () => {
+  const snapshot = catalog.cards.slice();
+  return Array.from({ length: 4 }, () => catalogByExactName(displayCatalog(snapshot)));
+});
+assert.ok(shared.every(index => index === shared[0]));
+assert.deepEqual(shared[0], separate[0]);
 const rows = measure("Decode Lorraine", () => decodeAllDecks(shard.cards, shard.popularity, byName));
 console.log({ official: catalog.cards.length, merged: merged.length, decks: rows.length });
 assert.equal(rows.length, shard.cards.decks.length);
