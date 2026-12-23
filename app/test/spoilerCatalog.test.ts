@@ -183,3 +183,22 @@ test('Statius resolves in trimmed and legacy deck lines after the official print
   assert.equal(lookup.has('Missing card'), false);
   assert.equal(indexDeckCards(catalog).get(name)?.slug, 'statius-absolving-keeper');
 });
+
+test('catalog sync replaces a selected preview by normalized alias without changing prior snapshots', () => {
+  const record = spoilers.cards[0];
+  const previews = [
+    { ...record, name: 'Early Name', aliases: ['Final Name'] },
+    { ...record, name: 'Other Preview' },
+  ];
+  const selected = ['  EARLY   NAME '];
+  const before = mergePreviewCards([], previews, false, selected);
+  assert.deepEqual(before.map(card => card.name), ['Early Name']);
+  const official = { ...before[0], uuid: 'official-id', name: 'Final   Name' };
+  const source = [official];
+  const after = mergePreviewCards(source, previews, false, selected);
+  assert.deepEqual(after, [official]);
+  assert.equal(after[0], official);
+  assert.deepEqual(mergePreviewCards(source, previews, true).map(card => card.name), ['Final   Name', 'Other Preview']);
+  assert.deepEqual(source, [official]);
+  assert.equal(before[0].name, 'Early Name');
+});
