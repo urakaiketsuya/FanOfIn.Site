@@ -93,6 +93,7 @@ const TagGallery = lazy(() => import("./features/cards/TagGallery"));
 const CardTagging = lazy(() => import("./features/cards/CardTagging"));
 const Stores = lazy(() => import("./features/stores/Stores"));
 const Artists = lazy(() => import("./features/artists/Artists"));
+const PromoCatalog = lazy(() => import("./features/cards/promos/PromoCatalogPage"));
 const CardSpoilers = lazy(() => import("./features/cards/CardSpoilers"));
 const Banlist = lazy(() => import("./features/cards/Banlist"));
 const CardsBrowse = lazy(() => import("./features/cards/CardsBrowse"));
@@ -215,6 +216,7 @@ export default function AppRoutes() {
         <Route path="/artists" element={<Artists />} />
         <Route path="/artists/:slug" element={<Artists />} />
         <Route path="/cards" element={<CardsBrowse />} />
+        <Route path="/cards/promos" element={<PromoCatalog />} />
         <Route path="/cards/spoilers" element={<CardSpoilers />} />
         <Route path="/cards/banlist" element={<Banlist />} />
         <Route path="/cards/stats" element={<CardStatsIndex />} />

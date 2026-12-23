@@ -21,6 +21,7 @@ export interface CardSet {
 }
 
 interface EditionCirculation {
+  variants?: { uuid: string; description: string; image?: string | null }[];
   foil: boolean;
   population: number | null;
   printing?: boolean;
