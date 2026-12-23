@@ -18,7 +18,14 @@ test("every published distribution has unique catalog IDs, eligibility and offic
     for (const source of record.sources) {
       const url = new URL(source);
       assert.equal(url.protocol, "https:");
-      assert.ok(hosts.has(url.hostname), source);
+      if (url.hostname === "storage.googleapis.com") {
+        assert.match(url.pathname, /^\/grand-archive-omnidex-prod\.appspot\.com\/season\/[^/]+\.pdf$/);
+        assert.match(url.hash, /^#page=\d+$/);
+      } else if (url.hostname === "x.com") {
+        assert.match(url.pathname, /^\/grandarchivetcg\/status\/\d+$/);
+      } else {
+        assert.ok(hosts.has(url.hostname), source);
+      }
     }
   }
   const review = readFileSync(new URL("../../docs/promo-review.csv", import.meta.url), "utf8");
@@ -58,4 +65,25 @@ test("repeat appearances remain searchable without duplicate edition rows", () =
   assert.equal(dungeon.length, 1);
   assert.match(dungeon[0].search, /anime matsuri/);
   assert.equal(dungeon[0].promo.history.length, 3);
+});
+
+test("Omnidex rewards distinguish peak rank, final rank and judge requirements", () => {
+  const reward = (name: string, rarity = "PR") =>
+    printings.find(p => p.card.name === name && p.rarity === rarity && p.promo.history[0].method.includes("·"))!.promo.history[0];
+  assert.match(reward("Staggering Strike").eligibility, /Bronze/);
+  assert.match(reward("Cone of Frost").eligibility, /Silver/);
+  assert.match(reward("Hailstorm Guard").eligibility, /Peak rank of Gold/);
+  assert.match(reward("Hailstorm Guard", "CPR").eligibility, /Finish the season in the top 100/);
+  assert.match(reward("Acolyte of Cultivation").eligibility, /Platinum/);
+  assert.match(reward("Planted Explosive").eligibility, /three events.*8, 14, 19 and 24/);
+  const angel = printings.find(p => p.edition.uuid === "91eitudHZg")!;
+  assert.equal(angel.edition.collector_number, "021");
+  assert.equal(angel.number, "027");
+  assert.equal(angel.promo.history[0].availability, "Apr 10, 2026");
+});
+
+test("Freezing Hail convention and Regional foils have independent sources", () => {
+  const hail = printings.filter(p => p.card.name === "Freezing Hail");
+  assert.match(hail.find(p => p.code === "P25")!.promo.history[0].method, /Nova Aokami/);
+  assert.match(hail.find(p => p.code === "P26")!.promo.history[0].method, /Sapphire/);
 });

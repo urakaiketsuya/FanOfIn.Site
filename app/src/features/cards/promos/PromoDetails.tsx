@@ -7,6 +7,7 @@ import { type Distribution, promoFor } from "./distributionLookup";
 function sourceLabel(url: string) {
   const { hostname, pathname, hash } = new URL(url);
   if (pathname.endsWith(".pdf")) return "Official PDF" + (hash ? " · p. " + hash.slice(6) : "");
+  if (hostname === "x.com") return "Official announcement";
   if (hostname === "api.gatcg.com") return "Official artwork";
   if (hostname === "seller.tcgplayer.com") return "TCGplayer offer";
   if (hostname === "www.anime-expo.org") return "Anime Expo dates";

@@ -15,6 +15,7 @@ for (const record of distributions) {
 // The printed footer differs from the Index. Keep both identifiers visible.
 const printedNumbers: Readonly<Record<string, string>> = {
   "5m7sqe6kd7": "009", // Life Essence Amulet
+  "91eitudHZg": "027", // Benediction Angel
   "OEly0dYjxm": "171", // Shardforged Blade
 };
 
