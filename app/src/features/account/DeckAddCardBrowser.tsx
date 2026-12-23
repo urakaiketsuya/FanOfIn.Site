@@ -1,10 +1,10 @@
 import { useMemo, type ComponentProps } from "react";
-import { availableDeckElements, buildSpiritCanonicalNames, shortHash } from "@gatcg/shared";
+import { findSpiritName, availableDeckElements, buildSpiritCanonicalNames, shortHash } from "@gatcg/shared";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
 import CardBrowser from "../../components/deck-editor/CardBrowser";
 import { findDeckChampionName } from "../../lib/ttsExport";
 import { buildCardCategoryRecommendations } from "../deckbuilder/cardCategoryRecommendations";
-import { findSpiritName, useDeckBuilderPopulation } from "../deckbuilder/useDeckBuilderPopulation";
+import { useDeckBuilderPopulation } from "../deckbuilder/useDeckBuilderPopulation";
 
 /** Reuse the builder's ranked card evidence for saved and unsaved deck editing. */
 export default function DeckAddCardBrowser(props: ComponentProps<typeof CardBrowser>) {

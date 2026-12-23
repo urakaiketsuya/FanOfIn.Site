@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { decodeCardLines, weightedJaccard, type Card, type DeckCardIndexData, type DeckPopularityIndexData } from "@gatcg/shared";
+import { findSpiritName, decodeCardLines, weightedJaccard, type Card, type DeckCardIndexData, type DeckPopularityIndexData } from "@gatcg/shared";
 import { useDeckCardIndexData } from "../features/archetypes/data";
 import { useDeckPopularityIndexData } from "../features/topdecks/data";
 import { useCardCatalog } from "../features/cards/useCardCatalog";
@@ -18,15 +18,6 @@ export interface DecodedDeck {
   material: Map<string, number>;
   sideboard: Map<string, number>;
   winRate: number;
-}
-
-/** Same detection rule as pipeline/src/analysis/decklists.ts's findSpirit – CHAMPION type, SPIRIT subtype, lives in the Material Deck. Spirit isn't published at individual-deck grain anywhere (only pipeline-side per-Champion aggregates), so it's derived here client-side from the card catalog's own types/subtypes. */
-function findSpiritName(material: { name: string; quantity: number }[], cardsByName: Map<string, Card>): string | null {
-  for (const line of material) {
-    const card = cardsByName.get(line.name);
-    if (card?.types.includes("CHAMPION") && card.subtypes.includes("SPIRIT")) return line.name;
-  }
-  return null;
 }
 
 /**

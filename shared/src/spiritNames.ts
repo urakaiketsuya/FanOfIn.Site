@@ -7,6 +7,23 @@ export interface SpiritLike {
   effect: string | null | undefined;
 }
 
+type SpiritIdentity = Pick<SpiritLike, "types" | "subtypes">;
+
+export function isSpiritCard(card: SpiritIdentity | undefined): boolean {
+  return !!card && card.types.includes("CHAMPION") && card.subtypes.includes("SPIRIT");
+}
+
+/** Preserve the printed material name. Callers decide whether to fold named alters. */
+export function findSpiritName(
+  material: readonly { name: string }[],
+  cardsByName: ReadonlyMap<string, SpiritIdentity>,
+): string | null {
+  for (const line of material) {
+    if (isSpiritCard(cardsByName.get(line.name))) return line.name;
+  }
+  return null;
+}
+
 /**
  * Maps a named-alter Spirit print (e.g. "Aithne, Spirit of Fire") to its base name ("Spirit of
  * Fire") when they're mechanically identical — same elements and effect text, not just the same
@@ -23,7 +40,7 @@ export interface SpiritLike {
 export function buildSpiritCanonicalNames<T extends SpiritLike>(catalog: T[]): Map<string, string> {
   const groups = new Map<string, T[]>();
   for (const card of catalog) {
-    if (!card.types.includes("CHAMPION") || !card.subtypes.includes("SPIRIT")) continue;
+    if (!isSpiritCard(card)) continue;
     // Incidental API formatting must not split mechanically-identical Spirit printings into
     // separate populations: whitespace (for example Miao, Spirit of Water vs. Spirit of Water)
     // and bold-marker placement around the same words (Kaze, Spirit of Wind writes "**On

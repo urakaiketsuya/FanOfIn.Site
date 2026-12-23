@@ -1,4 +1,4 @@
-import { cardFormatLimit, deckCardIssues, isDeckElementCompatible, type DeckCardIssue } from "@gatcg/shared";
+import { isSpiritCard, cardFormatLimit, deckCardIssues, isDeckElementCompatible, type DeckCardIssue } from "@gatcg/shared";
 import type { Card, DeckFormat } from "@gatcg/shared";
 
 export type DeckValidationStatus = "Legal" | "Incomplete" | "Illegal";
@@ -121,7 +121,7 @@ export function validateDeck(
 
   const materialCards = sections.material.map((line) => cardsByName.get(line.cardName)).filter((card): card is Card => Boolean(card));
   if (!materialCards.some((card) => card.types.includes("CHAMPION") && !card.subtypes.includes("SPIRIT"))) incomplete.push("Add the required Champion identity piece to the material deck.");
-  if (!materialCards.some((card) => card.types.includes("CHAMPION") && card.subtypes.includes("SPIRIT"))) incomplete.push("Add a Spirit to the Material deck to complete the deck.");
+  if (!materialCards.some(isSpiritCard)) incomplete.push("Add a Spirit to the Material deck to complete the deck.");
 
   const blockers = [...formatErrors, ...illegal];
   return {

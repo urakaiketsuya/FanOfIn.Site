@@ -1,3 +1,4 @@
+import { MAX_DECK_TAGS, MAX_DECK_TAG_LENGTH, MIN_DECK_TAG_LENGTH, validDeckTagLength } from "@gatcg/shared";
 import WorkbenchSidebar from "./WorkbenchSidebar";
 import WorkbenchLayout from "../../components/deck-editor/WorkbenchLayout";
 import type { EditorLayout } from "../../lib/decklistArrangement";
@@ -77,6 +78,8 @@ const DECK_TABS: { key: DeckTab; label: string }[] = [
 const DECK_TAB_KEYS: DeckTab[] = [...DECK_TABS.map(({ key }) => key), "stats", "primer", "history"];
 const manageDisclosure = "group rounded-xl border border-ctp-surface1 bg-ctp-mantle px-4";
 const manageSummary = "flex min-h-control cursor-pointer list-none items-center justify-between font-semibold text-ctp-text [&::-webkit-details-marker]:hidden";
+
+const tagLengthMessage = `Each tag must be ${MIN_DECK_TAG_LENGTH}–${MAX_DECK_TAG_LENGTH} characters.`;
 
 export default function MyDeckDetail() {
   const { id: deckId = "" } = useParams<{ id: string }>();
@@ -701,11 +704,21 @@ export default function MyDeckDetail() {
           <summary className={manageSummary}>Details and sharing<DisclosureChevron className="group-open:rotate-180" /></summary>
           <div className="pb-4">
             <p className="mt-1 text-xs text-ctp-subtext0">Updated {new Date(deck.updatedAt).toLocaleDateString()}</p>
-            <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); void run(async () => { const tags = tagsText.split(",").map((tag) => tag.trim()).filter(Boolean); if (tags.length > 8) throw new Error("Use no more than 8 tags."); if (tags.some((tag) => tag.length < 2 || tag.length > 24)) throw new Error("Each tag must be 2–24 characters."); await accountApi.updateDeckMetadata(deck.id, { title, description, tags }); if (title.trim() !== deck.title) trackEvent("deck_renamed"); await refresh(); }); }}>
+            <form className="mt-3 space-y-2" onSubmit={(event) => {
+              event.preventDefault();
+              void run(async () => {
+                const tags = tagsText.split(",").map((tag) => tag.trim()).filter(Boolean);
+                if (tags.length > MAX_DECK_TAGS) throw new Error(`Use no more than ${MAX_DECK_TAGS} tags.`);
+                if (tags.some((tag) => !validDeckTagLength(tag))) throw new Error(tagLengthMessage);
+                await accountApi.updateDeckMetadata(deck.id, { title, description, tags });
+                if (title.trim() !== deck.title) trackEvent("deck_renamed");
+                await refresh();
+              });
+            }}>
               <input required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} aria-label="Deck title" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
               <textarea rows={3} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe this deck (optional)" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
-              <input value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="Tags separated by commas (up to 8)" aria-label="Deck tags" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
-              <p className="text-xs text-ctp-subtext0">Each tag must be 2–24 characters. Examples: Control, Tournament, Budget.</p>
+              <input value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder={`Tags separated by commas (up to ${MAX_DECK_TAGS})`} aria-label="Deck tags" className="w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm" />
+              <p className="text-xs text-ctp-subtext0">{tagLengthMessage} Examples: Control, Tournament, Budget.</p>
               <button disabled={busy} type="submit" className="rounded border border-ctp-surface1 px-3 py-1.5 text-sm disabled:opacity-50">Save details</button>
             </form>
             <div className="mt-4 border-t border-ctp-surface1 pt-4">
