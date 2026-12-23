@@ -12,6 +12,7 @@ export const searchReferenceExamples = {
     { query: 'type:ally type:action', description: 'Cards that are allies or actions.' },
   ],
   printing: [
+    { query: 'promo', description: 'Any promo printing. Use rarity:PR or rarity:CPR for one promo rarity.' },
     { query: 'set:doa rarity:3', description: 'A Rare printing in the Dawn of Ashes family.' },
     { query: 'edition:"DOA 1st"', description: 'A printing with exactly the DOA 1st set code.' },
     { query: 'artist:"Raii"', description: 'An illustrator credit containing Raii.' },
