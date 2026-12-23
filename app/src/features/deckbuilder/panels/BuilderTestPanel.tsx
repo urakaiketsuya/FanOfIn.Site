@@ -5,7 +5,6 @@ import CardImpactTable from "../../../components/CardImpactTable";
 import Panel from "../../../components/ui/Panel";
 import Section from "../../../components/ui/Section";
 import { InlineState } from "../../../components/ui/ContentState";
-import MethodologyNote from "../../../components/ui/MethodologyNote";
 import { useCardsByNames } from "../../events/useCardsByNames";
 import DeckWinConditions from "../../decks/DeckWinConditions";
 import type { DeckTestResult } from "../../../lib/deckTestResult";
@@ -107,7 +106,6 @@ export default function BuilderTestPanel({
                   )}
                 </>
               )}
-              <MethodologyNote anchor="classification">How this match and its confidence tier are determined.</MethodologyNote>
             </Section>
           </Panel>
 
