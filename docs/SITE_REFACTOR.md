@@ -10,7 +10,7 @@ Keep each change independently reviewable. Separate behavior fixes from structur
 | 1 ✓ | Baseline tournament suggestions, catalog processing and deck decoding. Add characterization tests. | Reproducible timings and passing focused tests below |
 | 2 ✓ | Consolidate six binomial coefficient implementations in shared. Compare Spirit predicates and tag validation paths before sharing equivalent rules. | Boundary and numerical parity tests, unchanged server enforcement and normalization |
 | 3 ✓ | Share preview merging and name indexes per equivalent snapshot. Extract common section transformations where consumers agree. | Check sync invalidation, selected previews, live versus settled data, champion scope and offline fallback |
-| 4 | Index main, material and combined presence once per Spirit population. Reuse counts for lock placement and core selection. | Compare full ordered builds and evidence on identical inputs. Aim to halve 1,000-deck median time. |
+| 4 ✓ | Index main, material and combined presence once per Spirit population. Reuse counts for lock placement and core selection. | Compare full ordered builds and evidence on identical inputs. Aim to halve 1,000-deck median time. |
 | 5 | Extract simple metric tiles and responsive grids from Builder calculators. Keep specialized charts independent. | Compare visual hierarchy, labels and keyboard flow on mobile and desktop |
 | 6 | Split My Decks metadata, publication and history from editing. Keep draft and request ownership stable. | Exercise failed saves, retries, version restore, tab URLs and focus restoration |
 | 7 | Extract independently managed views in Champion, Archetype and Deck detail. | Verify navigation, lazy loading and result parity |
@@ -94,3 +94,30 @@ A simulated 404 fetched both fallback indexes, with the same two matching rows a
 The probe also checked disabled consumers, shared snapshot identity, selection changes, retained previews
 and a subsequent IndexedDB write. For repeatable unit coverage run
 `node --import tsx --test test/catalogSelectors.test.ts test/deckSections.test.ts test/spiritAliases.test.ts` from `app`.
+
+## Phase 4 results
+
+[Population selection](../app/src/features/deckbuilder/suggestedBuild/populationSelection.ts) indexes
+appearances once after Spirit fallback and before conditioning on locks. Each section contributes at
+most one appearance per card per deck. Combined presence counts a split card once and excludes sideboard.
+The index serves lock eligibility, inferred placement and core prevalence. Ranked role and quantity
+evidence still use the narrower ranking rows. Locked-card impact reuses the ranking section sets only
+when both populations are identical and skips the extra conversion entirely without locks.
+
+| Lorraine recommendations | Phase 1 median | Before at b849d3284 | Final median | Reduction from Phase 1 |
+| --- | ---: | ---: | ---: | ---: |
+| 100 decks | 52.93 ms | 73.14 ms | 15.84 ms | 70% |
+| 1,000 decks | 552.42 ms | 660.36 ms | 134.69 ms | 76% |
+
+Same Node benchmark and data as Phase 1. The final 1,000-deck range was 81.77–144.82 ms.
+The 50% reduction target applies to this engine benchmark. Browser rendering is outside the measurement.
+
+A one-time deep comparison with b849d3284 matched all ten complete builds, including array order,
+quantities, scores, evidence, fallback flags, removals and packages. For both sample sizes, the five
+cases were unrestricted and first-Spirit builds without locks, both with partial locks,
+and a fully locked first-Spirit build. Partial locks used the first four main, three material and two
+sideboard entries from the first deck. Only the unrestricted partial build rejected the sixth and
+seventh main names. It and the fully locked build specified sideboard sections. The Spirit-filtered
+partial build inferred sections. Regression cases in `suggestedBuildModules.test.ts` and
+`recommendationCoverage.test.ts` cover overlapping sections, threshold boundaries, element fallback,
+placement ties, unseen locks and a forced Fatestone with no observations.

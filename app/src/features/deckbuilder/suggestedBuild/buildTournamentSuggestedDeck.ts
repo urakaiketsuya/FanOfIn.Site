@@ -238,6 +238,7 @@ export function buildTournamentSuggestedDeck(
     const population = selectSuggestedBuildPopulation(rows, spiritFilter, lockedCards, cardsByName, MIN_SAMPLE_SIZE, MIN_RANKING_POPULATION, lockedSections);
     const {
       spiritRows,
+      spiritPresence,
       conditionalRows,
       rankingRows,
       baselineWinRate,
@@ -281,16 +282,6 @@ export function buildTournamentSuggestedDeck(
     const championElements = findChampionIdentityElements(spiritRows, championCard, cardsByName);
     const identityElements = new Set([...championElements, ...(spiritCard?.elements ?? [])].filter((e) => e !== "NORM"));
 
-    const lockedNames = new Set(lockedCards.keys());
-    // Only condition on locks with a real sample behind them – a card only 1-4 decks in this
-    // population have ever played (e.g. "Ariel, Archangel of Natura", confirmed live: exactly 1
-    // Diao Chan deck) would otherwise let that single deck's own win rate dominate – or, at zero
-    // occurrences, require every row to contain it, which is trivially impossible and zeroes out
-    // the conditional population entirely. Neither is "this combo performs badly," it's "we don't
-    // have enough data on this card here" – a different situation that shouldn't erase or distort
-    // the win rate contributed by every OTHER lock already in place. Same MIN_SAMPLE_SIZE bar
-    // Card Impact uses everywhere else for "is this enough data to trust." Real bug, reported live
-    // (first as the win rate vanishing, then as a single deck swinging it) and fixed both ways.
     // Card-quantity win-rate buckets scoped to this same ranking population, not the flat global
     // dataset – sidesteps the archetype-selection confound a meta-wide (card, quantity) pool can't
     // separate from a real quantity effect (see cardQuantityAdvice.ts's pickBetterQuantityScoped).
@@ -307,27 +298,29 @@ export function buildTournamentSuggestedDeck(
     // is empty by construction), so this runs against `spiritRows` instead, same population
     // `baselineWinRate` already uses. Lets a locked card show a real lift number instead of a flat
     // "locked" badge, and is what "which of my locked cards might actually be hurting me" needs.
-    const spiritSectionRows: CardSectionRow[] = spiritRows.map((r) => ({
-      sections: { main: new Set(r.main.keys()), material: new Set(r.material.keys()), sideboard: new Set(r.sideboard.keys()) },
-      outcome: r.winRate,
-    }));
+    function impactRow(row: DeckBuilderRow): CardSectionRow {
+      return {
+        sections: { main: new Set(row.main.keys()), material: new Set(row.material.keys()), sideboard: new Set(row.sideboard.keys()) },
+        outcome: row.winRate,
+      };
+    }
+    const sectionRows = rankingRows.map(impactRow);
     const lockedEntryByName = new Map<string, CardImpactEntry>();
-    for (const name of lockedNames) {
-      const entry = computeSingleCardImpact(spiritSectionRows, name, baselineWinRate!, PRIOR_WEIGHT, MIN_SAMPLE_SIZE);
-      if (entry) lockedEntryByName.set(name, entry);
+    if (lockedCards.size) {
+      const spiritSectionRows = spiritRows === rankingRows ? sectionRows : spiritRows.map(impactRow);
+      for (const name of lockedCards.keys()) {
+        const entry = computeSingleCardImpact(spiritSectionRows, name, baselineWinRate!, PRIOR_WEIGHT, MIN_SAMPLE_SIZE);
+        if (entry) lockedEntryByName.set(name, entry);
+      }
     }
 
-    const sectionRows: CardSectionRow[] = rankingRows.map((r) => ({
-      sections: { main: new Set(r.main.keys()), material: new Set(r.material.keys()), sideboard: new Set(r.sideboard.keys()) },
-      outcome: r.winRate,
-    }));
     const baseline = rankingRows.reduce((sum, r) => sum + r.winRate, 0) / rankingRows.length;
     const ranked = computeCardImpactEntries(sectionRows, baseline, PRIOR_WEIGHT, MIN_SAMPLE_SIZE).filter(
       (e) =>
         e.adjustedLift > 0 &&
         !isSpiritCard(cardsByName.get(e.cardName)) &&
         cardsByName.get(e.cardName)?.legality?.STANDARD?.limit !== 0 &&
-        !lockedNames.has(e.cardName) &&
+        !lockedCards.has(e.cardName) &&
         !rejectedCards.has(e.cardName) &&
         (collectionMode !== "owned-only" || (collectionOwnedByName?.get(e.cardName) ?? 0) > 0),
     );
@@ -359,25 +352,11 @@ export function buildTournamentSuggestedDeck(
     const sideboard: SuggestedCard[] = [];
     const placed = new Set<string>();
 
-    // Which section a card typically lives in, from raw presence in the (lock-independent)
-    // Spirit-filtered population – NOT from `entryByName`, which deliberately excludes locked
-    // cards (so a card doesn't compete against itself in the ranking) and would otherwise always
-    // return undefined for every locked card, silently defaulting every one of them to "main"
-    // regardless of where it's actually played. Plain plurality (whichever section has more
-    // occurrences wins, material on a tie) – a >=80%-dominance bar used to gate this (mirroring
-    // `computeCardImpactEntries`'s role convention) and defaulted anything short of that to "main",
-    // which silently misplaced material cards that were, say, 60-79% material into Main. That bar
-    // makes sense for `role`'s own purpose (flagging genuine uncertainty on Card Impact tables
-    // elsewhere), but not for actually placing a card into a section here.
+    // Inferred locks use raw Spirit plurality, independent of the ranked role.
+    // Material wins observed ties. Unseen locks default to Main.
     function sectionOf(name: string): "main" | "material" {
-      let mainCount = 0;
-      let materialCount = 0;
-      for (const row of spiritRows) {
-        if (row.main.has(name)) mainCount++;
-        if (row.material.has(name)) materialCount++;
-      }
-      if (mainCount === 0 && materialCount === 0) return "main";
-      return materialCount >= mainCount ? "material" : "main";
+      const counts = spiritPresence.get(name);
+      return counts && counts.material >= counts.main ? "material" : "main";
     }
 
     // Locked cards go in first, at their own quantity, sectioned by wherever they're actually
@@ -474,13 +453,15 @@ export function buildTournamentSuggestedDeck(
     const identityFatestone = guoJiaFatestoneForIdentity(championCard, spiritCard);
     const namedBonusCandidates = Array.from(cardsByName.values()).flatMap((card) => {
       if (card.types.some(type => ["CHAMPION", "TOKEN"].includes(type))) return [];
-      const championBonus = hasChampionBonus(card, championCard);
-      const mainCount = spiritRows.filter((row) => row.main.has(card.name)).length;
-      const materialCount = spiritRows.filter((row) => row.material.has(card.name)).length;
-      const presence = spiritRows.filter((row) => row.main.has(card.name) || row.material.has(card.name)).length;
       const forced = card.name === identityFatestone;
-      if (!forced && (spiritRows.length < MIN_IDENTITY_STAPLE_POPULATION || presence / spiritRows.length < (championBonus ? IDENTITY_STAPLE_PREVALENCE : 0.9))) return [];
-      return [{ card, presence, championBonus, section: materialCount >= mainCount ? "material" as const : "main" as const, forced }];
+      const counts = spiritPresence.get(card.name);
+      const presence = counts?.decks ?? 0;
+      if (!forced && (!counts || spiritRows.length < MIN_IDENTITY_STAPLE_POPULATION)) return [];
+      const championBonus = hasChampionBonus(card, championCard);
+      if (!forced && presence / spiritRows.length < (championBonus ? IDENTITY_STAPLE_PREVALENCE : 0.9)) return [];
+      // An unobserved forced Fatestone still belongs in Material.
+      const section = counts ? sectionOf(card.name) : "material" as const;
+      return [{ card, presence, championBonus, section, forced }];
     }).sort((a, b) => Number(b.forced) - Number(a.forced) || b.presence - a.presence || a.card.name.localeCompare(b.card.name));
     const deferredIdentityStaples: SuggestedCard[] = [];
     for (const candidate of namedBonusCandidates) {

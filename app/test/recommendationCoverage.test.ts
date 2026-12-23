@@ -143,3 +143,27 @@ test('mixed population preserves lock placement, ranked order and evidence', () 
   assert.equal(ranked.adjustedLift, 0.1875);
   assert.deepEqual(ranked.sample, { with: 6, without: 6 });
 });
+
+test('inferred locks use material on an observed tie and main when unseen', () => {
+  const rows = peers();
+  rows.forEach((row, index) => {
+    if (index < 6) return;
+    row.main.delete('Academy Guide');
+    row.material.set('Academy Guide', 1);
+  });
+  const locks = new Map([['Academy Guide', 3], ['Frozen Dismissal', 2]]);
+  const result = buildTournamentSuggestedDeck(rows, 'Spirit of Water', locks, new Set(), false, catalog, new Map());
+  assert.ok(result.material.some(card => card.locked && card.cardName === 'Academy Guide' && card.quantity === 1));
+  assert.ok(result.main.some(card => card.locked && card.cardName === 'Frozen Dismissal' && card.quantity === 2));
+});
+
+test('a forced Fatestone with no observations retains material placement and zero evidence', () => {
+  const champion = catalog.get('Guo Jia, Blessed Scion');
+  assert.ok(champion);
+  const result = buildTournamentSuggestedDeck(peers(), 'Spirit of Water', new Map(), new Set(), false,
+    catalog, new Map(), new Map(), champion);
+  const forced = result.material.find(card => card.cardName === 'Fabled Sapphire Fatestone');
+  assert.ok(forced);
+  assert.equal(forced.quantity, 1);
+  assert.equal(forced.quantityEvidence.sampleSize, 0);
+});
