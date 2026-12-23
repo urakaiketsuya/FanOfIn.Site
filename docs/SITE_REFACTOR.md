@@ -8,7 +8,7 @@ Keep each change independently reviewable. Separate behavior fixes from structur
 | Phase | Work | Exit check |
 | --- | --- | --- |
 | 1 ✓ | Baseline tournament suggestions, catalog processing and deck decoding. Add characterization tests. | Reproducible timings and passing focused tests below |
-| 2 | Consolidate six binomial coefficient implementations in shared. Compare Spirit predicates and tag validation paths before sharing equivalent rules. | Boundary and numerical parity tests, unchanged server enforcement and normalization |
+| 2 ✓ | Consolidate six binomial coefficient implementations in shared. Compare Spirit predicates and tag validation paths before sharing equivalent rules. | Boundary and numerical parity tests, unchanged server enforcement and normalization |
 | 3 | Share preview merging and name indexes per equivalent snapshot. Extract common section transformations where consumers agree. | Check sync invalidation, selected previews, live versus settled data, champion scope and offline fallback |
 | 4 | Index main, material and combined presence once per Spirit population. Reuse counts for lock placement and core selection. | Compare full ordered builds and evidence on identical inputs. Aim to halve 1,000-deck median time. |
 | 5 | Extract simple metric tiles and responsive grids from Builder calculators. Keep specialized charts independent. | Compare visual hierarchy, labels and keyboard flow on mobile and desktop |
@@ -57,3 +57,17 @@ Profile the catalog-wide scans before attributing the entire scaling cost to the
 The Tonoris fixture varies card presence and win rates to pin main order, section locks, rejection, remaining
 slots, baseline, ranked quantity, lift and sample counts. The catalog test follows a selected preview through
 official alias replacement and checks prior snapshot isolation. Extend these checks for each subsequent change.
+
+## Phase 2 decisions
+
+- All six calculators use `binomialCoefficient` in [probability.ts](../shared/src/probability.ts).
+  Damage keeps descending factors and synergy uses all k factors to preserve floating-point results.
+  A one-time comparison against all six functions at `26da2bf07` matched exactly for n from 0 through
+  250 and k from −1 through n + 1. The committed test independently checks against exact Pascal rows.
+- [Spirit detection](../shared/src/spiritNames.ts) shares the Champion and Spirit predicate. Decoded
+  material returns its original printed name. Builder alias folding, comparison catalog names and
+  pipeline resolution remain separate.
+- [Deck tag limits](../shared/src/deckTags.ts) are shared by the editor and account worker. The editor
+  trims comma-separated input and drops empty fields. The worker checks count before deduplication,
+  collapses whitespace before length validation, rejects control characters and blocked language,
+  and preserves the first spelling. Metadata updates and publication retain server-side enforcement.

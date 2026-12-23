@@ -1,4 +1,4 @@
-import type { Card } from "@gatcg/shared";
+import { binomialCoefficient as choose, type Card } from "@gatcg/shared";
 
 export interface NamedLine { name: string; quantity: number }
 
@@ -31,14 +31,6 @@ const CARD_TYPES = new Set([
 const CARD_ELEMENTS = new Set([
   "ARCANE", "ASTRA", "CRUX", "EXALTED", "EXIA", "FIRE", "LUXEM", "NEOS", "NORM", "TERA", "UMBRA", "WATER", "WIND",
 ]);
-
-function choose(n: number, k: number): number {
-  if (k < 0 || k > n) return 0;
-  const r = Math.min(k, n - k);
-  let result = 1;
-  for (let i = 1; i <= r; i++) result = (result * (n - r + i)) / i;
-  return result;
-}
 
 /** Chance of at least one success in `draws` cards revealed without replacement – the same
  * hypergeometric math synergyReadiness.ts's Imbue forecast uses, just phrased for a single

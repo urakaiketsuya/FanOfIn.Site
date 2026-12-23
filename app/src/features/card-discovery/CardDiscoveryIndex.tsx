@@ -1,7 +1,7 @@
 import { isPreviewCard } from "../../lib/previewCards";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { availableDeckElements, buildSpiritCanonicalNames, type Card } from "@gatcg/shared";
+import { isSpiritCard, availableDeckElements, buildSpiritCanonicalNames, type Card } from "@gatcg/shared";
 import CardResult from "../../components/CardResult";
 import CardSearchPicker from "../../components/CardSearchPicker";
 import DialogSheet from "../../components/ui/DialogSheet";
@@ -46,7 +46,7 @@ export default function CardDiscoveryIndex() {
   const champions = useMemo(() => [...new Set(catalog.filter(card => card.types.includes("CHAMPION") && !card.subtypes.includes("SPIRIT") && !isPreviewCard(card)).map(identityName))].sort(), [catalog]);
   const championCards = useMemo(() => catalog.filter((card) => card.types.includes("CHAMPION") && !card.subtypes.includes("SPIRIT") && identityName(card) === championName), [catalog, championName]);
   const championCard = championCards.sort((a, b) => (b.level ?? 0) - (a.level ?? 0))[0];
-  const spiritCards = useMemo(() => catalog.filter((card) => card.types.includes("CHAMPION") && card.subtypes.includes("SPIRIT")), [catalog]);
+  const spiritCards = useMemo(() => catalog.filter(isSpiritCard), [catalog]);
   const spiritCanonicalNames = useMemo(() => buildSpiritCanonicalNames(catalog), [catalog]);
   const spiritOptionNames = useMemo(
     () => Array.from(new Set(spiritCards.map((card) => spiritCanonicalNames.get(card.name) ?? card.name))).sort(),

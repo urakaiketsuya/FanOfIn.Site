@@ -1,15 +1,7 @@
-import type { Card } from "@gatcg/shared";
+import { binomialCoefficient as choose, type Card } from "@gatcg/shared";
 
 export interface GlimpseSource { name: string; copies: number; glimpse: number; reserveCost: number | null; }
 export interface GlimpseAdjustedOdds { natural: number; setup: number; combined: number; sourceAvailable: number; revealHit: number; expectedActivations: number; }
-
-function choose(n: number, k: number): number {
-  if (k < 0 || k > n) return 0;
-  const smaller = Math.min(k, n - k);
-  let result = 1;
-  for (let i = 1; i <= smaller; i++) result = (result * (n - smaller + i)) / i;
-  return result;
-}
 
 /** Fixed Glimpse values only. Variable X/LV effects need game-state input and are not guessed. */
 export function fixedGlimpseValue(card: Card | undefined): number {

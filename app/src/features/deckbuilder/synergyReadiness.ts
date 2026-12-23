@@ -1,4 +1,4 @@
-import type { Card } from "@gatcg/shared";
+import { binomialCoefficient as choose, type Card } from "@gatcg/shared";
 import { benefitsFromEmpower, extractConsumedSubtypes, extractConsumedTokens, extractProducedSubtypes, extractProducedTokens, extractsEmpowerGrant, tokenSubtypesByName } from "../../lib/cardIntent";
 
 /** `section` is optional for callers that already pass Main-only lines. When present, only Main
@@ -45,18 +45,12 @@ function variableNote(base: string, variable: boolean, required: number): string
     : base;
 }
 
-function choose(n: number, k: number): number {
-  if (k < 0 || k > n) return 0;
-  let result = 1;
-  for (let i = 1; i <= k; i++) result = (result * (n - k + i)) / i;
-  return result;
-}
 export function probabilityAtLeast(deckSize: number, enablers: number, seen: number, required: number): number {
   if (deckSize <= 0 || required <= 0) return 0;
   const draws = Math.min(seen, deckSize);
   let probability = 0;
   for (let hits = required; hits <= Math.min(enablers, draws); hits++) {
-    probability += (choose(enablers, hits) * choose(deckSize - enablers, draws - hits)) / choose(deckSize, draws);
+    probability += (choose(enablers, hits, "full") * choose(deckSize - enablers, draws - hits, "full")) / choose(deckSize, draws, "full");
   }
   return Math.min(1, probability);
 }

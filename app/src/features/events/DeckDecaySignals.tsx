@@ -1,12 +1,12 @@
 import { cardImagePath } from "../../lib/previewCards";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import type { Card, OmnidexDecklist } from "@gatcg/shared";
+import { findSpiritName, type Card, type OmnidexDecklist } from "@gatcg/shared";
 import CardHoverPreview from "../../components/CardHoverPreview";
 import ElementIcon from "../../components/ElementIcon";
 import { computeCardDecay } from "../../lib/cardDecay";
 import { findDeckChampionName } from "../../lib/ttsExport";
-import { findSpiritName, useDeckBuilderPopulation } from "../deckbuilder/useDeckBuilderPopulation";
+import { useDeckBuilderPopulation } from "../deckbuilder/useDeckBuilderPopulation";
 import Panel from "../../components/ui/Panel";
 import Section from "../../components/ui/Section";
 
