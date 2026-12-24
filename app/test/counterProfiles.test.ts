@@ -183,3 +183,46 @@ test('Cantatrice cannot convert a Premiere after banishing Volant', () => {
   const r = run(material, ['Healing Aura'], { lineage: 1 }, ['Skyward Requiem']);
   assert.equal(r.remaining, 1);
 });
+
+test('CPU Bot needs empty stock and Instantiation needs a separate remaining Program', () => {
+  const main = ['CPU Bot', 'Instantiation', program, program, program];
+  assert.equal(run([architect], main, { extra: 1, compile: 0 }).remaining, 2);
+  assert.equal(run([architect], main, { extra: 1, compile: 1 }).remaining, 2);
+  assert.equal(run([architect], ['Instantiation', program], { extra: 1 }).remaining, 1);
+  assert.equal(run([directive], main, { extra: 1, board: 0, activate: 0 }).metrics['Compiled cards left'], 1);
+});
+
+test('Hiemal Droid recovers a spent Program before Directive while counting once on board', () => {
+  const main = [program, 'Hiemal Droid'];
+  const options = { tokens: 4, used: 1, recycle: 1 };
+  assert.equal(run([architect, directive], main, options).remaining, 7);
+  assert.equal(run([architect, directive], main, { ...options, board: 0 }).metrics['Programs recovered'], 0);
+  assert.equal(run([architect, directive], main, { ...options, used: 0 }).metrics['Programs recovered'], 0);
+});
+
+test('Water entry selects one Floating Memory and bottoms the other before Lash', () => {
+  const material = ["Nico, Rapture's Embrace", 'Nico, Whiplash Allure'];
+  const main = ['Crystal Accretion', 'Crystal Accretion'];
+  assert.equal(run([...material, 'Spirit of Water'], main).remaining, 1);
+  assert.equal(run([...material, 'Spirit of Water'], main, { water: 0 }).remaining, 2);
+  assert.equal(run([...material, 'Flawless Spirit of Mordred'], main).remaining, 2);
+  assert.equal(run([material[0], 'Spirit of Water'], main).remaining, 1);
+});
+
+test('Omenbringer caps discards and keeps earlier omens out of Mirage damage', () => {
+  const material = ['Ciel, Loyal Valet', 'Ciel, Omenbringer', "Ciel, Mirage's Grave"];
+  const r = run(material, Array(6).fill('Healing Aura'), { end: 6, before: 3, discard: 2, mirage: 1 });
+  assert.equal(r.metrics['Omenbringer memory draws'], 2);
+  assert.equal(r.metrics['Potential trigger damage'], 6);
+  assert.equal(r.metrics['Lineage Release threshold chance'], 1);
+});
+
+test('Shadowreaver grants two draws only on the same-level follow-up', () => {
+  const material = ['Tristan, Shadowreaver', 'Tristan, Shadowdancer'];
+  const main = ['Healing Aura'];
+  assert.equal(run(material, main).metrics['Same-level cards drawn'], 0);
+  assert.equal(run(material, main, { reaver: 1, sameLevel: 0 }).remaining, 0);
+  const r = run(material, main, { reaver: 1 });
+  assert.equal(r.metrics['Same-level cards drawn'], 2);
+  assert.equal(r.remaining, 1);
+});
