@@ -17,7 +17,7 @@ const link = (url, label) => `<a href="${escape(url)}">${escape(label)}</a>`;
 const list = rows => `<ul>${rows.map(row => `<li>${row}</li>`).join('')}</ul>`;
 const section = (title, body) => `<section><h2>${escape(title)}</h2>${body}</section>`;
 const paragraph = text => `<p>${escape(text)}</p>`;
-const page = (route, title, description, body) => ({ route, meta: { title, description, url: canonicalSiteUrl(route), image: 'https://fanofin.site/media/social/fan-of-insight-v1.jpg' }, body: paragraph(description) + body });
+const page = (route, title, description, body) => ({ route, meta: { title, description, url: canonicalSiteUrl(route), image: 'https://fanofin.site/media/social/fan-of-insight-v1.jpg?v=2' }, body: paragraph(description) + body });
 function storyPage(route, title, description, body, artworkId) {
   const entry = page(route, title, description, body);
   const { src, alt, width, height, type } = storySocialImage(artworkId);
