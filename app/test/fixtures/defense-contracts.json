@@ -69,5 +69,15 @@
       "MAGE",
       "SPELL"
     ]
+  },
+  "Searing Rebuke": {
+    "effect": "Prevent the next 3 damage that would be dealt to your champion this turn.\n\n[Class Bonus] Whenever damage is prevented this way, deal 3 damage to target champion you don't control.",
+    "reserve": 2,
+    "element": "FIRE",
+    "subtypes": [
+      "CLERIC",
+      "SPELL",
+      "REACTION"
+    ]
   }
 }

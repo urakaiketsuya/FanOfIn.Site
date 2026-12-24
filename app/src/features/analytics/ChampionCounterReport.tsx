@@ -18,14 +18,14 @@ function CounterPanel({ kind, deck, cardsByName }: Props & { kind: CounterKind }
   if (!result) return null;
   if (!result.forecast) return <Panel><p role="status">{result.error}</p></Panel>;
   const { forecast, contributors, champion, regalia, refill, size } = result;
-  const { remaining, metrics, seen } = forecast;
+  const { metrics, seen } = forecast;
   const glimmer = kind === 'Glimmer';
-  const range = (key: 'seen' | 'sources' | 'deaths' | 'priorSpend', label: string, max: number) =>
+  const range = (key: 'seen' | 'sources' | 'deaths' | 'priorSpend' | 'memory' | 'reserve', label: string, max: number) =>
     <label className="block">{label} · {Math.min(max, options[key])}
       <input type="range" className="block min-h-control w-full accent-ctp-blue" min={0} max={max}
         value={Math.min(max, options[key])} onChange={event => setOptions({ ...options, [key]: event.currentTarget.valueAsNumber })} />
     </label>;
-  const toggle = (key: 'useRegalia' | 'castReaction' | 'lowInfluence', label: string) =>
+  const toggle = (key: 'useRegalia' | 'castReaction' | 'lowInfluence' | 'rested' | 'cursed' | 'replay', label: string) =>
     <label className="flex min-h-control items-center gap-3">
       <input type="checkbox" checked={options[key]} onChange={event => setOptions({ ...options, [key]: event.currentTarget.checked })} />
       {label}
@@ -37,15 +37,25 @@ function CounterPanel({ kind, deck, cardsByName }: Props & { kind: CounterKind }
       <p>{seen} cards seen · Up to {Math.min(seen, options.sources)} {sourceLabel.toLowerCase()}
         {!glimmer && ' · Up to ' + Math.min(seen, options.deaths) + ' Specter deaths'}
         {regalia && options.useRegalia && ' · ' + regalia}
+        {glimmer && ' · Up to ' + Math.min(seen, options.memory) + ' in memory'}
+        {glimmer && options.rested && !(regalia && options.useRegalia) && ' · Rested'}
+        {!glimmer && options.replay && ' · Replay with ' + options.reserve + ' reserve'}
         {glimmer && options.lowInfluence && ' · Influence ≤4'}
         {glimmer && !!options.priorSpend && ' · ' + options.priorSpend + ' spent before refill'}
         {glimmer && options.castReaction && ' · After cheapest available reaction'}</p>
       {glimmer ? <>
         <p>End phase gain · {metrics.replenished.toFixed(2)} {refill && 'with Dreaming Wish'}</p>
-        <p>Affordable Reaction Spell at printed cost if reserved · {percent(metrics.ready)}</p>
+        <p>Affordable memory Reaction · {percent(metrics.ready)}</p>
+        <p>Memory defense · {metrics.prevented.toFixed(2)} prevented vs 7 damage</p>
+        <p>Recovery vs two allies · {metrics.recovered.toFixed(2)} of 9 damage</p>
       </> : <>
         <p>Direct cards +{metrics.direct.toFixed(2)} · Deaths +{metrics.deaths.toFixed(2)}</p>
-        <p>Phantasmagoria · {remaining.toFixed(2)} average mill target</p>
+        <p>Haunt replay with {options.reserve} reserve · {percent(metrics.replayable)}
+          {options.replay && ' · +' + metrics.replayGain.toFixed(2)} </p>
+        <p>Mill from unseen cards · {metrics.mill.toFixed(2)} cards · {metrics.milledSpecters.toFixed(2)} Specters</p>
+        <p>Mill a Specter with Ephemerate text · {percent(metrics.ephemerate)}</p>
+        <p>Curse seen · {percent(metrics.curse)}</p>
+        {result.monarch && <p>Advanced card seen without a lineage Curse · {percent(metrics.risk)} · 7 damage per play</p>}
         {deck.main.some(line => line.name === "Poitier, Afterlife's Conductor" && line.quantity > 0) &&
           <p>Poitier · {metrics.poitier.toFixed(2)} average Ephemerate cost</p>}
       </>}
@@ -54,10 +64,17 @@ function CounterPanel({ kind, deck, cardsByName }: Props & { kind: CounterKind }
         {range('seen', 'Main cards seen', size)}
         {range('sources', 'Maximum ' + sourceLabel.toLowerCase(), seen)}
         {glimmer ? <>
+          {range('memory', 'Cards held in memory', seen)}
+          {toggle('rested', 'Champion rested before Scepter')}
           {range('priorSpend', 'Starting glimmer spent', 2)}
           {contributors.some(c => c.name === 'Firebloom Flourish') && toggle('lowInfluence', 'Influence is 4 or less')}
           {toggle('castReaction', 'Reserve and cast the cheapest affordable Reaction Spell')}
-        </> : range('deaths', 'Maximum Specter ally deaths', seen)}
+        </> : <>
+          {range('deaths', 'Maximum Specter ally deaths', seen)}
+          {range('reserve', 'Reserve for Ephemerate', 2)}
+          {toggle('replay', 'Replay one resolved haunt action before milling')}
+          {result.monarch && toggle('cursed', 'Curse already in lineage')}
+        </>}
         {regalia && toggle('useRegalia', 'Use ' + regalia)}
         <Button variant="ghost" onClick={() => setOptions(defaultCounterScenario)}>Reset scenario</Button>
         {contributors.length > 0 && <AssociatedCards lines={contributors} cardsByName={cardsByName} label={kind + ' scenario cards'} />}

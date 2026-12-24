@@ -150,3 +150,36 @@ test('Master Directive needs unspent compiled fuel and a qualifying board in the
   assert.equal(run(material, Array(7).fill(bot)).remaining, 0);
   assert.equal(run(material, [...main, program]).metrics['Compiled cards left'], 1);
 });
+
+test('Mana Weaver spends before resolving both copies and competes with early draws', () => {
+  const material = ['Rai, Spellcrafter', 'Rai, Archmage', 'Rai, Mana Weaver', 'Jewel of Enlightenment'];
+  const main = ['Empowering Enlightenment'];
+  const r = run(material, main, { jewel: 1, copy: 1 });
+  assert.deepEqual([r.generated, r.spent, r.remaining], [6, 4, 2]);
+  const early = run(material, main, { jewel: 1, early: 1, copy: 1 });
+  assert.deepEqual([early.spent, early.metrics['Spells copied']], [3, 0]);
+});
+
+test('Storm Seer reserves Arcane Mage Spells before activating Peer into Mana', () => {
+  const material = ['Rai, Spellcrafter', 'Rai, Archmage', 'Rai, Storm Seer'];
+  const r = run(material, ['Peer into Mana', 'Arcane Blast'], { banish: 1 });
+  assert.deepEqual([r.generated, r.metrics['Storm Seer level'], r.metrics['Archmage triggers']], [9, 4, 1]);
+  assert.equal(run(material, ['Careful Study']).generated, 8);
+});
+
+test('Casella pays in sequence and only converts Skyward Requiem once', () => {
+  const material = ['Casella, Volant Songstress'];
+  const main = ['Opening Refrain', 'Opening Refrain'];
+  const songs = ['Skyward Requiem', 'Chromatic'];
+  const r = run(material, main, { sings: 2 }, songs);
+  assert.deepEqual([r.generated, r.spent, r.metrics['Distinct Premieres']], [4, 3, 2]);
+  const repeat = run(material, main, { sings: 2, repeat: 1 }, songs);
+  assert.deepEqual([repeat.generated, repeat.spent, repeat.metrics['Distinct Premieres']], [4, 2, 1]);
+  assert.equal(run(material, ['Healing Aura'], { sings: 2 }, songs).spent, 0);
+});
+
+test('Cantatrice cannot convert a Premiere after banishing Volant', () => {
+  const material = ['Casella, Volant Songstress', "Casella, Sky's Cantatrice"];
+  const r = run(material, ['Healing Aura'], { lineage: 1 }, ['Skyward Requiem']);
+  assert.equal(r.remaining, 1);
+});
