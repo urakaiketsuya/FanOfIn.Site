@@ -26,7 +26,8 @@ export function questProfile(has: Has): CounterProfile {
   const stone = stones.find(s => has(s.name));
   return {
     champion: has(scion) ? scion : has(favored) ? favored : disciple,
-    title: 'Quest', unit: 'quest', thresholds: stone ? [3, 5, stone.cost] : [1, 2, 3, 5],
+    materialSupport: c => c.name === 'Portentous Tanggu',
+    id: 'guo-jia-quest', title: 'Quest', unit: 'quest', thresholds: stone ? [3, 5, stone.cost] : [1, 2, 3, 5],
     materialSource: stone?.name,
     pools: [{ label: 'Direct quest', matches: n => !!(n & direct) },
       ...(stone ? [{ label: 'Fatestone triggers', matches: (n: number) => !!(n & trigger) }] : [])],
@@ -76,7 +77,7 @@ const action = 16, attack = 32, amountMask = 15;
 export function zanderProfile(has: Has, preparation: ReadonlyMap<string, number>): CounterProfile {
   const executor = has('Zander, Deft Executor'), scout = 'Zander, Prepared Scout';
   return {
-    champion: has(scout) ? scout : 'Zander, Deft Executor', title: 'Zander preparation', unit: 'preparation', thresholds: [1, 2, 3, 4],
+    champion: has(scout) ? scout : 'Zander, Deft Executor', id: 'zander-preparation', title: 'Zander preparation', unit: 'preparation', thresholds: [1, 2, 3, 4],
     pools: executor ? [
       { label: 'Assassin actions', matches: n => !!(n & action) },
       { label: 'Assassin attacks', matches: n => !!(n & attack) },
@@ -120,7 +121,7 @@ const floating = 1, attackCard = 2;
 export function levelProfile(has: Has, catalog: ReadonlyMap<string, Card>): CounterProfile {
   const thief = 'Merlin, Memory Thief', king = 'Merlin, Kingslayer';
   return {
-    champion: has(king) ? king : thief, title: has(king) ? 'Kingslayer' : 'Memory Thief',
+    champion: has(king) ? king : thief, id: 'merlin-level', title: has(king) ? 'Kingslayer' : 'Memory Thief',
     unit: 'level counters', thresholds: [1, 2, 4, 6],
     pools: has(thief) ? [{ label: 'Floating Memory', matches: n => !!(n & floating) }] : [],
     controls: [range('starting', 'Other starting level counters', 0),
@@ -164,7 +165,7 @@ export function silvieProfile(has: Has): CounterProfile {
   const wilds = 'Silvie, Wilds Whisperer', sovereign = 'Silvie, Slime Sovereign', pack = 'Silvie, With the Pack';
   return {
     champion: has(sovereign) ? sovereign : has(wilds) ? wilds : pack,
-    title: 'Silvie ally buffs', unit: 'buffs', thresholds: [1, 2, 3],
+    id: 'silvie-allies', title: 'Silvie ally buffs', unit: 'buffs', thresholds: [1, 2, 3],
     pools: has(pack) ? [{ label: 'Animal allies', matches: n => !!(n & animal) },
       { label: 'Beast allies', matches: n => !!(n & beast) }] : [],
     controls: [...(has(wilds) ? [toggle('wilds', 'Play an Animal or Beast on entry', true)] : []),

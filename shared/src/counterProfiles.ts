@@ -19,6 +19,8 @@ const preparation = new Map([
 const ally = (card: Card, subtype: string) => card.types.includes('ALLY') && card.subtypes.includes(subtype);
 
 export type CounterProfile = {
+  id: string;
+  materialSupport?: (card: Card) => boolean;
   champion: string;
   title: string;
   unit: string;
@@ -52,7 +54,7 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
 
   const glow = has("Merlin, Amethyst's Glow");
   add({
-    champion: 'Merlin, Memorite Vassal', title: 'Fractured Memories', unit: 'sheen', thresholds: [3, 8, 12, 24],
+    champion: 'Merlin, Memorite Vassal', id: 'merlin-sheen', title: 'Fractured Memories', unit: 'sheen', thresholds: [3, 8, 12, 24],
     controls: [plays, range('starting', 'Sheen already on mastery', 0, 24),
       range('groups', 'Opponent recollection groups of three', 1), toggle('hit', 'Hit the marked champion and transfer sheen', true)],
     source: c => ({ 'Quiet Refraction': 2, 'Molten Echo': 1, 'Seep Into the Mind': 3 } as Record<string, number>)[c.name] ?? 0,
@@ -80,7 +82,7 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
   const underhanded = 'Tristan, Underhanded';
   add({
     champion: [underhanded, 'Tristan, Hired Blade', 'Tristan, Grim Stalker', 'Tristan, Shadowdancer', 'Tristan, Shadowreaver'].find(has) ?? underhanded,
-    title: 'Tristan preparation', unit: 'preparation', thresholds: [2, 3, 4],
+    id: 'tristan-preparation', title: 'Tristan preparation', unit: 'preparation', thresholds: [2, 3, 4],
     controls: [plays, ...(has(underhanded) ? [toggle('entry', 'Choose preparation over agility', true)] : []),
       ...(grim && hired ? [toggle('grim', 'Use Grim Stalker over Hired Blade')] : []),
       ...(grim ? [range('awake', 'Awake Grim Stalker end phases', 1), toggle('kill', 'Spend three on an ally hit')] : []),
@@ -109,7 +111,7 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
   add(zanderProfile(has, preparation));
 
   add({
-    champion: 'Lorraine, Arclight Saber', title: 'Static on Lorraine', unit: 'static', thresholds: [4, 6, 8, 10],
+    champion: 'Lorraine, Arclight Saber', id: 'lorraine-static', title: 'Static on Lorraine', unit: 'static', thresholds: [4, 6, 8, 10],
     controls: [range('level', 'Level at entry', 3, 9), range('banished', 'Arcane cards banished', 3, 7),
       range('charges', 'Charge Static casts', 1, 4), toggle('damage', 'Spend one after combat damage')],
     source: c => c.name === 'Charge Static' ? 2 : Number(c.elements.includes('ARCANE')),
@@ -125,7 +127,8 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
   const omen = has('Ciel, Omenbringer');
   const mirage = has("Ciel, Mirage's Grave");
   add({
-    champion: 'Ciel, Loyal Valet', title: 'Servile Possessions', unit: 'omens', thresholds: [1, 3, 5, 6],
+    champion: 'Ciel, Loyal Valet', materialSupport: c => c.name === 'Condemned Trinket',
+    id: 'ciel-omens', title: 'Servile Possessions', unit: 'omens', thresholds: [1, 3, 5, 6],
     controls: [range('end', 'End phases with a card to banish'),
       range('will', 'Unforgotten Will activations', 1, 4),
       ...(has('Condemned Trinket') ? [toggle('trinket', 'Use Condemned Trinket')] : []),
@@ -153,13 +156,16 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
 
   const rapture = "Nico, Rapture's Embrace";
   const lash = has('Nico, Whiplash Allure');
+  const waterSpirit = (c: Card) => c.level === 0 && c.element === 'WATER' && c.subtypes.includes('SPIRIT') &&
+    c.name !== 'Flawless Spirit of Mordred';
   const water = has(rapture) && [...material].some(name => {
-    const c = catalog.get(name);
-    return c?.level === 0 && c.element === 'WATER' && c.subtypes.includes('SPIRIT') &&
-      name !== 'Flawless Spirit of Mordred';
+    const card = catalog.get(name);
+    return card && waterSpirit(card);
   });
   if (lash || water) add({
-    champion: lash ? 'Nico, Whiplash Allure' : rapture, usesMaterial: true, keepMisses: true, title: lash ? 'Lash' : 'Water entry', unit: lash ? 'lash' : 'Floating Memory', thresholds: lash ? [1, 2, 3, 4] : [1],
+    champion: lash ? 'Nico, Whiplash Allure' : rapture, usesMaterial: true, keepMisses: true,
+    materialSupport: c => c.name === 'Magebane Lash' || (water && waterSpirit(c)),
+    id: 'nico', title: lash ? 'Lash' : 'Water entry', unit: lash ? 'lash' : 'Floating Memory', thresholds: lash ? [1, 2, 3, 4] : [1],
     controls: [...(water ? [toggle('water', 'Use first two seen for Water entry', true)] : []),
       ...(lash ? [range('banished', 'Floating Memory banishments'), range('hits', 'Champion hits', 1, 5)] : []),
       ...(has('Magebane Lash') ? [toggle('weapon', 'Equip Magebane Lash')] : [])],
@@ -192,7 +198,7 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
   const recycle = team && mainNames.has('Hiemal Droid');
   add({
     champion: team ? directive : architect, programAccess: true,
-    title: team ? 'Automaton buffs' : 'Program compilation',
+    id: 'beatrice-compile', title: team ? 'Automaton buffs' : 'Program compilation',
     unit: team ? 'buffs' : 'compiled cards', thresholds: team ? [7, 8, 10] : [1, 2],
     controls: [
       ...(has(architect) ? [range('compile', 'Programs to compile on one entry', 2, 2)] : []),

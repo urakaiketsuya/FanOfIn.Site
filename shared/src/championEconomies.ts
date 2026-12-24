@@ -33,7 +33,8 @@ export function championEconomies(deck: AnalyticsDeck, catalog: ReadonlyMap<stri
     const attacks = main.filter(attack).length;
     const durability = swords.reduce((sum, c) => sum + (c.durability ?? 0), 0);
     profiles.push({
-      usesMaterial: true, keepMisses: true, champion: lorraine, title: 'Sword durability', unit: 'durability', thresholds: [1, 3, 5],
+      usesMaterial: true, keepMisses: true, champion: lorraine, materialSupport: weapon,
+      id: 'lorraine-swords', title: 'Sword durability', unit: 'durability', thresholds: [1, 3, 5],
       controls: [
         ...(crux || spirit ? [range('banished', 'Regalia weapons banished', 1, weapons.length)] : []),
         ...(spirit && eligible.length ? [toggle('returnSword', 'Return an eligible banished Sword', true)] : []),
@@ -74,7 +75,8 @@ export function championEconomies(deck: AnalyticsDeck, catalog: ReadonlyMap<stri
     const judgment = has("Diana, Judgment's Arrow"), breaker = has('Diana, Cursebreaker');
     const duelist = has('Diana, Deadly Duelist'), dilettante = has('Diana, Aether Dilettante');
     profiles.push({
-      usesMaterial: true, champion: diana, title: 'Ammunition', unit: 'loads', thresholds: [1, 2, 3],
+      usesMaterial: true, champion: diana, materialSupport: c => subtype('BULLET')(c) || (weapon(c) && (subtype('GUN')(c) || subtype('AETHERWING')(c))),
+      id: 'diana-ammunition', title: 'Ammunition', unit: 'loads', thresholds: [1, 2, 3],
       controls: [
         toggle('distant', 'Distant on entry and attack', has('Diana, Duskstalker')),
         ...(wings ? [toggle('wing', 'Aetherwing already equipped'), range('loads', 'Other Aethercharge loads resolved', 0)] : []),
@@ -136,7 +138,7 @@ function herbs(champion: string, has: (name: string) => boolean, main: Card[]): 
   const costs = new Map<number, number>();
   for (const card of main) if (card.cost_reserve != null) costs.set(card.cost_reserve, (costs.get(card.cost_reserve) ?? 0) + 1);
   return {
-    keepMisses: true, champion, title: 'Gather', unit: 'Herbs', thresholds: [1, 2, 4, 6],
+    keepMisses: true, champion, id: 'arisanna-gather', title: 'Gather', unit: 'Herbs', thresholds: [1, 2, 4, 6],
     controls: [
       range('plays', 'Printed Gather effects resolved', 0),
       range('other', 'Additional gathers', 0),

@@ -186,11 +186,16 @@ export function sequenceCasellaCombat(hand: string[], remaining: string[], deck:
   return {first:best.first,repeat:best.repeat,buffs:best.buffs,triggered:best.triggered,total:best.total,trace:best.trace,sources:best.sources};
 }
 
-export function casellaCombatForecast(deck: AnalyticsDeck, cards: Map<string,Card>, seen: number, samples = 64) {
-  const main=aggregateLines(deck.main).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(l=>Array.from({length:l.quantity},()=>l.name));
+export function casellaCoverage(deck: AnalyticsDeck, cards: ReadonlyMap<string, Card>) {
   const required=['Casella, Volant Songstress','Casella, Wistful Refrain',CASELLA_THREE];
   const missing=[...deck.main,...deck.material,...(deck.song ?? [])].filter(l=>l.quantity>0&&!cards.has(l.name)).map(l=>l.name);
   const available=!missing.length && required.every(name=>deck.material.some(l=>l.name===name&&l.quantity>0)) && !!deck.song?.length && deck.song.every(l=>l.quantity===1 && l.name in SONG_COST) && deck.song.length<=4 && new Set(deck.song.map(l=>l.name)).size===deck.song.length;
+  return { available, missing, turns: available && deck.material.some(l => l.name === 'Spirit of Wind' && l.quantity > 0) };
+}
+
+export function casellaCombatForecast(deck: AnalyticsDeck, cards: Map<string,Card>, seen: number, samples = 64) {
+  const main=aggregateLines(deck.main).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(l=>Array.from({length:l.quantity},()=>l.name));
+  const { available, missing } = casellaCoverage(deck, cards);
   const values: CasellaLineResult[]=[]; let seed=0xc45e11a;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const count=Math.max(0,Math.min(main.length,Math.floor(seen)));
@@ -270,8 +275,7 @@ export function simulateCasellaTurns(orderedMain:string[], deck:AnalyticsDeck, c
   return frames;
 }
 export function casellaTurnForecast(deck:AnalyticsDeck, cards:Map<string,Card>, samples=64, playOrder:'first'|'second'='first') {
-  const coverage=casellaCombatForecast(deck,cards,0,0);
-  const available=coverage.available && deck.material.some(l=>l.name==='Spirit of Wind'&&l.quantity>0);
+  const available = casellaCoverage(deck, cards).turns;
   const main=aggregateLines(deck.main).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(l=>Array.from({length:l.quantity},()=>l.name));
   let seed=0xc45e11a;
   const trajectories:CasellaTurnFrame[][]=[];

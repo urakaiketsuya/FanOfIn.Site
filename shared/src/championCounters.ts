@@ -51,6 +51,25 @@ function classify(card: Card) {
   };
 }
 
+export function counterSources(kind: CounterKind, material: ReadonlySet<string>) {
+  const glimmer = kind === 'Glimmer';
+  const refill = glimmer && material.has('Diao Chan, Dreaming Wish');
+  const level = material.has('Diao Chan, Idyll Corsage') ? 3 : refill ? 2 : 1;
+  const basic = Object.entries(REVIEWED_SPIRITS).find(([name]) => material.has(name))?.[1] ?? 'NORM';
+  function classifySource(source: Card) {
+    const card = classify(source);
+    if (glimmer && Number.isFinite(card.cost)) {
+      if (!hasReviewedElementAccess(source.element, basic, 'TERA', level)) {
+        card.cost = card.name === 'Flourishing Restoration' ? card.cost + 2 : Infinity;
+      }
+      if (card.name === 'Frostlorn Caress') card.cost -= 3;
+      if (card.name === 'Frostnip Pirouette') card.cost -= 2;
+    }
+    return card;
+  }
+  return { level, basic, classifySource };
+}
+
 export function championCounterForecast(
   kind: CounterKind, deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>,
   scenario: CounterScenario = defaultCounterScenario,
@@ -70,20 +89,12 @@ export function championCounterForecast(
   const bonus = regalia && scenario.useRegalia ? (glimmer ? 2 : 1) : 0;
   const sources = whole(scenario.sources);
   const monarch = material.has('Alice, Phantom Monarch');
-  const level = material.has('Diao Chan, Idyll Corsage') ? 3 : refill ? 2 : 1;
-  const basic = Object.entries(REVIEWED_SPIRITS).find(([name]) => material.has(name))?.[1] ?? 'NORM';
+  const { level, basic, classifySource } = counterSources(kind, material);
   const contributors = [];
   const pool = [];
   for (const line of main) {
     const source = catalog.get(line.name)!;
-    const card = classify(source);
-    if (glimmer && Number.isFinite(card.cost)) {
-      if (!hasReviewedElementAccess(source.element, basic, 'TERA', level)) {
-        card.cost = card.name === 'Flourishing Restoration' ? card.cost + 2 : Infinity;
-      }
-      if (card.name === 'Frostlorn Caress') card.cost -= 3;
-      if (card.name === 'Frostnip Pirouette') card.cost -= 2;
-    }
+    const card = classifySource(source);
     if (glimmer ? card.phantasia || Number.isFinite(card.cost) : card.haunt || card.isSpecter || card.curse) contributors.push(line);
     for (let i = 0; i < line.quantity; i++) pool.push(card);
   }

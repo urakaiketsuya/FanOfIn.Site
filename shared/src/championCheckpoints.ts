@@ -40,7 +40,7 @@ export function championCheckpoints(deck: AnalyticsDeck, catalog: ReadonlyMap<st
     const aenean = (c: Card) => sub(c, 'AENEAN') && sub(c, 'SPELL');
     const scavenge = access(aenean, 10);
     return {
-      title: 'Elysian upkeep', unit: 'Elysian resources', thresholds: [1, 2, 3],
+      id: 'dante-elysian', title: 'Elysian upkeep', unit: 'Elysian resources', thresholds: [1, 2, 3],
       pools: [pool('Elysians', 1), pool('Aenean Spells', 2), pool('Elysian Aura', 4)],
       source: c => flag(sub(c, 'ELYSIAN'), 1) | flag(aenean(c), 2) | flag(/Elysian Aura/.test(c.effect ?? ''), 4),
       controls: [
@@ -74,7 +74,7 @@ export function championCheckpoints(deck: AnalyticsDeck, catalog: ReadonlyMap<st
     const music = (c: Card) => sub(c, 'HARMONY') || sub(c, 'MELODY');
     const glimpse = access(music, 3);
     return {
-      title: 'Beast Beckoner', unit: 'Animal or Beast allies', thresholds: [1, 2],
+      id: 'allen-beasts', title: 'Beast Beckoner', unit: 'Animal or Beast allies', thresholds: [1, 2],
       pools: [pool('Harmony or Melody', 1), pool('Animal or Beast allies', 2)],
       source: c => flag(music(c), 1) | flag(ally(c) && (sub(c, 'ANIMAL') || sub(c, 'BEAST')), 2),
       controls: [range('board', 'Allies put into play', 2), range('lost', 'Qualifying allies lost', 0)],
@@ -91,7 +91,8 @@ export function championCheckpoints(deck: AnalyticsDeck, catalog: ReadonlyMap<st
   add('Vanitas', ['Dominus Rex', 'Convergent Ruin'], () => {
     const ruin = has('Vanitas, Convergent Ruin'), rex = has('Vanitas, Dominus Rex');
     return {
-      title: 'Vanitas damage', unit: 'damage to other champions', summaryOnly: true, thresholds: [3, 6, 7, 9],
+      materialSupport: c => c.level === 0 && c.element === 'WIND' && c.types.includes('CHAMPION'),
+      id: 'vanitas-damage', title: 'Vanitas damage', unit: 'damage to other champions', summaryOnly: true, thresholds: [3, 6, 7, 9],
       pools: [pool('Spell cards', 1)],
       source: c => Number(sub(c, 'SPELL')),
       controls: [range('prior', 'Earlier damage to other champions', 0, 15),
@@ -118,7 +119,8 @@ export function championCheckpoints(deck: AnalyticsDeck, catalog: ReadonlyMap<st
     const shot = has('Polkhawk, Bombastic Shot'), riot = has('Polkhawk, Boisterous Riot');
     const fire = spirit('FIRE');
     return {
-      title: 'Ranger reactions', unit: 'reserve', thresholds: [1, 2, 3],
+      materialSupport: c => c.level === 0 && c.element === 'FIRE' && c.types.includes('CHAMPION'),
+      id: 'polkhawk-reactions', title: 'Ranger reactions', unit: 'reserve', thresholds: [1, 2, 3],
       pools: [pool('Ranger allies', 1), pool('Ranger Reactions', 2), pool('Tinderflare Pivot', 4)],
       source(c) {
         const ranger = c.classes.includes('RANGER');
@@ -152,7 +154,8 @@ export function championCheckpoints(deck: AnalyticsDeck, catalog: ReadonlyMap<st
     const durability = weapons.reduce((sum, c) => sum + (c.durability ?? 0), 0);
     const entry = has('Jin, Zealous Maverick');
     return {
-      title: 'Polearm attacks', unit: 'Polearm durability', thresholds: [1, 2, 3],
+      materialSupport: c => c.types.includes('WEAPON') && sub(c, 'POLEARM'),
+      id: 'jin-polearm', title: 'Polearm attacks', unit: 'Polearm durability', thresholds: [1, 2, 3],
       pools: [pool('Polearm attacks', 1), pool('Horse or Human allies', 2)],
       source: c => flag(c.types.includes('ATTACK') && sub(c, 'POLEARM'), 1)
         | flag(ally(c) && (sub(c, 'HORSE') || sub(c, 'HUMAN')), 2),
@@ -180,7 +183,8 @@ function currents(has: Has): Checkpoint {
   const fel = has('Kongming, Fel Eidolon');
   const shifts = new Set(['Landscape Corsair', 'Solar Providence', 'Usurp the Winds']);
   return {
-    title: 'Shifting Currents', unit: 'direction changes', summaryOnly: true, thresholds: [1, 2, 3],
+    materialSupport: c => c.name === 'Fan of Seven Debts',
+    id: 'kongming-shifts', title: 'Shifting Currents', unit: 'direction changes', summaryOnly: true, thresholds: [1, 2, 3],
     pools: [pool('Free direction choice', 1), pool('Spells', 2), pool('Tera cards', 4)],
     keepMisses: true,
     source: (c: Card) => flag(shifts.has(c.name), 1) | flag(sub(c, 'SPELL'), 2) | flag(c.element === 'TERA', 4),
@@ -219,7 +223,7 @@ function mordred(has: Has): Checkpoint {
   const avenger = has('Mordred, Burnished Avenger');
   const floating = fated || (!regent && has('Mordred, Flawless Blade'));
   return {
-    title: 'Mordred attacks', unit: 'graveyard Attacks', thresholds: [1, 2, 3],
+    id: 'mordred-attacks', title: 'Mordred attacks', unit: 'graveyard Attacks', thresholds: [1, 2, 3],
     pools: [pool('Attacks', 1), pool('Luxem cards', 2), pool('Striking Tides', 4)],
     keepMisses: true,
     source(c: Card) {
@@ -280,7 +284,7 @@ const summons = new Map([
 function tonoris(has: Has): Checkpoint {
   const genesis = has('Tonoris, Genesis Aegis'), creation = has("Tonoris, Creation's Will");
   return {
-    title: 'Tonoris tokens', unit: 'tokens', thresholds: [1, 2, 3, 5],
+    id: 'tonoris-tokens', title: 'Tonoris tokens', unit: 'tokens', thresholds: [1, 2, 3, 5],
     pools: [pool('Domains', 4), { label: 'Reviewed token sources', matches: (n: number) => !!(n & 3) }],
     source: (c: Card) => flag(c.types.includes('DOMAIN'), 4) | (summons.get(c.name) ?? 0),
     controls: [range('plays', 'Token sources resolved', 2),
