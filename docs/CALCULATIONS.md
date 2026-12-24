@@ -8132,3 +8132,34 @@ panels, which retain their own missing-data messages. One card can occupy severa
 Do not sum role rows for deck size. A source is a modeled input, not necessarily a net resource gain.
 Input and lineage links indicate context, not a positive contribution. The reverse index identifies
 direct links, not all changes to probability denominators or historical win-rate lift.
+
+### Card Impact and individual swaps
+
+Deck Analysis offers a one-copy Main preview for Standard lists. The picker reuses the reference
+swap checks (section, limit, element, printing and dependency constraints). Only applying the
+preview writes a local draft. Suggested swaps and the picker use the same comparison component.
+
+- Historical Card Impact is adjusted win-rate lift for lists with versus without each card.
+  Matchup suggestions use the player's recorded side of that matchup. Otherwise use the matched
+  build when it has relevant Main evidence, falling back to the loaded champion population with
+  recorded results, prior weight 10 and at least five observations in each bucket. The display
+  keeps one cohort per preview. Presence data cannot estimate the effect of an additional copy.
+  Never add or subtract these lifts to produce a projected win rate.
+- `compareCalculatorImpact` resolves both registries independently. Join the union of calculator
+  IDs and metric labels. New and removed entries have an absent value on one side. Disappearing
+  cost and element bins count as zero copies. Suppress changes below 0.05 percentage points or
+  0.005 units. Unknown cards block comparison. Orders and duplicate Main lines are normalized.
+- Opening and draw access use seven and ten cards respectively, capped by actual population.
+  Combat access uses ten. Counter profiles use their default controls (including seven for
+  Beatrice). Seeded counter and combat samples align common copies first, then the changed slots,
+  so changing the alphabetical position of a card does not perturb unchanged sources.
+- Keyword effects condition on one resolving source. Imbue tests six other cards with the printed
+  reserve cost where known. Glimpse models one activation. Generic selection tracks the changed
+  names. Variable amounts use the registry's displayed scenario value. Resources start empty,
+  drawing up to ten with a one-copy goal or the Deluge threshold. Prepare, Empower and Load use
+  joint access by ten with eligible Material support assumed ready. Synergies show separate
+  producer and consumer access. Card scenarios use default inputs.
+- Reviewed reports show source access alongside the existing turn 3 and 5 comparisons where
+  supported. Forese uses ten seen, Jin uses turn 3 and 5 checkpoints, and Casella shows median
+  power by turn. The compact preview compares selected default outputs per engine. Full scenario
+  controls remain in the underlying calculators.

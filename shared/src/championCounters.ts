@@ -2,7 +2,7 @@ import { DEFENSE_SCENARIOS, evaluateDefenseWindow } from './defenseWindow.js';
 import { REVIEWED_SPIRITS, hasReviewedElementAccess } from './championAccess.js';
 import { isAdvancedResult } from './cardResultsPolicy.js';
 import type { Card } from './api-types.js';
-import { aggregateLines, fixtureAccess, whole, type AnalyticsDeck } from './fixtureResources.js';
+import { pairedMain, aggregateLines, fixtureAccess, whole, type AnalyticsDeck } from './fixtureResources.js';
 import { simulateCounters } from './counterSimulation.js';
 
 export const counterChampions = {
@@ -72,12 +72,12 @@ export function counterSources(kind: CounterKind, material: ReadonlySet<string>)
 
 export function championCounterForecast(
   kind: CounterKind, deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>,
-  scenario: CounterScenario = defaultCounterScenario,
+  scenario: CounterScenario = defaultCounterScenario, peer?: AnalyticsDeck['main'],
 ) {
   const material = new Set(aggregateLines(deck.material).map(line => line.name));
   const champion = counterChampions[kind];
   if (!material.has(champion)) return null;
-  const main = aggregateLines(deck.main).sort((a, b) => a.name.localeCompare(b.name));
+  const main = pairedMain(deck.main, peer);
   if (!main.length) return { error: 'Add Main cards to forecast counters.' } as const;
   if (!catalog.size) return { error: "Loading card data…" } as const;
   const missing = main.find(line => !catalog.has(line.name));
@@ -162,5 +162,5 @@ export function championCounterForecast(
       ephemerate: fixtureAccess(unseen, remainingEphemerates, mill),
       curse: Number(curse), risk: Number(monarch && advanced && !scenario.cursed) };
   });
-  return { forecast, monarch, champion, regalia, refill, contributors, size: pool.length };
+  return { forecast, monarch, champion, regalia, refill, contributors: aggregateLines(contributors), size: pool.length };
 }

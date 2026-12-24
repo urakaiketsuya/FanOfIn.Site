@@ -1,4 +1,6 @@
-import { useId, useMemo, useState } from 'react';
+import { compareCalculatorImpact } from '@gatcg/shared';
+import CalculatorChanges, { HistoricalImpact, type SwapEvidence } from './CalculatorChanges';
+import { useId, useEffect, useState, useTransition } from 'react';
 import type { AnalyticsDeck, Card } from '@gatcg/shared';
 import { computeSwapImpact, type ImpactRow } from './swapImpact';
 import { RangeMark, ReportCards } from './ForecastResult';
@@ -21,29 +23,46 @@ function OutcomeComparison({ row, max }: { row: ImpactRow; max: number }) {
   </div>;
 }
 
-export default function SwapImpactReport({ baseline, target, cardsByName }: { baseline: AnalyticsDeck; target: AnalyticsDeck; cardsByName: Map<string, Card> }) {
-  const report = useMemo(() => computeSwapImpact(baseline, target, cardsByName), [baseline, target, cardsByName]);
+export default function SwapImpactReport({ baseline, target, cardsByName, evidence }: { evidence?: SwapEvidence; baseline: AnalyticsDeck; target: AnalyticsDeck; cardsByName: Map<string, Card> }) {
+  const [, startTransition] = useTransition();
+  const [snapshot, setSnapshot] = useState<{
+    baseline: AnalyticsDeck; target: AnalyticsDeck; cardsByName: Map<string, Card>;
+    calculators: ReturnType<typeof compareCalculatorImpact>; turns: ReturnType<typeof computeSwapImpact> | null;
+  }>();
+  useEffect(() => {
+    const timer = setTimeout(() => startTransition(() => {
+      const calculators = compareCalculatorImpact(baseline, target, cardsByName);
+      const turns = calculators.available ? computeSwapImpact(baseline, target, cardsByName) : null;
+      setSnapshot({ baseline, target, cardsByName, calculators, turns });
+    }), 0);
+    return () => clearTimeout(timer);
+  }, [baseline, target, cardsByName]);
+  const current = snapshot?.baseline === baseline && snapshot.target === target && snapshot.cardsByName === cardsByName ? snapshot : null;
+  const report = current?.turns;
   const [selectedId, setSelectedId] = useState('draw');
   const [turn, setTurn] = useState('5');
   const baseId = useId();
-  const rows = report.rows.filter(row => row.turn === Number(turn));
+  const rows = report?.rows.filter(row => row.turn === Number(turn)) ?? [];
   // Keep the player's preference when inputs change; fall back only while it is unavailable.
   const selected = rows.find(row => row.id === selectedId) ?? rows[0];
   const others = rows.filter(row => row.id !== selected?.id);
-  const changes = (['main', 'material'] as const).flatMap(section => [...new Set([...baseline[section], ...target[section]].map(l => l.name))].flatMap(name => {
-    const quantity = (deck: AnalyticsDeck) => deck[section].filter(l => l.name === name).reduce((n, l) => n + l.quantity, 0);
+  const changes = (['main', 'material', 'song'] as const).flatMap(section => [...new Set([...(baseline[section] ?? []), ...(target[section] ?? [])].map(l => l.name))].flatMap(name => {
+    const quantity = (deck: AnalyticsDeck) => (deck[section] ?? []).filter(l => l.name === name).reduce((n, l) => n + l.quantity, 0);
     const before = quantity(baseline), after = quantity(target);
-    return before === after ? [] : [{ name, quantity: Math.max(before, after), detail: `${before} → ${after} · ${section === 'main' ? 'Main' : 'Material'}` }];
+    return before === after ? [] : [{ name, section, quantity: Math.max(before, after), detail: `${before} → ${after} · ${section === 'main' ? 'Main' : section === 'song' ? 'Song' : 'Material'}` }];
   }));
   // The same card may move between sections; keep both changes in one visible tile.
   const cards = [...new Set(changes.map(l => l.name))].map(name => ({ name, quantity: Math.max(...changes.filter(l => l.name === name).map(l => l.quantity)), detail: changes.filter(l => l.name === name).map(l => l.detail).join(' · ') }));
-  if (!selected) return null;
+  if (!changes.length) return null;
   return <section data-component="SwapImpactReport" aria-labelledby={`${baseId}-title`} className="@container mt-4 min-w-0">
     <h3 id={`${baseId}-title`} className="mb-4 text-lg font-semibold">Swap impact</h3>
     <div className="grid items-start gap-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <div className="min-w-0 max-w-md"><ReportCards lines={cards} cardsByName={cardsByName} /></div>
+      <div className="min-w-0 max-w-md"><ReportCards lines={cards} cardsByName={cardsByName} />
+        <HistoricalImpact evidence={evidence} names={changes.filter(c => c.section === 'main').map(c => c.name)} />
+      </div>
       <div className="min-w-0">
-        {selected && <>
+        {current ? <CalculatorChanges result={current.calculators} /> : <p role="status">Recalculating…</p>}
+        {selected && report && <>
           <div className="mb-3">
             <label htmlFor={`${baseId}-outcome`} className="mb-1 block text-sm font-medium">Focus outcome</label>
             <div className="relative">

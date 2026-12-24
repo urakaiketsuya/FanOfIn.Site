@@ -23,8 +23,8 @@ function sideboardPoints(decklist: OmnidexDecklist, cardsByName: Map<string, Car
   return decklist.sideboard.reduce((sum, line) => sum + line.quantity * sideboardPointCost(cardsByName.get(line.card)), 0);
 }
 
-function named(decklist: OmnidexDecklist, section: "main" | "material") {
-  return decklist[section].map((line) => ({ name: line.card, quantity: line.quantity }));
+function named(decklist: OmnidexDecklist, section: "main" | "material" | "song") {
+  return (decklist[section] ?? []).map((line) => ({ name: line.card, quantity: line.quantity }));
 }
 
 function expectedAtTen(decklist: OmnidexDecklist, cardsByName: Map<string, Card>): string {
@@ -100,6 +100,6 @@ export default function DeckChangeImpactPreview({ decklist, changes, cardsByName
         {changes.length > 4 && <p className="mt-3 text-xs text-ctp-subtext0">+{changes.length - 4} more staged card change{changes.length - 4 === 1 ? "" : "s"} included in the projection.</p>}
       </div>
     </div>
-    <SwapImpactReport baseline={{ main: named(decklist, "main"), material: named(decklist, "material") }} target={{ main: named(next, "main"), material: named(next, "material") }} cardsByName={cardsByName} />
+    <SwapImpactReport baseline={{ main: named(decklist, "main"), material: named(decklist, "material"), song: named(decklist, "song") }} target={{ main: named(next, "main"), material: named(next, "material"), song: named(next, "song") }} cardsByName={cardsByName} />
   </Panel>;
 }
