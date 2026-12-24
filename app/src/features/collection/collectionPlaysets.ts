@@ -1,4 +1,4 @@
-import { collectionPlaysetTarget, type Card, type CollectionEntry, type CollectionUpdateLine } from "@gatcg/shared";
+import { collectionPlaysetTarget, type Card, type CardEdition, type CollectionEntry, type CollectionUpdateLine } from "@gatcg/shared";
 
 import { deckDestinationEligibility } from "../../lib/deckSectionEligibility";
 
@@ -23,16 +23,16 @@ export function playsetProgress(cards: Card[], quantities: ReadonlyMap<string, n
   return { complete, total: cards.length, missingCopies, percent: cards.length ? Math.floor(100 * complete / cards.length) : 0 };
 }
 
-/** Add only the shortfall to unspecified copies; exact printing and proxy quantities survive. */
-export function completePlaysetLine(card: Card, entries: CollectionEntry[]): CollectionUpdateLine | null {
+/** Add only the shortfall to the selected printing, pooling ownership across all finishes. */
+export function completePlaysetLine(card: Card, entries: CollectionEntry[], edition?: CardEdition): CollectionUpdateLine | null {
   if (!supportsPlayset(card)) return null;
   const target = playsetTarget(card);
   const ownEntries = entries.filter(entry => entry.cardUuid === card.uuid);
   const owned = ownEntries.reduce((sum, entry) => sum + Math.max(0, entry.ownedQuantity), 0);
   const shortfall = Math.max(0, target - owned);
   if (!shortfall) return null;
-  const canonical = ownEntries.find(entry => !entry.editionUuid && (!entry.finish || entry.finish === "unspecified"));
-  return { cardUuid: card.uuid, cardName: card.name, quantity: (canonical?.ownedQuantity ?? 0) + shortfall, proxyQuantity: canonical?.proxyQuantity ?? 0 };
+  const canonical = ownEntries.find(entry => (entry.editionUuid ?? undefined) === edition?.uuid && (!entry.finish || entry.finish === "unspecified"));
+  return { cardUuid: card.uuid, cardName: card.name, ...(edition && { editionUuid: edition.uuid, setPrefix: edition.set.prefix, collectorNumber: edition.collector_number }), quantity: (canonical?.ownedQuantity ?? 0) + shortfall, proxyQuantity: canonical?.proxyQuantity ?? 0 };
 }
 
 export function playsetMilestone(complete: number, total: number): string {

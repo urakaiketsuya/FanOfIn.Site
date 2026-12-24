@@ -1,5 +1,5 @@
 import { useBrowseState } from "../../lib/useBrowseState";
-import { deckMatchesSearch, searchableDeckCards } from "@gatcg/shared";
+import { deckMatchesSearch, searchableDeckCards, secretDeckChampion } from "@gatcg/shared";
 import DeckSearchFilters from "../../components/deck-search/DeckSearchFilters";
 import { useDeckSearch } from "../../components/deck-search/useDeckSearch";
 import DeckPreviewCard from "../../components/DeckPreviewCard";
@@ -95,7 +95,7 @@ export default function DecklistsSection({
     const localUsernameById = new Map(players.map((player) => [player.id, player.username]));
     return (id: number) => localUsernameById.get(id) ?? fallbackPlayerName(id);
   }, [players, fallbackPlayerName]);
-  const championByPlayer = useMemo(() => new Map(rankedDecklists.map((deck) => [deck.player, findDeckChampionName(deck.decklist.material, eventCardsByName)?.split(",")[0].trim() ?? "Unknown Champion"])), [rankedDecklists, eventCardsByName]);
+  const championByPlayer = useMemo(() => new Map(rankedDecklists.map((deck) => [deck.player, secretDeckChampion(deck.decklist) ?? findDeckChampionName(deck.decklist.material, eventCardsByName)?.split(",")[0].trim() ?? "Unknown Champion"])), [rankedDecklists, eventCardsByName]);
   const deckSearchMatches = useCallback((deck: OmnidexDecklistEntry, needle: string) => playerName(deck.player).toLowerCase().includes(needle) || deckCardNames(deck).some((name) => name.toLowerCase().includes(needle)), [playerName]);
   const matchingCardNames = useCallback((deck: OmnidexDecklistEntry, needle: string) => deckCardNames(deck).filter((name) => name.toLowerCase().includes(needle)), []);
   const matchesFilters = useCallback((deck: OmnidexDecklistEntry, needle: string) => (!needle || deckSearchMatches(deck, needle)) && deckMatchesSearch(championByPlayer.get(deck.player), searchableDeckCards(deck.decklist), deckFilter), [championByPlayer, deckFilter, deckSearchMatches]);
@@ -113,6 +113,8 @@ export default function DecklistsSection({
   useEffect(() => setActiveSearchIndex(-1), [search]);
   useEffect(() => setVisibleDeckCount(24), [search, deckFilter, eventId]);
 
+  const selectedSecret = selected && secretDeckChampion(selected.decklist);
+
   if (decklists.length === 0) return null;
 
   return (
@@ -124,6 +126,7 @@ export default function DecklistsSection({
         selection && (
           <>
             <PlayerLink id={selection.player} username={playerName(selection.player)} className="text-xs text-ctp-blue hover:underline" />
+            {selectedSecret && <span className="text-sm font-medium">{selectedSecret} deck</span>}
             {deckPageHash && <Link to={`/decks/${deckPageHash}`} className="text-xs text-ctp-blue hover:underline">Open deck page →</Link>}
           </>
         )
@@ -189,7 +192,7 @@ export default function DecklistsSection({
         )}
       </div>
 
-      <DeckSearchFilters champion={deckFilter.champion} onChampionChange={champion => setDeckFilter({ ...deckFilter, champion })} cards={deckFilter.cards} onCardsChange={cards => setDeckFilter({ ...deckFilter, cards })} />
+      <DeckSearchFilters includeSecretChampions champion={deckFilter.champion} onChampionChange={champion => setDeckFilter({ ...deckFilter, champion })} cards={deckFilter.cards} onCardsChange={cards => setDeckFilter({ ...deckFilter, cards })} />
 
       {browsingAll && <div className="mt-3 rounded-xl border border-ctp-surface1 bg-ctp-base/40 p-2">
         <div className="flex items-center justify-between gap-2 px-2 pb-2">

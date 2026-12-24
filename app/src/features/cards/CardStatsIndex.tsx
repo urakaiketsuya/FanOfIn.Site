@@ -1,3 +1,4 @@
+import DecayPanel from "./DecayPanel";
 import { RarityFilter } from "../../components/filters/CardRarityControls";
 import { isRaritySort, RARITY_SORT_LABELS, type RaritySort } from "./rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
@@ -29,9 +30,10 @@ import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
 
-type StatsView = "cards" | "combinations" | "keywords" | "composition";
+type StatsView = "decay" | "cards" | "combinations" | "keywords" | "composition";
 const STATS_TABS: { key: StatsView; label: string }[] = [
   { key: "cards", label: "Cards" },
+  { key: "decay", label: "Decay" },
   { key: "combinations", label: "Combinations" },
   { key: "keywords", label: "Keywords" },
   { key: "composition", label: "Composition" },
@@ -204,6 +206,7 @@ export default function CardStatsIndex() {
       />
 
       <Tabs baseId="card-stats" active={view} tabs={STATS_TABS} onChange={setView} label="Card statistics views" variant="pill" wrap />
+      <TabPanel baseId="card-stats" tab="decay" active={view}>{view === "decay" && <DecayPanel cards={catalogByName} />}</TabPanel>
       <TabPanel baseId="card-stats" tab="cards" active={view} keepMounted>
       <PublishedSourceStatus label="Card stats" status={cardsStatus} hasData={!!cardStatsData} />
       {selectedCards.length > 0 && <Button className="mt-3" onClick={() => openStatsView("combinations")}>View combination ({selectedCards.length} selected)</Button>}

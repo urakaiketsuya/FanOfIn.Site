@@ -1,3 +1,4 @@
+import { computeDecayData } from "./cardDecay.js";
 import { computeObservedMatchups } from "./observedMatchups.js";
 import { computeBestPlayers, withBestPlayerAchievements } from '@gatcg/shared';
 import { writeRegionalStrength } from "./regionalStrength.js";
@@ -15,7 +16,7 @@ import { attachPackageApprovalEvidence } from "./packageApprovalAudit.js";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { EVENT_CATEGORY_ORDER, estimatedFinishPrice, priceKey, type CardAdoptionPeriods, type CardStat, type DeckPopularityEntry, type DeckSimilarityEntry, type PriceData } from "@gatcg/shared";
+import { EVENT_CATEGORY_ORDER, estimatedFinishPrice, priceKey, tcgcsvPriceKey, type CardAdoptionPeriods, type CardStat, type DeckPopularityEntry, type DeckSimilarityEntry, type PriceData } from "@gatcg/shared";
 import type { OmnidexEventBundle } from "../omnidex/cache.js";
 import { loadCardCatalog, buildCardIndex, type CardSignature } from "../cards/catalog.js";
 import { computeEloRatings } from "./elo.js";
@@ -63,7 +64,9 @@ export async function loadPriceByName(cardIndex: Map<string, CardSignature>): Pr
       // `?? []` guards a stale on-disk card-catalog cache from before `editions` shipped.
       for (const ed of card.editions ?? []) {
         const entry = data.prices[priceKey(ed.setPrefix, ed.collectorNumber)];
-        const market = estimatedFinishPrice(entry, "normal") ?? estimatedFinishPrice(entry, "foil");
+        const alias = data.prices[tcgcsvPriceKey(ed.setPrefix, ed.collectorNumber)];
+        const market = estimatedFinishPrice(entry, "normal")
+          ?? (alias && (alias.cardName === card.name || alias.cardName.startsWith(`${card.name} (`)) ? estimatedFinishPrice(alias, "normal") : null);
         if (market !== null && (best === null || market > best)) best = market;
       }
       if (best !== null) priceByName.set(card.name, best);
@@ -252,6 +255,7 @@ export async function buildAnalysis(allBundles: OmnidexEventBundle[]): Promise<v
 
   await writeReferenceArchetypes(path.dirname(DATA_DIR), { generatedAt: new Date().toISOString(), cardNames: deckCardIndexNames, decks: deckCardIndex }, catalog, deckSightings, archetypeTaxonomy.clusters);
 
+  await writeJsonAtomic(path.join(DATA_DIR, "card-decay.json"), computeDecayData(deckSightings, deckCardIndex, deckCardIndexNames, archetypeTaxonomy.clusters, catalog, new Date().toISOString()), 0);
   const cardImpact = computeCardImpact(archetypeTaxonomy.clusters, { cardNames: deckCardIndexNames, entries: deckCardIndex }, deckSightings);
   await writeFile(path.join(DATA_DIR, "card-impact.json"), JSON.stringify(cardImpact), "utf-8");
 

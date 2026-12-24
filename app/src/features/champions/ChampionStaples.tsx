@@ -35,11 +35,12 @@ function useNearViewport() {
 /** Staples for one champion: the same cohorts, rows and denominators as `/cards/staples`.
  * Spirit element is a different thing from card element and is not a staples cohort, so the
  * Spirit breakdown stays in the section below this one. */
-export default function ChampionStaples({ championName, embedded = false }: { championName: string; embedded?: boolean }) {
+export default function ChampionStaples({ championName, embedded = false, scoped }: { championName: string; embedded?: boolean; scoped?: CardStaplesData }) {
   const [params, setParams] = useSearchParams();
   const [wrapper, near] = useNearViewport();
-  const data = usePublishedData<CardStaplesData>("analysis-card-staples", "/data/analysis/card-staples.json", near);
-  const status = usePublishedDataStatus("analysis-card-staples", "/data/analysis/card-staples.json", near);
+  const regular = usePublishedData<CardStaplesData>("analysis-card-staples", "/data/analysis/card-staples.json", near && !scoped);
+  const data = scoped ?? regular;
+  const status = usePublishedDataStatus("analysis-card-staples", "/data/analysis/card-staples.json", near && !scoped);
   const [section, setSection] = useState<StapleSection>("main");
   const [count, setCount] = useState(PAGE_SIZE);
   const [pending, startTransition] = useTransition();
@@ -62,9 +63,9 @@ export default function ChampionStaples({ championName, embedded = false }: { ch
     startTransition(() => setParams(prev => { const value = new URLSearchParams(prev); if (next) value.set("build", next); else value.delete("build"); return value; }, { replace: true }));
   }
   const link = `/cards/staples?${new URLSearchParams({ champion: championName, ...(build ? { build } : {}), section, period: "all", ...(rarityControls.rarity && { rarity: rarityControls.rarity }), ...(rarityControls.sort && { sort: rarityControls.sort }) })}`;
-  const viewAll = <Link to={link} className="inline-flex min-h-control items-center rounded-md px-3 text-sm text-ctp-blue hover:underline focus-visible:outline-2 focus-visible:outline-ctp-blue">View all staples &rarr;</Link>;
+  const viewAll = !scoped && <Link to={link} className="inline-flex min-h-control items-center rounded-md px-3 text-sm text-ctp-blue hover:underline focus-visible:outline-2 focus-visible:outline-ctp-blue">View all staples &rarr;</Link>;
   const content = <div ref={wrapper}>
-      <PublishedSourceStatus label="Tournament staples" status={status} hasData={!!data} />
+      {!scoped && <PublishedSourceStatus label="Tournament staples" status={status} hasData={!!data} />}
       {(builds.length > 0 || build) && <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Champion build">
         <Button size="sm" className={optionClass} aria-pressed={!build} onClick={() => chooseBuild("")}>{!build && "✓ "}All builds</Button>
         {builds.map(item => <Button key={item.card} size="sm" className={optionClass} aria-pressed={build === item.card} onClick={() => chooseBuild(item.card)}>{build === item.card && "✓ "}{item.card}{levelOf(item.card) != null ? ` · Level ${levelOf(item.card)}` : ""} ({item.decks.toLocaleString()})</Button>)}

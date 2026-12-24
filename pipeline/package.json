@@ -12,6 +12,7 @@
     "validate:archetypes": "tsx src/analysis/archetypeTaxonomyValidation.ts",
     "publish:deck-forecast": "node --import tsx src/analysis/cardCompositionAudit.ts --publish-forecast",
     "audit:deck-performance": "node --import tsx src/analysis/deckPerformanceAudit.ts",
+    "audit:card-decay": "node --import tsx src/analysis/cardDecayAudit.ts",
     "audit:diao": "tsx src/analysis/diaoModelAudit.ts",
     "audit:diao:migration": "tsx src/analysis/diaoMigrationAudit.ts",
     "audit:packages": "tsx src/analysis/packageCandidateAudit.ts",

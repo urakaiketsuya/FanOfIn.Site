@@ -1,4 +1,4 @@
-import { searchSetFamily, previewCardSlug, previewCardId, type Card } from '@gatcg/shared';
+import { searchSetFamily, searchSetFilterPrefix, previewCardSlug, previewCardId, type Card } from '@gatcg/shared';
 
 export interface PreviewCardRecord {
   image?: string; setPrefix?: string; rarity?: string | null;
@@ -16,7 +16,13 @@ export function previewCardRarity(card: Card | undefined): string | null | undef
   return isPreviewCard(card) ? (card as PreviewCard).previewRarity : undefined;
 }
 export function catalogSetOptions(cards: Card[]) {
-  const sets = new Map(cards.flatMap(card => card.editions.map(edition => { const family = searchSetFamily(edition.set); return [family.prefix, family.name] as const; })));
+  const sets = new Map<string, string>();
+  for (const card of cards) for (const { set } of card.editions) {
+    const family = searchSetFamily(set);
+    sets.set(family.prefix, family.name);
+    const product = searchSetFilterPrefix(set.prefix);
+    if (product !== family.prefix) sets.set(product, set.name);
+  }
   if (cards.some(card => previewCardSet(card))) sets.set(PREVIEW_SET.prefix, PREVIEW_SET.name);
   return [...sets].map(([value, text]) => ({ value, text })).sort((a, b) => a.text.localeCompare(b.text));
 }

@@ -48,19 +48,23 @@ export default function CardBrowser({ format = "UNKNOWN", query, onQuery, destin
   const [addError, setAddError] = useState<{ message: string; card?: string }>();
   const searching = sort !== "recommended" || Boolean(query.trim()) || Object.entries(filters).some(([key, value]) => key !== "availableElements" && Boolean(value));
   const activeSuggestions = searching ? undefined : suggestedNames;
-  const cards = useMemo(() => [...catalog.values()], [catalog]);
+  const cards = useMemo(() => [...new Set(catalog.values())], [catalog]);
   const options = (key: "classes" | "elements" | "types" | "subtypes") => [...new Set(cards.flatMap(card => card[key]))].sort();
   const matches = useMemo(() => {
     const allowed = new Set(filterCatalog(cards, query, filters, owned, identityElements).map(card => card.name));
-    const included = new Set(Object.values(deck).flatMap(lines => lines.filter(line => line.quantity > 0).map(line => line.card)));
-    const pool = [...new Set(activeSuggestions ?? names)].filter(name =>
+    const canonicalName = (name: string) => {
+      const card = catalog.get(name);
+      return card && catalog.has(card.name) ? card.name : name;
+    };
+    const included = new Set(Object.values(deck).flatMap(lines => lines.filter(line => line.quantity > 0).map(line => canonicalName(line.card))));
+    const pool = [...new Set((activeSuggestions ?? names).map(canonicalName))].filter(name =>
       (activeSuggestions === undefined || !included.has(name)) &&
       deckDestinationEligibility(catalog.get(name), destination === "automatic" ? automaticDeckSection(catalog.get(name)) : destination).allowed
     );
     const missing = new Set(filterCardNames(pool.filter(name => !catalog.has(name)), new Map(), query));
     const searchFilters = catalogSearchFilters(cards, query, filters);
     const parsed = parseFilterQuery(searchFilters.name);
-    return sortCatalogNames(pool.filter(name => allowed.has(name) || (!catalog.has(name) && !Object.values(filters).some(Boolean) && missing.has(name))), catalog, sort === "recommended" && activeSuggestions === undefined ? "name" : sort, prices, winRates, card => eligibleRarities(card, searchFilters, undefined, parsed));
+    return sortCatalogNames(pool.filter(name => allowed.has(catalog.get(name)?.name ?? name) || (!catalog.has(name) && !Object.values(filters).some(Boolean) && missing.has(name))), catalog, sort === "recommended" && activeSuggestions === undefined ? "name" : sort, prices, winRates, card => eligibleRarities(card, searchFilters, undefined, parsed));
   }, [cards, query, filters, owned, identityElements, activeSuggestions, names, catalog, sort, prices, winRates, deck, destination]);
   const active = Object.entries(filters).filter(([key, value]) => !["class", "set", "edition", "element", "type", "subtype", "rarity"].includes(key) && Boolean(value)) as [keyof CatalogFilters, string | boolean][];
   const labels: Record<keyof CatalogFilters, string> = { class: "Class", set: "Set", edition: "Printing set", rarity: "Rarity", element: "Element", type: "Type", subtype: "Subtype", costType: "Cost", maxCost: "Maximum cost", ownedOnly: "Owned only", availableElements: "Available elements" };

@@ -4,7 +4,11 @@ import DisclosureChevron from "../../components/DisclosureChevron";
 import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { type DeckFormat, type OmnidexDecklistEntry, type OmnidexPlayer, type OmnidexStanding } from "@gatcg/shared";
-import { isApiErrorBody } from "../../lib/api/client";
+import { useQuery } from "@tanstack/react-query";
+import CardArtTile from "../../components/CardArtTile";
+import { useCardCatalog } from "../cards/useCardCatalog";
+import { resultChampions, type ResultChampion } from "./resultChampions";
+import { gatcgApi, isApiErrorBody } from "../../lib/api/client";
 import { useEventBundle } from "./useEventBundle";
 import { useVodsData } from "./data";
 import { useOmnidexIndex } from "../tournaments/data";
@@ -26,6 +30,19 @@ import { useCardsByNames } from "./useCardsByNames";
 
 type EventTab = "report" | "standings" | "pairings" | "decklists" | "teams" | "judges" | "statistics";
 const ALL_EVENT_TABS: EventTab[] = ["report", "standings", "pairings", "decklists", "teams", "judges", "statistics"];
+
+function StandingChampion({ champions, loading }: { champions?: ResultChampion[]; loading: boolean }) {
+  if (!champions?.length) return <span className="text-xs text-ctp-subtext0">{loading ? "Loading champion…" : "Champion unavailable"}</span>;
+  return <div className="flex flex-wrap gap-x-3">
+    {champions.map(({ name, card }) => (
+      <Link key={name} to={`/champions/${encodeURIComponent(name)}`}
+        className="inline-flex min-h-control min-w-control items-center gap-2 rounded text-sm font-medium text-ctp-blue hover:underline focus-visible:outline-2 focus-visible:outline-ctp-blue">
+        {card && <div aria-hidden="true" className="hidden w-8 shrink-0 has-[img]:block"><CardArtTile card={card} name={card.name} loading="lazy" /></div>}
+        <span className="min-w-0 break-words">{name}</span>
+      </Link>
+    ))}
+  </div>;
+}
 
 function EventTopDecks({ eventId, format, decklists, players }: { eventId: number; format?: DeckFormat; decklists: OmnidexDecklistEntry[]; players: OmnidexPlayer[] }) {
   const topDecks = useMemo(() => [...players]
@@ -85,6 +102,20 @@ export default function EventDetail() {
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [omnidexIndex, bundle?.event.host?.id, eventId]);
   const [tab, setTab] = useTabParam("tab", ALL_EVENT_TABS, searchParams.has("player") || searchParams.has("browse") ? "decklists" : "report");
+
+  const resultsOpen = tab === "standings";
+  const catalog = useCardCatalog(resultsOpen);
+  const metadata = useQuery({
+    queryKey: ["event-decklist-metadata", eventId],
+    queryFn: () => gatcgApi.getOmnidexDecklistMetadata(eventId),
+    enabled: resultsOpen && bundle?.event.status === "complete",
+    retry: false,
+  });
+  const decks = useMemo(() => resultsOpen && Array.isArray(bundle?.decklists)
+    ? bundle.decklists.filter(entry => entry.visible !== false) : [], [resultsOpen, bundle?.decklists]);
+  const deckPlayers = useMemo(() => new Set(decks.map(entry => entry.player)), [decks]);
+  const champions = useMemo(() => resultChampions(decks,
+    Array.isArray(metadata.data) ? metadata.data : [], catalog), [decks, metadata.data, catalog]);
 
   // Individual-format events key each standing by numeric player `id`. Team-format events (e.g.
   // 3v3) instead key by team `name` and have no per-player record at all -- verified live against
@@ -176,7 +207,18 @@ export default function EventDetail() {
           )}
           {rankedPlayers.length === 0 && <InlineState className="mt-3">No standings are available yet.</InlineState>}
           <div className="mt-3 space-y-2 sm:hidden">
-            {rankedPlayers.map((player) => { const standing = standingsById.get(player.id); return <div key={player.id} className="flex items-center gap-3 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-3"><span className="w-9 shrink-0 text-center text-lg font-bold text-ctp-blue">#{player.finalPlacement ?? "–"}</span><div className="min-w-0 flex-1"><PlayerLink id={player.id} username={player.username} className="flex min-h-control items-center break-words font-medium text-ctp-text" /><p className="mt-0.5 text-xs text-ctp-subtext0">{standing ? `${standing.statsWins}-${standing.statsLosses}-${standing.statsTies}` : "Record unavailable"}{standing ? ` · ${standing.statsPercentGW}% games` : ""}</p></div>{!isApiErrorBody(bundle.decklists) && bundle.decklists.some((entry) => entry.player === player.id) && <Link to={`?tab=decklists&player=${player.id}`} className="inline-flex min-h-control min-w-control shrink-0 items-center justify-center rounded-md px-2 text-sm font-medium text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">Deck</Link>}</div>; })}
+            {rankedPlayers.map((player) => {
+              const standing = standingsById.get(player.id);
+              return <div key={player.id} className="flex items-center gap-3 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-3">
+                <span className="w-9 shrink-0 text-center text-lg font-bold text-ctp-blue">#{player.finalPlacement ?? "–"}</span>
+                <div className="min-w-0 flex-1">
+                  <PlayerLink id={player.id} username={player.username} className="flex min-h-control items-center break-words font-medium text-ctp-text" />
+                  <StandingChampion champions={champions.get(player.id)} loading={metadata.isLoading} />
+                  <p className="mt-1 text-xs text-ctp-subtext0">{standing ? `${standing.statsWins}-${standing.statsLosses}-${standing.statsTies} · ${standing.statsPercentGW}% games` : "Record unavailable"}</p>
+                </div>
+                {deckPlayers.has(player.id) && <Link to={`?tab=decklists&player=${player.id}`} className="inline-flex min-h-control min-w-control shrink-0 items-center justify-center rounded-md px-2 text-sm font-medium text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">Deck</Link>}
+              </div>;
+            })}
           </div>
           <div className={rankedPlayers.length ? "hidden overflow-x-auto sm:block" : "hidden"}>
             <table className="mt-2 w-max min-w-full text-sm">
@@ -184,6 +226,7 @@ export default function EventDetail() {
                 <tr className="border-b border-ctp-surface1 text-left text-xs text-ctp-subtext0 uppercase">
                   <th className="py-1 pr-6">Place</th>
                   <th className="py-1 pr-6">Player</th>
+                  <th className="py-1 pr-6">Champion</th>
                   <th className="py-1 pr-6">Record</th>
                   <th className="py-1 pr-6">GW%</th>
                   <th className="py-1 pr-6" title="Opponents' match win % – strength of schedule">
@@ -203,6 +246,7 @@ export default function EventDetail() {
                       <td className="py-1 pr-6 whitespace-nowrap text-ctp-text">
                         <PlayerLink id={player.id} username={player.username} className="inline-flex min-h-control items-center" />
                       </td>
+                      <td className="py-1 pr-6"><StandingChampion champions={champions.get(player.id)} loading={metadata.isLoading} /></td>
                       <td className="py-1 pr-6 text-ctp-subtext1">
                         {s ? `${s.statsWins}-${s.statsLosses}-${s.statsTies}` : "–"}
                       </td>
@@ -210,7 +254,7 @@ export default function EventDetail() {
                       <td className="py-1 pr-6 text-ctp-subtext1">{s ? `${s.statsPercentOMW}%` : "–"}</td>
                       <td className="py-1 pr-6 text-ctp-subtext1">{s?.statsByes ?? "–"}</td>
                       <td className="py-1 text-ctp-subtext1">{s?.tiebreaker ?? "–"}</td>
-                      <td className="py-1 pl-4">{!isApiErrorBody(bundle.decklists) && bundle.decklists.some((entry) => entry.player === player.id)
+                      <td className="py-1 pl-4">{deckPlayers.has(player.id)
                         ? <Link to={`?tab=decklists&player=${player.id}`} className="inline-flex min-h-control items-center rounded-md px-2 text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">View deck</Link>
                         : <span className="text-xs text-ctp-subtext0">Unavailable</span>}</td>
                     </tr>

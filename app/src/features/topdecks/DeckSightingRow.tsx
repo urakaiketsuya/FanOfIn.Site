@@ -2,7 +2,7 @@ import { useDeckArchetypeLabel } from "../decks/useDeckArchetypeLabel";
 import DeckPreviewListActions from "../../components/DeckPreviewListActions";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Card, DeckSighting } from "@gatcg/shared";
+import type { Card, DeckSighting, SecretChampion } from "@gatcg/shared";
 import { EVENT_CATEGORY_LABELS } from "@gatcg/shared";
 import PlayerLink from "../players/PlayerLink";
 import { useCardsByNames } from "../events/useCardsByNames";
@@ -13,12 +13,13 @@ import DeckPreviewCard, { deckPreviewActionClass } from "../../components/DeckPr
 import SightingBuildComparison from "../decks/SightingBuildComparison";
 import DisclosureChevron from "../../components/DisclosureChevron";
 
-export default function DeckSightingRow({ sighting, playerName, championCard, onAdd, added, browseCard = false }: {
+export default function DeckSightingRow({ sighting, playerName, championCard, onAdd, added, secretChampion, browseCard = false }: {
   sighting: DeckSighting;
   playerName: string;
   championCard: Card | undefined;
   onAdd?: () => void;
   added?: boolean;
+  secretChampion?: SecretChampion;
   /** Retained for existing callers; every immutable result now uses the shared preview. */
   browseCard?: boolean;
 }) {
@@ -39,9 +40,9 @@ export default function DeckSightingRow({ sighting, playerName, championCard, on
     {browseCard && loading && <p role="status" className="text-xs text-ctp-subtext0">Loading deck preview…</p>}
     {browseCard && error && <InlineState tone="danger">{error}</InlineState>}
     <DeckPreviewCard presentation={browseCard ? "cover" : "detail"} cardsByName={cardsByName} championCard={championCard} model={{
-      id: sighting.deckId, title: browseCard ? (sighting.championName ?? `${playerName}'s deck`) : sighting.championName ? `${sighting.championName} · ${playerName}` : `${playerName}'s deck`,
+      id: sighting.deckId, title: browseCard ? (secretChampion ?? sighting.championName ?? `${playerName}'s deck`) : sighting.championName ? `${sighting.championName} · ${playerName}` : `${playerName}'s deck`,
       archetypeLabel: browseCard ? archetypeLabel : undefined,
-      decklist, format, championName: sighting.championName,
+      decklist, format, championName: sighting.championName, secretChampion,
       source: { kind: "event", label: "Tournament" },
       metadata: browseCard ? <p>{playerName} · {sighting.placement ? `#${sighting.placement}` : "Unranked"}<span className="mt-1 block text-xs text-ctp-subtext0">{sighting.price === null ? "Price unavailable" : `Estimated price ${formatUsd(sighting.price)}`}</span><span className="mt-1 block text-xs text-ctp-subtext0">{sighting.eventName}</span></p> : <>
         <PlayerLink id={sighting.player} username={playerName} className="inline-flex min-h-12 items-center rounded hover:text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue" />
