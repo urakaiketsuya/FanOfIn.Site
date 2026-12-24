@@ -50,6 +50,7 @@ export default function ChampionNotifications({ deck, cardsByName, readiness }: 
   const [open, setOpen] = useState<string>();
   if (status) return <Panel className="mt-4 break-words"><p role="status">{status}</p></Panel>;
   const champion = lineage.at(-1);
+  const branches = new Set(lineage.map(card => card.level)).size !== lineage.length;
   return <section aria-label="Champion notifications" className="my-4 min-w-0 space-y-3" data-component="ChampionNotifications">
     <header className="flex items-center gap-3">
       {champion && <Link to={'/cards/' + champion.slug} aria-label={champion.name} className="w-16 shrink-0 rounded focus-visible:outline-2 focus-visible:outline-ctp-blue">
@@ -58,7 +59,7 @@ export default function ChampionNotifications({ deck, cardsByName, readiness }: 
       <div className="min-w-0 break-words">
         <h2 className="text-lg font-semibold">{champion ? 'Champion notifications' : 'Deck notifications'}</h2>
         {champion && <p className="text-sm font-medium">{champion.name} · {champion.element}</p>}
-        {lineage.length > 1 && <p className="text-xs text-ctp-subtext1">{lineage.slice(0, -1).map(card => card.name).join(' → ')}</p>}
+        {lineage.length > 1 && <p className="text-xs text-ctp-subtext1">{branches ? 'Also in Material · ' : ''}{lineage.slice(0, -1).map(card => card.name).join(branches ? ' · ' : ' → ')}</p>}
       </div>
     </header>
     {(all ? findings : findings.slice(0, 4)).map(finding => {

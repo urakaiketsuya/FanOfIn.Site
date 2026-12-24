@@ -49,7 +49,7 @@ export function championNotifications(deck: AnalyticsDeck, cards: Map<string, Ca
   const missing = [...main, ...material].filter(line => !cards.has(line.name));
   if (missing.length) return { ...result, status: 'Missing card data for ' + missing.map(line => line.name).join(', ') };
 
-  findings.push(...lineageFindings({ main, material }, cards));
+  findings.push(...lineageFindings({ main, material, song: aggregateLines(deck.song ?? []) }, cards));
   const names = new Set(main.map(line => line.name));
   const forecast = (title: string, metric: string, context: string, evidence: Evidence) =>
     findings.push({ id: evidence.kind, priority: 'Forecast', title, metric, context, evidence });

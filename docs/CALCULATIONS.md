@@ -7464,7 +7464,27 @@ producers come first, then champion mechanics and applicable simulations, then
 package checks. Empower is optional. A published package requires its source
 before it can generate a finding. Construction checks stay separate.
 
-For reviewed lineages, count Main copies by printed type and subtype. Rai checks
+With a starting Spirit present, match individual champion names in Material.
+Each finding describes the corresponding printed ability. Alternate champions
+at a level can each produce findings. Only the existing simulation policies
+determine whether a particular progression can run a paid forecast.
+
+Main checks use printed types, subtypes, elements and selected effect text.
+A missing target prompts attention. An absent optional synergy is an opportunity.
+When a required role lacks cards, show up to three unplaced examples ordered
+by printed cost and name. Filter by section, printed champion elements and
+explicit zero limits in Standard or Pantheon. These are candidates for review.
+Construction, sequencing, and spell payments still need separate checks.
+
+Most checks use ten cards seen. Exceptions include one for Mordred’s top card,
+three for Allen and Alice’s Glimpse, and seven for Beatrice’s opening Programs.
+Access means seeing at least one match in a random sample capped at Main size.
+Arisanna’s Lucent Arbiter shows the most frequent printed reserve cost as a
+fraction of Main, with ties going to the lower cost. Silvie’s With the Pack
+uses joint access to both ally types, counting overlap once. Material targets
+use actual quantities. Casella counts distinct Song names separately from Main.
+
+Rai checks
 Mage actions and Mage Spells independently. Diao Chan checks Reaction Spells
 and Phantasias. Jin checks Horse or Human allies alongside Polearm attacks.
 With a Material Polearm weapon, only ally access is needed for the draw check.
