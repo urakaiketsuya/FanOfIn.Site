@@ -1,5 +1,5 @@
 import { useEffect, useState, useTransition } from 'react';
-import { packageReport, type ClusterCardImpact, type Card } from '@gatcg/shared';
+import { packageReport, type CalibrationStrategy, type ClusterCardImpact, type Card } from '@gatcg/shared';
 import type { DeckWorkspace } from '../deckbuilder/persistence/deckWorkspace';
 import type { DeckBuilderPopulation } from '../deckbuilder/useDeckBuilderPopulation';
 import type { DeckTestResult } from '../../lib/deckTestResult';
@@ -12,9 +12,9 @@ import ReportTesting from './ReportTesting';
 import ReportSuggestions from './ReportSuggestions';
 import { comparableReportDecks, type ComparableDeck, type ReportSwap } from './reportModel';
 
-export default function DeckDecisionReport({ deck, cards, population, result, impacts: clusterImpacts, membership, loading, onExplore, onApply }: {
+export default function DeckDecisionReport({ deck, cards, population, result, strategies, impacts: clusterImpacts, membership, loading, onExplore, onApply }: {
   deck: DeckWorkspace; cards: Map<string, Card>; population: DeckBuilderPopulation; result: DeckTestResult | null;
-  impacts?: ClusterCardImpact[]; membership: Record<string, string> | undefined; loading: boolean; onExplore?: (name: string) => void; onApply: (swap: ReportSwap) => string | null;
+  strategies?: CalibrationStrategy[]; impacts?: ClusterCardImpact[]; membership: Record<string, string> | undefined; loading: boolean; onExplore?: (name: string) => void; onApply: (swap: ReportSwap) => string | null;
 }) {
   const [referenceState, setReferenceState] = useState<{ deck: DeckWorkspace; rows: ComparableDeck[] } | null>(null), [pending, startTransition] = useTransition();
   const references = referenceState?.deck === deck ? referenceState.rows : [];
@@ -46,7 +46,7 @@ export default function DeckDecisionReport({ deck, cards, population, result, im
     </div>{!!unresolved.length && <p role="status" className="mt-3 text-sm text-ctp-yellow">{unresolved.length} unknown cards · suggestions unavailable</p>}{deck.main.reduce((sum, line) => sum + line.quantity, 0) < 60 && <p role="status" className="mt-3 text-sm text-ctp-yellow">Incomplete Main list · current-size odds</p>}</Panel>
     <PackageDecisionReport deck={deck} cards={cards} onExplore={onExplore} />
     {deck.format === 'PANTHEON' ? <Panel><p>Tournament guidance · Standard only</p></Panel> : <>
-      <ReportSuggestions population={population.rows} impact={clusterImpacts?.find(c => c.clusterId === cluster?.id)} key={JSON.stringify([deck.main, deck.material, deck.song, deck.sideboard, deck.printings])} deck={deck} cards={cards} references={references} matchups={matchups} ready={ready} onApply={onApply} />
+      <ReportSuggestions strategies={strategies} membership={membership} matchedBuild={cluster?.id} population={population.rows} impact={clusterImpacts?.find(c => c.clusterId === cluster?.id)} key={JSON.stringify([deck.main, deck.material, deck.song, deck.sideboard, deck.printings])} deck={deck} cards={cards} references={references} matchups={matchups} ready={ready} onApply={onApply} />
       {pending && <p role="status">Recalculating comparable builds…</p>}
       <ComparableBuildReport deck={deck} references={references} cards={cards} loading={loading || population.loading || !membership} error={error} onRetry={() => { source.retry(); taxonomy.retry(); impacts.retry(); }} />
       <MatchupCoverageReport deck={deck} matchups={matchups} cards={cards} loading={loading || matchupsStatus.phase === 'loading'} error={taxonomy.error || matchupsStatus.error} onRetry={() => { taxonomy.retry(); matchupsStatus.retry(); }} />

@@ -201,7 +201,7 @@ export default function DeckAnalysisIndex() {
       <section className="border-b border-ctp-surface1 pb-3" aria-label="Deck at a glance">
         <DeckVisualStrip compact decklist={collectionDecklist} championName={workspace.championName} />
       </section>
-      <DeckDecisionReport impacts={data.cardImpact?.clusters} deck={workspace} cards={catalogByName} population={data.population} result={decisionResult} membership={data.cardImpact?.deckClusterIndex} loading={deckTestLoading} onExplore={CALCULATORS_ENABLED ? openCalculator : undefined} onApply={applyReportSwap} />
+      <DeckDecisionReport strategies={data.archetypeTaxonomy?.strategyArchetypes} impacts={data.cardImpact?.clusters} deck={workspace} cards={catalogByName} population={data.population} result={decisionResult} membership={data.cardImpact?.deckClusterIndex} loading={deckTestLoading} onExplore={CALCULATORS_ENABLED ? openCalculator : undefined} onApply={applyReportSwap} />
       <DeckReport deck={workspace} cardsByName={catalogByName} />
     </TabPanel>
     <TabPanel baseId="deck-analysis" tab="stats" active={tab} keepMounted>

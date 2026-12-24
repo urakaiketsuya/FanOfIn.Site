@@ -1,9 +1,10 @@
+import type { ResourceTarget } from './resourceCalibration.js';
 import type { Card } from './api-types.js';
 import type { AnalyticsDeck } from './fixtureResources.js';
 import { readinessEvaluator } from './calculatorImpact.js';
 import { packageReport } from './packageAccessReport.js';
 
-export type ResourceOutcome = { id: string; family: string; label: string; chance: number };
+export type ResourceOutcome = { id: string; family: string; label: string; chance: number; benchmark?: ResourceTarget };
 export type ResourceDelta = ResourceOutcome & { after: number; delta: number };
 export const READINESS_TARGET = .8;
 
@@ -27,7 +28,7 @@ export function scoreResourceChanges(before: ResourceOutcome[], after: ResourceO
     if (Math.abs(delta) >= .0005) {
       changes.push({ ...outcome, after: value, delta });
       // Reward closing shortfalls up to the target. Charge every loss in full.
-      group.total += Math.min(delta, Math.max(0, READINESS_TARGET - outcome.chance));
+      group.total += Math.min(delta, Math.max(0, (outcome.benchmark?.target ?? READINESS_TARGET) - outcome.chance));
     }
     families.set(outcome.family, group);
   }
@@ -36,19 +37,27 @@ export function scoreResourceChanges(before: ResourceOutcome[], after: ResourceO
   return { score, changes };
 }
 
-export function resourceRanker(deck: AnalyticsDeck, catalog: Map<string, Card>) {
+export function resourceOutcomes(deck: AnalyticsDeck, catalog: Map<string, Card>): ResourceOutcome[] {
+  const evaluate = readinessEvaluator(deck, catalog);
+  return evaluate ? [...evaluate(), ...packages(deck)] : [];
+}
+
+export const resourceTarget = (o: ResourceOutcome) => o.benchmark?.target ?? READINESS_TARGET;
+
+export function resourceRanker(deck: AnalyticsDeck, catalog: Map<string, Card>, targets = new Map<string, ResourceTarget>()) {
+  const calibrated = (rows: ResourceOutcome[]): ResourceOutcome[] => rows.map(o => ({ ...o, benchmark: targets.get(o.id) }));
   const baseline = readinessEvaluator(deck, catalog);
   if (!baseline) return null;
   const originalPackages = packages(deck);
-  const outcomes = [...baseline(), ...originalPackages];
-  const bottlenecks = outcomes.filter(o => o.chance < READINESS_TARGET)
-    .sort((a,b) => a.chance - b.chance || a.id.localeCompare(b.id));
+  const outcomes = calibrated([...baseline(), ...originalPackages]);
+  const bottlenecks = outcomes.filter(o => resourceTarget(o) - o.chance >= .0005)
+    .sort((a,b) => (resourceTarget(b) - b.chance) - (resourceTarget(a) - a.chance) || a.id.localeCompare(b.id));
   // All one-copy swaps with the same cut share the same paired baseline positions.
   const paired = new Map<string, ResourceOutcome[]>();
   return { bottlenecks, outcomes, compare(cut: string, next: AnalyticsDeck) {
     const evaluate = readinessEvaluator(next, catalog);
     if (!evaluate) return null;
-    const before = paired.get(cut) ?? [...baseline(next), ...originalPackages];
+    const before = paired.get(cut) ?? calibrated([...baseline(next), ...originalPackages]);
     paired.set(cut, before);
     return scoreResourceChanges(before, [...evaluate(deck), ...packages(next)]);
   } };

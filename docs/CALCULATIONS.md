@@ -8167,8 +8167,8 @@ preview writes a local draft. Suggested swaps and the picker use the same compar
 ### Resource bottlenecks and balanced recommendations
 
 Opening **Suggest improvements** checks the current Standard list independently of tournament
-data. A bottleneck means that a supported outcome is below the 80% readiness target used for
-this comparison. This is a prioritization heuristic. Checkpoints differ by outcome and are
+data. When tournament evidence arrives, the report recalculates using the strategy targets below.
+A bottleneck is a supported outcome at least 0.05 percentage points below its target. This is a prioritization heuristic. Checkpoints differ by outcome and are
 shown with each result. Conditional effects assume their default scenario and do not predict wins.
 
 - The registry contributes fixed-target keyword hits, resource thresholds, joint dependency
@@ -8180,8 +8180,8 @@ shown with each result. Conditional effects assume their default scenario and do
 - Compare each eligible one-copy swap against the original outcomes with paired sampling.
   A lost outcome gets zero readiness for ranking. Newly introduced outcomes are visible in
   the preview and earn no credit until the player adopts the new strategy.
-- For each original probability p and candidate probability q, the contribution is
-  `min(q - p, max(0, 0.8 - p))`. Changes smaller than 0.05 percentage points are ignored.
+- For each original probability p, target t and candidate probability q, the contribution is
+  `min(q - p, max(0, t - p))`. Changes smaller than 0.05 percentage points are ignored.
   Average within each calculator family, then average across families. Multiple payoffs
   sharing a keyword, dependency or resource kind share its weight. Each champion profile,
   validated synergy, effect family and package has its own weight. The score ranks swaps
@@ -8193,3 +8193,30 @@ shown with each result. Conditional effects assume their default scenario and do
   Return up to three positive balanced scores, breaking ties by added and removed card name.
   Other goals keep their primary ordering and use balance to break ties. The result cards
   show the largest gain toward a shortfall and largest loss. Full comparisons remain opt-in.
+
+### Tournament calibration by strategy
+
+For each readiness outcome, the target is the **median modeled probability** among successful
+peer lists in the first qualifying group. Use the midpoint of the two central values for even
+samples. This measures how successful lists are built. It does not estimate an optimal threshold
+or the causal effect of increasing that resource. An outcome with insufficient evidence retains
+the 80% default. The report sorts by shortfall and shows sample and event counts. The same targets
+stay fixed while comparing candidate swaps.
+
+1. Use the loaded champion tournament population and the latest event date for that champion
+   as the end of a 180-day window. Require the same available elements, at least four recorded
+   matches and a published win rate of at least 60%. Ignore unknown cards, the exact current
+   Main plus Material list, duplicate lists and repeat players within a strategy. Sideboards
+   never contribute. The historical index lacks Song lists, so Song-specific outcomes cannot
+   borrow support from unrelated metrics.
+2. Use the taxonomy's strategy ID, even when names coincide. Prefer the matched build, then
+   its parent strategy. Additional plans can qualify with at least two defining Main cards,
+   at least 75% defining-card coverage and Main weighted Jaccard of at least 0.45. For unmatched
+   lists, unclassified peers need at least 0.60 Main similarity and form a separate group.
+   Keep at most 24 peers per group, favoring the matched build then higher similarity, and
+   evaluate at most three groups. Strategy names may include a distinguishing defining card.
+3. Run the same default readiness calculators on those lists. Each outcome needs five distinct
+   qualifying lists across at least three events in one group. Missing outcomes are excluded.
+   A second plan can supply a target when a more specific group lacks support for that outcome.
+   No probabilities are pooled across strategy IDs. New measurements replace the default only
+   for matching calculator and metric IDs. Historical Card Impact remains a separate comparison.
