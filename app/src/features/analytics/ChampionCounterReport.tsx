@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
   championCounterForecast, counterChampions, defaultCounterScenario,
-  type AnalyticsDeck, type Card, type CounterKind,
+  counterProfiles, profileForecast, type CounterProfile, type AnalyticsDeck, type Card, type CounterKind,
 } from '@gatcg/shared';
 import AssociatedCards from '../../components/AssociatedCards';
+import DisclosureChevron from '../../components/DisclosureChevron';
 import Button from '../../components/ui/Button';
 import Panel from '../../components/ui/Panel';
 
@@ -17,7 +18,7 @@ function CounterPanel({ kind, deck, cardsByName }: Props & { kind: CounterKind }
   if (!result) return null;
   if (!result.forecast) return <Panel><p role="status">{result.error}</p></Panel>;
   const { forecast, contributors, champion, regalia, refill, size } = result;
-  const { generated, spent, remaining, metrics, seen, thresholds } = forecast;
+  const { remaining, metrics, seen } = forecast;
   const glimmer = kind === 'Glimmer';
   const range = (key: 'seen' | 'sources' | 'deaths' | 'priorSpend', label: string, max: number) =>
     <label className="block">{label} · {Math.min(max, options[key])}
@@ -32,30 +33,13 @@ function CounterPanel({ kind, deck, cardsByName }: Props & { kind: CounterKind }
   const sourceLabel = glimmer ? 'Phantasias in play' : 'Direct haunt cards resolved';
   return <Panel>
     <section aria-label={kind + ' forecast'} className="space-y-3 break-words text-sm tabular-nums">
-      <h3 className="text-lg font-semibold">{kind} forecast</h3>
-      <div className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] items-center gap-3">
-        <AssociatedCards lines={[{ name: champion, quantity: 1 }]} cardsByName={cardsByName} />
-        <div aria-live="polite">
-          <p className="text-3xl font-semibold">{remaining.toFixed(2)}</p>
-          <p>Average {kind.toLowerCase()} remaining</p>
-          <p className="mt-2 text-ctp-subtext1">{glimmer
-            ? generated.toFixed(2) + ' gained · ' + spent.toFixed(2) + ' spent'
-            : '2 starting · +' + (generated - 2).toFixed(2) + ' gained'}</p>
-        </div>
-      </div>
+      <Balance title={kind} unit={kind.toLowerCase()} champion={champion} cardsByName={cardsByName} forecast={forecast} />
       <p>{seen} cards seen · Up to {Math.min(seen, options.sources)} {sourceLabel.toLowerCase()}
         {!glimmer && ' · Up to ' + Math.min(seen, options.deaths) + ' Specter deaths'}
         {regalia && options.useRegalia && ' · ' + regalia}
         {glimmer && options.lowInfluence && ' · Influence ≤4'}
         {glimmer && !!options.priorSpend && ' · ' + options.priorSpend + ' spent before refill'}
         {glimmer && options.castReaction && ' · After cheapest available reaction'}</p>
-      {thresholds.map(({ value, chance }) => <div key={value} className="flex items-center gap-3">
-        <span>{value}+</span>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-ctp-surface1">
-          <div className="h-full bg-ctp-blue" style={{ width: 100 * chance + '%' }} />
-        </div>
-        <strong className="w-16 text-right">{percent(chance)}</strong>
-      </div>)}
       {glimmer ? <>
         <p>End phase gain · {metrics.replenished.toFixed(2)} {refill && 'with Dreaming Wish'}</p>
         <p>Affordable Reaction Spell at printed cost if reserved · {percent(metrics.ready)}</p>
@@ -65,7 +49,7 @@ function CounterPanel({ kind, deck, cardsByName }: Props & { kind: CounterKind }
         {deck.main.some(line => line.name === "Poitier, Afterlife's Conductor" && line.quantity > 0) &&
           <p>Poitier · {metrics.poitier.toFixed(2)} average Ephemerate cost</p>}
       </>}
-      <Button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide scenario' : 'Adjust scenario'}</Button>
+      <ScenarioButton open={open} toggle={() => setOpen(!open)} />
       {open && <div className="space-y-2">
         {range('seen', 'Main cards seen', size)}
         {range('sources', 'Maximum ' + sourceLabel.toLowerCase(), seen)}
@@ -82,8 +66,81 @@ function CounterPanel({ kind, deck, cardsByName }: Props & { kind: CounterKind }
   </Panel>;
 }
 
+
+function Balance({ title, unit, champion, cardsByName, forecast }: {
+  title: string; unit: string; champion: string; cardsByName: Map<string, Card>;
+  forecast: NonNullable<ReturnType<typeof profileForecast>['forecast']>;
+}) {
+  const { remaining, generated, spent, thresholds } = forecast;
+  return <>
+      <h3 className="text-lg font-semibold">{title} forecast</h3>
+      <div className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] items-center gap-3">
+        <AssociatedCards lines={[{ name: champion, quantity: 1 }]} cardsByName={cardsByName} />
+        <div aria-live="polite">
+          <p className="text-3xl font-semibold">{remaining.toFixed(2)}</p>
+          <p>Average {unit} remaining</p>
+          <p className="mt-2 text-ctp-subtext1">{unit !== 'haunt'
+            ? generated.toFixed(2) + ' gained · ' + spent.toFixed(2) + ' spent'
+            : '2 starting · +' + (generated - 2).toFixed(2) + ' gained'}</p>
+        </div>
+      </div>
+      {thresholds.map(({ value, chance }) => <div key={value} className="flex items-center gap-3">
+        <span>{value}+</span>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-ctp-surface1">
+          <div className="h-full bg-ctp-blue" style={{ width: 100 * chance + '%' }} />
+        </div>
+        <strong className="w-16 text-right">{percent(chance)}</strong>
+      </div>)}
+  </>;
+}
+
+function ScenarioButton({ open, toggle }: { open: boolean; toggle: () => void }) {
+  return <Button aria-expanded={open} onClick={toggle} className="inline-flex items-center gap-2">
+    {open ? 'Hide scenario' : 'Adjust scenario'}
+    <DisclosureChevron className={open ? 'rotate-180' : ''} />
+  </Button>;
+}
+
+function ProfilePanel({ deck, cardsByName, profile }: Props & { profile: CounterProfile }) {
+  const [input, setInput] = useState<Record<string, number>>({});
+  const [open, setOpen] = useState(false);
+  const result = useMemo(() => profileForecast(profile, deck, cardsByName, input), [profile, deck, cardsByName, input]);
+  if (!result.forecast) return <Panel><p role="status">{result.error}</p></Panel>;
+  const { controls, values, forecast, contributors } = result;
+  const summary = controls.flatMap(({ key, label, toggle }) => {
+    if (toggle) return values[key] ? [label] : [];
+    return [label + ' ' + values[key]];
+  });
+  return <Panel>
+    <section aria-label={profile.title + ' forecast'} className="space-y-3 break-words text-sm tabular-nums">
+      <Balance title={profile.title} unit={profile.unit} champion={profile.champion} cardsByName={cardsByName} forecast={forecast} />
+      {Object.entries(forecast.metrics).map(([label, value]) =>
+        <p key={label}>{label} · <strong>{label.includes('chance') ? percent(value) : +value.toFixed(2)}</strong></p>)}
+      {!open && <p className="text-xs text-ctp-subtext1">{summary.join(' · ')}</p>}
+      <ScenarioButton open={open} toggle={() => setOpen(!open)} />
+      {open && <div className="space-y-2">
+        {controls.map(({ key, label, max, toggle }) => toggle
+          ? <label key={key} className="flex min-h-control items-center gap-3">
+              <input type="checkbox" checked={!!values[key]} onChange={e => setInput({ ...input, [key]: Number(e.target.checked) })} />
+              {label}
+            </label>
+          : <label key={key} className="block">{label} · {values[key]}
+              <input type="range" className="block min-h-control w-full accent-ctp-blue" min={0} max={max}
+                value={values[key]} onChange={e => setInput({ ...input, [key]: e.target.valueAsNumber })} />
+            </label>)}
+        <Button variant="ghost" onClick={() => setInput({})}>Reset scenario</Button>
+        {contributors.length > 0 && <AssociatedCards lines={contributors} cardsByName={cardsByName} label={profile.title + ' sources'} />}
+      </div>}
+    </section>
+  </Panel>;
+}
+
 export default function ChampionCounterReport(props: Props) {
-  return <>{(Object.keys(counterChampions) as CounterKind[]).map(kind =>
-    props.deck.material.some(line => line.quantity > 0 && line.name === counterChampions[kind])
-      ? <CounterPanel key={kind} kind={kind} {...props} /> : null)}</>;
+  const profiles = useMemo(() => counterProfiles(props.deck, props.cardsByName), [props.deck, props.cardsByName]);
+  return <>
+    {(Object.keys(counterChampions) as CounterKind[]).map(kind =>
+      props.deck.material.some(line => line.quantity > 0 && line.name === counterChampions[kind])
+        ? <CounterPanel key={kind} kind={kind} {...props} /> : null)}
+    {profiles.map(profile => <ProfilePanel key={profile.champion} profile={profile} {...props} />)}
+  </>;
 }
