@@ -7869,3 +7869,31 @@ are outside this scenario. End phase mill shows the requested amount X if the ma
 is used, before library limits. Thresholds 3/6/7 correspond to Countercurrent Raider,
 Rosewinged Hollow and maximum Poitier discount. Average Poitier's cost per sample as
 10 − min(7, haunt). Neither the discount nor the mastery consumes counters.
+
+### Additional champion counter scenarios
+
+These profiles use the same seeded checkpoint sampler. Each listed champion in Material
+enables its relevant forecast. Treat selected entry choices, windows and activations as
+available. Source limits are upper bounds on the first eligible copies seen. Main cards
+used once are not replayed. The threshold bars measure the final balance after selected
+payments. Metrics average the individual sample outcomes, including zeroes. The source
+lists below are intentionally bounded and do not model every conditional card interaction.
+
+| Champion | Checkpoint sequence and payoffs |
+|---|---|
+| Casella | Convert Volant Songstress's entry Empower 2, selected Main cards whose text begins with fixed Empower N, then Wistful Refrain's entry Empower 2. The entry toggle controls both entries. Check the five-aria draw before optionally paying the cheapest listed Song's printed aria cost. Ignore repeat, replacement and Premiere effects. |
+| Merlin, Memorite Vassal | Add Quiet Refraction's entry two and Molten Echo's one directly to Fractured Memories. Assume a single opposing champion receives one per complete recollection group of three, two from Amethyst's Glow and three per Seep Into the Mind. On a selected hit move that stack once, dealing three if at least three moved. Glow costs max(0, 9 − mastery sheen). |
+| Guo Jia | Take two from Blessed Scion and three from Heaven's Favored independently, with one optional Portentous Tanggu. Count one each from Journey's Beginning, Searing Truth, Whirlwind Threads and Fatestone of Progress. Optionally pay one for a seen Clash of Fates with a legal target. |
+| Rai | Start with two from Spellcrafter. Assign Mage actions to distinct turns up to the Archmage limit, gaining one on the first each turn. Try one Mana Weaver copy while the first affordable Mage Spell is on the stack. Channel the Wind, Empowering Enlightenment and Lu Xun each grant one on resolution. Count original resolutions only. Optionally pay three for one draw afterwards. This is a separate checkpoint from the sequenced Rai draw simulation. |
+| Tristan | Choose Underhanded's one, then resolve preparation sources. Hired Blade checks two and four before Shadowdancer. Alternatively Grim Stalker gains one per selected awake end phase and can pay three on an ally hit. Shadowdancer adds one and can pay two to redirect a qualifying attack. |
+| Zander | Start with Prepared Scout's one. Resolve preparation sources, add two from Deft Executor and optionally pay one to return a resolved Assassin action from this sample. Corhazi's Chosen adds one afterwards. |
+| Lorraine | Arclight Saber gets LV plus up to seven seen Arcane cards assumed banished. Reserve selected Charge Static copies for casting at LV before allocating banishment. Each cast targets Lorraine. Optionally spend one after combat damage. Apply one Onslaught discount per remaining pair, capped at four. |
+| Ciel | Each available card can fund one omen. Use selected Unforgotten Will activations first, then Loyal Valet end phases and optional Condemned Trinket. Servile Possessions gives +1/+2/+3 at 1/3/5 omens and draws into memory at five. Count two damage per new omen only if Mirage's Grave was active throughout. |
+| Nico | Restrict the existing Floating Memory classifier to Nico and Guardian. Assume up to the specified number of qualifying seen cards reached the graveyard and were banished. Each grants one lash, with one optional Magebane Lash entry. Multiply the result by subsequent champion hits for potential mill. |
+| Merlin, Kingslayer | Use starting level counters and recollection count directly. Count new even totals as floor(final / 2) − floor(start / 2). Only a final even recollection gives the latest attack bonus. |
+| Silvie | Wilds Whisperer buffs one seen Animal or Beast ally by one. Slime Sovereign buffs one seen Slime ally by two. Assume separate entry windows, assigning distinct copies to maximize buffs. |
+| Beatrice | Combine deployed Automaton allies and existing Automaton tokens. A paid Master Directive activation adds two Servitors before testing seven. If met, each Automaton receives one buff. |
+
+Shared preparation sources give three from Accepted Contract, two from Elucidate Plans,
+and one from Blackmarket Broker, Corhazi Outlook, Corhazi Trapper, Drifting Rogue,
+Strategic Planning, Sinister Composure or Winbless Lookout. Only base effects count.

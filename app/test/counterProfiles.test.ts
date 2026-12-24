@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { counterProfiles, profileForecast, type Card } from '@gatcg/shared';
+
+const cards = JSON.parse(readFileSync(new URL('../../data/card-catalog.json', import.meta.url), 'utf8')).cards as Card[];
+const catalog = new Map(cards.map(card => [card.name, card]));
+const line = (name: string) => ({ name, quantity: 1 });
+function run(material: string[], main: string[], settings: Record<string, number> = {}, song: string[] = []) {
+  const deck = { main: main.map(line), material: material.map(line), song: song.map(line) };
+  for (const name of [...material, ...main, ...song]) assert.ok(catalog.has(name), name);
+  const profiles = counterProfiles(deck, catalog);
+  assert.equal(profiles.length, 1);
+  const result = profileForecast(profiles[0], deck, catalog, settings);
+  assert.ok(result.forecast);
+  const r = result.forecast;
+  assert.equal(r.generated - r.spent, r.remaining);
+  return r;
+}
+
+test('Casella checks five aria before paying one Song from the Song deck', () => {
+  const r = run(['Casella, Volant Songstress', 'Casella, Wistful Refrain'], ['Surging Allegro'], { song: 1 }, ['Chromatic']);
+  assert.deepEqual([r.generated, r.remaining, r.metrics['Wistful Refrain draw chance']], [7, 5, 1]);
+});
+
+test('Merlin separates opponent sheen from mastery and discounts only after transfer', () => {
+  const material = ['Merlin, Memorite Vassal', "Merlin, Amethyst's Glow"];
+  const main = ['Seep Into the Mind', 'Quiet Refraction'];
+  assert.equal(run(material, main, { hit: 0 }).remaining, 2);
+  const r = run(material, main);
+  assert.deepEqual([r.remaining, r.metrics['Transfer damage'], r.metrics['Amethyst’s Glow activation cost']], [8, 3, 1]);
+});
+
+test('Guo Jia can choose alternative entry bonuses and cannot overspend quest', () => {
+  const material = ['Guo Jia, Blessed Scion', "Guo Jia, Heaven's Favored"];
+  assert.equal(run(material, ['Clash of Fates', 'Searing Truth'], { clash: 1 }).remaining, 5);
+  assert.equal(run(material, ['Clash of Fates'], { clash: 1, scion: 0, favored: 0 }).spent, 0);
+});
+
+test('Rai cannot copy a spell with counters from its own resolution', () => {
+  const material = ['Rai, Spellcrafter', 'Rai, Archmage', 'Rai, Mana Weaver'];
+  const r = run(material, ['Empowering Enlightenment'], { copy: 1 });
+  assert.deepEqual([r.remaining, r.spent], [4, 0]);
+  assert.equal(run(material, ['Scorching Knowledge', 'Scorching Knowledge'], { copy: 1 }).spent, 4);
+  assert.equal(run(material, ['Scorching Knowledge', 'Scorching Knowledge'], { turns: 1, draw: 1 }).remaining, 0);
+});
+
+test('Tristan checks Hired Blade before Shadowdancer, and Grim Stalker can spend three', () => {
+  const r = run(['Tristan, Underhanded', 'Tristan, Hired Blade', 'Tristan, Shadowdancer'], ['Elucidate Plans']);
+  assert.deepEqual([r.metrics['Hired Blade cards drawn'], r.remaining], [1, 4]);
+  assert.equal(run(['Tristan, Grim Stalker'], ['Elucidate Plans'], { kill: 1 }).remaining, 0);
+});
+
+test('Zander can return a resolved action but cannot return an ally', () => {
+  const material = ['Zander, Prepared Scout', 'Zander, Deft Executor', "Zander, Corhazi's Chosen"];
+  assert.equal(run(material, ['Strategic Planning'], { return: 1 }).spent, 1);
+  assert.equal(run(material, ['Blackmarket Broker'], { return: 1 }).spent, 0);
+});
+
+test('Lorraine reserves Charge Static for casting or banishment, never both', () => {
+  const material = ['Lorraine, Arclight Saber'];
+  assert.equal(run(material, ['Charge Static', 'Arcane Blast']).remaining, 7);
+  assert.equal(run(material, ['Charge Static'], { charges: 0 }).remaining, 4);
+  assert.equal(run(material, Array(9).fill('Arcane Blast'), { banished: 9 }).remaining, 10);
+});
+
+test('Ciel uses each available card once and checks the five omen threshold', () => {
+  const r = run(['Ciel, Loyal Valet', "Ciel, Mirage's Grave"], ['Unforgotten Will', ...Array(4).fill('Healing Aura')], { end: 6, mirage: 1 });
+  assert.deepEqual([r.remaining, r.metrics['Attack power bonus'], r.metrics['Potential trigger damage']], [5, 3, 10]);
+});
+
+test('Nico filters class-locked floating memory and adds Magebane Lash once', () => {
+  const r = run(['Nico, Whiplash Allure', 'Magebane Lash'], ['Crystal Accretion', 'Heighten Spellcraft'], { weapon: 1, hits: 2 });
+  assert.equal(r.metrics['Potential cards milled'], 4);
+});
+
+test('Kingslayer counts new even crossings and uses final parity for the bonus', () => {
+  const r = run(['Merlin, Kingslayer'], ['Healing Aura'], { starting: 1, phases: 4 });
+  assert.deepEqual([r.remaining, r.metrics['Cards drawn'], r.metrics['Latest attack power bonus']], [5, 2, 0]);
+});
+
+test('Silvie grants one entry bonus per eligible window', () => {
+  const r = run(['Silvie, Wilds Whisperer', 'Silvie, Slime Sovereign'], ['Baby Blue Slime', 'Baby Blue Slime', 'Adorned Stag']);
+  assert.deepEqual([r.remaining, r.metrics['Allies buffed']], [3, 2]);
+});
+
+test('Beatrice tests seven Automatons after summoning Servitors', () => {
+  const material = ['Beatrice, Master Directive'];
+  const main = Array(5).fill('Academy Attendant');
+  assert.equal(run(material, main, { board: 4 }).remaining, 0);
+  assert.equal(run(material, main).remaining, 7);
+  assert.equal(run(material, main, { activate: 0, tokens: 4 }).remaining, 0);
+});
+
+test('Casella blocks partial Song data and missing entries never enable other profiles', () => {
+  const deck = { main: [line('Healing Aura')], material: [line('Casella, Volant Songstress')], song: [line('Unknown Song')] };
+  const [profile] = counterProfiles(deck, catalog);
+  assert.match(profileForecast(profile, deck, catalog).error ?? '', /Unknown Song/);
+  assert.deepEqual(counterProfiles({ ...deck, material: [] }, catalog), []);
+});
+
+test('one Automaton in two cards gives a half chance to reach the buff threshold', () => {
+  const result = run(['Beatrice, Master Directive'], ['Academy Attendant', 'Healing Aura'], { seen: 1, tokens: 4 });
+  assert.ok(Math.abs(result.thresholds[0].chance - 0.5) < 0.025);
+});
+
+test('choosing a Tristan branch excludes the other level two effect', () => {
+  const material = ['Tristan, Underhanded', 'Tristan, Hired Blade', 'Tristan, Grim Stalker'];
+  const hired = run(material, ['Strategic Planning'], { grim: 0, awake: 5 });
+  const grim = run(material, ['Strategic Planning'], { grim: 1, awake: 5 });
+  assert.equal(hired.remaining, 2);
+  assert.equal(grim.remaining, 7);
+  assert.equal(grim.metrics['Hired Blade cards drawn'], undefined);
+});

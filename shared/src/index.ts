@@ -199,3 +199,5 @@ export * from "./cardDecay.js";
 export * from "./effectTemplate.js";
 export * from "./counterSimulation.js";
 export * from "./championCounters.js";
+export * from "./floatingMemory.js";
+export * from "./counterProfiles.js";
