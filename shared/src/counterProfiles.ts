@@ -1,3 +1,4 @@
+import { championCheckpoints } from './championCheckpoints.js';
 import { raiProfile, casellaProfile } from './championSequences.js';
 import { championEconomies } from './championEconomies.js';
 import { levelProfile, questProfile, range, silvieProfile, toggle, zanderProfile } from './championResourceProfiles.js';
@@ -29,6 +30,7 @@ export type CounterProfile = {
   usesSongs?: boolean;
   keepMisses?: boolean;
   usesMaterial?: boolean;
+  summaryOnly?: boolean;
   showSource?: (score: number) => boolean;
   /** Zero excludes a card. Positive values encode its contribution or category. */
   source: (card: Card) => number;
@@ -186,7 +188,7 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
       };
     },
   });
-  return profiles.concat(championEconomies(deck, catalog));
+  return profiles.concat(championEconomies(deck, catalog), championCheckpoints(deck, catalog));
 }
 
 // Exact sampling without replacement. Track only the three outcomes needed
@@ -226,6 +228,9 @@ export function profileForecast(profile: CounterProfile, deck: AnalyticsDeck, ca
   const forecast = simulateCounters(pool, values.seen ?? 0, profile.thresholds, (cards, balance, quantile) =>
     profile.resolve(profile.keepMisses ? cards : cards.filter(Boolean), balance, values, quantile));
   const visible = controls.filter(({ key }) => {
+    if (values.regent && ['memory', 'wake', 'same', 'reserve', 'replay'].includes(key)) return false;
+    if (values.creation && ['turns', 'domains', 'reserve', 'protection'].includes(key)) return false;
+    if (values.creation === 0 && key === 'sacrifice') return false;
     if (values.grim === 0 && ['awake', 'kill'].includes(key)) return false;
     if (values.active === 0 && ['innate', 'events', 'transform'].includes(key)) return false;
     return true;
