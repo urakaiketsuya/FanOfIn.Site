@@ -7454,3 +7454,25 @@ not a confidence interval. The dot is still the pooled, match-weighted score rat
 not the event median. Thin lines retain the actual minimum and maximum, not Tukey
 whiskers. Identical quartiles render a narrow band. If quartiles themselves span
 0–100%, that spread remains visible; no observations are trimmed or suppressed.
+
+### Saved deck Glimpse and Imbue scenarios
+
+The Deck Report conditions on the source being available. Remove one resolving Main copy,
+including from the matching count when appropriate. Material sources leave Main intact.
+Subtract other known cards outside the population and their matching subset. An unresolved
+Main card suppresses these scenarios. The remaining N cards are treated as uniformly shuffled.
+
+- Glimpse uses the probability of at least one match in min(N, amount × activations + 1)
+  positions. Bottom all misses and keep a match on top. Only the final position is blind.
+  For Fairy Whispers, Windpiercer, Parcenet, Aetheric Calibration, Alice and Allen, the
+  target comes from the printed single-card reveal. Other sources use a selected Main card
+  (initially the largest remaining stack, ties alphabetical). Variable amounts are editable
+  examples. Additional triggers, costs, and alternate replacement effects are not inferred.
+- Imbue uses the hypergeometric probability of at least the required matches among other
+  cards in hand (default six). Assume optimal reservation. If the available hand cannot cover
+  the card payment or fewer cards are reserved than the threshold, success is impossible.
+  The initial payment is printed reserve cost. Imbue X starts at two. Unlike aggregate
+  readiness, other copies of the source can contribute, and plain Norm Imbue counts Norm.
+- The optimizer searches for the smallest matching population that reaches the selected
+  probability at fixed N. It compares with the current mix under the same scenario settings.
+  This is a density target and does not enforce per-card copy limits or change the list.

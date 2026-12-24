@@ -11,6 +11,7 @@ import AssociatedCards from "../../components/AssociatedCards";
 import CardArtTile from "../../components/CardArtTile";
 import FixtureComparison from "../analytics/FixtureComparison";
 import CardScenarios from "../analytics/CardScenarios";
+import KeywordCalculators from "../analytics/KeywordCalculators";
 import DeckAccessSummary from "./DeckAccessSummary";
 import CombatAccessReport from "../analytics/CombatAccessReport";
 import ForeseForecast from "../decks/ForeseForecast";
@@ -239,6 +240,7 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
   const probabilityTab: ReactNode = (
     <>
       <DeckExpectedResults decklist={decklist} championName={championName} format={format} legal={validation.status === "Legal"} />
+      <KeywordCalculators deck={namedSections} cardsByName={cardsByName} />
       <RaiDrawReport deck={namedSections} cardsByName={cardsByName} />
       <TonorisDrawReport deck={namedSections} cardsByName={cardsByName} />
       <JinFuelReport deck={namedSections} cardsByName={cardsByName} />

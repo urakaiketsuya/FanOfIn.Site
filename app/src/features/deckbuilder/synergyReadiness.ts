@@ -69,7 +69,7 @@ function targetFor(deckSize: number, seen: number, required: number): number {
 }
 
 type Requirement = { label: string; required: number; elements: Set<string> | "advanced"; confidence: SynergyReadiness["confidence"]; note: string };
-function parseImbue(card: Card): Requirement | null {
+export function parseImbue(card: Card, includeNorm = false): Requirement | null {
   const effect = card.effect ?? "";
   const advanced = effect.match(ADVANCED_IMBUE_RE);
   if (advanced) {
@@ -92,7 +92,7 @@ function parseImbue(card: Card): Requirement | null {
     };
   }
   const plain = effect.match(PLAIN_IMBUE_RE);
-  const elements = new Set(card.elements.filter((value) => value !== "NORM"));
+  const elements = new Set(card.elements.filter((value) => includeNorm || value !== "NORM"));
   if (!plain || !elements.size) return null;
   const { required, variable } = magnitudeOf(plain[1]);
   return {
@@ -101,7 +101,7 @@ function parseImbue(card: Card): Requirement | null {
     note: variableNote("Uses the payoff card's printed element as the eligible Imbue element.", variable, required),
   };
 }
-function isEnabler(card: Card | undefined, requirement: Requirement): boolean {
+export function isEnabler(card: Card | undefined, requirement: Requirement): boolean {
   if (!card) return false;
   return requirement.elements === "advanced"
     ? card.elements.some((value) => !BASIC_ELEMENTS.has(value))
