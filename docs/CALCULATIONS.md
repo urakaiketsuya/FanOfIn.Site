@@ -8258,3 +8258,65 @@ These are retrospective associations. Pilots, sideboards and other cards differ.
 recur across suggestions, popular builds dominate, and current calculator definitions were
 developed after the sample period. The small, selective sample cannot validate individual
 swaps or establish a ranking advantage. Keep these results out of ranking and predicted wins.
+
+### Rolling comparison against other swaps
+
+Run each month separately from the repository root. Omitting the month reproduces the
+original 24-list audit above.
+
+```sh
+for month in October November December; do
+  node --import tsx scripts/validate-resource-swaps.mjs "$month" > "/tmp/$month.json"
+done
+node --test scripts/swap-comparisons.test.mjs
+```
+
+Use up to 48 starting lists per period with the same sampling rules and a rolling 180-day
+seed window. The first available catalog was committed September 28. Freeze rankings with
+the September 29, October 31 and November 30 snapshots respectively. Evaluate against
+non-overlapping calendar months in the December 23 snapshot, ending December 23 inclusive.
+Each month excludes events in its own training snapshot. Earlier test events can inform
+later rankings.
+
+Compare the first displayed balanced swap separately against two sets of choices.
+
+- **Lower ranks** include the second and third balanced swaps, including score ties resolved
+  by the production sort.
+- **Reference alternatives** use the report's comparable alternatives goal on matched-build
+  references. Remove every swap already in the balanced top three. Do not backfill overlaps
+  or substitute a different build when no distinct choice remains.
+
+For each set, keep lists following the first pick only or any other choice in that set only,
+using the same cut and addition directions and similarity filters as above. Skip lists following
+both or neither. Within each event, take the nearest list to the seed per side, with different
+pilots. Subtract the other list's win rate from the first pick list's win rate. Average within
+each seed, then equally over paired seeds. A positive gap favors the first pick. Unsupported
+seeds contribute no score. The JSON records the comparison choices and zero-based choice
+index for each pair. The original unchanged-count comparisons remain separate in `audit`.
+
+#### October–December 2026 results
+
+The 144 seed-period observations yielded 112 first picks and 334 balanced recommendations
+in total. No exact changed Main and Material list appeared. Counts below are paired seeds
+over eligible seeds. Gaps are percentage points of recorded win rate.
+
+| Period | Lower ranks | Gap | Reference alternatives | Gap |
+| --- | ---: | ---: | ---: | ---: |
+| October | 6/38 | +5.5 | 8/39 | +8.6 |
+| November | 2/35 | +5.2 | 5/35 | +11.6 |
+| December 1–23 | 5/38 | −9.2 | 9/38 | +3.5 |
+| Pooled by seed-period | 13/111 | −0.2 | 22/112 | +7.2 |
+
+The first pick beat lower ranks on 8 seeds and trailed on 5 across 27 comparisons at
+16 events. Against reference alternatives, 13 led, 6 trailed and 3 tied across 61 comparisons
+at 39 events. For the pooled estimates, concatenate the monthly `comparisons` arrays and
+call `summarizeComparisons` from `scripts/swap-comparisons.mjs`. Requiring at least two
+pairs per seed for the relevant comparator leaves four seeds against lower ranks (−2.9 pp)
+and eight against reference alternatives (+3.6 pp).
+
+Only one event supplied December's lower-rank comparisons and three supplied its reference
+comparisons. The positive monthly averages against reference alternatives merit further
+testing. The order within the balanced list showed no consistent advantage. The groups cover
+different seeds, events and pilots, and each comparison allows unrelated deck changes.
+Neither estimate isolates a one-copy effect. Keep ranking weights unchanged pending a
+larger independent sample.
