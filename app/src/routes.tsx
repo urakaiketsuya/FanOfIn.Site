@@ -104,6 +104,7 @@ const PackagesIndex = lazy(() => import("./features/cards/PackagesIndex"));
 const ThemaLeaderboard = lazy(() => import("./features/thema/ThemaLeaderboard"));
 const ThemaHistory = lazy(() => import("./features/thema/ThemaHistory"));
 const EventDetail = lazy(() => import("./features/events/EventDetail"));
+const UpcomingEvents = lazy(() => import("./features/tournaments/UpcomingEvents"));
 const TournamentsIndex = lazy(() => import("./features/tournaments/TournamentsIndex"));
 const SeasonsIndex = lazy(() => import("./features/tournaments/SeasonsIndex"));
 const SeasonDetail = lazy(() => import("./features/tournaments/SeasonDetail"));
@@ -232,6 +233,7 @@ export default function AppRoutes() {
         <Route path="/thema" element={<ThemaLeaderboard />} />
         <Route path="/thema/:editionUuid" element={<ThemaHistory />} />
         <Route path="/events" element={<TournamentsIndex />} />
+        <Route path="/events/upcoming" element={<UpcomingEvents />} />
         <Route path="/events/:id" element={<EventDetail />} />
         <Route path="/tournaments" element={<Navigate to="/events" replace />} />
         <Route path="/seasons" element={<SeasonsIndex />} />

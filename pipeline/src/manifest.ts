@@ -16,6 +16,7 @@ export const MANIFEST_ENTRIES: { key: string; file: string }[] = [
   { key: "price-history", file: "priceHistory.json" },
   { key: "store-directory", file: "omnidex/stores.json" },
   { key: "omnidex-browse", file: "omnidex/browse.json" },
+  { key: "omnidex-upcoming", file: "omnidex/upcoming.json" },
   { key: "omnidex-search", file: "omnidex/search.json" },
   { key: "omnidex-index", file: "omnidex/index.json" },
   { key: "omnidex-players", file: "omnidex/players.json" },

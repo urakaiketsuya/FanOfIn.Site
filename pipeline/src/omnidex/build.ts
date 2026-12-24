@@ -1,3 +1,4 @@
+import { upcomingSchedule } from "@gatcg/shared";
 import { metadataChampion } from './decklistMetadata.js';
 import { buildPlayerDirectory } from './playerDirectory.js';
 import { mkdir, writeFile } from "node:fs/promises";
@@ -163,6 +164,7 @@ export async function writeOmnidexData(
   const eventsOutDir = path.join(DATA_DIR, "events");
   await mkdir(eventsOutDir, { recursive: true });
   await writeEventBrowserData(index);
+  await writeFile(path.join(DATA_DIR, "upcoming.json"), JSON.stringify(upcomingSchedule(bundles, index.generatedAt)), "utf8");
   await writeFile(path.join(DATA_DIR, "index.json"), JSON.stringify(index), "utf-8");
   await writeFile(path.join(DATA_DIR, "players.json"), JSON.stringify({ generatedAt: index.generatedAt, players }), "utf-8");
   await writeFile(path.join(DATA_DIR, "judges.json"), JSON.stringify({ generatedAt: index.generatedAt, judges }), "utf-8");

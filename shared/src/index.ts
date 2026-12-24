@@ -213,3 +213,4 @@ export * from "./calculatorRegistry.js";
 export * from "./calculatorImpact.js";
 export * from "./resourceRanking.js";
 export * from "./resourceCalibration.js";
+export * from "./upcomingEvents.js";
