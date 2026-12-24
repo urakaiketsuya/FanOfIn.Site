@@ -7524,3 +7524,34 @@ the expected total available capped at the cost. The optimizer varies the remain
 matching count at fixed population and leaves known cards unchanged. Scenarios are
 independent. A card banished to pay for memory must be moved out of the graveyard
 count when checking Deluge after payment.
+
+### Prepare, Empower and Load combinations
+
+The Deck Report measures joint access in a uniformly shuffled Main sample (default
+ten cards). It assumes the listed abilities can resolve and ignores play order,
+timing, cost, class, opposing effects and repeat activations. A missing Main or
+Material card suppresses the section. The two roles are disjoint, with target
+membership taking precedence if a card could fill both.
+
+- Prepare groups targets by printed costs 1–4. A Main source that explicitly puts
+  one, two or three preparation counters on your champion contributes that many
+  once. Existing counters reduce the requirement. Enter counters from Material
+  abilities in the held count when available.
+- Empower pairs printed grants with Spells whose damage scales with LV. It measures
+  access to a grant and a beneficiary, independent of the Empower magnitude.
+- Load pairs direct self-loading cards with weapons of the specified subtype
+  (Gun, Bow, Ranger, Aetherwing). Aethercalling Aethercharges count for Aetherwing.
+  Separate effects loading other cards and quoted grants are excluded. Material
+  ammunition, weapons and Empower pieces start available when present. Toggle
+  them off to restrict that role to Main. Material never increases the sample size.
+
+For threshold one, use the probability of drawing at least one source. For larger
+thresholds, sum failing hands over counts of one-, two- and three-counter cards.
+Each count vector contributes the product of binomial coefficients for those
+groups and the remaining non-source draws, divided by all hands of that size.
+Subtract the probability of sufficient support without a target, computed by
+conditioning on missing all targets and drawing from the resulting smaller deck.
+The optimizer searches for the earliest draw count reaching the chosen chance.
+For 100%, use one more than the longest possible miss for either role. The longest
+support miss includes all non-sources followed by the lowest-value sources that
+keep the total below the requirement.

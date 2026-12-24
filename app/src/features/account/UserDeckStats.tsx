@@ -29,6 +29,7 @@ import { computeAggressionForecast } from "../../lib/aggressionForecast";
 import { computeBreakthroughDamageVsAverage } from "../../lib/breakthroughDamage";
 import { computeDelugeForecasts } from "../../lib/keywordForecast";
 import ResourceCalculators from "../analytics/ResourceCalculators";
+import DependencyCalculators from "../analytics/DependencyCalculators";
 import { buildDeckBuilderPath, deckBuilderParamsFromDecklist } from "../../lib/deckBuilderLink";
 import { useCardsByNames } from "../events/useCardsByNames";
 import { validateDeck, sideboardPointCost } from "../deckbuilder/validateDeck";
@@ -241,6 +242,7 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
       <DeckExpectedResults decklist={decklist} championName={championName} format={format} legal={validation.status === "Legal"} />
       <KeywordCalculators deck={namedSections} cardsByName={cardsByName} />
       <ResourceCalculators main={namedSections.main} cards={cardsByName} champion={championName} classes={identity.classes} forecasts={delugeForecasts} />
+      <DependencyCalculators deck={namedSections} cards={cardsByName} />
       <RaiDrawReport deck={namedSections} cardsByName={cardsByName} />
       <TonorisDrawReport deck={namedSections} cardsByName={cardsByName} />
       <JinFuelReport deck={namedSections} cardsByName={cardsByName} />
