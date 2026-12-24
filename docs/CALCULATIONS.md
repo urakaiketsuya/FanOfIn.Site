@@ -8163,3 +8163,33 @@ preview writes a local draft. Suggested swaps and the picker use the same compar
   supported. Forese uses ten seen, Jin uses turn 3 and 5 checkpoints, and Casella shows median
   power by turn. The compact preview compares selected default outputs per engine. Full scenario
   controls remain in the underlying calculators.
+
+### Resource bottlenecks and balanced recommendations
+
+Opening **Suggest improvements** checks the current Standard list independently of tournament
+data. A bottleneck means that a supported outcome is below the 80% readiness target used for
+this comparison. This is a prioritization heuristic. Checkpoints differ by outcome and are
+shown with each result. Conditional effects assume their default scenario and do not predict wins.
+
+- The registry contributes fixed-target keyword hits, resource thresholds, joint dependency
+  access, validated synergy sources, reviewed effect pools, champion source access and selected
+  positive champion outcomes such as two Programs, an affordable Reaction or Fatestone
+  transformation. Packages contribute joint access at ten seen for applicable lineages.
+  Variable keyword amounts, hazards, raw spending and counters left after payments are excluded
+  from scoring. An absent optional champion pool alone does not establish intent.
+- Compare each eligible one-copy swap against the original outcomes with paired sampling.
+  A lost outcome gets zero readiness for ranking. Newly introduced outcomes are visible in
+  the preview and earn no credit until the player adopts the new strategy.
+- For each original probability p and candidate probability q, the contribution is
+  `min(q - p, max(0, 0.8 - p))`. Changes smaller than 0.05 percentage points are ignored.
+  Average within each calculator family, then average across families. Multiple payoffs
+  sharing a keyword, dependency or resource kind share its weight. Each champion profile,
+  validated synergy, effect family and package has its own weight. The score ranks swaps
+  and has no win-rate interpretation.
+- Use the twelve closest eligible reference lists. If the matched build has no references,
+  balanced ranking can use the same champion population with identical available elements
+  and the same 180-day window relative to its latest eligible list. Card locks, package
+  protection, printing allocations, legality, copy limits and dependency checks still apply.
+  Return up to three positive balanced scores, breaking ties by added and removed card name.
+  Other goals keep their primary ordering and use balance to break ties. The result cards
+  show the largest gain toward a shortfall and largest loss. Full comparisons remain opt-in.

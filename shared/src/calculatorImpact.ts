@@ -12,7 +12,7 @@ import { computeJinFuelReport } from './jinFuelReport.js';
 import { casellaTurnForecast } from './casellaCombat.js';
 
 type Unit = 'count' | 'probability';
-type Metric = { label: string; unit: Unit; value: number };
+type Metric = { label: string; unit: Unit; value: number; readiness?: boolean };
 export type CalculatorChange = {
   id: string; title: string; state: 'added' | 'removed' | 'changed';
   metrics: { label: string; unit: Unit; before?: number; after?: number }[];
@@ -37,6 +37,9 @@ function evaluate(deck: ReturnType<typeof normalize>, catalog: Map<string, Card>
       if (Number.isFinite(value)) metrics.set(label, { label, value, unit });
     };
     const chance = (label: string, value: number) => add(label, value, 'probability');
+    const readiness = (label: string, value: number) => {
+      if (Number.isFinite(value)) metrics.set(label, { label, value, unit: 'probability', readiness: true });
+    };
     const access = (label: string, hits: number, seen = 10) => chance(label, fixtureAccess(size, hits, seen));
     const main = entry.cards.filter(c => c.section === 'main');
     const count = (role: string) => copies(main.filter(c => c.role === role));
@@ -57,14 +60,28 @@ function evaluate(deck: ReturnType<typeof normalize>, catalog: Map<string, Card>
         for (const [key, value] of Object.entries(forecast.metrics)) {
           if (key === 'poitier' && !deck.main.some(l => l.name === "Poitier, Afterlife's Conductor")) continue;
           const probability = /chance/i.test(key) || ['ready','replayable','ephemerate','curse','risk'].includes(key);
-          add(counterLabels[key] ?? key, value, probability ? 'probability' : 'count');
+          if (probability && (key === 'ready' || key === 'replayable' || key === 'curse' ||
+            /^(Transform chance|All upkeep paid chance|Memory Thief success chance|Deft Executor return chance|Sing with affordable Song chance|Two-charge load chance|Mana Weaver copy chance|Water entry Floating Memory chance|Memory draw chance on attack|2-card draw chance)/.test(key))) {
+            readiness(counterLabels[key] ?? key, value);
+          } else add(counterLabels[key] ?? key, value, probability ? 'probability' : 'count');
         }
-        for (const pool of profile?.access ?? []) chance(pool.label + ' access', pool.chance);
+        for (const pool of profile?.access ?? []) {
+          // Optional pools with no copies are not evidence of an intended strategy.
+          if (pool.copies && pool.label !== 'Luxem cards') readiness(pool.label + ' access', pool.chance);
+          else chance(pool.label + ' access', pool.chance);
+        }
+        if (entry.engine === 'counter') {
+          const sources = new Map(main.filter(l => l.role === 'source').map(l => [l.name, l.quantity]));
+          const label = entry.kind === 'Glimmer' ? 'Phantasia access' : 'Haunt source access';
+          readiness(label, fixtureAccess(size, [...sources.values()].reduce((n, q) => n + q, 0), forecast.seen));
+        } else if (profile?.forecast && !profile.access?.length && !profile.programs) {
+          readiness('Source access', fixtureAccess(size, copies(profile.contributors), forecast.seen));
+        }
         const programs = profile?.programs;
         if (programs) {
           chance('Program ratio', programs.copies / programs.size);
           chance('1+ Program', 1 - programs.none);
-          chance('2+ Programs', programs.twoPlus);
+          readiness('2+ Programs', programs.twoPlus);
         }
         break;
       }
@@ -86,7 +103,7 @@ function evaluate(deck: ReturnType<typeof normalize>, catalog: Map<string, Card>
           s.kind === 'Glimpse' ? { kind: s.kind, amount: s.amount, activations: 1 } :
           { kind: s.kind, amount: s.amount, threshold: 1 };
         const label = s.kind === 'Imbue' ? 'Imbue ' + s.amount + ' · 6 other cards' : '1+ hit · ' + s.amount + ' inspected';
-        chance(label, keywordOdds(s.size, matches, .85, scenario).chance);
+        (s.variable ? chance : readiness)(label, keywordOdds(s.size, matches, .85, scenario).chance);
         break;
       }
       case 'resource': {
@@ -94,7 +111,7 @@ function evaluate(deck: ReturnType<typeof normalize>, catalog: Map<string, Card>
         if (pool.deluge) title += ' · ' + pool.deluge.cardName;
         add('Eligible copies', pool.matches);
         const odds = resourceOdds(pool, { ready: 0, spent: 0, other: 0, draws: 10, cost: 1, goal: 85 });
-        chance(odds.target + '+ matches · 10 seen', odds.chance);
+        readiness(odds.target + '+ matches · 10 seen', odds.chance);
         break;
       }
       case 'dependency': {
@@ -102,11 +119,13 @@ function evaluate(deck: ReturnType<typeof normalize>, catalog: Map<string, Card>
         const ready = group.support.filter(l => l.material).reduce((n,l) => n + l.value * l.quantity, 0);
         add('Sources', copies(group.support));
         add('Payoffs', copies(group.targets));
-        chance('Both available · 10 seen', dependencyOdds(group, { seen: 10, ready, materialTarget: group.targets.some(l => l.material), goal: 85 }).both);
+        readiness('Both available · 10 seen', dependencyOdds(group, { seen: 10, ready, materialTarget: group.targets.some(l => l.material), goal: 85 }).both);
         break;
       }
       case 'synergy':
-        access('Source · 10 seen', count('source'));
+        if (entry.confidence === 'Validated pattern' && !entry.cards.some(c => c.role === 'source' && c.section === 'material')) {
+          readiness('Source · 10 seen', fixtureAccess(size, count('source'), 10));
+        } else access('Source · 10 seen', count('source'));
         access('Consumer · 10 seen', count('consumer'));
         add('Material sources', copies(entry.cards.filter(c => c.section === 'material' && c.role === 'source')));
         add('Material consumers', copies(entry.cards.filter(c => c.section === 'material' && c.role === 'consumer')));
@@ -130,7 +149,8 @@ function evaluate(deck: ReturnType<typeof normalize>, catalog: Map<string, Card>
         } else if (entry.id === 'report/casella-combat') {
           for (const p of casellaTurnForecast(deck, catalog)) if (p.available) add('Median power · turn ' + p.turn, p.median);
         } else {
-          access('Source · 10 seen', count('source'));
+          if (entry.id.startsWith('report/effect/') && count('source')) readiness('Source · 10 seen', fixtureAccess(size, count('source'), 10));
+          else access('Source · 10 seen', count('source'));
           add('Material sources', copies(entry.cards.filter(c => c.section === 'material' && c.role === 'source')));
         }
         break;
@@ -191,4 +211,27 @@ export function compareCalculatorImpact(before: AnalyticsDeck, after: AnalyticsD
     if (!x || !y || metrics.length) changes.push({ id, title: (y ?? x)!.title, state: !x ? 'added' : !y ? 'removed' : 'changed', metrics });
   }
   return { changes: changes.sort((l,r) => Number(l.id.startsWith('universal/')) - Number(r.id.startsWith('universal/'))), missing, available: true };
+}
+
+/** Selected positive resource outcomes only. Remaining counters can fall after a successful payment. */
+export function readinessEvaluator(input: AnalyticsDeck, catalog: Map<string, Card>) {
+  const deck = normalize(input);
+  const registry = calculatorRegistry(deck, catalog);
+  if (!deck.main.length || registry.missing.length) return null;
+  const entries = registry.calculators.filter(e => e.engine === 'profile' || e.engine === 'counter' ||
+    e.engine === 'keyword' || e.engine === 'resource' || e.engine === 'dependency' || e.engine === 'synergy' ||
+    e.id.startsWith('report/effect/'));
+  return (peer: AnalyticsDeck = deck) => {
+    const results = evaluate(deck, catalog, entries, new Set(), peer);
+    return entries.flatMap(e => {
+      const row = results.get(e.id);
+      if (!row) return [];
+      const family = e.engine === 'keyword' ? 'keyword/' + e.source.kind :
+        e.engine === 'dependency' ? 'dependency/' + e.group.kind :
+        e.engine === 'resource' ? 'resource/' + e.pool.kind : e.id;
+      return [...row.metrics.values()].filter(m => m.readiness).map(m => ({
+        id: e.id + '|' + m.label, family, label: row.title + ' · ' + m.label, chance: m.value,
+      }));
+    });
+  };
 }

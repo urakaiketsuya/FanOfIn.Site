@@ -46,7 +46,7 @@ export default function DeckDecisionReport({ deck, cards, population, result, im
     </div>{!!unresolved.length && <p role="status" className="mt-3 text-sm text-ctp-yellow">{unresolved.length} unknown cards · suggestions unavailable</p>}{deck.main.reduce((sum, line) => sum + line.quantity, 0) < 60 && <p role="status" className="mt-3 text-sm text-ctp-yellow">Incomplete Main list · current-size odds</p>}</Panel>
     <PackageDecisionReport deck={deck} cards={cards} onExplore={onExplore} />
     {deck.format === 'PANTHEON' ? <Panel><p>Tournament guidance · Standard only</p></Panel> : <>
-      <ReportSuggestions population={population.rows} impact={clusterImpacts?.find(c => c.clusterId === cluster?.id)} key={JSON.stringify([deck.main, deck.material])} deck={deck} cards={cards} references={references} matchups={matchups} ready={ready} onApply={onApply} />
+      <ReportSuggestions population={population.rows} impact={clusterImpacts?.find(c => c.clusterId === cluster?.id)} key={JSON.stringify([deck.main, deck.material, deck.song, deck.sideboard, deck.printings])} deck={deck} cards={cards} references={references} matchups={matchups} ready={ready} onApply={onApply} />
       {pending && <p role="status">Recalculating comparable builds…</p>}
       <ComparableBuildReport deck={deck} references={references} cards={cards} loading={loading || population.loading || !membership} error={error} onRetry={() => { source.retry(); taxonomy.retry(); impacts.retry(); }} />
       <MatchupCoverageReport deck={deck} matchups={matchups} cards={cards} loading={loading || matchupsStatus.phase === 'loading'} error={taxonomy.error || matchupsStatus.error} onRetry={() => { taxonomy.retry(); matchupsStatus.retry(); }} />
