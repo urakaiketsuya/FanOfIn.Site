@@ -55,3 +55,17 @@ export function hasType(card: Card | undefined, type: string): boolean { return 
 export function actualDrawCheckpoints(size: number): number[] {
   return [...new Set([7, 10, 15, 20].map(seen => Math.min(whole(size), seen)))];
 }
+
+/** Keep identical physical copies at the same seeded sample positions across swap previews. */
+export function pairedMain(main: AnalyticsLine[], peer?: AnalyticsLine[]): AnalyticsLine[] {
+  const sorted = aggregateLines(main).sort((a,b) => a.name.localeCompare(b.name));
+  if (!peer) return sorted;
+  const other = new Map(aggregateLines(peer).map(l => [l.name, l.quantity]));
+  const common: AnalyticsLine[] = [], extra: AnalyticsLine[] = [];
+  for (const line of sorted) {
+    const n = Math.min(line.quantity, other.get(line.name) ?? 0);
+    if (n) common.push({ name: line.name, quantity: n });
+    if (n < line.quantity) extra.push({ name: line.name, quantity: line.quantity - n });
+  }
+  return [...common, ...extra];
+}

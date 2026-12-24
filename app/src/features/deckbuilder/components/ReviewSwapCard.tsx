@@ -20,7 +20,7 @@ export default function ReviewSwapCard({ decklist, removal, addition, cardsByNam
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const preview = useMemo(() => reviewSwapPreview(decklist, removal, addition), [decklist, removal, addition]);
-  const named = (list: OmnidexDecklist) => ({ main: list.main.map(line => ({ name: line.card, quantity: line.quantity })), material: list.material.map(line => ({ name: line.card, quantity: line.quantity })) });
+  const named = (list: OmnidexDecklist) => ({ song: list.song?.map(line => ({ name: line.card, quantity: line.quantity })), main: list.main.map(line => ({ name: line.card, quantity: line.quantity })), material: list.material.map(line => ({ name: line.card, quantity: line.quantity })) });
   return <li className="identity-surface min-w-0 rounded-xl border border-ctp-surface1 p-4 shadow-sm">
     <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">Proposed change</p>
     <div className="grid gap-4 sm:grid-cols-2">

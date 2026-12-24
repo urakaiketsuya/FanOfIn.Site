@@ -1,4 +1,4 @@
-import { preservesRecommendationDependencies, cardLegalityStatus, availableDeckElements, isAvailableDeckRecommendation, packageReport, reportCounts, weightedJaccard, type Card, type ClusterMatchupImpact, type ReportDeck } from '@gatcg/shared';
+import { computeCardImpactEntries, type CardImpactEntry, type ClusterCardImpact, preservesRecommendationDependencies, cardLegalityStatus, availableDeckElements, isAvailableDeckRecommendation, packageReport, reportCounts, weightedJaccard, type Card, type ClusterMatchupImpact, type ReportDeck } from '@gatcg/shared';
 import type { DeckBuilderRow } from '../deckbuilder/useDeckBuilderPopulation';
 import type { DeckWorkspace } from '../deckbuilder/persistence/deckWorkspace';
 import { swapMainCard } from '../../lib/deckEditing';
@@ -69,3 +69,25 @@ export function suggestReportSwaps(deck: DeckWorkspace, references: readonly Com
 
 export const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
 export function referenceLink(id: string) { const [event, ...player] = id.split(':'); return `/events/${encodeURIComponent(event)}?tab=decklists&player=${encodeURIComponent(player.join(':'))}`; }
+
+/** Compare card presence, never subtract two historical lifts to predict a swap. */
+export function swapEvidence(swap: ReportSwap, population: readonly DeckBuilderRow[], impact?: ClusterCardImpact, matchup?: ClusterMatchupImpact) {
+  const names = [swap.cut, swap.add];
+  const relevant = (rows: CardImpactEntry[]) => rows.filter(row => row.role === 'main' && names.includes(row.cardName));
+  if (matchup) return { label: 'Against ' + matchup.opponentClusterName, cards: relevant(matchup.myCards) };
+  if (impact) {
+    const cards = relevant(impact.cards);
+    if (cards.length) return { label: impact.clusterName, cards };
+  }
+  const rows = population.filter(row => row.hasResults && Number.isFinite(row.winRate)).map(row => ({
+    outcome: row.winRate,
+    sections: {
+      main: new Set(names.filter(n => row.main.has(n))),
+      material: new Set(names.filter(n => row.material.has(n))),
+      sideboard: new Set(names.filter(n => row.sideboard.has(n))),
+    },
+  }));
+  if (rows.length < 10) return undefined;
+  const mean = rows.reduce((sum, row) => sum + row.outcome, 0) / rows.length;
+  return { label: 'Same champion', cards: relevant(computeCardImpactEntries(rows, mean, 10, 5)) };
+}

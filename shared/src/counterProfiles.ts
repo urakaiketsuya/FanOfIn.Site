@@ -3,7 +3,7 @@ import { raiProfile, casellaProfile } from './championSequences.js';
 import { championEconomies } from './championEconomies.js';
 import { levelProfile, questProfile, range, silvieProfile, toggle, zanderProfile } from './championResourceProfiles.js';
 import type { Card } from './api-types.js';
-import { aggregateLines, fixtureAccess, whole, type AnalyticsDeck } from './fixtureResources.js';
+import { pairedMain, aggregateLines, fixtureAccess, whole, type AnalyticsDeck } from './fixtureResources.js';
 import { simulateCounters, type CounterBalance } from './counterSimulation.js';
 import { computeFloatingMemory } from './floatingMemory.js';
 
@@ -261,8 +261,8 @@ function programAccess(size: number, copies: number, seen: number) {
   return { size, copies, none, one, twoPlus };
 }
 
-export function profileForecast(profile: CounterProfile, deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>, input: Settings = {}) {
-  const main = aggregateLines(deck.main).sort((a, b) => a.name.localeCompare(b.name));
+export function profileForecast(profile: CounterProfile, deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>, input: Settings = {}, peer?: AnalyticsDeck['main']) {
+  const main = pairedMain(deck.main, peer);
   if (!main.length) return { error: 'Add Main cards to forecast counters.' } as const;
   if (!catalog.size) return { error: 'Loading card data…' } as const;
   const required = profile.usesSongs ? [...main, ...aggregateLines(deck.song ?? [])] : [...main];
@@ -300,5 +300,5 @@ export function profileForecast(profile: CounterProfile, deck: AnalyticsDeck, ca
     const copies = pool.filter(matches).length;
     return { label, copies, size: pool.length, chance: fixtureAccess(pool.length, copies, values.seen) };
   });
-  return { controls: visible, values, contributors, forecast, programs, access };
+  return { controls: visible, values, contributors: aggregateLines(contributors), forecast, programs, access };
 }

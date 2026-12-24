@@ -210,3 +210,4 @@ export { keywordOdds, keywordSources, thresholdOdds, averagePayoff, type Keyword
 export { dependencies as keywordDependencies, dependencyOdds, type Dependency as KeywordDependency } from "./dependencyOdds.js";
 export * from "./resourceOdds.js";
 export * from "./calculatorRegistry.js";
+export * from "./calculatorImpact.js";

@@ -1,5 +1,7 @@
-import { useState, useTransition } from 'react';
-import { packageReport, reportCounts, type Card, type ClusterMatchupImpact } from '@gatcg/shared';
+import type { DeckBuilderRow } from '../deckbuilder/useDeckBuilderPopulation';
+import ManualSwap from './ManualSwap';
+import { useMemo, useState, useTransition } from 'react';
+import { packageReport, reportCounts, type Card, type ClusterCardImpact, type ClusterMatchupImpact } from '@gatcg/shared';
 import type { DeckWorkspace } from '../deckbuilder/persistence/deckWorkspace';
 import CardResult from '../../components/CardResult';
 import Panel from '../../components/ui/Panel';
@@ -7,10 +9,10 @@ import Button from '../../components/ui/Button';
 import DialogSheet from '../../components/ui/DialogSheet';
 import { previewReportSwap } from './reportDraft';
 import SwapImpactReport from '../analytics/SwapImpactReport';
-import { pct, referenceLink, suggestReportSwaps, type ComparableDeck, type ReportSwap, type SuggestionGoal } from './reportModel';
+import { pct, referenceLink, swapEvidence, suggestReportSwaps, type ComparableDeck, type ReportSwap, type SuggestionGoal } from './reportModel';
 import { Link } from 'react-router-dom';
 
-export default function ReportSuggestions({ deck, cards, references, matchups, ready, onApply }: { deck: DeckWorkspace; cards: Map<string, Card>; references: ComparableDeck[]; matchups: ClusterMatchupImpact[]; ready: boolean; onApply: (swap: ReportSwap) => string | null }) {
+export default function ReportSuggestions({ deck, cards, references, matchups, population, impact, ready, onApply }: { population?: DeckBuilderRow[]; impact?: ClusterCardImpact; deck: DeckWorkspace; cards: Map<string, Card>; references: ComparableDeck[]; matchups: ClusterMatchupImpact[]; ready: boolean; onApply: (swap: ReportSwap) => string | null }) {
   const [open, setOpen] = useState(false), [goal, setGoal] = useState<SuggestionGoal>('consistency');
   const [opponent, setOpponent] = useState(''), [preserved, setPreserved] = useState('');
   const [locked, setLocked] = useState<Set<string>>(new Set());
@@ -19,7 +21,9 @@ export default function ReportSuggestions({ deck, cards, references, matchups, r
   const [pending, startTransition] = useTransition();
   const packages = packageReport(deck);
   const matchup = matchups.find(row => row.opponentClusterId === opponent);
-  const next = preview ? previewReportSwap(deck, preview, cards) : null;
+  const next = useMemo(() => preview ? previewReportSwap(deck, preview, cards) : null, [preview, deck, cards]);
+  const evidence = useMemo(() => preview ? swapEvidence(preview, population ?? [], impact,
+    preview.referenceId && goal === 'matchup' ? matchup : undefined) : undefined, [preview, population, impact, goal, matchup]);
   const counts = reportCounts(deck.main);
   const afterPackages = next ? packageReport(next) : [];
   const packageChanges = [...new Set([...packages, ...afterPackages].map(row => row.definition.id))].map(id => {
@@ -27,7 +31,8 @@ export default function ReportSuggestions({ deck, cards, references, matchups, r
     return { id, label: (before ?? after)!.definition.label, before: before?.checkpoints[1].both ?? 0, after: after?.checkpoints[1].both ?? 0, metBefore: before?.requirementsMet ?? false, metAfter: after?.requirementsMet ?? false };
   });
   function invalidate() { setResults(null); setError(null); }
-  return <Panel data-component="ReportSuggestions"><h2 className="text-lg font-semibold">Suggested changes</h2>
+  return <Panel data-component="ReportSuggestions"><h2 className="text-lg font-semibold">Card Impact</h2>
+    <ManualSwap deck={deck} cards={cards} onPreview={swap => { setPreview(swap); setError(null); }} />
     {!open ? <Button className="mt-3" onClick={() => setOpen(true)}>Suggest improvements</Button> : <>
       <label className="mt-3 block text-sm">Goal<select className="mt-1 min-h-12 w-full rounded border border-ctp-surface1 bg-ctp-base p-2" value={goal} onChange={event => { setGoal(event.target.value as SuggestionGoal); invalidate(); }}><option value="consistency">Package consistency</option><option value="matchup">A specific matchup</option><option value="alternatives">Explore comparable alternatives</option></select></label>
       {goal === 'matchup' && <label className="mt-3 block text-sm">Target opponent<select className="mt-1 min-h-12 w-full rounded border border-ctp-surface1 bg-ctp-base p-2" value={opponent} onChange={event => { setOpponent(event.target.value); invalidate(); }}><option value="">Choose an opponent</option>{matchups.map(row => <option key={row.opponentClusterId} value={row.opponentClusterId}>{row.opponentClusterName}</option>)}</select></label>}
@@ -40,8 +45,9 @@ export default function ReportSuggestions({ deck, cards, references, matchups, r
       {results?.length === 0 && <p role="status" className="mt-3">No supported swaps for these constraints.</p>}
       {results?.map(swap => <article className="mt-4 rounded-xl border border-ctp-surface1 p-3" key={`${swap.cut}:${swap.add}`}><div className="grid max-w-md grid-cols-2 gap-3"><CardResult name={swap.cut} card={cards.get(swap.cut)} newTab><p className="mt-2 font-semibold">Cut 1</p></CardResult><CardResult name={swap.add} card={cards.get(swap.add)} newTab><p className="mt-2 font-semibold">Add 1</p></CardResult></div><p className="mt-3 text-sm">{swap.reason}</p><Link className="flex min-h-12 items-center text-sm text-ctp-blue underline" to={referenceLink(swap.referenceId)}>Reference list</Link><Button onClick={() => { startTransition(() => setPreview(swap)); setError(null); }}>Compare swap</Button></article>)}
     </>}
-    {preview && next && <DialogSheet title="Preview suggested swap" onDismiss={() => setPreview(null)} footer={<div>{error && <p role="alert" className="mb-2 text-ctp-red">{error}</p>}<Button variant="primary" onClick={() => { const failure = onApply(preview); if (failure) setError(failure); else setPreview(null); }}>Apply to local draft</Button></div>}>
-      <SwapImpactReport baseline={deck} target={next} cardsByName={cards} />
+    {preview && next && <DialogSheet title="Compare one-copy swap" onDismiss={() => setPreview(null)} footer={<div>{error && <p role="alert" className="mb-2 text-ctp-red">{error}</p>}<Button variant="primary" onClick={() => { const failure = onApply(preview); if (failure) setError(failure); else setPreview(null); }}>Apply to local draft</Button></div>}>
+      <SwapImpactReport baseline={deck} target={next} cardsByName={cards}
+        evidence={evidence} />
       {packageChanges.filter(row => row.before !== row.after || row.metBefore !== row.metAfter).map(row => <p key={row.id} className="mt-3 text-sm">{row.label} · access at 10 seen: {pct(row.before)} → {pct(row.after)}</p>)}
     </DialogSheet>}
   </Panel>;
