@@ -7499,3 +7499,57 @@ three progression. Draw and damage ranges show the middle 80%. Imbue keeps
 the existing readiness model and its minimum deck size of 60. If no findings
 apply, show first-seven draw access to the most numerous Main card, breaking
 ties by name.
+
+### Tournament calibration of champion notification order
+
+Run `npm run calibrate:champions` from the repository root after refreshing the
+published tournament snapshots. Review `docs/experiments/champion-priorities.json`
+and the compact `app/src/features/analytics/championPriorityWeights.json` together.
+Only the compact table ships in the app. Regenerate both when changing which
+cards a champion rule counts.
+
+A weight breaks ties between **Forecast** rows in Standard decks with at least
+60 Main cards and a single starting Spirit. Higher weights come first. Unweighted
+rows get zero and equal weights keep their original order. Other formats,
+short lists, ambiguous Spirits and unseen combinations retain the existing
+order. Warnings, recommendations, probabilities and the priority labels stay
+unchanged. A negative association reduces the emphasis on a card count. It
+does not establish that removing cards improves results.
+
+**Inputs and outcome.** Join published sightings to Main and Material lists by
+event and player. Use completed Standard events, known seasons and champions,
+resolved cards and at least two validated matches per entry. The shared
+competition parser excludes byes and unfinished results. A draw scores half.
+For each player, average actual points minus the existing historical Elo
+expectation against each opponent. Each tournament entry gets one vote.
+Ratings update after each UTC date and freeze at the first date of the later
+period. Use the first 70% of distinct eligible sighting dates for the earlier
+period. The later period is a replication screen used for selection.
+
+**Rule comparison.** Use the same printed card predicates as the report.
+Measure the matching share of Main or the count in Material. Specialized
+joint checks, Song counts and simulation outputs have no fitted weight.
+Within each season, exact set of non-Spirit champions and Spirit element,
+subtract the group means from the feature and outcome. Drop groups with fewer
+than five entries or no variation. Fit one slope per rule across those groups
+and scale it by the within-group feature standard deviation. The audit records
+this effect and its standard error in fractional match points. Use the larger
+of event-cluster, player-cluster and two-way cluster variance estimates.
+
+**Screening policy.** Require at least 100 informative earlier entries and 50
+later entries, with at least 30 players and 10 events in each period. The
+association must have the same sign in both periods and the pooled data.
+Each period must clear one standard error and 0.5 percentage points in
+magnitude. The pooled result must clear two standard errors. Take the weaker
+period's magnitude in signed basis points. Apply the pooled rule direction
+only to combinations with informative groups in both periods. This transfers
+a rule-level association, without estimating a separate effect per combination.
+
+The December 2026 snapshot yielded 59,016 deck entries from 2,045 events.
+The split fell on March 27, 2026. Seven of 61 observed count rules passed the
+screen. Alice’s Chessman check lacked an overlapping combination. The six
+remaining rules cover 18 combinations across Alice, Ciel, Diao Chan, Jin and
+Vanitas. All six weights were negative. These are exploratory associations
+across multiple comparisons. Pilot and opponent ratings cannot isolate build
+choice, matchup, publication bias or changes in card legality. The next
+independent check should use future events with the current table frozen.

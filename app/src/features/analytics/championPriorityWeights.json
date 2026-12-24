@@ -1,0 +1,61 @@
+{
+  "FIRE|Vanitas, Convergent Ruin|Vanitas, Dominus Rex|Vanitas, Obliviate Schemer": {
+    "dominus": -142
+  },
+  "WIND|Vanitas, Convergent Ruin|Vanitas, Dominus Rex|Vanitas, Obliviate Schemer": {
+    "dominus": -142
+  },
+  "FIRE|Jin, Fate Defiant|Jin, Undying Resolve|Jin, Zealous Maverick": {
+    "maverick": -132
+  },
+  "WATER|Jin, Fate Defiant|Jin, Undying Resolve|Jin, Zealous Maverick": {
+    "maverick": -132
+  },
+  "WIND|Jin, Fate Defiant|Jin, Undying Resolve|Jin, Zealous Maverick": {
+    "maverick": -132
+  },
+  "FIRE|Ciel, Loyal Valet|Ciel, Mirage's Grave|Ciel, Omenbringer": {
+    "omens": -144,
+    "servile": -155
+  },
+  "WATER|Ciel, Loyal Valet": {
+    "omens": -144,
+    "servile": -155
+  },
+  "WATER|Ciel, Loyal Valet|Ciel, Mirage's Grave|Ciel, Omenbringer": {
+    "omens": -144,
+    "servile": -155
+  },
+  "WIND|Ciel, Loyal Valet": {
+    "omens": -144,
+    "servile": -155
+  },
+  "WIND|Ciel, Loyal Valet|Ciel, Mirage's Grave|Ciel, Omenbringer": {
+    "omens": -144,
+    "servile": -155
+  },
+  "FIRE|Ciel, Loyal Valet": {
+    "servile": -155
+  },
+  "FIRE|Alice, Distorted Queen": {
+    "specters": -270
+  },
+  "FIRE|Alice, Distorted Queen|Alice, Phantom Monarch": {
+    "specters": -270
+  },
+  "WATER|Alice, Distorted Queen|Alice, Phantom Monarch": {
+    "specters": -270
+  },
+  "WIND|Alice, Distorted Queen|Alice, Phantom Monarch": {
+    "specters": -270
+  },
+  "FIRE|Diao Chan, Dreaming Wish|Diao Chan, Enchantress|Diao Chan, Idyll Corsage": {
+    "wither": -330
+  },
+  "WATER|Diao Chan, Dreaming Wish|Diao Chan, Enchantress|Diao Chan, Idyll Corsage": {
+    "wither": -330
+  },
+  "WIND|Diao Chan, Dreaming Wish|Diao Chan, Enchantress|Diao Chan, Idyll Corsage": {
+    "wither": -330
+  }
+}

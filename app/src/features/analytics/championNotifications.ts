@@ -1,9 +1,11 @@
+import { championCohort } from './championCohort';
+import tournamentWeights from './championPriorityWeights.json';
 import { lineageFindings } from './lineageFindings';
 import {
   aggregateLines, computeDefenseReport, computeRaiDamageReport, computeRaiDrawReport, computeRecursionReport,
   computeTonorisDrawReport, hasDefenseSources, hasJinFuelSources, hasRecursionSources,
   packageReport, raiDamageScenarioRelevant, RAI_DAMAGE_CARDS, reportAccess,
-  type AnalyticsDeck, type Card, type computeJinFuelReport,
+  type AnalyticsDeck, type Card, type DeckFormat, type computeJinFuelReport,
 } from '@gatcg/shared';
 import { extractConsumedTokens } from '../../lib/cardIntent';
 import { computeDeckIdentity } from '../../lib/deckIdentity';
@@ -36,7 +38,7 @@ export type Finding = {
   evidence: Evidence;
 };
 
-export function championNotifications(deck: AnalyticsDeck, cards: Map<string, Card>, readiness?: ReturnType<typeof deckReadiness>) {
+export function championNotifications(deck: AnalyticsDeck, cards: Map<string, Card>, readiness?: ReturnType<typeof deckReadiness>, format: DeckFormat = 'UNKNOWN') {
   const main = aggregateLines(deck.main), material = aggregateLines(deck.material);
   const findings: Finding[] = [];
   const lineage = material.flatMap(({ name }) => {
@@ -146,7 +148,13 @@ export function championNotifications(deck: AnalyticsDeck, cards: Map<string, Ca
     if (featured.has(finding)) return 1;
     return 2 + priority[finding.priority];
   };
-  findings.sort((a, b) => rank(a) - rank(b) || priority[a.priority] - priority[b.priority]);
+  // Performance is a tie-breaker among forecasts only. Never change a
+  // mechanical warning, its recommendations or the calculated probabilities.
+  const cohort = format === 'STANDARD' && main.reduce((n, line) => n + line.quantity, 0) >= 60
+    ? championCohort(lineage) : null;
+  const weights: Record<string, Record<string, number>> = tournamentWeights;
+  const weight = (f: Finding) => cohort && f.priority === 'Forecast' ? weights[cohort]?.[f.id] ?? 0 : 0;
+  findings.sort((a, b) => rank(a) - rank(b) || priority[a.priority] - priority[b.priority] || weight(b) - weight(a));
   return { ...result, status: undefined };
 }
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { AnalyticsDeck, Card } from '@gatcg/shared';
+import type { AnalyticsDeck, Card, DeckFormat } from '@gatcg/shared';
 import AssociatedCards from '../../components/AssociatedCards';
 import CardArtTile from '../../components/CardArtTile';
 import CardResult from '../../components/CardResult';
@@ -43,8 +43,8 @@ function Evidence({ evidence, fuel, ...props }: Props & { evidence: Finding['evi
   }
 }
 
-export default function ChampionNotifications({ deck, cardsByName, readiness }: Props & { readiness?: ReturnType<typeof deckReadiness> }) {
-  const { findings, lineage, status } = useMemo(() => championNotifications(deck, cardsByName, readiness), [deck, cardsByName, readiness]);
+export default function ChampionNotifications({ deck, cardsByName, readiness, format }: Props & { format?: DeckFormat; readiness?: ReturnType<typeof deckReadiness> }) {
+  const { findings, lineage, status } = useMemo(() => championNotifications(deck, cardsByName, readiness, format), [deck, cardsByName, readiness, format]);
   const fuel = useJinFuel({ deck, cardsByName });
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<string>();

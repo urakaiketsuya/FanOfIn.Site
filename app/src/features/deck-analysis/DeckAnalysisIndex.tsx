@@ -197,7 +197,7 @@ export default function DeckAnalysisIndex() {
     <div className="mt-4"><Tabs variant="pill" tabs={[{ key: "summary", label: "Overview" }, { key: "stats", label: "Stats" }, ...(CALCULATORS_ENABLED ? [{ key: "explore" as const, label: "Calculators" }] : []), { key: "matchups", label: "Matchups" }]} active={tab} onChange={setTab} label="Deck analysis sections" baseId="deck-analysis" wrap /></div>
     <TabPanel baseId="deck-analysis" tab="summary" active={tab} keepMounted>
       {workspace.reportOriginal && <Panel className="mt-4"><p id="report-draft-status" tabIndex={-1} role="status">Local draft · suggested changes applied</p><Button className="mt-3" onClick={restoreReportOriginal}>Restore original</Button>{draftError && <p role="alert">{draftError}</p>}</Panel>}
-      <DeckReport deck={workspace} cardsByName={catalogByName}>
+      <DeckReport format={workspace.format} deck={workspace} cardsByName={catalogByName}>
         <DeckDecisionReport deck={workspace} cards={catalogByName} population={data.population} result={decisionResult} membership={data.cardImpact?.deckClusterIndex} loading={deckTestLoading} onExplore={CALCULATORS_ENABLED ? openCalculator : undefined} onApply={applyReportSwap} />
       </DeckReport>
     </TabPanel>

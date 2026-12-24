@@ -225,7 +225,7 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
     || aggressionForecast.audit.some((entry) => entry.status === "review" || entry.status === "partial");
   const probabilityTab: ReactNode = (
     <>
-      <ChampionNotifications deck={namedSections} cardsByName={previewCardsByName} readiness={readiness} />
+      <ChampionNotifications format={format} deck={namedSections} cardsByName={previewCardsByName} readiness={readiness} />
       <DeckExpectedResults decklist={decklist} championName={championName} format={format} legal={validation.status === "Legal"} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
       <DeckAccessSummary onExplore={CALCULATORS_ENABLED ? exploreCard : undefined} mainLines={namedSections.main} cardsByName={cardsByName} />

@@ -1,0 +1,1367 @@
+{
+  "sightings": "2026-12-06T15:52:20.198Z",
+  "catalog": "2026-12-05T15:58:09.157Z",
+  "cutoff": "2026-03-27",
+  "entries": 59016,
+  "events": 2045,
+  "matches": 562490,
+  "calibratedCohorts": 18,
+  "rules": {
+    "aenean": {
+      "earlier": null,
+      "later": {
+        "entries": 55,
+        "events": 45,
+        "players": 43,
+        "effect": -0.014581,
+        "error": 0.035089
+      },
+      "pooled": {
+        "entries": 55,
+        "events": 45,
+        "players": 43,
+        "effect": -0.014581,
+        "error": 0.035089
+      },
+      "weight": 0
+    },
+    "aethercharge": {
+      "earlier": {
+        "entries": 838,
+        "events": 403,
+        "players": 420,
+        "effect": -0.008099,
+        "error": 0.006799
+      },
+      "later": {
+        "entries": 435,
+        "events": 280,
+        "players": 239,
+        "effect": 0.011645,
+        "error": 0.01288
+      },
+      "pooled": {
+        "entries": 1278,
+        "events": 683,
+        "players": 565,
+        "effect": -0.002338,
+        "error": 0.005741
+      },
+      "weight": 0
+    },
+    "aetherwing": {
+      "earlier": {
+        "entries": 1820,
+        "events": 583,
+        "players": 749,
+        "effect": 0.000236,
+        "error": 0.005214
+      },
+      "later": {
+        "entries": 1643,
+        "events": 507,
+        "players": 686,
+        "effect": 0.003715,
+        "error": 0.004374
+      },
+      "pooled": {
+        "entries": 3470,
+        "events": 1092,
+        "players": 1098,
+        "effect": 0.001768,
+        "error": 0.003561
+      },
+      "weight": 0
+    },
+    "beckon": {
+      "earlier": {
+        "entries": 148,
+        "events": 114,
+        "players": 80,
+        "effect": 0.009821,
+        "error": 0.01402
+      },
+      "later": {
+        "entries": 5,
+        "events": 5,
+        "players": 4,
+        "effect": 0.003302,
+        "error": 0.091223
+      },
+      "pooled": {
+        "entries": 153,
+        "events": 119,
+        "players": 84,
+        "effect": 0.009621,
+        "error": 0.013791
+      },
+      "weight": 0
+    },
+    "blademaster": {
+      "earlier": {
+        "entries": 4412,
+        "events": 956,
+        "players": 1534,
+        "effect": -0.01129,
+        "error": 0.003605
+      },
+      "later": {
+        "entries": 1506,
+        "events": 520,
+        "players": 666,
+        "effect": 0.004612,
+        "error": 0.006578
+      },
+      "pooled": {
+        "entries": 5927,
+        "events": 1478,
+        "players": 1850,
+        "effect": -0.006958,
+        "error": 0.003128
+      },
+      "weight": 0
+    },
+    "bullets": {
+      "earlier": {
+        "entries": 1096,
+        "events": 503,
+        "players": 499,
+        "effect": -0.03331,
+        "error": 0.00721
+      },
+      "later": {
+        "entries": 99,
+        "events": 88,
+        "players": 58,
+        "effect": -0.00994,
+        "error": 0.019968
+      },
+      "pooled": {
+        "entries": 1201,
+        "events": 596,
+        "players": 532,
+        "effect": -0.031637,
+        "error": 0.006876
+      },
+      "weight": 0
+    },
+    "chess-allies": {
+      "earlier": {
+        "entries": 104,
+        "events": 81,
+        "players": 69,
+        "effect": -0.021169,
+        "error": 0.021701
+      },
+      "later": {
+        "entries": 224,
+        "events": 166,
+        "players": 122,
+        "effect": -0.040606,
+        "error": 0.01555
+      },
+      "pooled": {
+        "entries": 332,
+        "events": 250,
+        "players": 171,
+        "effect": -0.031668,
+        "error": 0.012199
+      },
+      "weight": 0
+    },
+    "chessman": {
+      "earlier": {
+        "entries": 104,
+        "events": 81,
+        "players": 69,
+        "effect": -0.030258,
+        "error": 0.017574
+      },
+      "later": {
+        "entries": 192,
+        "events": 148,
+        "players": 109,
+        "effect": -0.032267,
+        "error": 0.012804
+      },
+      "pooled": {
+        "entries": 300,
+        "events": 232,
+        "players": 158,
+        "effect": -0.02937,
+        "error": 0.009564
+      },
+      "weight": -303
+    },
+    "command": {
+      "earlier": {
+        "entries": 104,
+        "events": 81,
+        "players": 69,
+        "effect": -0.028039,
+        "error": 0.01818
+      },
+      "later": {
+        "entries": 200,
+        "events": 154,
+        "players": 112,
+        "effect": 0.000375,
+        "error": 0.014655
+      },
+      "pooled": {
+        "entries": 308,
+        "events": 238,
+        "players": 161,
+        "effect": -0.010382,
+        "error": 0.010901
+      },
+      "weight": 0
+    },
+    "copy": {
+      "earlier": {
+        "entries": 15,
+        "events": 14,
+        "players": 9,
+        "effect": -0.024017,
+        "error": 0.061668
+      },
+      "later": {
+        "entries": 5,
+        "events": 5,
+        "players": 3,
+        "effect": -0.021879,
+        "error": 0.075464
+      },
+      "pooled": {
+        "entries": 20,
+        "events": 19,
+        "players": 11,
+        "effect": -0.0235,
+        "error": 0.053459
+      },
+      "weight": 0
+    },
+    "crux": {
+      "earlier": {
+        "entries": 1423,
+        "events": 512,
+        "players": 608,
+        "effect": 0.011976,
+        "error": 0.005312
+      },
+      "later": {
+        "entries": 240,
+        "events": 148,
+        "players": 131,
+        "effect": 0.011943,
+        "error": 0.016197
+      },
+      "pooled": {
+        "entries": 1666,
+        "events": 661,
+        "players": 678,
+        "effect": 0.011885,
+        "error": 0.005059
+      },
+      "weight": 0
+    },
+    "currents": {
+      "earlier": {
+        "entries": 1388,
+        "events": 513,
+        "players": 689,
+        "effect": -0.011725,
+        "error": 0.005393
+      },
+      "later": {
+        "entries": 279,
+        "events": 193,
+        "players": 128,
+        "effect": -0.004036,
+        "error": 0.016416
+      },
+      "pooled": {
+        "entries": 1678,
+        "events": 708,
+        "players": 751,
+        "effect": -0.010026,
+        "error": 0.00527
+      },
+      "weight": 0
+    },
+    "curse": {
+      "earlier": {
+        "entries": 103,
+        "events": 81,
+        "players": 73,
+        "effect": -0.031663,
+        "error": 0.019448
+      },
+      "later": {
+        "entries": 388,
+        "events": 240,
+        "players": 228,
+        "effect": 0.033993,
+        "error": 0.012171
+      },
+      "pooled": {
+        "entries": 497,
+        "events": 325,
+        "players": 281,
+        "effect": 0.018699,
+        "error": 0.011435
+      },
+      "weight": 0
+    },
+    "distance": {
+      "earlier": {
+        "entries": 2751,
+        "events": 872,
+        "players": 1082,
+        "effect": -0.010855,
+        "error": 0.00409
+      },
+      "later": {
+        "entries": 1740,
+        "events": 529,
+        "players": 724,
+        "effect": 0.002931,
+        "error": 0.006078
+      },
+      "pooled": {
+        "entries": 4504,
+        "events": 1404,
+        "players": 1428,
+        "effect": -0.005611,
+        "error": 0.003275
+      },
+      "weight": 0
+    },
+    "dominus": {
+      "earlier": {
+        "entries": 532,
+        "events": 298,
+        "players": 281,
+        "effect": -0.014189,
+        "error": 0.00694
+      },
+      "later": {
+        "entries": 148,
+        "events": 113,
+        "players": 90,
+        "effect": -0.0523,
+        "error": 0.016879
+      },
+      "pooled": {
+        "entries": 681,
+        "events": 412,
+        "players": 340,
+        "effect": -0.020744,
+        "error": 0.007145
+      },
+      "weight": -142
+    },
+    "eidolon": {
+      "earlier": {
+        "entries": 420,
+        "events": 278,
+        "players": 205,
+        "effect": -0.008956,
+        "error": 0.011542
+      },
+      "later": {
+        "entries": 205,
+        "events": 147,
+        "players": 91,
+        "effect": -0.001004,
+        "error": 0.018194
+      },
+      "pooled": {
+        "entries": 628,
+        "events": 425,
+        "players": 254,
+        "effect": -0.006324,
+        "error": 0.010615
+      },
+      "weight": 0
+    },
+    "elysian": {
+      "earlier": null,
+      "later": {
+        "entries": 48,
+        "events": 43,
+        "players": 38,
+        "effect": -0.044728,
+        "error": 0.032034
+      },
+      "pooled": {
+        "entries": 48,
+        "events": 43,
+        "players": 38,
+        "effect": -0.044728,
+        "error": 0.032034
+      },
+      "weight": 0
+    },
+    "enlighten": {
+      "earlier": {
+        "entries": 772,
+        "events": 477,
+        "players": 357,
+        "effect": 0.002724,
+        "error": 0.007354
+      },
+      "later": {
+        "entries": 304,
+        "events": 216,
+        "players": 146,
+        "effect": 0.01711,
+        "error": 0.013114
+      },
+      "pooled": {
+        "entries": 1084,
+        "events": 697,
+        "players": 437,
+        "effect": 0.006277,
+        "error": 0.006318
+      },
+      "weight": 0
+    },
+    "executor": {
+      "earlier": {
+        "entries": 2772,
+        "events": 839,
+        "players": 935,
+        "effect": -0.005323,
+        "error": 0.004311
+      },
+      "later": {
+        "entries": 618,
+        "events": 325,
+        "players": 291,
+        "effect": -0.006433,
+        "error": 0.007974
+      },
+      "pooled": {
+        "entries": 3390,
+        "events": 1164,
+        "players": 1065,
+        "effect": -0.005405,
+        "error": 0.003833
+      },
+      "weight": 0
+    },
+    "fatestone": {
+      "earlier": {
+        "entries": 2592,
+        "events": 746,
+        "players": 1084,
+        "effect": -0.000086,
+        "error": 0.00401
+      },
+      "later": {
+        "entries": 1726,
+        "events": 522,
+        "players": 660,
+        "effect": -0.008754,
+        "error": 0.00578
+      },
+      "pooled": {
+        "entries": 4371,
+        "events": 1276,
+        "players": 1436,
+        "effect": -0.004065,
+        "error": 0.003258
+      },
+      "weight": 0
+    },
+    "floating-merlin-memory-thief": {
+      "earlier": {
+        "entries": 3339,
+        "events": 886,
+        "players": 1044,
+        "effect": 0.005663,
+        "error": 0.003381
+      },
+      "later": {
+        "entries": 559,
+        "events": 281,
+        "players": 286,
+        "effect": 0.004197,
+        "error": 0.01108
+      },
+      "pooled": {
+        "entries": 3904,
+        "events": 1168,
+        "players": 1158,
+        "effect": 0.005244,
+        "error": 0.003232
+      },
+      "weight": 0
+    },
+    "floating-nico-whiplash-allure": {
+      "earlier": {
+        "entries": 883,
+        "events": 395,
+        "players": 418,
+        "effect": -0.003922,
+        "error": 0.006705
+      },
+      "later": {
+        "entries": 176,
+        "events": 138,
+        "players": 112,
+        "effect": -0.046351,
+        "error": 0.016339
+      },
+      "pooled": {
+        "entries": 1063,
+        "events": 533,
+        "players": 485,
+        "effect": -0.012366,
+        "error": 0.006249
+      },
+      "weight": 0
+    },
+    "glimmer": {
+      "earlier": {
+        "entries": 2931,
+        "events": 761,
+        "players": 1133,
+        "effect": -0.005621,
+        "error": 0.003798
+      },
+      "later": {
+        "entries": 1280,
+        "events": 496,
+        "players": 604,
+        "effect": -0.01,
+        "error": 0.007423
+      },
+      "pooled": {
+        "entries": 4215,
+        "events": 1258,
+        "players": 1417,
+        "effect": -0.006997,
+        "error": 0.003579
+      },
+      "weight": 0
+    },
+    "greatsword": {
+      "earlier": {
+        "entries": 142,
+        "events": 124,
+        "players": 66,
+        "effect": -0.000802,
+        "error": 0.013358
+      },
+      "later": {
+        "entries": 108,
+        "events": 79,
+        "players": 62,
+        "effect": -0.040291,
+        "error": 0.015103
+      },
+      "pooled": {
+        "entries": 251,
+        "events": 204,
+        "players": 116,
+        "effect": -0.012719,
+        "error": 0.010668
+      },
+      "weight": 0
+    },
+    "gun": {
+      "earlier": {
+        "entries": 1121,
+        "events": 514,
+        "players": 505,
+        "effect": -0.037597,
+        "error": 0.006652
+      },
+      "later": {
+        "entries": 99,
+        "events": 88,
+        "players": 58,
+        "effect": 0.003959,
+        "error": 0.024925
+      },
+      "pooled": {
+        "entries": 1226,
+        "events": 607,
+        "players": 538,
+        "effect": -0.033923,
+        "error": 0.006481
+      },
+      "weight": 0
+    },
+    "harmony": {
+      "earlier": {
+        "entries": 148,
+        "events": 114,
+        "players": 80,
+        "effect": -0.010564,
+        "error": 0.01628
+      },
+      "later": {
+        "entries": 5,
+        "events": 5,
+        "players": 4,
+        "effect": 0.027004,
+        "error": 0.09129
+      },
+      "pooled": {
+        "entries": 153,
+        "events": 119,
+        "players": 84,
+        "effect": -0.009883,
+        "error": 0.01595
+      },
+      "weight": 0
+    },
+    "hemomancer": {
+      "earlier": null,
+      "later": {
+        "entries": 48,
+        "events": 43,
+        "players": 38,
+        "effect": -0.004189,
+        "error": 0.035267
+      },
+      "pooled": {
+        "entries": 48,
+        "events": 43,
+        "players": 38,
+        "effect": -0.004189,
+        "error": 0.035267
+      },
+      "weight": 0
+    },
+    "herbs": {
+      "earlier": {
+        "entries": 2032,
+        "events": 720,
+        "players": 786,
+        "effect": -0.009041,
+        "error": 0.004448
+      },
+      "later": {
+        "entries": 1163,
+        "events": 452,
+        "players": 539,
+        "effect": 0.000009,
+        "error": 0.006895
+      },
+      "pooled": {
+        "entries": 3196,
+        "events": 1173,
+        "players": 1121,
+        "effect": -0.005185,
+        "error": 0.003832
+      },
+      "weight": 0
+    },
+    "immortality": {
+      "earlier": {
+        "entries": 936,
+        "events": 493,
+        "players": 464,
+        "effect": 0.002069,
+        "error": 0.007855
+      },
+      "later": {
+        "entries": 788,
+        "events": 396,
+        "players": 371,
+        "effect": 0.015378,
+        "error": 0.007983
+      },
+      "pooled": {
+        "entries": 1729,
+        "events": 893,
+        "players": 721,
+        "effect": 0.008278,
+        "error": 0.00569
+      },
+      "weight": 0
+    },
+    "kingslayer": {
+      "earlier": {
+        "entries": 3334,
+        "events": 886,
+        "players": 1043,
+        "effect": -0.005485,
+        "error": 0.004116
+      },
+      "later": {
+        "entries": 564,
+        "events": 283,
+        "players": 291,
+        "effect": -0.002846,
+        "error": 0.010579
+      },
+      "pooled": {
+        "entries": 3904,
+        "events": 1170,
+        "players": 1160,
+        "effect": -0.005087,
+        "error": 0.00385
+      },
+      "weight": 0
+    },
+    "maverick": {
+      "earlier": {
+        "entries": 968,
+        "events": 502,
+        "players": 482,
+        "effect": -0.020412,
+        "error": 0.007387
+      },
+      "later": {
+        "entries": 788,
+        "events": 396,
+        "players": 371,
+        "effect": -0.013231,
+        "error": 0.009447
+      },
+      "pooled": {
+        "entries": 1762,
+        "events": 903,
+        "players": 739,
+        "effect": -0.017499,
+        "error": 0.005505
+      },
+      "weight": -132
+    },
+    "might": {
+      "earlier": {
+        "entries": 1003,
+        "events": 433,
+        "players": 486,
+        "effect": -0.005674,
+        "error": 0.007228
+      },
+      "later": {
+        "entries": 323,
+        "events": 208,
+        "players": 164,
+        "effect": -0.011476,
+        "error": 0.01092
+      },
+      "pooled": {
+        "entries": 1333,
+        "events": 645,
+        "players": 590,
+        "effect": -0.00734,
+        "error": 0.006451
+      },
+      "weight": 0
+    },
+    "mordred": {
+      "earlier": null,
+      "later": {
+        "entries": 149,
+        "events": 123,
+        "players": 103,
+        "effect": -0.005025,
+        "error": 0.01753
+      },
+      "pooled": {
+        "entries": 149,
+        "events": 123,
+        "players": 103,
+        "effect": -0.005025,
+        "error": 0.01753
+      },
+      "weight": 0
+    },
+    "obelisks": {
+      "earlier": {
+        "entries": 507,
+        "events": 300,
+        "players": 265,
+        "effect": -0.009209,
+        "error": 0.008973
+      },
+      "later": {
+        "entries": 212,
+        "events": 152,
+        "players": 114,
+        "effect": 0.024933,
+        "error": 0.013441
+      },
+      "pooled": {
+        "entries": 723,
+        "events": 456,
+        "players": 340,
+        "effect": 0.004364,
+        "error": 0.007854
+      },
+      "weight": 0
+    },
+    "omens": {
+      "earlier": {
+        "entries": 1842,
+        "events": 613,
+        "players": 683,
+        "effect": -0.01442,
+        "error": 0.005325
+      },
+      "later": {
+        "entries": 1525,
+        "events": 536,
+        "players": 577,
+        "effect": -0.016271,
+        "error": 0.006243
+      },
+      "pooled": {
+        "entries": 3373,
+        "events": 1150,
+        "players": 1000,
+        "effect": -0.014969,
+        "error": 0.004155
+      },
+      "weight": -144
+    },
+    "pack": {
+      "earlier": {
+        "entries": 310,
+        "events": 134,
+        "players": 205,
+        "effect": 0.001062,
+        "error": 0.010415
+      },
+      "later": {
+        "entries": 20,
+        "events": 20,
+        "players": 13,
+        "effect": 0.058721,
+        "error": 0.064088
+      },
+      "pooled": {
+        "entries": 330,
+        "events": 154,
+        "players": 217,
+        "effect": 0.006293,
+        "error": 0.011193
+      },
+      "weight": 0
+    },
+    "phantasia": {
+      "earlier": {
+        "entries": 469,
+        "events": 268,
+        "players": 280,
+        "effect": -0.022281,
+        "error": 0.010472
+      },
+      "later": {
+        "entries": 146,
+        "events": 111,
+        "players": 93,
+        "effect": 0.001118,
+        "error": 0.016955
+      },
+      "pooled": {
+        "entries": 619,
+        "events": 382,
+        "players": 338,
+        "effect": -0.017486,
+        "error": 0.009078
+      },
+      "weight": 0
+    },
+    "prep-payoff": {
+      "earlier": {
+        "entries": 2333,
+        "events": 729,
+        "players": 892,
+        "effect": -0.001705,
+        "error": 0.00442
+      },
+      "later": {
+        "entries": 303,
+        "events": 193,
+        "players": 161,
+        "effect": 0.000068,
+        "error": 0.009114
+      },
+      "pooled": {
+        "entries": 2648,
+        "events": 924,
+        "players": 974,
+        "effect": -0.001627,
+        "error": 0.004067
+      },
+      "weight": 0
+    },
+    "preparation": {
+      "earlier": {
+        "entries": 4244,
+        "events": 1057,
+        "players": 1359,
+        "effect": -0.002545,
+        "error": 0.003419
+      },
+      "later": {
+        "entries": 671,
+        "events": 352,
+        "players": 331,
+        "effect": -0.015402,
+        "error": 0.009589
+      },
+      "pooled": {
+        "entries": 4921,
+        "events": 1409,
+        "players": 1497,
+        "effect": -0.004011,
+        "error": 0.003232
+      },
+      "weight": 0
+    },
+    "quest": {
+      "earlier": {
+        "entries": 4186,
+        "events": 847,
+        "players": 1407,
+        "effect": -0.020058,
+        "error": 0.003388
+      },
+      "later": {
+        "entries": 1883,
+        "events": 544,
+        "players": 729,
+        "effect": -0.002634,
+        "error": 0.004975
+      },
+      "pooled": {
+        "entries": 6073,
+        "events": 1392,
+        "players": 1693,
+        "effect": -0.014609,
+        "error": 0.002841
+      },
+      "weight": 0
+    },
+    "ranger-ally": {
+      "earlier": {
+        "entries": 130,
+        "events": 106,
+        "players": 62,
+        "effect": -0.014156,
+        "error": 0.016509
+      },
+      "later": {
+        "entries": 18,
+        "events": 18,
+        "players": 11,
+        "effect": -0.083378,
+        "error": 0.024433
+      },
+      "pooled": {
+        "entries": 151,
+        "events": 127,
+        "players": 68,
+        "effect": -0.023334,
+        "error": 0.01526
+      },
+      "weight": 0
+    },
+    "ranger-reaction": {
+      "earlier": {
+        "entries": 44,
+        "events": 43,
+        "players": 27,
+        "effect": 0.019391,
+        "error": 0.017687
+      },
+      "later": null,
+      "pooled": {
+        "entries": 46,
+        "events": 45,
+        "players": 27,
+        "effect": 0.016603,
+        "error": 0.017717
+      },
+      "weight": 0
+    },
+    "reaver": {
+      "earlier": null,
+      "later": null,
+      "pooled": null,
+      "weight": 0
+    },
+    "regent": {
+      "earlier": null,
+      "later": {
+        "entries": 134,
+        "events": 111,
+        "players": 96,
+        "effect": 0.0017,
+        "error": 0.01625
+      },
+      "pooled": {
+        "entries": 134,
+        "events": 111,
+        "players": 96,
+        "effect": 0.0017,
+        "error": 0.01625
+      },
+      "weight": 0
+    },
+    "servile": {
+      "earlier": {
+        "entries": 2042,
+        "events": 635,
+        "players": 748,
+        "effect": -0.01874,
+        "error": 0.005253
+      },
+      "later": {
+        "entries": 1725,
+        "events": 565,
+        "players": 652,
+        "effect": -0.015479,
+        "error": 0.008373
+      },
+      "pooled": {
+        "entries": 3774,
+        "events": 1201,
+        "players": 1114,
+        "effect": -0.017125,
+        "error": 0.004372
+      },
+      "weight": -155
+    },
+    "shadow": {
+      "earlier": null,
+      "later": null,
+      "pooled": null,
+      "weight": 0
+    },
+    "sheen": {
+      "earlier": {
+        "entries": 342,
+        "events": 179,
+        "players": 237,
+        "effect": -0.00694,
+        "error": 0.01192
+      },
+      "later": {
+        "entries": 233,
+        "events": 173,
+        "players": 133,
+        "effect": -0.020103,
+        "error": 0.012611
+      },
+      "pooled": {
+        "entries": 578,
+        "events": 352,
+        "players": 329,
+        "effect": -0.013509,
+        "error": 0.009404
+      },
+      "weight": 0
+    },
+    "slime": {
+      "earlier": {
+        "entries": 2729,
+        "events": 655,
+        "players": 1162,
+        "effect": -0.005159,
+        "error": 0.004281
+      },
+      "later": {
+        "entries": 746,
+        "events": 380,
+        "players": 400,
+        "effect": 0.023812,
+        "error": 0.00857
+      },
+      "pooled": {
+        "entries": 3481,
+        "events": 1036,
+        "players": 1367,
+        "effect": 0.001141,
+        "error": 0.003881
+      },
+      "weight": 0
+    },
+    "specters": {
+      "earlier": {
+        "entries": 115,
+        "events": 86,
+        "players": 81,
+        "effect": -0.029756,
+        "error": 0.018285
+      },
+      "later": {
+        "entries": 460,
+        "events": 274,
+        "players": 273,
+        "effect": -0.027004,
+        "error": 0.00921
+      },
+      "pooled": {
+        "entries": 582,
+        "events": 364,
+        "players": 330,
+        "effect": -0.026658,
+        "error": 0.008335
+      },
+      "weight": -270
+    },
+    "starcalling": {
+      "earlier": {
+        "entries": 1504,
+        "events": 644,
+        "players": 559,
+        "effect": 0.005433,
+        "error": 0.005617
+      },
+      "later": {
+        "entries": 360,
+        "events": 232,
+        "players": 181,
+        "effect": 0.016907,
+        "error": 0.011395
+      },
+      "pooled": {
+        "entries": 1865,
+        "events": 877,
+        "players": 648,
+        "effect": 0.007946,
+        "error": 0.004985
+      },
+      "weight": 0
+    },
+    "starter-weapon": {
+      "earlier": {
+        "entries": 8447,
+        "events": 1188,
+        "players": 2230,
+        "effect": -0.000609,
+        "error": 0.002306
+      },
+      "later": {
+        "entries": 2348,
+        "events": 599,
+        "players": 975,
+        "effect": 0.002961,
+        "error": 0.005223
+      },
+      "pooled": {
+        "entries": 10810,
+        "events": 1788,
+        "players": 2616,
+        "effect": 0.000075,
+        "error": 0.002115
+      },
+      "weight": 0
+    },
+    "starting-enlighten": {
+      "earlier": null,
+      "later": {
+        "entries": 24,
+        "events": 23,
+        "players": 19,
+        "effect": -0.032381,
+        "error": 0.027545
+      },
+      "pooled": {
+        "entries": 24,
+        "events": 23,
+        "players": 19,
+        "effect": -0.032381,
+        "error": 0.027545
+      },
+      "weight": 0
+    },
+    "static": {
+      "earlier": null,
+      "later": {
+        "entries": 66,
+        "events": 52,
+        "players": 45,
+        "effect": 0.082356,
+        "error": 0.027358
+      },
+      "pooled": {
+        "entries": 66,
+        "events": 52,
+        "players": 45,
+        "effect": 0.082356,
+        "error": 0.027358
+      },
+      "weight": 0
+    },
+    "steel": {
+      "earlier": {
+        "entries": 2141,
+        "events": 776,
+        "players": 714,
+        "effect": -0.001226,
+        "error": 0.004442
+      },
+      "later": {
+        "entries": 606,
+        "events": 323,
+        "players": 287,
+        "effect": -0.005171,
+        "error": 0.008624
+      },
+      "pooled": {
+        "entries": 2747,
+        "events": 1099,
+        "players": 853,
+        "effect": -0.001987,
+        "error": 0.003984
+      },
+      "weight": 0
+    },
+    "storm": {
+      "earlier": {
+        "entries": 772,
+        "events": 477,
+        "players": 357,
+        "effect": 0.03966,
+        "error": 0.007231
+      },
+      "later": {
+        "entries": 299,
+        "events": 213,
+        "players": 145,
+        "effect": 0.008704,
+        "error": 0.014296
+      },
+      "pooled": {
+        "entries": 1079,
+        "events": 694,
+        "players": 437,
+        "effect": 0.032413,
+        "error": 0.006742
+      },
+      "weight": 0
+    },
+    "swords": {
+      "earlier": {
+        "entries": 1383,
+        "events": 518,
+        "players": 595,
+        "effect": -0.005906,
+        "error": 0.006536
+      },
+      "later": {
+        "entries": 1144,
+        "events": 451,
+        "players": 529,
+        "effect": -0.003399,
+        "error": 0.006826
+      },
+      "pooled": {
+        "entries": 2532,
+        "events": 970,
+        "players": 969,
+        "effect": -0.004779,
+        "error": 0.004642
+      },
+      "weight": 0
+    },
+    "taunt": {
+      "earlier": {
+        "entries": 743,
+        "events": 323,
+        "players": 385,
+        "effect": 0.000416,
+        "error": 0.008307
+      },
+      "later": {
+        "entries": 170,
+        "events": 129,
+        "players": 89,
+        "effect": 0.006926,
+        "error": 0.022172
+      },
+      "pooled": {
+        "entries": 913,
+        "events": 452,
+        "players": 450,
+        "effect": 0.001232,
+        "error": 0.007544
+      },
+      "weight": 0
+    },
+    "tera-ally": {
+      "earlier": {
+        "entries": 41,
+        "events": 36,
+        "players": 30,
+        "effect": -0.01704,
+        "error": 0.027015
+      },
+      "later": null,
+      "pooled": {
+        "entries": 41,
+        "events": 36,
+        "players": 30,
+        "effect": -0.01704,
+        "error": 0.027015
+      },
+      "weight": 0
+    },
+    "unarmed": {
+      "earlier": {
+        "entries": 617,
+        "events": 360,
+        "players": 324,
+        "effect": -0.004538,
+        "error": 0.008701
+      },
+      "later": {
+        "entries": 156,
+        "events": 120,
+        "players": 97,
+        "effect": -0.021897,
+        "error": 0.021325
+      },
+      "pooled": {
+        "entries": 774,
+        "events": 481,
+        "players": 388,
+        "effect": -0.007435,
+        "error": 0.00813
+      },
+      "weight": 0
+    },
+    "watching": {
+      "earlier": null,
+      "later": null,
+      "pooled": null,
+      "weight": 0
+    },
+    "wither": {
+      "earlier": {
+        "entries": 207,
+        "events": 151,
+        "players": 116,
+        "effect": -0.032986,
+        "error": 0.012571
+      },
+      "later": {
+        "entries": 122,
+        "events": 91,
+        "players": 75,
+        "effect": -0.069658,
+        "error": 0.016057
+      },
+      "pooled": {
+        "entries": 331,
+        "events": 244,
+        "players": 168,
+        "effect": -0.045896,
+        "error": 0.01131
+      },
+      "weight": -330
+    }
+  }
+}
