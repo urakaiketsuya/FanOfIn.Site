@@ -211,3 +211,4 @@ export { dependencies as keywordDependencies, dependencyOdds, type Dependency as
 export * from "./resourceOdds.js";
 export * from "./calculatorRegistry.js";
 export * from "./calculatorImpact.js";
+export * from "./resourceRanking.js";
