@@ -57,7 +57,7 @@ const UNPARSEABLE_TARGET = /chosen|twice|with reserve|non-advanced|named|instead
 
 interface ScavengeTarget { label: string; matches(card: Card): boolean }
 
-function parseScavengeTarget(phrase: string, knownSubtypes: ReadonlySet<string>): ScavengeTarget | null {
+export function parseSelectionTarget(phrase: string, knownSubtypes: ReadonlySet<string>): ScavengeTarget | null {
   const trimmed = phrase.trim();
   if (UNPARSEABLE_TARGET.test(trimmed)) return null;
 
@@ -96,6 +96,19 @@ function matchesToken(card: Card, token: { kind: "type" | "subtype"; value: stri
   return token.kind === "type" ? card.types.includes(token.value) : card.subtypes.some((s) => s.toUpperCase() === token.value);
 }
 
+export function scavengeEffects(effect: string, knownSubtypes: ReadonlySet<string>) {
+  const effects = [];
+  for (const match of effect.replaceAll("*", "").matchAll(SCAVENGE_RE)) {
+    const amount = match[1].match(/^(\d+)(\+X)?$/i);
+    if (!amount) continue;
+    const variable = Boolean(amount[2]);
+    const phrase = variable ? match[2].split(/, where X is /i)[0] : match[2];
+    const target = parseSelectionTarget(phrase.replace(/\s+instead$/, ""), knownSubtypes);
+    if (target) effects.push({ amount: Number(amount[1]), variable, target });
+  }
+  return effects;
+}
+
 /** Fixed Scavenge effects in Main or Song, conditional on the effect resolving.
  * Only Main is searched. One resolving Main source is removed; other copies remain
  * eligible. Song sources never enter the draw pool. Unsupported qualifiers and
@@ -116,13 +129,8 @@ export function computeScavengeForecasts(mainLines: NamedLine[], cardsByName: Ma
   for (const [name, source] of sources) {
     const card = cardsByName.get(name);
     if (!card?.effect) continue;
-    const matches = [...card.effect.replace(/\*\*/g, "").matchAll(SCAVENGE_RE)];
-    for (const match of matches) {
-      const rawAmount = match[1].trim();
-      if (!/^\d+$/.test(rawAmount)) continue;
-      const amount = Number(rawAmount);
-      const target = parseScavengeTarget(match[2].replace(/\s+instead$/, ""), knownSubtypes);
-      if (!target) continue;
+    for (const { amount, variable, target } of scavengeEffects(card.effect, knownSubtypes)) {
+      if (variable) continue;
       const deckSize = Math.max(0, mainSize - (source.fromMain ? 1 : 0));
       const matchingCopies = Math.max(0, mainLines.reduce((sum, other) => !cardsByName.get(other.name)
         ? sum : target.matches(cardsByName.get(other.name)!) ? sum + Math.max(0, other.quantity) : sum, 0)

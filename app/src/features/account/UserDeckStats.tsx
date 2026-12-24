@@ -27,8 +27,8 @@ import {
 } from "../../lib/deckIdentity";
 import { computeAggressionForecast } from "../../lib/aggressionForecast";
 import { computeBreakthroughDamageVsAverage } from "../../lib/breakthroughDamage";
-import { computeDelugeForecasts, computeScavengeForecasts } from "../../lib/keywordForecast";
-import { DelugeForecastList, ScavengeForecastList } from "../../components/KeywordForecastPanels";
+import { computeDelugeForecasts } from "../../lib/keywordForecast";
+import { DelugeForecastList } from "../../components/KeywordForecastPanels";
 import { buildDeckBuilderPath, deckBuilderParamsFromDecklist } from "../../lib/deckBuilderLink";
 import { useCardsByNames } from "../events/useCardsByNames";
 import { validateDeck, sideboardPointCost } from "../deckbuilder/validateDeck";
@@ -89,7 +89,6 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
     () => computeBreakthroughDamageVsAverage([...namedSections.main, ...namedSections.material], cardsByName),
     [namedSections.main, namedSections.material, cardsByName],
   );
-  const scavengeForecasts = useMemo(() => computeScavengeForecasts(namedSections.main, cardsByName, namedSections.song), [namedSections.main, cardsByName, namedSections.song]);
   const delugeForecasts = useMemo(() => computeDelugeForecasts(namedSections.main, namedSections.material, cardsByName), [namedSections.main, namedSections.material, cardsByName]);
   const allyPower = useMemo(() => computeAllyPower(identityLines, cardsByName), [identityLines, cardsByName]);
   const allyPowerSegments = useMemo(() => buildChartSegments(new Map(Array.from(allyPower.byPower, ([power, count]) => [`Power ${power}`, count]))), [allyPower]);
@@ -274,12 +273,6 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
         </Panel>
       )}
       <ForeseForecast mainLines={namedSections.main} cardsByName={cardsByName} seen={10} />
-      {scavengeForecasts.length > 0 && (
-        <div className="mt-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">Scavenge</h3>
-          <div className="mt-2"><ScavengeForecastList forecasts={scavengeForecasts} cardsByName={cardsByName} /></div>
-        </div>
-      )}
       {delugeForecasts.length > 0 && (
         <div className="mt-4">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">Deluge</h3>

@@ -1,3 +1,4 @@
+import { averagePayoff, keywordOdds, keywordSources } from "../src/features/deckbuilder/keywordOdds";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -36,4 +37,39 @@ test('bold and plain rules match; variable amounts and Forese qualifiers stay ex
   assert.deepEqual(computeScavengeForecasts(main, variable), []);
   assert.deepEqual(computeScavengeForecasts([line('Forese, Fervid Cantor', 4)], cards), []);
   assert.deepEqual(computeScavengeForecasts([], cards, [line('Aiss Yustera', 0)]), []);
+});
+
+test('interactive Scavenge retains Song counts and supports a variable amount', () => {
+  const main = [line('Gusty Fan', 1), line('Opening Refrain', 9)];
+  const song = [line('Aiss Yustera', 1)];
+  const source = keywordSources({ main, material: [], song }, cards).find(s => s.kind === 'Scavenge')!;
+  assert.equal(source.size, 10);
+  assert.equal(source.amount, 7);
+  assert.ok(source.pool?.matches(cards.get('Gusty Fan')!));
+  const variable = keywordSources({ main: [...main, line("Devil's Lifeline", 1)], material: [] }, cards)
+    .find(s => s.kind === 'Scavenge')!;
+  assert.ok(variable.variable);
+  assert.equal(variable.amount, 2);
+  assert.equal(variable.size, 10);
+  assert.equal(keywordSources({ main: [line('Forese, Fervid Cantor', 4)], material: [] }, cards)
+    .some(s => s.kind === 'Scavenge'), false);
+});
+
+test('look and Scavenge stop at the printed depth with no blind fifth card', () => {
+  for (const kind of ['Look', 'Scavenge'] as const) {
+    assert.deepEqual(keywordOdds(5, 1, 0.85, { kind, amount: 4, threshold: 1 }), { chance: 0.8, minimum: 2 });
+  }
+  const main = [line('Scout the Land', 1), line('Gather Slimes', 2), line('Rally the Peasants', 1)];
+  const sources = keywordSources({ main, material: [] }, cards);
+  assert.equal(sources.find(s => s.card.name === 'Scout the Land')?.amount, 4);
+  assert.equal(sources.find(s => s.card.name === 'Rally the Peasants')?.amount, 6);
+  assert.equal(sources.find(s => s.card.name === 'Gather Slimes')?.pool?.matches(cards.get('Gather Slimes')!), false);
+});
+
+test('multi-hit thresholds and capped memory exchanges use draws without replacement', () => {
+  assert.equal(keywordOdds(5, 3, 0.5, { kind: 'Reveal', amount: 2, threshold: 2 }).chance, 0.3);
+  assert.equal(averagePayoff(10, 4, 3, { label: 'damage', multiplier: 2 }), 2.4);
+  // Four draws from four matches and one miss always permit three exchanges.
+  assert.equal(averagePayoff(5, 4, 4, { label: 'exchange', multiplier: 1, cap: 3 }), 3);
+  assert.equal(averagePayoff(5, 2, 2, { label: 'exchange', multiplier: 1, cap: 1 }), 0.7);
 });

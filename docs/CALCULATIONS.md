@@ -7476,3 +7476,23 @@ Main card suppresses these scenarios. The remaining N cards are treated as unifo
 - The optimizer searches for the smallest matching population that reaches the selected
   probability at fixed N. It compares with the current mix under the same scenario settings.
   This is a density target and does not enforce per-card copy limits or change the list.
+
+### Scavenge, selection, reveal and memory scenarios
+
+The same conditional population and fixed-size optimizer apply to these effects. A Song
+or Material source leaves Main intact. Fixed Scavenge and supported N+X searches count
+the chance of a first hit within the specified depth. X starts at zero and is supplied by
+the player. Unsupported qualifiers such as a chosen name or a reserve-cost restriction
+are omitted. A look or reveal of N cards uses only those N positions, with no extra draw.
+
+For Gather Slimes, count Slime allies only. For Advent of the Stormcaller, assume all
+revealed Arcane cards are banished for two damage each, starting at level three.
+For Veiling Breeze and Fractal of Refreshment, model a random memory sample (default
+three) from the remaining population. Selected payments can change actual memory
+composition. Veiling Breeze reports prevention capacity per damage event. Fractal of
+Refreshment assumes the maximum allowed exchange, capped at three Water cards.
+
+The chance of reaching a selected threshold is the hypergeometric upper tail. The
+miss rate always means zero matches. Average uncapped payoff is sample size times
+matching fraction times value per hit. For a capped payoff, sum the probabilities of
+at least one through at least the cap before applying the multiplier.
