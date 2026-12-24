@@ -3,7 +3,17 @@ import { execFileSync } from 'node:child_process';
 import { resourceCohorts, calibrateResources, resourceRanker, decodeCardLines, weightedJaccard } from '@gatcg/shared';
 import { comparableReportDecks, sameElementReferences, suggestReportSwaps } from '../app/src/features/deck-analysis/reportModel.ts';
 
-const train = '73d549aba887281abc2e3262719204c247960a0e';
+import { compareSwaps, summarizeComparisons } from './swap-comparisons.mjs';
+
+const periods = {
+  October: ['f3b485f6fb33d7179a8a6b725b43a5022211e7c0', '2026-10-01', '2026-11-01'],
+  November: ['73d549aba887281abc2e3262719204c247960a0e', '2026-11-01', '2026-12-01'],
+  December: ['b20c93ec5c024037616e2f389400d769c5d70f49', '2026-12-01', '2026-12-24'],
+};
+const period = process.argv[2];
+if (period && !Object.hasOwn(periods, period)) throw new Error('Choose ' + Object.keys(periods).join(', '));
+const [train, start, end] = periods[period] ?? [periods.November[0], '2026-11-01', '2026-12-24'];
+const earliest = new Date(Date.parse(start) - 180 * 86400000).toISOString().slice(0, 10);
 const test = 'acdc6b9965e6d8a93537752ce15479d815e88517';
 const snapshot = (sha, name) => JSON.parse(execFileSync('git', ['show', sha + ':data/' + name + '.json'], { maxBuffer: 200 * 1024 ** 2 }));
 const cards = new Map(snapshot(train, 'card-catalog').cards.map(c => [c.name, c]));
@@ -18,8 +28,8 @@ function population(sha) {
   const rows = [];
   for (const entry of index.decks) {
     const e = meta.get(entry.deckId);
-    if (!e?.eventDate || (sha === train ? e.eventDate >= '2026-11-01' :
-      events.has(e.eventId) || e.eventDate < '2026-11-01' || e.eventDate >= '2026-12-24')) continue;
+    if (!e?.eventDate || (sha === train ? e.eventDate >= start :
+      events.has(e.eventId) || e.eventDate < start || e.eventDate >= end)) continue;
     const matches = e.wins + e.losses + e.ties;
     const main = counts(entry.main), material = counts(entry.material);
     if (!material.size || [...main.values()].reduce((a,b) => a+b, 0) < 60) continue;
@@ -31,6 +41,7 @@ function population(sha) {
 const history = population(train);
 const lines = map => [...map].map(([name, quantity]) => ({ name, quantity }));
 const seeds = [];
+const sampleSize = period ? 48 : 24;
 const builds = new Map();
 for (const build of [...taxonomy.clusters].sort((a,b) => b.deckCount - a.deckCount)) {
   const name = build.championName;
@@ -38,7 +49,7 @@ for (const build of [...taxonomy.clusters].sort((a,b) => b.deckCount - a.deckCou
   const selected = [];
   const rows = history.filter(e => e.championName === name);
   for (const seed of rows) {
-    if (membership[seed.deckId] !== build.id || seed.matches < 4 || seed.eventDate < '2026-05-05' ||
+    if (membership[seed.deckId] !== build.id || seed.matches < 4 || seed.eventDate < earliest ||
         selected.some(s => s.player === seed.player || weightedJaccard(s.main, seed.main) === 1)) continue;
     const deck = { version: 1, format: 'STANDARD', championName: name, main: lines(seed.main),
       material: lines(seed.material), sideboard: lines(seed.sideboard), maybeboard: [] };
@@ -50,21 +61,25 @@ for (const build of [...taxonomy.clusters].sort((a,b) => b.deckCount - a.deckCou
     const ranker = resourceRanker(deck, cards, calibrateResources(groups, cards, build.id));
     const swaps = suggestReportSwaps(deck, refs.length ? refs : sameElementReferences(deck, peers, cards),
       cards, 'balanced', new Set(), '', undefined, ranker);
-    seeds.push({ seed, deck, swaps });
+    const alternatives = period && swaps.length && refs.length
+      ? suggestReportSwaps(deck, refs, cards, 'alternatives', new Set(), '') : [];
+    seeds.push({ seed, deck, swaps, alternatives });
     console.error(seeds.length, name, swaps.length);
-    if (selected.length === 2) break;
+    if (selected.length === 2 || seeds.length >= sampleSize) break;
   }
   if (selected.length) builds.set(name, (builds.get(name) ?? 0) + 1);
-  if (seeds.length >= 24) break;
+  if (seeds.length >= sampleSize) break;
 }
 
 // Only load later results once every recommendation has been frozen.
 const later = population(test).filter(r => r.matches >= 4);
 const audit = [];
-for (const { seed, deck, swaps } of seeds) {
+const comparisons = [];
+for (const { seed, deck, swaps, alternatives } of seeds) {
   const peers = later.filter(r => r.championName === seed.championName && r.player !== seed.player &&
     [...r.material.keys()].every(name => cards.has(name)) && weightedJaccard(seed.main, r.main) >= .5);
   const candidates = sameElementReferences(deck, peers, cards);
+  if (period && swaps.length) comparisons.push(compareSwaps(seed, swaps, alternatives, candidates));
   for (const [i, { cut, add }] of swaps.entries()) {
     const delta = (row, name) => (row.main.get(name) ?? 0) - (seed.main.get(name) ?? 0);
     const target = new Map(seed.main);
@@ -98,6 +113,8 @@ function summarize(rows) {
     meanGap: mean(gaps), exactChanged: rows.filter(r => r.exactChanged.length).length,
     exactOriginal: rows.filter(r => r.exactOriginal.length).length };
 }
-console.log(JSON.stringify({ seeds: seeds.map(s => s.seed.deckId), all: summarize(audit),
+console.log(JSON.stringify({
+  ...(period && { period, train, start, end, test, summary: summarizeComparisons(comparisons), comparisons }),
+  seeds: seeds.map(s => s.seed.deckId), all: summarize(audit),
   multipleEvents: summarize(audit.filter(r => r.pairs.length >= 2)),
   first: summarize(audit.filter(r => r.rank === 1)), audit }, null, 2));
