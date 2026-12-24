@@ -197,3 +197,5 @@ export * from "./personalTags.js";
 export * from "./tagDirectory.js";
 export * from "./cardDecay.js";
 export * from "./effectTemplate.js";
+export * from "./counterSimulation.js";
+export * from "./championCounters.js";

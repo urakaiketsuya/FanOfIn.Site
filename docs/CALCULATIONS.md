@@ -7830,3 +7830,42 @@ Judging alone does not affect player ranks, badges, twins or prior-year totals.
 
 The welcome slide appears only when the selected year matches the year of
 the Omnidex data cutoff and the person has no other season as player or judge.
+
+## Champion counters at a checkpoint
+
+Deck Report and saved deck probabilities share `championCounterForecast`. Each supported
+Material entry enables its own scenario. Assume the named lineage is active. The default
+checkpoint sees 10 Main cards, resolves up to two sources in draw order and allows one
+Specter ally death. Sliders change those assumptions. The model conditions on the selected
+plays being legal and paid for. It does not simulate a turn schedule, element unlocking,
+opponent decisions, extra draws, repeated activations or graveyard replay.
+
+Aggregate Main copies by name and sample without replacement using 4,096 seeded partial
+Fisher–Yates shuffles. Material choices are separate from the draw pool. Missing Main
+records block the result. Each sample starts with an empty balance, records all gains
+including entry, and rejects unaffordable payments in full. Report means of gross gains,
+spending and final balance, plus the fraction of samples ending at or above each threshold.
+
+### Diao Chan, Enchantress
+
+Start with two glimmer. Subtract the selected prior spend (0–2), then optionally banish a
+listed Scepter of Fascination for two. Count the first N Phantasias seen as still in play.
+With Dreaming Wish, refill to max(current balance, controlled Phantasias) at end phase.
+Resolve each controlled Firebloom Flourish afterwards for one when influence is four or
+less. End phase gain includes both effects. Reaction affordability checks the cheapest
+seen Reaction Spell with a numeric printed reserve cost against that balance. Assume it
+can be reserved in memory, the champion is awake and an opponent-turn activation is
+available. Optionally pay for one such spell before evaluating 2/3/4/5 remaining.
+This standalone scenario does not change the existing defense forecast.
+
+### Alice, Distorted Queen
+
+Start Phantasmagoria with two haunt. Optionally resolve a listed Oneiric Key for one.
+Resolve the first N direct Main sources once each. Drifting Abysshell, Drown in Sorrow
+and Overflow the Barrow each add one, Remnant of Will adds two. Separately add one per
+seen Specter ally assumed to die, up to the death limit. A skipped Abysshell cannot die.
+Rosewinged Hollow's conditional graveyard activation and Overflow's additional mill
+are outside this scenario. End phase mill shows the requested amount X if the mastery
+is used, before library limits. Thresholds 3/6/7 correspond to Countercurrent Raider,
+Rosewinged Hollow and maximum Poitier discount. Average Poitier's cost per sample as
+10 − min(7, haunt). Neither the discount nor the mastery consumes counters.

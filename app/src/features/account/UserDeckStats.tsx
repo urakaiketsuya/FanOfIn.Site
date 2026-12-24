@@ -1,3 +1,4 @@
+import ChampionCounterReport from "../analytics/ChampionCounterReport";
 import { CALCULATORS_ENABLED } from "../../lib/archivedCalculators";
 import DeckExpectedResults from '../analytics/DeckExpectedResults';
 import RaiDrawReport from '../analytics/RaiDrawReport';
@@ -239,6 +240,7 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
   const probabilityTab: ReactNode = (
     <>
       <DeckExpectedResults decklist={decklist} championName={championName} format={format} legal={validation.status === "Legal"} />
+      <ChampionCounterReport deck={namedSections} cardsByName={cardsByName} />
       <RaiDrawReport deck={namedSections} cardsByName={cardsByName} />
       <TonorisDrawReport deck={namedSections} cardsByName={cardsByName} />
       <JinFuelReport deck={namedSections} cardsByName={cardsByName} />
