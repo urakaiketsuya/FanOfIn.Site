@@ -24,18 +24,17 @@ export default function ReportSuggestions({ deck, cards, references, matchups, p
   const [request, setRequest] = useState<RankingRequest | null>(null);
   const [summary, setSummary] = useState<Extract<RankingResponse, { total: number }> | null>(null);
   const [failure, setFailure] = useState('');
-  const cohorts = useMemo(() => open && ready ? resourceCohorts(deck, deck.championName, population ?? [],
-    cards, strategies ?? [], membership ?? {}, matchedBuild) : [], [open, ready, deck, population, cards, strategies, membership, matchedBuild]);
+  const cohorts = useMemo(() => ready ? resourceCohorts(deck, deck.championName, population ?? [],
+    cards, strategies ?? [], membership ?? {}, matchedBuild) : [], [ready, deck, population, cards, strategies, membership, matchedBuild]);
   const pending = !!request || rendering;
   useEffect(() => {
-    if (!open) return;
     startTransition(() => {
       setSummary(null);
       setFailure('');
       setResults(null);
       setRequest({ deck, cards, cohorts, matchedBuild, references: [], goal: 'balanced', locked: new Set(), preserved: '', diagnoseOnly: true });
     });
-  }, [open, deck, cards, cohorts, matchedBuild]);
+  }, [deck, cards, cohorts, matchedBuild]);
   useEffect(() => {
     if (!request) return;
     let active = true;
@@ -81,6 +80,9 @@ export default function ReportSuggestions({ deck, cards, references, matchups, p
     setRequest({ deck, cards, references: candidates.slice(0, 12), goal, locked, preserved, matchup, cohorts, matchedBuild, diagnoseOnly: false });
   }
   return <Panel data-component="ReportSuggestions"><h2 className="text-lg font-semibold">Card Impact</h2>
+      {pending && request?.diagnoseOnly && <p role="status">Checking resources…</p>}
+      {failure && <p role="alert" className="mt-2 text-sm text-ctp-red">{failure}</p>}
+      {summary && <ResourceFindings rows={summary.bottlenecks} outcomes={summary.outcomes} />}
     <ManualSwap deck={deck} cards={cards} onPreview={swap => { setPreview(swap); setError(null); }} />
     {!open ? <Button className="mt-3" onClick={() => setOpen(true)}>Suggest improvements</Button> : <>
       <label className="mt-3 block text-sm">Goal<select className="mt-1 min-h-12 w-full rounded border border-ctp-surface1 bg-ctp-base p-2" value={goal} onChange={event => { setGoal(event.target.value as SuggestionGoal); invalidate(); }}><option value="balanced">Balance resource needs</option><option value="consistency">Package consistency</option><option value="matchup">A specific matchup</option><option value="alternatives">Explore comparable alternatives</option></select></label>
@@ -90,9 +92,7 @@ export default function ReportSuggestions({ deck, cards, references, matchups, p
       {locking && <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{[...counts.keys()].map(name => <CardResult key={name} name={name} card={cards.get(name)} selected={locked.has(name)} onSelect={() => { setLocked(previous => { const value = new Set(previous); if (value.has(name)) value.delete(name); else value.add(name); return value; }); invalidate(); }}><p className="mt-2 text-xs">{locked.has(name) ? 'Copies locked' : 'Copies can change'}</p></CardResult>)}</div>}
       <div className="mt-3"><Button variant="primary" disabled={!ready || pending || (goal === 'matchup' && !matchup)} onClick={() => calculate()}>Find changes to test</Button></div>
       {!ready && <p role="status" className="mt-2 text-sm">Waiting for tournament evidence.</p>}
-      {pending && <p role="status">{request?.diagnoseOnly ? 'Checking resources…' : 'Recalculating suggestions…'}</p>}
-      {failure && <p role="alert" className="mt-2 text-sm text-ctp-red">{failure}</p>}
-      {summary && <ResourceFindings rows={summary.bottlenecks} outcomes={summary.outcomes} />}
+      {pending && !request?.diagnoseOnly && <p role="status">Recalculating suggestions…</p>}
       {results?.length === 0 && <p role="status" className="mt-3">No supported swaps for these constraints.</p>}
       {goal === 'balanced' && !references.length && !!results?.length && <p className="mt-3 text-sm">References · Same champion and elements</p>}
       {results?.map((swap, index) => <article className="mt-4 rounded-xl border border-ctp-surface1 p-3" key={`${swap.cut}:${swap.add}`}><div className="grid max-w-md grid-cols-2 gap-3"><CardResult name={swap.cut} card={cards.get(swap.cut)} newTab><p className="mt-2 font-semibold">Cut 1</p></CardResult><CardResult name={swap.add} card={cards.get(swap.add)} newTab><p className="mt-2 font-semibold">Add 1</p></CardResult></div><p className="mt-3 text-sm font-semibold">#{index + 1} · {swap.reason}</p><SwapTradeoffs changes={swap.tradeoffs ?? []} /><Link className="flex min-h-12 items-center text-sm text-ctp-blue underline" to={referenceLink(swap.referenceId)}>Reference list</Link><Button onClick={() => { startTransition(() => setPreview(swap)); setError(null); }}>Compare swap</Button></article>)}

@@ -8220,3 +8220,41 @@ stay fixed while comparing candidate swaps.
    A second plan can supply a target when a more specific group lacks support for that outcome.
    No probabilities are pooled across strategy IDs. New measurements replace the default only
    for matching calculator and metric IDs. Historical Card Impact remains a separate comparison.
+
+### Historical check of balanced swaps
+
+Run `node --import tsx scripts/validate-resource-swaps.mjs > /tmp/swap-audit.json` from a
+full checkout. The JSON includes seed IDs, suggested changes, exact matches and paired deck
+IDs with win-rate differences. The script reads two pinned Git snapshots without checking
+them out.
+
+- Use the October 31, 2026 snapshot for cards, strategy membership, calibration and references.
+  Walk builds by descending popularity, up to two per champion. Take the latest two distinct
+  Main lists from different pilots per build since May 5, stopping at 24 lists. Require known
+  Main and Material cards, at least 60 Main cards, Material and four matches. Exclude the
+  seed pilot from peers. Run today's balanced ranker with historical build membership and
+  no locks. Freeze up to three suggestions per list before reading results.
+- From the December 23 snapshot consider November 1 through December 23 events absent from
+  training. Exclude the seed pilot. Require four matches, 60+ Main cards, known Material,
+  matching champion and available elements, and Main weighted Jaccard ≥ 0.50. Count exact
+  Main and Material matches separately for the starting and one-copy changed lists.
+- For each suggestion and event compare the closest list increasing the addition and
+  decreasing the cut against the closest list keeping both quantities. Use combined Main
+  and Material similarity to the seed, with deck ID breaking event ties. Average recorded
+  win-rate differences across events for each suggestion, then equally across supported
+  suggestions. Missing pairs contribute no estimate.
+
+The first run produced 60 suggestions from 20 of 24 seeds spanning 12 builds. No exact
+changed list appeared. Three suggestions had an exact original list. Directional comparisons
+covered nine seeds and 21 events, with 54 comparisons using 43 distinct ordered pairs.
+
+| Sample | Paired suggestions | Positive | Negative | Mean difference |
+| --- | ---: | ---: | ---: | ---: |
+| All 60 | 21 | 12 | 9 | +5.6 pp |
+| First choice per seed | 7 of 20 | 5 | 2 | +9.5 pp |
+| At least two paired events | 13 | 7 | 6 | +2.4 pp |
+
+These are retrospective associations. Pilots, sideboards and other cards differ. Pairs can
+recur across suggestions, popular builds dominate, and current calculator definitions were
+developed after the sample period. The small, selective sample cannot validate individual
+swaps or establish a ranking advantage. Keep these results out of ranking and predicted wins.
