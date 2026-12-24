@@ -28,6 +28,8 @@ import { useDeckTestResult } from "../decks/useDeckTestResult";
 import { useRequestedDeckWorkspace } from "../deckbuilder/persistence/useRequestedDeckWorkspace";
 import type { AnalysisScenario } from "./AccessTimeline";
 import Button from "../../components/ui/Button";
+import PackageDecisionReport from "./PackageDecisionReport";
+import { MatchupCoverageReport, ResourceExecutionReport } from "./ReportEvidence";
 import DeckDecisionReport from "./DeckDecisionReport";
 import { persistReportSwap } from "./reportDraft";
 import { computeDeckTestResult } from "../../lib/deckTestResult";
@@ -46,7 +48,7 @@ import { activeAnalysisPlan, analysisProfileKey, cacheSyncedAnalysisProfile, loa
 import type { GamePlanRole } from "../../lib/gamePlanReadiness";
 import { accountApi } from "../../lib/accountApi";
 
-type AnalysisTab = "summary" | "stats" | "explore" | "matchups";
+type AnalysisTab = "summary" | "forecasts" | "stats" | "explore" | "matchups";
 
 
 export default function DeckAnalysisIndex() {
@@ -110,6 +112,7 @@ export default function DeckAnalysisIndex() {
     deckCardCounts, taxonomy: { ...data.archetypeTaxonomy, clusters: data.archetypeTaxonomy.clusters.filter(cluster => cluster.championName === workspace?.championName || cluster.championBreakdown?.some(row => row.championName === workspace?.championName)) },
     matchupCardImpactData: data.matchupCardImpact, deckClusterIndex: data.cardImpact?.deckClusterIndex, winConditions: [], nearestDecks: [],
   }) : null, [deckCardCounts, data.archetypeTaxonomy, data.matchupCardImpact, data.cardImpact, workspace?.championName]);
+  const matchupsStatus = usePublishedDataStatus("analysis-matchup-card-impact", "/data/analysis/matchup-card-impact.json");
   const taxonomyStatus = usePublishedDataStatus("analysis-archetype-taxonomy", "/data/analysis/archetype-taxonomy.json");
   const collectionDecklist = useMemo<OmnidexDecklist>(() => ({
     main: (workspace?.main ?? []).map((line) => ({ card: line.name, quantity: line.quantity })),
@@ -195,13 +198,17 @@ export default function DeckAnalysisIndex() {
   return <PageLayout width="fluid">
     <PageHeader title="Deck Report" />
     <DeckToolWorkspaceHeader activeTool="analysis" title={workspace.title} championName={workspace.championName} spiritName={workspace.spiritName} format={workspace.format} mainTotal={mainTotal} materialTotal={materialTotal} sideboardTotal={sideboardTotal} sourceLabel={workspace.sourceLabel} actions={<DeckWorkspacePicker compact catalogByName={catalogByName} source="analysis" onLoad={loadWorkspace} />} />
-    <div className="mt-4"><Tabs variant="pill" tabs={[{ key: "summary", label: "Overview" }, { key: "stats", label: "Stats" }, ...(CALCULATORS_ENABLED ? [{ key: "explore" as const, label: "Calculators" }] : []), { key: "matchups", label: "Matchups" }]} active={tab} onChange={setTab} label="Deck analysis sections" baseId="deck-analysis" wrap /></div>
+    <div className="mt-4"><Tabs variant="pill" tabs={[{ key: "summary", label: "Overview" }, { key: "forecasts", label: "Forecasts" }, { key: "stats", label: "Stats" }, ...(CALCULATORS_ENABLED ? [{ key: "explore" as const, label: "Calculators" }] : []), { key: "matchups", label: "Matchups" }]} active={tab} onChange={setTab} label="Deck analysis sections" baseId="deck-analysis" wrap /></div>
     <TabPanel baseId="deck-analysis" tab="summary" active={tab} keepMounted>
       {workspace.reportOriginal && <Panel className="mt-4"><p id="report-draft-status" tabIndex={-1} role="status">Local draft · suggested changes applied</p><Button className="mt-3" onClick={restoreReportOriginal}>Restore original</Button>{draftError && <p role="alert">{draftError}</p>}</Panel>}
       <section className="border-b border-ctp-surface1 pb-3" aria-label="Deck at a glance">
         <DeckVisualStrip compact decklist={collectionDecklist} championName={workspace.championName} />
       </section>
-      <DeckDecisionReport strategies={data.archetypeTaxonomy?.strategyArchetypes} impacts={data.cardImpact?.clusters} deck={workspace} cards={catalogByName} population={data.population} result={decisionResult} membership={data.cardImpact?.deckClusterIndex} loading={deckTestLoading} onExplore={CALCULATORS_ENABLED ? openCalculator : undefined} onApply={applyReportSwap} />
+      <DeckDecisionReport strategies={data.archetypeTaxonomy?.strategyArchetypes} impacts={data.cardImpact?.clusters} deck={workspace} cards={catalogByName} population={data.population} result={decisionResult} membership={data.cardImpact?.deckClusterIndex} loading={deckTestLoading} onApply={applyReportSwap} />
+    </TabPanel>
+    <TabPanel baseId="deck-analysis" tab="forecasts" active={tab} keepMounted className="mt-4 space-y-4">
+      <PackageDecisionReport deck={workspace} cards={catalogByName} onExplore={CALCULATORS_ENABLED ? openCalculator : undefined} />
+      <ResourceExecutionReport deck={workspace} cards={catalogByName} onExplore={CALCULATORS_ENABLED ? openCalculator : undefined} />
       <DeckReport deck={workspace} cardsByName={catalogByName} />
     </TabPanel>
     <TabPanel baseId="deck-analysis" tab="stats" active={tab} keepMounted>
@@ -228,7 +235,12 @@ export default function DeckAnalysisIndex() {
       }} />
       </TabPanel>
     </TabPanel>}
-    <TabPanel baseId="deck-analysis" tab="matchups" active={tab}><ObservedMatchupReport key={workspace.updatedAt} scope={matchupScope} onScope={setMatchupScope} compare={compareMatchupPeriods} onCompare={setCompareMatchupPeriods} result={deckTestResult} loading={deckTestLoading} cards={catalogByName} error={taxonomyStatus.error} onRetry={taxonomyStatus.retry} /></TabPanel>
+    <TabPanel baseId="deck-analysis" tab="matchups" active={tab} className="mt-4 space-y-4">
+      {workspace.format === 'STANDARD' && <MatchupCoverageReport deck={workspace}
+        matchups={decisionResult?.classification.status === 'matched' ? decisionResult.matchups : []}
+        cards={catalogByName} loading={deckTestLoading || matchupsStatus.phase === 'loading'}
+        error={taxonomyStatus.error || matchupsStatus.error} onRetry={() => { taxonomyStatus.retry(); matchupsStatus.retry(); }} />}
+      <ObservedMatchupReport key={workspace.updatedAt} scope={matchupScope} onScope={setMatchupScope} compare={compareMatchupPeriods} onCompare={setCompareMatchupPeriods} result={deckTestResult} loading={deckTestLoading} cards={catalogByName} error={taxonomyStatus.error} onRetry={taxonomyStatus.retry} /></TabPanel>
   </PageLayout>;
 }
 
