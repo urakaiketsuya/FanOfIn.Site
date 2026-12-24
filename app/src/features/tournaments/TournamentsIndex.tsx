@@ -134,7 +134,7 @@ export default function TournamentsIndex() {
 
   return (
     <PageLayout width="fluid" data-component="TournamentsIndex">
-      <PageHeader title="Browse Events" actions={<Button variant="ghost" aria-haspopup="dialog" onClick={() => setLookupOpen(true)}>Event ID</Button>} />
+      <PageHeader title="Browse Events" actions={<><Button variant="ghost" onClick={() => navigate("/events/upcoming")}>Upcoming Events</Button><Button variant="ghost" aria-haspopup="dialog" onClick={() => setLookupOpen(true)}>Event ID</Button></>} />
 
       <div role="search" aria-label="Events" className="flex flex-wrap items-end gap-2 rounded-xl border border-ctp-surface1 bg-ctp-base p-3">
         <AliceSearchArtwork reserveSpace className="flex-1 basis-40">

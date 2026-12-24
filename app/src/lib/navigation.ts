@@ -42,6 +42,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     paths: ["/metagame", "/events", "/seasons", "/players", "/teams", "/timelines", "/regions", "/stores"],
     links: [
       { to: "/events", label: "Browse Events" },
+      { to: "/events/upcoming", label: "Upcoming Events" },
       { to: "/metagame", label: "Metagame" },
       { to: "/players", label: "Players" },
       { to: "/seasons", label: "Seasons" },
