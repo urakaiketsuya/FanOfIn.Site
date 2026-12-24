@@ -31,5 +31,10 @@ export default defineConfig({
     __ARTIST_SOCIAL_IMAGES__: JSON.stringify(artistSocialManifest()),
     __WORDMARK_CHAMPIONS__: JSON.stringify(championPortraits()),
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), {
+    name: 'version-social-image',
+    transformIndexHtml(html) {
+      return html.replaceAll('fan-of-insight-v1.jpg', 'fan-of-insight-v1.jpg?v=2')
+    },
+  }],
 })

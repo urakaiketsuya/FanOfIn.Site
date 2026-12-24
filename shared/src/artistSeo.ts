@@ -16,7 +16,7 @@ export function artistPageMetadata(artist?: ArtistIdentity, gallery?: ArtistGall
 /** Version changes invalidate cached previews when the composition changes. */
 export function artistSocialImagePath(artist?: ArtistIdentity, gallery?: ArtistGallery, galleries: ArtistGallery[] = []): string {
   const summary = (entry: ArtistIdentity, artwork?: ArtistGallery) => [entry.id, entry.name, entry.kind, entry.portrait?.src, entry.portrait?.imageUrl, entry.portrait?.fit, entry.portrait?.framing, Boolean(entry.links.length), artwork?.cards.length ?? 0, artistSocialEditions(artwork).map(edition => [edition.uuid, edition.image])];
-  const input = JSON.stringify(['artist-share-v1', artist ? summary(artist, gallery) : galleries.map(entry => summary(entry, entry))]);
+  const input = JSON.stringify(['artist-share-v2', artist ? summary(artist, gallery) : galleries.map(entry => summary(entry, entry))]);
   let hash = 2166136261;
   for (const char of input) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619);
   return `/media/social/artists/${artist?.id ?? 'directory'}-${(hash >>> 0).toString(16)}.jpg`;

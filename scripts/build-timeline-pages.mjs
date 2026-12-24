@@ -37,7 +37,7 @@ export function renderTimelinePage(shell, match) {
 }
 export function renderTimelineIndex(shell,matches) {
   const groups=Map.groupBy(matches,match=>match.event);
-  const meta={title:'Grand Archive Match Timelines',description:'Explore Grand Archive tournament matches by event, player and champion. Watch broadcasts and read game recaps.',url:'https://fanofin.site/timelines/',image:'https://fanofin.site/media/social/fan-of-insight-v1.jpg'};
+  const meta={title:'Grand Archive Match Timelines',description:'Explore Grand Archive tournament matches by event, player and champion. Watch broadcasts and read game recaps.',url:'https://fanofin.site/timelines/',image:'https://fanofin.site/media/social/fan-of-insight-v1.jpg?v=2'};
   return entry(shell,meta,`<h1>Match Timelines</h1>${[...groups].map(([event,rows])=>`<section><h2>${escape(event)}</h2><ul>${rows.map(match=>`<li><a href="${timelinePath(match.id)}">${escape(timelineMatchup(match))} · ${escape(match.round)}</a><p>${escape(match.result)}</p></li>`).join('')}</ul></section>`).join('')}`,{'@context':'https://schema.org','@type':'CollectionPage',name:meta.title,url:meta.url,mainEntity:{'@type':'ItemList',itemListElement:matches.map((match,i)=>({'@type':'ListItem',position:i+1,url:timelineMetadata(match).url,name:timelineMatchup(match)}))}});
 }
 export function matchPortraitCards(match,cards,eventMaps) {
