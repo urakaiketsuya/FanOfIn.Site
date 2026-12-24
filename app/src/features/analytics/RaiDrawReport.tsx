@@ -1,10 +1,8 @@
-import { useMemo } from 'react';
-import { computeRaiDrawReport, type AnalyticsDeck, type Card } from '@gatcg/shared';
+import { type computeRaiDrawReport, type Card } from '@gatcg/shared';
 import Panel from '../../components/ui/Panel';
 import ForecastResult, { ForecastRange } from './ForecastResult';
 
-export default function RaiDrawReport({ deck, cardsByName }: { deck: AnalyticsDeck; cardsByName: Map<string, Card> }) {
-  const report = useMemo(() => computeRaiDrawReport(deck, cardsByName), [deck, cardsByName]);
+export default function RaiDrawReport({ cardsByName, report }: { cardsByName: Map<string, Card>; report: ReturnType<typeof computeRaiDrawReport> }) {
   if (!report || report.status !== 'ready') return null;
   return <Panel data-component="RaiDrawReport">{<ForecastResult title="Draw" context="Unopposed · going first" cards={report.sources} cardsByName={cardsByName}>
     <p className="text-sm">Cards seen</p><ForecastRange early={report.points[2].seenRange} late={report.points[4].seenRange} unit="cards" />

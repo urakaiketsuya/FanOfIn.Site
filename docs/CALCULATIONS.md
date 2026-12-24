@@ -7454,3 +7454,28 @@ not a confidence interval. The dot is still the pooled, match-weighted score rat
 not the event median. Thin lines retain the actual minimum and maximum, not Tukey
 whiskers. Identical quartiles render a narrow band. If quartiles themselves span
 0–100%, that spread remains visible; no observations are trimmed or suppressed.
+
+## Champion notifications
+
+The standalone report and saved deck stats use the same ranked findings. A missing
+Main or Material catalog entry suppresses findings until the list resolves. The
+first four findings are visible initially. Validated token costs without detected
+producers come first, then champion mechanics and applicable simulations, then
+package checks. Empower is optional. A published package requires its source
+before it can generate a finding. Construction checks stay separate.
+
+For reviewed lineages, count Main copies by printed type and subtype. Rai checks
+Mage actions and Mage Spells independently. Diao Chan checks Reaction Spells
+and Phantasias. Jin checks Horse or Human allies alongside Polearm attacks.
+With a Material Polearm weapon, only ally access is needed for the draw check.
+Otherwise use the joint probability of drawing an eligible ally and a Polearm
+attack. These use fixtureAccess or fixturePairAccess with the current Main size
+and up to ten cards seen. They do not model activation or board state.
+
+Simulation summaries use the same results as their expanded views. Crescendo
+shows the chance of banishing at least three Fire cards in one resolved cast by
+turn five under the selected Messenger assumption. Tonoris shows paid level
+three progression. Draw and damage ranges show the middle 80%. Imbue keeps
+the existing readiness model and its minimum deck size of 60. If no findings
+apply, show first-seven draw access to the most numerous Main card, breaking
+ties by name.

@@ -10,7 +10,6 @@ import PageLayout from "../../components/layout/PageLayout";
 import PageHeader from "../../components/ui/PageHeader";
 import Panel from "../../components/ui/Panel";
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
-import DeckVisualStrip from "../account/DeckVisualStrip";
 import { InlineState } from "../../components/ui/ContentState";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { inferStartingHandSize } from "../../lib/turnToPlay";
@@ -198,11 +197,9 @@ export default function DeckAnalysisIndex() {
     <div className="mt-4"><Tabs variant="pill" tabs={[{ key: "summary", label: "Overview" }, { key: "stats", label: "Stats" }, ...(CALCULATORS_ENABLED ? [{ key: "explore" as const, label: "Calculators" }] : []), { key: "matchups", label: "Matchups" }]} active={tab} onChange={setTab} label="Deck analysis sections" baseId="deck-analysis" wrap /></div>
     <TabPanel baseId="deck-analysis" tab="summary" active={tab} keepMounted>
       {workspace.reportOriginal && <Panel className="mt-4"><p id="report-draft-status" tabIndex={-1} role="status">Local draft · suggested changes applied</p><Button className="mt-3" onClick={restoreReportOriginal}>Restore original</Button>{draftError && <p role="alert">{draftError}</p>}</Panel>}
-      <section className="border-b border-ctp-surface1 pb-3" aria-label="Deck at a glance">
-        <DeckVisualStrip compact decklist={collectionDecklist} championName={workspace.championName} />
-      </section>
-      <DeckDecisionReport deck={workspace} cards={catalogByName} population={data.population} result={decisionResult} membership={data.cardImpact?.deckClusterIndex} loading={deckTestLoading} onExplore={CALCULATORS_ENABLED ? openCalculator : undefined} onApply={applyReportSwap} />
-      <DeckReport deck={workspace} cardsByName={catalogByName} />
+      <DeckReport deck={workspace} cardsByName={catalogByName}>
+        <DeckDecisionReport deck={workspace} cards={catalogByName} population={data.population} result={decisionResult} membership={data.cardImpact?.deckClusterIndex} loading={deckTestLoading} onExplore={CALCULATORS_ENABLED ? openCalculator : undefined} onApply={applyReportSwap} />
+      </DeckReport>
     </TabPanel>
     <TabPanel baseId="deck-analysis" tab="stats" active={tab} keepMounted>
       <DeckStats decklist={collectionDecklist} cardsByName={catalogByName} format={workspace.format} championName={workspace.championName} onExplore={CALCULATORS_ENABLED ? openCalculator : undefined} />

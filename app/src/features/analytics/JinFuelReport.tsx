@@ -1,6 +1,6 @@
-import { useEffect, useState, useTransition } from 'react';
+import type { useJinFuel } from './useJinFuel';
 import { Link } from 'react-router-dom';
-import { computeJinFuelReport, hasJinFuelSources, type AnalyticsDeck, type Card } from '@gatcg/shared';
+import { type AnalyticsDeck, type Card } from '@gatcg/shared';
 import CardArtTile from '../../components/CardArtTile';
 import Panel from '../../components/ui/Panel';
 import { ForecastChance, ForecastRange } from './ForecastResult';
@@ -9,19 +9,8 @@ import { percent } from './reportFormatting';
 type Props = { deck: AnalyticsDeck; cardsByName: Map<string, Card> };
 const featured = ['Volcanic Crescendo', 'Sly Songstress', 'Creative Shock', 'Creative Tinder', 'Package Courier', 'Hasty Messenger'];
 
-export default function JinFuelReport({ deck, cardsByName }: Props) {
-  const relevant = hasJinFuelSources(deck);
-  const [attacks, setAttacks] = useState(true);
-  const [pending, startTransition] = useTransition();
-  const [result, setResult] = useState<{ deck: AnalyticsDeck; catalog: Map<string, Card>; attacks: boolean; report: ReturnType<typeof computeJinFuelReport> }>();
-  useEffect(() => {
-    if (!relevant) return;
-    const timer = setTimeout(() => startTransition(() => setResult({ deck, catalog: cardsByName, attacks, report: computeJinFuelReport(deck, cardsByName, attacks) })), 0);
-    return () => clearTimeout(timer);
-  }, [deck, cardsByName, attacks, relevant]);
-  if (!relevant) return null;
-  const stale = pending || result?.deck !== deck || result.catalog !== cardsByName || result.attacks !== attacks;
-  const report = stale ? undefined : result?.report;
+export default function JinFuelReport({ deck, cardsByName, fuel }: Props & { fuel: ReturnType<typeof useJinFuel> }) {
+  const { report, attacks, setAttacks, stale } = fuel;
   const early = report?.status === 'ready' ? report.points[2] : undefined;
   const late = report?.status === 'ready' ? report.points[4] : undefined;
   return <Panel data-component="JinFuelReport">

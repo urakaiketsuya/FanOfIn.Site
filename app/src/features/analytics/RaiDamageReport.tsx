@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
-import { computeRaiDamageReport, compareRaiDamageReports, RAI_DAMAGE_CARDS, raiDamageScenarioRelevant, type AnalyticsDeck, type Card } from '@gatcg/shared';
+import { type computeRaiDamageReport, compareRaiDamageReports, RAI_DAMAGE_CARDS, raiDamageScenarioRelevant, type AnalyticsDeck, type Card } from '@gatcg/shared';
 import Panel from '../../components/ui/Panel';
 import ForecastResult, { ForecastRange } from './ForecastResult';
 import AssociatedCards from '../../components/AssociatedCards';
 
-type Props = { deck: AnalyticsDeck; cardsByName: Map<string, Card> };
 type Range = { low: number; median: number; high: number };
 const supported = (name: string) => RAI_DAMAGE_CARDS.some(card => card === name);
 const relevant = (deck: AnalyticsDeck) => deck.material.some(line => line.quantity > 0 && line.name.startsWith('Rai,')) && deck.main.some(line => line.quantity > 0 && supported(line.name));
@@ -12,8 +11,7 @@ const copies = (deck: AnalyticsDeck, name: string) => deck.main.filter(line => l
 const range = (value: Range) => `${value.low}–${value.high}`;
 const METRICS = [{ key: 'damage', label: 'Champion' }, { key: 'allies', label: 'Allies · total' }, { key: 'self', label: 'Self-inflicted' }, { key: 'recovery', label: 'Recovered' }] as const;
 
-export default function RaiDamageReport({ deck, cardsByName }: Props) {
-  const report = useMemo(() => relevant(deck) ? computeRaiDamageReport(deck, cardsByName) : null, [deck, cardsByName]);
+export default function RaiDamageReport({ deck, cardsByName, report }: { deck: AnalyticsDeck; cardsByName: Map<string, Card>; report: ReturnType<typeof computeRaiDamageReport> }) {
   if (!report || report.status !== 'ready') return null;
   const names = new Set(deck.main.filter(line => line.quantity > 0).map(line => line.name));
   const scenarios = report.status === 'ready' ? report.scenarios.filter(scenario => raiDamageScenarioRelevant(scenario.id, names)) : [];

@@ -1,13 +1,8 @@
 import { CALCULATORS_ENABLED } from "../../lib/archivedCalculators";
 import DeckExpectedResults from '../analytics/DeckExpectedResults';
-import RaiDrawReport from '../analytics/RaiDrawReport';
-import RecursionReport from '../analytics/RecursionReport';
-import DefenseReport from '../analytics/DefenseReport';
-import RaiDamageReport from '../analytics/RaiDamageReport';
-import JinFuelReport from '../analytics/JinFuelReport';
-import TonorisDrawReport from '../analytics/TonorisDrawReport';
+import ChampionNotifications from '../analytics/ChampionNotifications';
+import { deckReadiness } from '../analytics/championNotifications';
 import EffectAccessReport from '../analytics/EffectAccessReport';
-import AssociatedCards from "../../components/AssociatedCards";
 import CardArtTile from "../../components/CardArtTile";
 import FixtureComparison from "../analytics/FixtureComparison";
 import CardScenarios from "../analytics/CardScenarios";
@@ -42,7 +37,6 @@ import DonutChart, { buildChartSegments } from "../../components/DonutChart";
 import RankedCompositionChart from "../../components/RankedCompositionChart";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import { RARITY_LABELS } from "../packs/packOdds";
-import { computeDependencyReadiness, computeSynergyReadiness } from "../deckbuilder/synergyReadiness";
 import Panel from "../../components/ui/Panel";
 import Section from "../../components/ui/Section";
 import { InlineState } from "../../components/ui/ContentState";
@@ -95,11 +89,9 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
   const damage = useMemo(() => computeDamageComposition(identityLines, cardsByName), [identityLines, cardsByName]);
   const floatingMemory = useMemo(() => computeFloatingMemory(identityLines, cardsByName, championName, identity.classes), [identityLines, cardsByName, championName, identity.classes]);
   const rarity = useMemo(() => buildChartSegments(new Map(Array.from(computeRarityBreakdown(identityLines, cardsByName), ([value, count]) => [RARITY_LABELS[value] ?? `Rarity ${value}`, count]))), [identityLines, cardsByName]);
-  const synergyReadiness = useMemo(() => computeSynergyReadiness(namedSections.main, cardsByName, catalog, new Set(identity.elements)), [namedSections.main, cardsByName, catalog, identity.elements]);
-  const dependencyReadiness = useMemo(() => computeDependencyReadiness([
-    ...namedSections.main.map((line) => ({ ...line, section: "main" as const })),
-    ...namedSections.material.map((line) => ({ ...line, section: "material" as const })),
-  ], cardsByName, catalog, new Set(identity.elements)), [namedSections.main, namedSections.material, cardsByName, catalog, identity.elements]);
+  const previewCardsByName = useMemo(() => new Map([...cardsByName, ...catalog.map((card) => [card.name, card] as const)]), [cardsByName, catalog]);
+  const readiness = useMemo(() => deckReadiness(namedSections, previewCardsByName), [namedSections, previewCardsByName]);
+  const { synergies: synergyReadiness, dependencies: dependencyReadiness } = readiness;
   const validation = useMemo(() => validateDeck({
     main: decklist.main.map((line) => ({ cardName: line.card, quantity: line.quantity })),
     material: decklist.material.map((line) => ({ cardName: line.card, quantity: line.quantity })),
@@ -132,7 +124,6 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
   const overTrimSections = (["main", "material", "sideboard"] as TrimSection[]).filter((s) => trimPlans[s] !== null);
   const activeTrimSection = selectedTrimSection && trimPlans[selectedTrimSection] ? selectedTrimSection : (overTrimSections[0] ?? null);
   const activeTrimPlan = activeTrimSection ? trimPlans[activeTrimSection] : null;
-  const previewCardsByName = useMemo(() => new Map([...cardsByName, ...catalog.map((card) => [card.name, card] as const)]), [cardsByName, catalog]);
   const stagedChanges = useMemo<DeckQuantityChange[]>(() => [
     ...(["main", "material", "sideboard"] as TrimSection[]).flatMap((section) =>
       (trimPlans[section]?.candidates ?? [])
@@ -189,12 +180,8 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
     if (coverage.unresolved.length > 0) result.push({ tone: "yellow", title: "Incomplete card data", detail: `${coverage.unresolved.length} unresolved card names · results incomplete` });
     if (validation.status !== "Legal") result.push({ tone: "red", title: `${validation.status} construction`, detail: validation.reasons[0] ?? "Review the construction rules before playing this list." });
     if (trimPlans.main) result.push({ tone: "yellow", title: `Main deck is ${trimPlans.main.overBy} card${trimPlans.main.overBy === 1 ? "" : "s"} over target`, detail: `${trimPlans.main.currentSize}/60 cards · review cuts in Changes & packages` });
-    const weakSynergy = synergyReadiness.find((entry) => entry.status === "Unlikely" || entry.status === "Fragile");
-    if (weakSynergy) result.push({ tone: "yellow", title: `${weakSynergy.label} is ${weakSynergy.status.toLowerCase()}`, detail: `${weakSynergy.enablerCopies} eligible copies give a ${(weakSynergy.probabilityByTen * 100).toFixed(0)}% theoretical chance by 10 cards seen.` });
-    const weakPackage = dependencyReadiness.find((entry) => entry.status !== "Supported");
-    if (weakPackage) result.push({ tone: "yellow", title: `${weakPackage.label}: ${weakPackage.status}`, detail: `${weakPackage.producerCopies} producer copies support ${weakPackage.consumerCopies} consumer copies.` });
     return result;
-  }, [coverage.unresolved.length, dependencyReadiness, synergyReadiness, validation, trimPlans.main]);
+  }, [coverage.unresolved.length, validation, trimPlans.main]);
 
   // `cardsByName` (a per-name Dexie query) and `catalog` (the full-list Dexie query) are two
   // independent async queries against the same synced IndexedDB – nothing guarantees they resolve
@@ -238,13 +225,8 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
     || aggressionForecast.audit.some((entry) => entry.status === "review" || entry.status === "partial");
   const probabilityTab: ReactNode = (
     <>
+      <ChampionNotifications deck={namedSections} cardsByName={previewCardsByName} readiness={readiness} />
       <DeckExpectedResults decklist={decklist} championName={championName} format={format} legal={validation.status === "Legal"} />
-      <RaiDrawReport deck={namedSections} cardsByName={cardsByName} />
-      <TonorisDrawReport deck={namedSections} cardsByName={cardsByName} />
-      <JinFuelReport deck={namedSections} cardsByName={cardsByName} />
-      <RaiDamageReport deck={namedSections} cardsByName={previewCardsByName} />
-      <DefenseReport deck={namedSections} cardsByName={previewCardsByName} />
-      <RecursionReport deck={namedSections} cardsByName={previewCardsByName} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
       <DeckAccessSummary onExplore={CALCULATORS_ENABLED ? exploreCard : undefined} mainLines={namedSections.main} cardsByName={cardsByName} />
       <Panel>
@@ -285,15 +267,6 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
         </div>
       )}
 
-      {[...synergyReadiness.filter(entry => entry.status === "Fragile" || entry.status === "Unlikely").map(entry => ({ key: `synergy:${entry.key}`, label: entry.label, status: entry.status, support: entry.enablerCards, payoffs: entry.payoffCards, supportLabel: "Enablers", payoffLabel: "Payoffs" })),
-        ...dependencyReadiness.filter(entry => entry.status !== "Supported").map(entry => ({ key: `dependency:${entry.key}`, label: entry.label, status: entry.status, support: entry.producers, payoffs: entry.consumers, supportLabel: "Support", payoffLabel: "Consumers" }))].map(entry => <Panel key={entry.key} className="mt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">{entry.label}</h3><span className="text-xs text-ctp-yellow">{entry.status}</span></div>
-          <p className="mt-1 text-xs text-ctp-subtext1">Detected pool · Main and Material</p>
-          <div className="mt-3 grid gap-4 md:grid-cols-2">{[{ label: entry.supportLabel, lines: entry.support }, { label: entry.payoffLabel, lines: entry.payoffs }].map(group => <section key={group.label}>
-            <h4 className="mb-2 text-xs font-medium">{group.label} · {group.lines.reduce((sum, line) => sum + line.quantity, 0)} copies</h4>
-            {group.lines.length ? <AssociatedCards lines={group.lines} cardsByName={cardsByName} label={group.label} /> : <p className="text-xs text-ctp-yellow">No {group.label.toLowerCase()} detected</p>}
-          </section>)}</div>
-        </Panel>)}
     </>
   );
 

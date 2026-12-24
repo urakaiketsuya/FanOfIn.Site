@@ -1,14 +1,12 @@
 import { rangeText } from './reportFormatting';
 import { useMemo } from 'react';
-import { computeDefenseReport, compareDefenseReports, hasDefenseSources, type AnalyticsDeck, type Card } from '@gatcg/shared';
+import { type computeDefenseReport, compareDefenseReports, hasDefenseSources, type AnalyticsDeck, type Card } from '@gatcg/shared';
 import ForecastResult, { ForecastChance } from './ForecastResult';
 import AssociatedCards from '../../components/AssociatedCards';
 import Panel from '../../components/ui/Panel';
 
-type Props = { deck: AnalyticsDeck; cardsByName: Map<string, Card> };
 const percent = (value: number) => `${Math.round(value * 100)}%`;
-export default function DefenseReport({ deck, cardsByName }: Props) {
-  const report = useMemo(() => hasDefenseSources(deck) ? computeDefenseReport(deck, cardsByName) : null, [deck, cardsByName]);
+export default function DefenseReport({ deck, cardsByName, report }: { deck: AnalyticsDeck; cardsByName: Map<string, Card>; report: ReturnType<typeof computeDefenseReport> }) {
   if (!report || report.status !== 'ready') return null;
   return <Panel data-component="DefenseReport"><h3 className="mb-1 text-lg font-semibold">Defense & recovery</h3><p className="mb-5 text-xs text-ctp-subtext1">Going first · one response window</p>
     {report.scenarios.filter(s => s.cards.length > 0).map(scenario => {

@@ -1,10 +1,8 @@
 import { rangeText, percent } from './reportFormatting';
-import { useMemo } from 'react';
-import { computeTonorisDrawReport, type AnalyticsDeck, type Card } from '@gatcg/shared';
+import { type computeTonorisDrawReport, type AnalyticsDeck, type Card } from '@gatcg/shared';
 import Panel from '../../components/ui/Panel';
 import ForecastResult, { ForecastRange, ForecastChance } from './ForecastResult';
-export default function TonorisDrawReport({ deck, cardsByName }: { deck: AnalyticsDeck; cardsByName: Map<string, Card> }) {
-  const report = useMemo(() => computeTonorisDrawReport(deck, cardsByName), [deck, cardsByName]);
+export default function TonorisDrawReport({ deck, cardsByName, report }: { deck: AnalyticsDeck; cardsByName: Map<string, Card>; report: ReturnType<typeof computeTonorisDrawReport> }) {
   if (!report) return null;
   if (report.missing.length) return null;
   const early = report.points[2], late = report.points[4];
