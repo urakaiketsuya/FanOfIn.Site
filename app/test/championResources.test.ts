@@ -113,3 +113,83 @@ test('innate Fatestone events are explicit and inactive stones cannot contribute
   assert.equal(scenario([guo, ruby], ['Searing Truth', 'Clash of Fates'],
     { innate: 5, clash: 1 }).metrics['Transformation delayed by Clash chance'], 1);
 });
+
+test('Lorraine counts printed Sword durability once and removes the returned Sword from Crux power', () => {
+  const material = ['Lorraine, Wandering Warrior', 'Lorraine, Crux Knight', 'Lorraine, Spirit Ruler', 'Sword of Seeking'];
+  const r = scenario(material, ['Clean Cut', 'Gleaming Cut'], { used: 1 });
+  assert.deepEqual([r.generated, r.spent, r.remaining], [5, 1, 4]);
+  assert.equal(r.metrics['Zero-memory weapon targets'], 1);
+  assert.equal(r.metrics['Main attacks per Material weapon'], 2);
+  assert.equal(r.metrics['Crux Knight power bonus'], 0);
+  assert.equal(r.access?.[1].copies, 1);
+  assert.equal(scenario(material, ['Clean Cut'], { returnSword: 0 }).metrics['Crux Knight power bonus'], 1);
+  assert.equal(scenario(material, ['Clean Cut'], { banished: 0 }).generated, 2);
+});
+
+test('Honed replacement draws include misses, cap at three and need a Sword', () => {
+  const honed = ['Lorraine, Honed Operative', 'Lorraine, Blademaster'];
+  const main = Array(4).fill('Gleaming Cut');
+  assert.equal(scenario(honed, main).generated, 0);
+  const material = [...honed, 'Sword of Seeking'];
+  assert.equal(scenario(material, main, { redraw: 5, kills: 1 }).generated, 5);
+  const r = scenario(material, ['Gleaming Cut', 'Harvest Herbs'], { redraw: 1, kills: 2 });
+  assert.ok(Math.abs(r.generated - 2.5) < .04);
+  assert.equal(r.metrics['On Kill draws'], 2);
+});
+
+test('Arrow needs an equipped Aetherwing and consumes all charges on one attack', () => {
+  const material = ['Diana, Aether Dilettante', "Diana, Judgment's Arrow", 'Aquamirage Whisper'];
+  const main = Array(3).fill('Burning Aethercharge');
+  assert.equal(scenario(material, main).generated, 0);
+  const r = scenario(material, main, { distant: 1, fire: 1 });
+  assert.deepEqual([r.generated, r.spent, r.metrics['Arrow memory draws']], [2, 2, 2]);
+  assert.equal(scenario(material, main, { wing: 1, seen: 1 }).remaining, 1);
+});
+
+test('Duelist and Cursebreaker share Material Bullets and Gun loads require a weapon', () => {
+  const material = ['Diana, Cursebreaker', 'Diana, Deadly Duelist', 'Plated Bullet', 'Cascading Round'];
+  const main = ['Focusing Round'];
+  assert.equal(scenario(material, main, { curses: 4 }).generated, 0);
+  material.push('Prototype Pistol');
+  assert.equal(scenario(material, main, { curses: 3 }).generated, 2);
+  const r = scenario(material, main, { curses: 5, shots: 4 });
+  assert.equal(r.metrics['Curses banished'], 5);
+  assert.equal(r.metrics['Cursebreaker Bullets taken'], 1);
+  assert.equal(r.spent, 3);
+  assert.equal(scenario(material, main, { curses: 4, duelist: 0 }).metrics['Cursebreaker Bullets taken'], 2);
+});
+
+test('Gather matches the six equally likely Herbs and spends at most one pair', () => {
+  const material = ['Arisanna, Master Alchemist'];
+  for (const [other, chance] of [1/6, 4/9, 13/18, 49/54, 319/324, 1].entries()) {
+    const r = scenario(material, ['Harvest Herbs'], { other });
+    assert.ok(Math.abs(r.metrics['Same-name pair chance'] - chance) < 1e-10);
+    assert.ok(Math.abs(r.spent - 2 * chance) < .001);
+  }
+  const r = scenario([...material, 'Arisanna, Herbalist Prodigy'], ['Harvest Herbs'], { plays: 1, draw: 0 });
+  assert.equal(r.remaining, 5);
+});
+
+test('Starcalling saves one best cost and Arbiter checks one random top card by quantity', () => {
+  const material = ['Arisanna, Astral Zenith', 'Arisanna, Lucent Arbiter'];
+  const main = ['Cometfall', 'Cometfall', 'Harvest Herbs'];
+  const r = scenario(material, main, { target: 5 });
+  assert.equal(r.metrics['Zenith reserve saved this turn'], 2);
+  assert.ok(Math.abs(r.metrics['Lucent Arbiter match chance'] - 2/3) < 1e-10);
+  const one = scenario(material, main, { glimpse: 1 });
+  assert.ok(Math.abs(one.metrics['Starcalling option chance'] - 2/3) < .04);
+});
+
+test('optional load effects only use charges left after Arrow', () => {
+  const material = ["Diana, Judgment's Arrow", 'Aquamirage Whisper'];
+  const r = scenario(material, Array(3).fill('Burning Aethercharge'), { wing: 1, loads: 3 });
+  assert.equal(r.access?.[2].copies, 3);
+  assert.equal(r.generated, 3);
+  assert.equal(r.metrics['Arrow memory draws'], 2);
+});
+
+test('Gather includes mid-sentence effects and leaves variable counts to the scenario', () => {
+  const r = scenario(['Arisanna, Herbalist Prodigy'], ['Nurture Crops', 'Cultivate', 'Waterveil Apostle'], { plays: 3 });
+  assert.equal(r.generated, 5);
+  assert.equal(r.access?.[0].copies, 2);
+});

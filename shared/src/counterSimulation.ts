@@ -17,7 +17,7 @@ export class CounterBalance {
 /** One array entry per physical copy. Partial Fisher-Yates, seeded for repeatable previews. */
 export function simulateCounters<T>(
   pool: readonly T[], seen: number, thresholds: readonly number[],
-  resolve: (seenCards: readonly T[], balance: CounterBalance) => Record<string, number>,
+  resolve: (seenCards: readonly T[], balance: CounterBalance, quantile: number) => Record<string, number>,
 ) {
   const samples = 4096;
   const count = Math.min(whole(seen), pool.length);
@@ -33,7 +33,7 @@ export function simulateCounters<T>(
     }
     cards.length = count;
     const balance = new CounterBalance();
-    const metrics = resolve(cards, balance);
+    const metrics = resolve(cards, balance, (trial + 0.5) / samples);
     for (const key in metrics) totals[key] = (totals[key] ?? 0) + metrics[key];
     generated += balance.generated;
     spent += balance.spent;

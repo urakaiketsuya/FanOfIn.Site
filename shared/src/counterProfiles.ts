@@ -1,3 +1,4 @@
+import { championEconomies } from './championEconomies.js';
 import { levelProfile, questProfile, range, silvieProfile, toggle, zanderProfile } from './championResourceProfiles.js';
 import type { Card } from './api-types.js';
 import { aggregateLines, fixtureAccess, whole, type AnalyticsDeck } from './fixtureResources.js';
@@ -28,10 +29,12 @@ export type CounterProfile = {
   materialSource?: string;
   programAccess?: boolean;
   usesSongs?: boolean;
+  keepMisses?: boolean;
+  usesMaterial?: boolean;
   showSource?: (score: number) => boolean;
   /** Zero excludes a card. Positive values encode its contribution or category. */
   source: (card: Card) => number;
-  resolve: (hits: readonly number[], balance: CounterBalance, options: Settings) => Record<string, number>;
+  resolve: (hits: readonly number[], balance: CounterBalance, options: Settings, quantile: number) => Record<string, number>;
 };
 
 export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>): CounterProfile[] {
@@ -224,7 +227,7 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
       };
     },
   });
-  return profiles;
+  return profiles.concat(championEconomies(deck, catalog));
 }
 
 // Exact sampling without replacement. Track only the three outcomes needed
@@ -245,7 +248,8 @@ export function profileForecast(profile: CounterProfile, deck: AnalyticsDeck, ca
   const main = aggregateLines(deck.main).sort((a, b) => a.name.localeCompare(b.name));
   if (!main.length) return { error: 'Add Main cards to forecast counters.' } as const;
   if (!catalog.size) return { error: 'Loading card data…' } as const;
-  const required = profile.usesSongs ? [...main, ...aggregateLines(deck.song ?? [])] : main;
+  const required = profile.usesSongs ? [...main, ...aggregateLines(deck.song ?? [])] : [...main];
+  if (profile.usesMaterial) required.push(...aggregateLines(deck.material));
   const missing = required.find(line => !catalog.has(line.name));
   if (missing) return { error: 'Missing card data for ' + missing.name } as const;
   const pool: number[] = [];
@@ -260,8 +264,8 @@ export function profileForecast(profile: CounterProfile, deck: AnalyticsDeck, ca
       profile.programAccess ? 7 : 10, pool.length), ...profile.controls];
   const values: Settings = {};
   for (const control of controls) values[control.key] = Math.min(control.max, whole(input[control.key] ?? control.initial));
-  const forecast = simulateCounters(pool, values.seen ?? 0, profile.thresholds, (cards, balance) =>
-    profile.resolve(cards.filter(Boolean), balance, values));
+  const forecast = simulateCounters(pool, values.seen ?? 0, profile.thresholds, (cards, balance, quantile) =>
+    profile.resolve(profile.keepMisses ? cards : cards.filter(Boolean), balance, values, quantile));
   const visible = controls.filter(({ key }) => {
     if (values.grim === 0 && ['awake', 'kill'].includes(key)) return false;
     if (values.active === 0 && ['innate', 'events', 'transform'].includes(key)) return false;
