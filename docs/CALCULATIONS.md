@@ -8084,3 +8084,27 @@ Domains from costs 5, 6 and 4, floored at zero. The first two each produce
 one token and Protection offers two prevention. Creation's Will instead
 replaces all selected summons with Greatswords. Each sacrifice transfers
 three printed power to a separate weapon assumed available.
+
+### Compile chains and alternate lineages
+
+These optional scenarios share the same Main sample as each champion's baseline.
+They do not resample replacement draws or infer legal turns, costs or targets.
+
+- Beatrice retains the exact Program access distribution. After one Architect
+  entry, a deployed CPU Bot can compile one only if stock is empty. Each
+  Instantiation in compile mode can take one further unused Program. Both draw
+  into memory. Assume deployed Automatons in sampled order up to the board cap
+  (all seen for Architect alone). For Directive, treat earlier spending as
+  compiled Programs sent to the graveyard, capped by stock including prior
+  Programs. Each deployed Hiemal Droid can then recompile one distinct spent
+  Program before Directive pays. Neither recovery nor Servitors add memory draws.
+- With Rapture's Embrace and a compatible Water Spirit, reserve the first two
+  seen cards for Nico's entry. Put at most one qualifying Floating Memory in
+  the graveyard and exclude the bottomed card. Whiplash still requires an
+  actual banishment for lash. Turn off entry for another Spirit or opening.
+- Ciel allocates up to the selected number of omens before Omenbringer. Cap
+  its memory draws at available discards. Only later omens trigger Mirage
+  damage. Six total omens measures the release threshold, before activation.
+- Tristan can enter Shadowdancer directly or follow Shadowreaver with it.
+  Only the latter grants two same-level draws. Stopping at Shadowreaver
+  skips both the preparation gain and redirect.
