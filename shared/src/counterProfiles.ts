@@ -1,22 +1,18 @@
+import { levelProfile, questProfile, range, silvieProfile, toggle, zanderProfile } from './championResourceProfiles.js';
 import type { Card } from './api-types.js';
-import { aggregateLines, whole, type AnalyticsDeck } from './fixtureResources.js';
+import { aggregateLines, fixtureAccess, whole, type AnalyticsDeck } from './fixtureResources.js';
 import { simulateCounters, type CounterBalance } from './counterSimulation.js';
 import { computeFloatingMemory } from './floatingMemory.js';
 
 type Settings = Record<string, number>;
 type Control = { toggle?: boolean; key: string; label: string; initial: number; max: number };
-const range = (key: string, label: string, initial = 2, max = 10): Control => ({ key, label, initial, max });
-const toggle = (key: string, label: string, active = false) => ({ ...range(key, label, Number(active), 1), toggle: true });
 const plays = range('plays', 'Source cards resolved');
-// The supported preparation amounts fit in the low bits. Keep the action flag
-// with the sampled copy so a returned card must also have resolved.
-const assassinAction = 1 << 8;
 const preparation = new Map([
+  ['Uncover the Plot', 2], ['Mark the Target', 1], ['Set the Traps', 1],
   ['Accepted Contract', 3], ['Elucidate Plans', 2],
   ['Blackmarket Broker', 1], ['Corhazi Outlook', 1], ['Corhazi Trapper', 1],
   ['Drifting Rogue', 1], ['Strategic Planning', 1], ['Sinister Composure', 1], ['Winbless Lookout', 1],
 ]);
-const quest = new Set(["Journey's Beginning", 'Searing Truth', 'Whirlwind Threads', 'Fatestone of Progress']);
 const enlighten = new Set(['Channel the Wind', 'Empowering Enlightenment', 'Lu Xun, Enlightened Sage']);
 const ally = (card: Card, subtype: string) => card.types.includes('ALLY') && card.subtypes.includes(subtype);
 const mage = (card: Card) => card.types.includes('ACTION') && card.classes.includes('MAGE');
@@ -28,7 +24,8 @@ export type CounterProfile = {
   unit: string;
   thresholds: number[];
   controls: Control[];
-  fixed?: boolean;
+  pools?: { label: string; matches: (value: number) => boolean }[];
+  materialSource?: string;
   programAccess?: boolean;
   usesSongs?: boolean;
   showSource?: (score: number) => boolean;
@@ -89,22 +86,7 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
     },
   });
 
-  const scion = 'Guo Jia, Blessed Scion', favored = "Guo Jia, Heaven's Favored";
-  add({
-    champion: has(scion) ? scion : has(favored) ? favored : 'Guo Jia, Chosen Disciple', title: 'Quest', unit: 'quest', thresholds: [1, 2, 3, 5],
-    controls: [plays, ...(has(scion) ? [toggle('scion', 'Take two quest instead of drawing', true)] : []),
-      ...(has(favored) ? [toggle('favored', 'Take three quest instead of recovery', true)] : []),
-      ...(has('Portentous Tanggu') ? [toggle('tanggu', 'Materialize Portentous Tanggu')] : []),
-      toggle('clash', 'Pay one quest for a seen Clash of Fates')],
-    source: c => quest.has(c.name) ? 1 : c.name === 'Clash of Fates' ? 2 : 0,
-    resolve(hits, b, v) {
-      const direct = Math.min(v.plays, hits.filter(x => x === 1).length);
-      b.gain(2 * (v.scion ?? 0) + 3 * (v.favored ?? 0) + (v.tanggu ?? 0) + direct);
-      const ready = hits.includes(2) && b.available >= 1;
-      if (v.clash && ready) b.pay(1);
-      return { 'Quest from Main': direct, 'Clash of Fates payment chance': Number(ready) };
-    },
-  });
+  add(questProfile(has));
 
   const archmage = has('Rai, Archmage');
   add({
@@ -154,24 +136,7 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
     },
   });
 
-  const executor = has('Zander, Deft Executor');
-  add({
-    champion: 'Zander, Prepared Scout', title: 'Zander preparation', unit: 'preparation', thresholds: [1, 2, 3, 4],
-    controls: [plays, ...(executor ? [toggle('return', 'Return a resolved Assassin action')] : [])],
-    source: c => {
-      const n = preparation.get(c.name);
-      return n && c.types.includes('ACTION') && c.classes.includes('ASSASSIN') ? n | assassinAction : n ?? 0;
-    },
-    resolve(hits, b, v) {
-      b.gain(1);
-      for (const n of hits.slice(0, v.plays)) b.gain(n & ~assassinAction);
-      if (executor) b.gain(2);
-      const ready = executor && hits.slice(0, v.plays).some(n => n & assassinAction);
-      if (ready && v.return) b.pay(1);
-      if (has("Zander, Corhazi's Chosen")) b.gain(1);
-      return { 'Deft Executor return chance': Number(ready) };
-    },
-  });
+  add(zanderProfile(has, preparation));
 
   add({
     champion: 'Lorraine, Arclight Saber', title: 'Static on Lorraine', unit: 'static', thresholds: [4, 6, 8, 10],
@@ -222,33 +187,8 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
     },
   });
 
-  add({
-    fixed: true, champion: 'Merlin, Kingslayer', title: 'Kingslayer', unit: 'level counters', thresholds: [2, 4, 6],
-    controls: [range('starting', 'Level counters before recollection', 0), range('phases', 'Recollection phases')],
-    source: () => 0,
-    resolve(_hits, b, v) {
-      b.gain(v.starting + v.phases);
-      return {
-        'Cards drawn': Math.floor(b.available / 2) - Math.floor(v.starting / 2),
-        'Latest attack power bonus': v.phases > 0 && b.available % 2 === 0 ? 2 : 0,
-      };
-    },
-  });
-
-  const wilds = 'Silvie, Wilds Whisperer', slime = 'Silvie, Slime Sovereign';
-  add({
-    champion: has(slime) ? slime : wilds, title: 'Silvie ally buffs', unit: 'buffs', thresholds: [1, 2, 3],
-    controls: [...(has(wilds) ? [toggle('wilds', 'Play an Animal or Beast on entry', true)] : []),
-      ...(has(slime) ? [toggle('slime', 'Play a Slime on entry', true)] : [])],
-    source: c => Number(has(wilds) && (ally(c, 'ANIMAL') || ally(c, 'BEAST'))) + 2 * Number(has(slime) && ally(c, 'SLIME')),
-    resolve(hits, b, v) {
-      const slimeIndex = v.slime ? hits.findIndex(n => n === 2) : -1;
-      const selected = v.slime && slimeIndex < 0 ? hits.indexOf(3) : slimeIndex;
-      const animal = v.wilds && hits.some((n, i) => i !== selected && (n & 1));
-      b.gain((animal ? 1 : 0) + (selected >= 0 ? 2 : 0));
-      return { 'Allies buffed': (animal ? 1 : 0) + Number(selected >= 0) };
-    },
-  });
+  add(levelProfile(has, catalog));
+  add(silvieProfile(has));
 
   const architect = 'Beatrice, Program Architect', directive = 'Beatrice, Master Directive';
   const team = has(directive);
@@ -315,17 +255,24 @@ export function profileForecast(profile: CounterProfile, deck: AnalyticsDeck, ca
     if (score && (profile.showSource?.(score) ?? true)) contributors.push(line);
     for (let i = 0; i < line.quantity; i++) pool.push(score);
   }
-  const controls = profile.fixed ? profile.controls :
+  const controls: Control[] =
     [range('seen', 'Main cards seen',
       profile.programAccess ? 7 : 10, pool.length), ...profile.controls];
   const values: Settings = {};
   for (const control of controls) values[control.key] = Math.min(control.max, whole(input[control.key] ?? control.initial));
   const forecast = simulateCounters(pool, values.seen ?? 0, profile.thresholds, (cards, balance) =>
     profile.resolve(cards.filter(Boolean), balance, values));
-  const visible = controls.filter(control =>
-    !(Object.hasOwn(values, 'grim') && !values.grim && ['awake', 'kill'].includes(control.key)));
+  const visible = controls.filter(({ key }) => {
+    if (values.grim === 0 && ['awake', 'kill'].includes(key)) return false;
+    if (values.active === 0 && ['innate', 'events', 'transform'].includes(key)) return false;
+    return true;
+  });
   const programs = profile.programAccess
     ? programAccess(pool.length, pool.filter(score => score === 2).length, values.seen)
     : undefined;
-  return { controls: visible, values, contributors, forecast, programs };
+  const access = profile.pools?.map(({ label, matches }) => {
+    const copies = pool.filter(matches).length;
+    return { label, copies, size: pool.length, chance: fixtureAccess(pool.length, copies, values.seen) };
+  });
+  return { controls: visible, values, contributors, forecast, programs, access };
 }

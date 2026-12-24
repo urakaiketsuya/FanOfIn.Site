@@ -7883,19 +7883,19 @@ lists below are intentionally bounded and do not model every conditional card in
 |---|---|
 | Casella | Convert Volant Songstress's entry Empower 2, selected Main cards whose text begins with fixed Empower N, then Wistful Refrain's entry Empower 2. The entry toggle controls both entries. Check the five-aria draw before optionally paying the cheapest listed Song's printed aria cost. Ignore repeat, replacement and Premiere effects. |
 | Merlin, Memorite Vassal | Add Quiet Refraction's entry two and Molten Echo's one directly to Fractured Memories. Assume a single opposing champion receives one per complete recollection group of three, two from Amethyst's Glow and three per Seep Into the Mind. On a selected hit move that stack once, dealing three if at least three moved. Glow costs max(0, 9 − mastery sheen). |
-| Guo Jia | Take two from Blessed Scion and three from Heaven's Favored independently, with one optional Portentous Tanggu. Count one each from Journey's Beginning, Searing Truth, Whirlwind Threads and Fatestone of Progress. Optionally pay one for a seen Clash of Fates with a legal target. |
+| Guo Jia | Count optional Blessed Scion (+2), Heaven's Favored (+3) and Portentous Tanggu (+1), Main sources and the active Fatestone below. Pay for Clash of Fates before testing transformation. |
 | Rai | Start with two from Spellcrafter. Assign Mage actions to distinct turns up to the Archmage limit, gaining one on the first each turn. Try one Mana Weaver copy while the first affordable Mage Spell is on the stack. Channel the Wind, Empowering Enlightenment and Lu Xun each grant one on resolution. Count original resolutions only. Optionally pay three for one draw afterwards. This is a separate checkpoint from the sequenced Rai draw simulation. |
 | Tristan | Choose Underhanded's one, then resolve preparation sources. Hired Blade checks two and four before Shadowdancer. Alternatively Grim Stalker gains one per selected awake end phase and can pay three on an ally hit. Shadowdancer adds one and can pay two to redirect a qualifying attack. |
-| Zander | Start with Prepared Scout's one. Resolve preparation sources, add two from Deft Executor and optionally pay one to return a resolved Assassin action from this sample. Corhazi's Chosen adds one afterwards. |
+| Zander | Prepared Scout adds one, then resolve preparation sources. Deft Executor adds two and may spend one for an eligible Assassin action or attack in the graveyard. Corhazi's Chosen adds one afterwards. |
 | Lorraine | Arclight Saber gets LV plus up to seven seen Arcane cards assumed banished. Reserve selected Charge Static copies for casting at LV before allocating banishment. Each cast targets Lorraine. Optionally spend one after combat damage. Apply one Onslaught discount per remaining pair, capped at four. |
 | Ciel | Each available card can fund one omen. Use selected Unforgotten Will activations first, then Loyal Valet end phases and optional Condemned Trinket. Servile Possessions gives +1/+2/+3 at 1/3/5 omens and draws into memory at five. Count two damage per new omen only if Mirage's Grave was active throughout. |
 | Nico | Restrict the existing Floating Memory classifier to Nico and Guardian. Assume up to the specified number of qualifying seen cards reached the graveyard and were banished. Each grants one lash, with one optional Magebane Lash entry. Multiply the result by subsequent champion hits for potential mill. |
-| Merlin, Kingslayer | Use starting level counters and recollection count directly. Count new even totals as floor(final / 2) − floor(start / 2). Only a final even recollection gives the latest attack bonus. |
-| Silvie | Wilds Whisperer buffs one seen Animal or Beast ally by one. Slime Sovereign buffs one seen Slime ally by two. Assume separate entry windows, assigning distinct copies to maximize buffs. |
+| Merlin, Memory Thief and Kingslayer | Combine other starting counters and Memory Thief gains before Kingslayer recollections. Count new even totals as floor(final / 2) − floor(start / 2). Only a final even recollection gives the latest attack bonus. |
+| Silvie | Wilds Whisperer buffs one Animal or Beast ally by one. With the Pack checks the retained board. Slime Sovereign buffs a separate Slime ally by two. |
 | Beatrice | Combine deployed Automaton allies and existing Automaton tokens. A paid Master Directive activation adds two Servitors before testing seven. If met, each Automaton receives one buff. |
 
-Shared preparation sources give three from Accepted Contract, two from Elucidate Plans,
-and one from Blackmarket Broker, Corhazi Outlook, Corhazi Trapper, Drifting Rogue,
+Shared preparation sources give three from Accepted Contract, two from Elucidate Plans or Uncover the Plot,
+and one from Mark the Target, Set the Traps, Blackmarket Broker, Corhazi Outlook, Corhazi Trapper, Drifting Rogue,
 Strategic Planning, Sinister Composure or Winbless Lookout. Only base effects count.
 
 ### Beatrice compile ratio and joint readiness
@@ -7916,3 +7916,50 @@ one compiled card consumes one, summons two Servitors and checks the seven-ally
 threshold. Without Program Architect, all fuel must come from the other compiled
 cards setting. Later entries, graveyard compilation, Scavenge and activation costs
 are not independently simulated.
+
+### Champion resource access and conversion
+
+For each displayed pool, count matching Main copies K among N. The exact chance of
+seeing at least one in n draws is 1 − C(N−K,n)/C(N,n), via fixtureAccess. Overlapping
+pools can each count the same card. Joint results use the same physical copies in
+each of the 4,096 seeded samples. The scenarios condition on successful plays,
+legal targets and the selected board or graveyard state.
+
+**Guo Jia.** Select the lowest-cost Fabled Fatestone in Material. Assume it is active
+with Chosen Disciple unless disabled. Without Disciple, opt in to that stone. Direct
+sources are Journey's Beginning, Searing Truth, Whirlwind Threads and Fatestone of
+Progress. Process the first eligible sources in sample order up to the resolution
+limit. A single Searing Truth can grant one printed counter and one Ruby trigger.
+The trigger pool covers the following reviewed events.
+
+| Stone | Transform | Main effects counted |
+|---|---:|---|
+| Ruby | 7 | One Fire noncombat damage event per Searing Truth, Vermilion Decree, Blazing Throw, Demolition or Fiery Interference resolving against a unit. |
+| Emerald | 8 | One suppression per Zephyr, Winds of Destiny, Verdigris Decree, Cyclonic Fatestone, Baby Green Slime or Aella, Zephyr's Hand. |
+| Sapphire | 9 | One self-mill event per Tidestone Bovine, Fractal of Rain, Fractal of Polar Depths, Primordial Ritual or Set the Traps, regardless of positive batch size. |
+| Azurite | 10 | Two memory cards banished per successful Dungeon Guide. |
+
+Count the stone's own triggers and other successful events separately, both zero
+by default. Emerald's own suppression is once only. Other events exclude those
+already counted. Transform chance measures quest affordability before optional
+transformation payment, assuming the stone can rest. Clash delays transformation
+when it spends the last counter needed. The final balance includes both payments.
+
+**Zander.** Check Assassin class and Action or Attack type independently of printed
+preparation. Eligible preparation cards resolved before Deft Executor go to the
+graveyard once. Other eligible copies can enter via the separate graveyard limit
+(default one), without granting preparation. Allies are never return targets.
+
+**Merlin.** Count unconditional and compatible Mage or Merlin Floating Memory for
+Memory Thief. Move up to the selected number of seen eligible cards to the graveyard,
+preferring non-attacks. Add explicit eligible opponent targets. Gain one counter
+per available activation and distinct target, capped by the smaller count. A card
+sent to the graveyard cannot supply the attack check. The bonus with attack card
+requires an even final recollection and a remaining seen Attack, excluding new draws.
+
+**Silvie.** Maximize Animal and Beast coverage among seen allies kept for With the
+Pack (zero to two slots). One dual-type ally satisfies both conditions. Duplicate
+copies of only one type still yield one draw. The board may include the earlier
+Wilds Whisperer recipient. Reserve non-Slimes first when equivalent. An ally kept
+for With the Pack cannot also enter later for Slime Sovereign. The forecast excludes
+cards newly drawn by With the Pack from the same sample.

@@ -106,7 +106,7 @@ function ProfilePanel({ deck, cardsByName, profile }: Props & { profile: Counter
   const [open, setOpen] = useState(false);
   const result = useMemo(() => profileForecast(profile, deck, cardsByName, input), [profile, deck, cardsByName, input]);
   if (!result.forecast) return <Panel><p role="status">{result.error}</p></Panel>;
-  const { controls, values, forecast, contributors, programs } = result;
+  const { controls, values, forecast, contributors, programs, access } = result;
   const summary = controls.flatMap(({ key, label, toggle }) => {
     if (toggle) return values[key] ? [label] : [];
     return [label + ' ' + values[key]];
@@ -114,6 +114,14 @@ function ProfilePanel({ deck, cardsByName, profile }: Props & { profile: Counter
   return <Panel>
     <section aria-label={profile.title + ' forecast'} className="space-y-3 break-words text-sm tabular-nums">
       <Balance title={profile.title} unit={profile.unit} champion={profile.champion} cardsByName={cardsByName} forecast={forecast} />
+      {profile.materialSource && <p className="font-medium">{profile.materialSource} · {values.active ? 'Active' : 'Inactive'}</p>}
+      {!!access?.length && <div className="space-y-2 rounded-lg bg-ctp-surface0 p-3">
+        <p className="font-medium">At least one in {forecast.seen} cards</p>
+        {access.map(row => <div key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span>{row.label} · {row.copies}/{row.size} ({percent(row.copies / row.size)})</span>
+          <strong>{percent(row.chance)}</strong>
+        </div>)}
+      </div>}
       {programs && <div className="rounded-lg bg-ctp-surface0 p-3" aria-live="polite">
         <p className="font-semibold">Programs · {programs.copies}/{programs.size} Main ({percent(programs.copies / programs.size)})</p>
         <p className="mt-1 text-xs">Programs seen in {values.seen} Main cards</p>
@@ -137,6 +145,7 @@ function ProfilePanel({ deck, cardsByName, profile }: Props & { profile: Counter
                 value={values[key]} onChange={e => setInput({ ...input, [key]: e.target.valueAsNumber })} />
             </label>)}
         <Button variant="ghost" onClick={() => setInput({})}>Reset scenario</Button>
+        {profile.materialSource && <AssociatedCards lines={[{ name: profile.materialSource, quantity: 1 }]} cardsByName={cardsByName} />}
         {contributors.length > 0 && <AssociatedCards lines={contributors} cardsByName={cardsByName} label={profile.title + ' sources'} />}
       </div>}
     </section>
