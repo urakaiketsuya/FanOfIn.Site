@@ -6989,6 +6989,7 @@ Reviewed source contracts (catalog snapshots in `defense-contracts.json`):
 
 | Card | Paid response |
 | --- | --- |
+| Searing Rebuke | Reserve 2, Fire access. Prevent the next three champion damage. |
 | Veiling Breeze | Reserve 1, Wind access; reveal actual Wind cards in memory after its payment. Each paid copy grants a turn-long per-event reduction. The source itself is excluded; Wind deck composition never substitutes for memory. |
 | Crystallized Destiny | Reserve 3; one whole next event per paid copy, scheduled on separate events. No Fatestone/Fatebound objects exist in these supported trajectories, so no discount is claimed. The opponent activation tax is not valued. |
 | Aenean Ward | Reserve 1; a finite two-damage shield on the champion. No class/level restriction on prevention itself. |
@@ -7852,11 +7853,21 @@ Start with two glimmer. Subtract the selected prior spend (0–2), then optional
 listed Scepter of Fascination for two. Count the first N Phantasias seen as still in play.
 With Dreaming Wish, refill to max(current balance, controlled Phantasias) at end phase.
 Resolve each controlled Firebloom Flourish afterwards for one when influence is four or
-less. End phase gain includes both effects. Reaction affordability checks the cheapest
-seen Reaction Spell with a numeric printed reserve cost against that balance. Assume it
-can be reserved in memory, the champion is awake and an opponent-turn activation is
-available. Optionally pay for one such spell before evaluating 2/3/4/5 remaining.
-This standalone scenario does not change the existing defense forecast.
+less. End phase gain includes both effects. After setting aside controlled
+Phantasias, take the first selected number of remaining sampled cards as memory.
+Use the reviewed Spirit element and listed Diao Chan level, including Tera at three.
+Missing Spirit access defaults to Norm. Apply the Frostnip Pirouette and Frostlorn
+Caress discounts and the off-element Flourishing Restoration surcharge. Otherwise
+use printed numeric costs assuming targets and other activation conditions hold.
+A rested champion needs the selected Scepter to wake. Optionally pay once for the
+cheapest affordable memory Reaction Spell during the opponent's turn.
+
+The shared defense window separately tests the same pre-payment memory and glimmer
+against a seven-damage hit or nine existing damage with two opposing allies. Each
+alternative allows one reviewed memory response, in sample order, with no hand
+payments. Searing Rebuke prevents three and its retaliation is outside this metric.
+The independent turn-by-turn defense report still uses two entry glimmer when
+no simulated balance is supplied.
 
 ### Alice, Distorted Queen
 
@@ -7865,8 +7876,15 @@ Resolve the first N direct Main sources once each. Drifting Abysshell, Drown in 
 and Overflow the Barrow each add one, Remnant of Will adds two. Separately add one per
 seen Specter ally assumed to die, up to the death limit. A skipped Abysshell cannot die.
 Rosewinged Hollow's conditional graveyard activation and Overflow's additional mill
-are outside this scenario. End phase mill shows the requested amount X if the mastery
-is used, before library limits. Thresholds 3/6/7 correspond to Countercurrent Raider,
+are outside this scenario. Before the graveyard reset, optionally replay one
+resolved Remnant of Will for one reserve or Drown in Sorrow for two, preferring
+Remnant. No replay uses cards from the subsequent mill. Cap mill at unseen Main
+size, excluding recycled cards at the bottom. For each sample average the expected
+Specter count (mill × unseen Specter fraction) and the hypergeometric chance of
+at least one unseen Specter with Ephemerate text. The latter measures access only.
+A Curse seen does not enter lineage automatically. With Phantom Monarch report
+the chance of seeing any advanced card while unprotected. Each such play would
+cause seven unpreventable damage. Thresholds 3/6/7 correspond to Countercurrent Raider,
 Rosewinged Hollow and maximum Poitier discount. Average Poitier's cost per sample as
 10 − min(7, haunt). Neither the discount nor the mastery consumes counters.
 
@@ -7881,10 +7899,10 @@ lists below are intentionally bounded and do not model every conditional card in
 
 | Champion | Checkpoint sequence and payoffs |
 |---|---|
-| Casella | Convert Volant Songstress's entry Empower 2, selected Main cards whose text begins with fixed Empower N, then Wistful Refrain's entry Empower 2. The entry toggle controls both entries. Check the five-aria draw before optionally paying the cheapest listed Song's printed aria cost. Ignore repeat, replacement and Premiere effects. |
+| Casella | Convert both selected entry Empowers and fixed leading Main Empower effects. Check Wistful Refrain at five before payments. Compare each Song's cost with this balance. Count direct Main Sing effects separately from the optional extra Sing and paid Sky's Cantatrice activations. Exclude conditional Forese and multi-Sing Finale Ultimo. Start face down, pay cheapest first (name breaks ties), then try new Songs in order or repeat the cheapest. Stop at the first failed payment. Skyward Requiem converts two on Premiere only while Volant remains. Banish Wistful first, then Volant. Four distinct Premieres enable Finale. |
 | Merlin, Memorite Vassal | Add Quiet Refraction's entry two and Molten Echo's one directly to Fractured Memories. Assume a single opposing champion receives one per complete recollection group of three, two from Amethyst's Glow and three per Seep Into the Mind. On a selected hit move that stack once, dealing three if at least three moved. Glow costs max(0, 9 − mastery sheen). |
 | Guo Jia | Count optional Blessed Scion (+2), Heaven's Favored (+3) and Portentous Tanggu (+1), Main sources and the active Fatestone below. Pay for Clash of Fates before testing transformation. |
-| Rai | Start with two from Spellcrafter. Assign Mage actions to distinct turns up to the Archmage limit, gaining one on the first each turn. Try one Mana Weaver copy while the first affordable Mage Spell is on the stack. Channel the Wind, Empowering Enlightenment and Lu Xun each grant one on resolution. Count original resolutions only. Optionally pay three for one draw afterwards. This is a separate checkpoint from the sequenced Rai draw simulation. |
+| Rai | Add optional Jewel and Endura gains to two entry counters. Reserve selected Arcane Mage Spells for Storm Seer before plays. Each adds one level. Gain one for the first Mage action on each selected Archmage turn. Optionally draw for three before a copy, check Mana Weaver for four on the stack, then resolve the copy and original without another activation trigger. Careful Study adds five, Peer into Mana adds two plus level, reviewed single-gain sources include Zephyr Assistant's entry only. Optionally buy one final draw and measure Crystal of Argus on remaining counters. Assume legal plays and paid reserve. New draws stay outside the sample. |
 | Tristan | Choose Underhanded's one, then resolve preparation sources. Hired Blade checks two and four before Shadowdancer. Alternatively Grim Stalker gains one per selected awake end phase and can pay three on an ally hit. Shadowdancer adds one and can pay two to redirect a qualifying attack. |
 | Zander | Prepared Scout adds one, then resolve preparation sources. Deft Executor adds two and may spend one for an eligible Assassin action or attack in the graveyard. Corhazi's Chosen adds one afterwards. |
 | Lorraine | Arclight Saber gets LV plus up to seven seen Arcane cards assumed banished. Reserve selected Charge Static copies for casting at LV before allocating banishment. Each cast targets Lorraine. Optionally spend one after combat damage. Apply one Onslaught discount per remaining pair, capped at four. |

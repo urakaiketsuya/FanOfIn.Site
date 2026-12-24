@@ -1,10 +1,12 @@
 import { hasReviewedElementAccess } from './championAccess.js';
 import type { Card } from './api-types.js';
 
-export const DEFENSE_CARDS = ['Veiling Breeze', 'Crystallized Destiny', 'Flourishing Restoration', 'Aenean Ward', 'Spellshield: Arcane', 'Restoring Embers', 'Innervate Knowledge'] as const;
+export const DEFENSE_CARDS = ['Searing Rebuke', 'Veiling Breeze', 'Crystallized Destiny', 'Flourishing Restoration', 'Aenean Ward', 'Spellshield: Arcane', 'Restoring Embers', 'Innervate Knowledge'] as const;
 export interface DefenseState {
   hand: readonly string[]; memory: readonly string[]; graveyard: readonly string[];
   level: number; element: string; advanced: string; mage: boolean; diao: boolean;
+  /** Defaults to Enchantress entry when no simulated balance is supplied. */
+  glimmer?: number;
   /** Objects still available after engine payments. */
   objectReserve?: number; protectionCost?: number; protectionUsesObject?: boolean;
 }
@@ -21,7 +23,7 @@ const known = (name: string) => DEFENSE_CARDS.some(card => card === name);
  */
 export function evaluateDefenseWindow(state: DefenseState, scenario: DefenseScenario, catalog: ReadonlyMap<string, Card>) {
   const hand = [...state.hand], memory = [...state.memory], grave = [...state.graveyard];
-  let objects = state.objectReserve ?? 0, level = state.level, glimmer = state.diao && level >= 1 ? 2 : 0;
+  let objects = state.objectReserve ?? 0, level = state.level, glimmer = state.diao && level >= 1 ? (state.glimmer ?? 2) : 0;
   let championRested = false, breeze = 0, shield = 0, full = 0, recovered = 0, damage = scenario.damage;
   const sources = new Set<string>();
   const activated: string[] = [];
@@ -68,6 +70,7 @@ export function evaluateDefenseWindow(state: DefenseState, scenario: DefenseScen
     }
     sources.add(name); activated.push(name);
     if (name === 'Veiling Breeze') breeze += memory.filter(n => catalog.get(n)?.element === 'WIND').length;
+    if (name === 'Searing Rebuke') shield += 3;
     if (name === 'Aenean Ward') shield += 2;
     if (name === 'Crystallized Destiny' || name === 'Spellshield: Arcane') full++;
     const capacity = name === 'Flourishing Restoration' ? 3 + 3 * Math.min(2, scenario.allies)

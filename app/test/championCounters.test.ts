@@ -66,3 +66,37 @@ test('material access is opt-in and the source limit applies to Phantasias', () 
   assert.equal(run(alice, ['Countercurrent Raider'], { deaths: 0 }).remaining, 2);
   assert.equal(run(alice, ['Countercurrent Raider'], { deaths: 1 }).remaining, 3);
 });
+
+test('memory defense respects rest, Scepter wake, element and glimmer costs', () => {
+  const main = ['Flourishing Restoration'];
+  assert.equal(run(diao, main).metrics.recovered, 0);
+  const r = run(diao, main, { rested: true, useRegalia: true, castReaction: true });
+  assert.deepEqual([r.metrics.recovered, r.spent, r.remaining], [9, 4, 0]);
+  assert.equal(run(diao, ['Aenean Ward'], { rested: true }).metrics.prevented, 0);
+  assert.equal(run(diao, ['Aenean Ward'], { memory: 0 }).metrics.ready, 0);
+  assert.equal(run([...diao, 'Spirit of Fire'], ['Searing Rebuke']).metrics.prevented, 3);
+  assert.equal(run([...diao, 'Spirit of Water'], ['Frostnip Pirouette'], { castReaction: true }).spent, 2);
+});
+
+test('field Phantasias are excluded from memory and simultaneous defenses are alternatives', () => {
+  const r = run(diao, ['Firebloom Flourish', 'Aenean Ward'], { memory: 1, priorSpend: 2, castReaction: true });
+  assert.deepEqual([r.metrics.prevented, r.spent, r.remaining], [2, 3, 0]);
+});
+
+test('Alice replays only a resolved Specter action and mills from unseen copies', () => {
+  const main = ['Remnant of Will', 'Drown in Sorrow'];
+  const r = run(alice, main, { replay: true, reserve: 1 });
+  assert.deepEqual([r.remaining, r.metrics.replayGain, r.metrics.mill], [7, 2, 0]);
+  assert.equal(run(alice, main, { sources: 0, replay: true }).metrics.replayable, 0);
+  assert.equal(run(alice, ['Drown in Sorrow'], { reserve: 1 }).metrics.replayable, 0);
+  const mill = run(alice, [...main, 'Healing Aura'], { seen: 0 });
+  assert.ok(Math.abs(mill.metrics.milledSpecters - 4/3) < 1e-8);
+  assert.equal(mill.metrics.ephemerate, 1);
+});
+
+test('seeing a Curse cannot protect Phantom Monarch until it reaches lineage', () => {
+  const r = run(alice, ['Umbra Sight']);
+  assert.equal(r.metrics.curse, 1);
+  assert.equal(r.metrics.risk, 1);
+  assert.equal(run(alice, ['Umbra Sight'], { cursed: true }).metrics.risk, 0);
+});

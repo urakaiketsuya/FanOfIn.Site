@@ -1,3 +1,4 @@
+import { raiProfile, casellaProfile } from './championSequences.js';
 import { championEconomies } from './championEconomies.js';
 import { levelProfile, questProfile, range, silvieProfile, toggle, zanderProfile } from './championResourceProfiles.js';
 import type { Card } from './api-types.js';
@@ -14,10 +15,7 @@ const preparation = new Map([
   ['Blackmarket Broker', 1], ['Corhazi Outlook', 1], ['Corhazi Trapper', 1],
   ['Drifting Rogue', 1], ['Strategic Planning', 1], ['Sinister Composure', 1], ['Winbless Lookout', 1],
 ]);
-const enlighten = new Set(['Channel the Wind', 'Empowering Enlightenment', 'Lu Xun, Enlightened Sage']);
 const ally = (card: Card, subtype: string) => card.types.includes('ALLY') && card.subtypes.includes(subtype);
-const mage = (card: Card) => card.types.includes('ACTION') && card.classes.includes('MAGE');
-const empower = (card: Card) => Number(/^Empower (\d+)\./i.exec((card.effect ?? '').replaceAll('*', ''))?.[1] ?? 0);
 
 export type CounterProfile = {
   champion: string;
@@ -46,27 +44,9 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
   };
   const songs = aggregateLines(deck.song ?? []).flatMap(({ name }) => {
     const cost = catalog.get(name)?.cost;
-    return cost?.type === 'aria' && Number(cost.value) > 0 ? [Number(cost.value)] : [];
+    return cost?.type === 'aria' && Number(cost.value) > 0 ? [{ name, cost: Number(cost.value) }] : [];
   });
-  const wistful = has('Casella, Wistful Refrain');
-  add({
-    usesSongs: true, champion: 'Casella, Volant Songstress', title: 'Aria', unit: 'aria', thresholds: [1, 2, 3, 5],
-    controls: [range('plays', 'Empower cards converted before leveling'), toggle('entry', 'Convert entry Empower', true),
-      ...(songs.length ? [toggle('song', 'Pay for the cheapest Song')] : [])],
-    source: empower,
-    resolve(hits, b, v) {
-      b.gain(2 * v.entry);
-      for (const amount of hits.slice(0, v.plays)) b.gain(amount);
-      if (wistful) b.gain(2 * v.entry);
-      const metrics: Settings = {};
-      if (wistful) metrics['Wistful Refrain draw chance'] = Number(b.available >= 5);
-      if (songs.length) {
-        metrics['Affordable Songs'] = songs.filter(cost => cost <= b.available).length;
-        if (v.song) b.pay(Math.min(...songs));
-      }
-      return metrics;
-    },
-  });
+  add(casellaProfile(has, songs));
 
   const glow = has("Merlin, Amethyst's Glow");
   add({
@@ -91,28 +71,7 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
 
   add(questProfile(has));
 
-  const archmage = has('Rai, Archmage');
-  add({
-    champion: 'Rai, Spellcrafter', title: 'Enlighten', unit: 'enlighten', thresholds: [3, 4, 6],
-    controls: [range('plays', 'Source cards activated', 3),
-      ...(archmage ? [range('turns', 'Distinct Archmage turns')] : []),
-      ...(has('Rai, Mana Weaver') ? [toggle('copy', 'Spend four on an available spell copy')] : []),
-      toggle('draw', 'Spend three for a draw after copying')],
-    source: c => Number(mage(c)) + 2 * Number(enlighten.has(c.name)) + 4 * Number(mage(c) && c.subtypes.includes('SPELL')),
-    resolve(hits, b, v) {
-      b.gain(2);
-      let triggers = 0, copied = 0;
-      for (const flags of hits.slice(0, v.plays)) {
-        if ((flags & 1) && triggers < (v.turns ?? 0)) { b.gain(1); triggers++; }
-        // The activation must still be on the stack. Its resolution cannot fund its own copy.
-        if (v.copy && !copied && (flags & 4) && b.pay(4)) copied = 1;
-        if (flags & 2) b.gain(1);
-      }
-      const draws = Math.floor(b.available / 3);
-      if (v.draw) b.pay(3);
-      return { 'Archmage triggers': triggers, 'Draws affordable before drawing': draws, 'Spells copied': copied };
-    },
-  });
+  add(raiProfile(has));
 
   const grim = has('Tristan, Grim Stalker'), hired = has('Tristan, Hired Blade');
   const shadow = has('Tristan, Shadowdancer');
