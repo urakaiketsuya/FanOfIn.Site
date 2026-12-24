@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
-  championCounterForecast, counterChampions, defaultCounterScenario,
-  counterProfiles, profileForecast, type CounterProfile, type AnalyticsDeck, type Card, type CounterKind,
+  championCounterForecast, championCalculators, defaultCounterScenario,
+  profileForecast, type CounterProfile, type AnalyticsDeck, type Card, type CounterKind,
 } from '@gatcg/shared';
 import AssociatedCards from '../../components/AssociatedCards';
 import DisclosureChevron from '../../components/DisclosureChevron';
@@ -171,11 +171,10 @@ function ProfilePanel({ deck, cardsByName, profile }: Props & { profile: Counter
 }
 
 export default function ChampionCounterReport(props: Props) {
-  const profiles = useMemo(() => counterProfiles(props.deck, props.cardsByName), [props.deck, props.cardsByName]);
+  const calculators = useMemo(() => championCalculators(props.deck, props.cardsByName), [props.deck, props.cardsByName]);
   return <>
-    {(Object.keys(counterChampions) as CounterKind[]).map(kind =>
-      props.deck.material.some(line => line.quantity > 0 && line.name === counterChampions[kind])
-        ? <CounterPanel key={kind} kind={kind} {...props} /> : null)}
-    {profiles.map(profile => <ProfilePanel key={profile.champion} profile={profile} {...props} />)}
+    {calculators.map(entry => entry.engine === 'counter'
+      ? <CounterPanel key={entry.id} kind={entry.kind} {...props} />
+      : <ProfilePanel key={entry.profile.champion} profile={entry.profile} {...props} />)}
   </>;
 }

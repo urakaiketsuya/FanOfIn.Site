@@ -11,7 +11,8 @@ export function raiProfile(has: Has): CounterProfile {
   const archmage = has('Rai, Archmage'), weaver = has('Rai, Mana Weaver'), storm = has('Rai, Storm Seer');
   const level = storm || weaver ? 3 : archmage ? 2 : 1;
   return {
-    champion: 'Rai, Spellcrafter', title: 'Enlighten', unit: 'enlighten', thresholds: [3, 4, 6],
+    champion: 'Rai, Spellcrafter', materialSupport: c => ['Jewel of Enlightenment', 'Crystal of Argus', 'Endura, Reimagined', 'Endura, Scepter of Ignition'].includes(c.name),
+    id: 'rai-enlighten', title: 'Enlighten', unit: 'enlighten', thresholds: [3, 4, 6],
     controls: [range('plays', 'Source cards activated', 3),
       ...(archmage ? [range('turns', 'Distinct Archmage turns')] : []),
       ...(storm ? [range('banish', 'Arcane Mage Spells banished before play', 0)] : []),
@@ -70,7 +71,7 @@ export function casellaProfile(has: Has, songs: Song[]): CounterProfile {
   const wistful = has('Casella, Wistful Refrain');
   const ordered = songs.slice().sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
   return {
-    usesSongs: true, champion: 'Casella, Volant Songstress', title: 'Aria', unit: 'aria', thresholds: [1, 2, 3, 5],
+    usesSongs: true, champion: 'Casella, Volant Songstress', id: 'casella-aria', title: 'Aria', unit: 'aria', thresholds: [1, 2, 3, 5],
     controls: [range('plays', 'Empower cards converted before leveling'), toggle('entry', 'Convert entry Empower', true),
       ...(ordered.length ? [toggle('song', 'Use one additional Sing opportunity'),
         range('sings', 'Main Sing effects resolved', 0, 4),

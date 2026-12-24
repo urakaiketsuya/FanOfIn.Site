@@ -25,7 +25,7 @@ export function sourceCountRange(size: number, hits: number, seen: number) {
 const LABELS = { tokens: 'Token producers', prevention: 'Damage prevention', recovery: 'Recovery', draw: 'Extra draw sources', resources: 'Cost & payment support' } as const;
 export type EffectAccessRow = { id: keyof typeof LABELS; label: string; lines: AnalyticsLine[]; material: AnalyticsLine[]; points: { seen: number; access: number; low: number; median: number; high: number }[] };
 /** Reviewed effect families; cards can belong to multiple rows, never summed across rows. */
-export function effectAccessReport(deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>) {
+export function effectAccessPools(deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>) {
   const main = aggregateLines(deck.main), material = aggregateLines(deck.material);
   const champion = material.map(line => catalog.get(line.name)).filter(card => card?.types.includes('CHAMPION')).sort((a, b) => (b?.level ?? 0) - (a?.level ?? 0))[0];
   const rows = calculateCardScenarios({ main, material }, catalog, { ...defaultCardScenario(), classes: champion?.classes ?? [], level: champion?.level ?? 0 });
@@ -36,11 +36,20 @@ export function effectAccessReport(deck: AnalyticsDeck, catalog: ReadonlyMap<str
   }
   // Reviewed catalog summon clauses. Trigger/entry conditions remain on the card.
   for (const name of ['Atmos Armor Type-Ares', 'Automata Genesis', 'Cordelia, Aurous Kaiser', 'Epicurean Institute']) pools.tokens.add(name);
-  const size = copies(main);
-  return { size, unavailable: [...main, ...material].some(line => !catalog.has(line.name)), rows: (Object.keys(LABELS) as (keyof typeof LABELS)[]).flatMap(id => {
+  return (Object.keys(LABELS) as (keyof typeof LABELS)[]).flatMap(id => {
     const lines = main.filter(line => pools[id].has(line.name) && catalog.has(line.name));
     const regalia = material.filter(line => pools[id].has(line.name) && catalog.has(line.name));
-    if (!lines.length && !regalia.length) return [];
-    return [{ id, label: LABELS[id], lines, material: regalia, points: actualDrawCheckpoints(size).map(seen => ({ seen, access: fixtureAccess(size, copies(lines), seen), ...sourceCountRange(size, copies(lines), seen) })) }];
-  }) as EffectAccessRow[] };
+    return lines.length || regalia.length ? [{ id, label: LABELS[id], lines, material: regalia }] : [];
+  });
+}
+
+export function effectAccessReport(deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>) {
+  const main = aggregateLines(deck.main), material = aggregateLines(deck.material);
+  const size = copies(main);
+  const rows: EffectAccessRow[] = effectAccessPools({ main, material }, catalog).map(row => ({
+    ...row, points: actualDrawCheckpoints(size).map(seen => ({
+      seen, access: fixtureAccess(size, copies(row.lines), seen), ...sourceCountRange(size, copies(row.lines), seen),
+    })),
+  }));
+  return { size, unavailable: [...main, ...material].some(line => !catalog.has(line.name)), rows };
 }

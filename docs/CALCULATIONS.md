@@ -8108,3 +8108,27 @@ They do not resample replacement draws or infer legal turns, costs or targets.
 - Tristan can enter Shadowdancer directly or follow Shadowreaver with it.
   Only the latter grants two same-level draws. Stopping at Shadowreaver
   skips both the preparation gain and redirect.
+
+### Deck calculator registry
+
+Call `calculatorRegistry(deck, catalog)` from `@gatcg/shared` for the active calculations, a reverse
+`byCard` index of calculator IDs, and `missing` catalog names. The registry evaluates all applicable
+rules independently. It neither selects one strategy nor runs turn simulations. Rebuild it on both
+sides of a proposed swap, including when a new card activates a previously absent calculation.
+
+| Engine | Activation and card dependencies |
+| --- | --- |
+| Universal | Positive Main size enables draw access, opening hand, element, cost and combat inputs. Main supplies the draw population. Material is recorded separately for deck composition and combat. |
+| Champion | `championCalculators` uses the exact Material gates from the counter profiles and Glimmer/Haunt engines. Stable IDs survive changes in display title and level. Main contributions follow the forecast's source scores and visible pools. Material records the trigger, lineage context, equipment and selected Fatestone. Aria uses payable Song costs. |
+| Keyword | Each recognized Main, Material or Song effect gets its own Imbue, Glimpse, Scavenge, Look, Reveal or Memory entry. One resolving Main copy is removed before testing targets. Imbue uses printed, named or advanced elements. A generic Glimpse leaves target choice open. Variable amounts require scenario input. |
+| Dependency | Prepare groups consumers by threshold with weighted generators. Empower pairs grants with level-scaled damage Spells. Load groups ammunition by compatible weapon family. Missing support stays visible. Material copies never enter Main draw odds. |
+| Resource | Floating Memory checks class and named bonuses, Reservable uses direct keywords, and Deluge tracks its payoff, matching element and self-mill. Resource odds exclude a held Main payoff. |
+| Synergy | Token and subtype groups reuse the deck builder's producer and consumer rules, including its confidence labels. |
+| Scenario and report | Card scenarios and effect pools use existing rule tables. Forese requires the card in Main. Reviewed draw, damage, fuel, defense, recursion and Casella combat policies retain their lineage and card requirements. |
+
+Only positive whole copies count. Duplicate lines combine within a section. Sideboard is excluded.
+A missing Main or Material record suppresses catalog-dependent discovery outside the champion
+panels, which retain their own missing-data messages. One card can occupy several roles or pools.
+Do not sum role rows for deck size. A source is a modeled input, not necessarily a net resource gain.
+Input and lineage links indicate context, not a positive contribution. The reverse index identifies
+direct links, not all changes to probability denominators or historical win-rate lift.

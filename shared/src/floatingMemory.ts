@@ -17,7 +17,7 @@ export interface FloatingMemoryStats {
  * (`[Level 2+]`, `[Sheen 6+]`) – those aren't derivable from a static decklist, so they're
  * deliberately left uncounted rather than guessed at.
  */
-const FLOATING_MEMORY_RE = /(\[([^\]]+)\]\s*)?\*\*Floating Memory\*\*/g;
+const FLOATING_MEMORY_RE = /(\[([^\]]+)\](?:\*\*)?\s*)?\*\*Floating Memory\*\*/g;
 
 export function computeFloatingMemory(
   lines: NamedLine[],

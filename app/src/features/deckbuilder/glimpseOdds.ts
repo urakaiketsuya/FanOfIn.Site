@@ -1,3 +1,5 @@
+import { fixedGlimpseValue } from "@gatcg/shared";
+export { fixedGlimpseValue };
 import type { Card } from "@gatcg/shared";
 
 export interface GlimpseSource { name: string; copies: number; glimpse: number; reserveCost: number | null; }
@@ -9,14 +11,6 @@ function choose(n: number, k: number): number {
   let result = 1;
   for (let i = 1; i <= smaller; i++) result = (result * (n - smaller + i)) / i;
   return result;
-}
-
-/** Fixed Glimpse values only. Variable X/LV effects need game-state input and are not guessed. */
-export function fixedGlimpseValue(card: Card | undefined): number {
-  if (!card?.effect) return 0;
-  let largest = 0;
-  for (const match of card.effect.matchAll(/\bglimpse\s+(\d+)\b(?!\s*\+)/gi)) largest = Math.max(largest, Number(match[1]));
-  return largest;
 }
 
 export function glimpseSources(lines: { name: string; quantity: number }[], cards: Map<string, Card>): GlimpseSource[] {
