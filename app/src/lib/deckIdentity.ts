@@ -107,9 +107,11 @@ export function computeFloatingMemory(
     const card = cardsByName.get(line.name);
     if (!card?.effect) continue;
 
+    // Some printings bold the condition separately from the keyword.
+    const effect = card.effect.replace(/\*\*(\[[^\]]+\])\*\*/g, "$1");
     FLOATING_MEMORY_RE.lastIndex = 0;
     let match: RegExpExecArray | null;
-    while ((match = FLOATING_MEMORY_RE.exec(card.effect)) !== null) {
+    while ((match = FLOATING_MEMORY_RE.exec(effect)) !== null) {
       const condition = match[2];
       if (!condition) {
         base += line.quantity;

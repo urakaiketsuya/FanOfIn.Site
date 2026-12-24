@@ -77,7 +77,13 @@ export function keywordOdds(size: number, matches: number, goal: number, scenari
     : Math.min(size, scenario.kind === "Imbue" ? scenario.hand : scenario.amount);
   const required = scenario.kind === "Glimpse" ? 1 : scenario.kind === "Imbue" ? scenario.amount : scenario.threshold;
   const payable = scenario.kind !== "Imbue" || (scenario.cost >= required && draws >= scenario.cost);
-  const chance = (count: number) => payable ? probabilityAtLeast(size, count, draws, required) : 0;
+  return thresholdOdds(size, matches, draws, required, goal, payable);
+}
+
+export function thresholdOdds(size: number, matches: number, draws: number, required: number, goal: number, payable = true) {
+  if (!payable) return { chance: 0, minimum: null };
+  if (required <= 0) return { chance: 1, minimum: 0 };
+  const chance = (count: number) => probabilityAtLeast(size, count, draws, required);
   let low = 0, high = size + 1;
   while (low < high) {
     const mid = Math.floor((low + high) / 2);
@@ -96,3 +102,4 @@ export function averagePayoff(size: number, matches: number, amount: number, pay
   for (let i = 1; i <= payoff.cap; i++) mean += probabilityAtLeast(size, matches, draws, i);
   return mean * payoff.multiplier;
 }
+export const formatOdds = (value: number) => value > 0.9995 && value < 1 - 1e-12 ? ">99.9%" : (value * 100).toFixed(1) + "%";

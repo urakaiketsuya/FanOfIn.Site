@@ -7496,3 +7496,31 @@ The chance of reaching a selected threshold is the hypergeometric upper tail. Th
 miss rate always means zero matches. Average uncapped payoff is sample size times
 matching fraction times value per hit. For a capped payoff, sum the probabilities of
 at least one through at least the cap before applying the multiplier.
+
+### Resource and graveyard odds
+
+The Resources & graveyard section starts with Main only. The calculation excludes one
+Main copy of a selected Deluge payoff, assumed held or in play. A Material payoff
+does not reduce Main. The separate deck estimate retains the existing expected-value
+forecast by cards seen, including its assumptions about playing actions and self-mill.
+
+- Floating Memory counts printed sources with unconditional, matching class or matching
+  champion bonuses. It assumes the supplied identity applies at payment. Unresolved
+  level, board and other in-game conditions do not contribute. The default scenario
+  mills five cards and asks whether one memory can be paid.
+- Reservable tracks direct printed sources only. Conditional grants and transformations
+  are excluded. The default sample is ten draws. The probability measures source access,
+  assuming the player can deploy drawn cards later. Only awake sources already on the
+  field reduce the displayed immediate reserve cost.
+- Deluge uses the printed element and threshold. The default scenario mills five
+  additional cards. This is a conditional mill calculation, independent of the
+  deck estimate. Change graveyard matches to account for known cards already there.
+
+Remove ready matches, other unavailable matches and known nonmatches from the random
+population. Only ready matches count toward the target. The probability is the
+hypergeometric upper tail for the uncovered amount in the next draws or mills.
+An already covered cost succeeds with an empty library. Average memory covered is
+the expected total available capped at the cost. The optimizer varies the remaining
+matching count at fixed population and leaves known cards unchanged. Scenarios are
+independent. A card banished to pay for memory must be moved out of the graveyard
+count when checking Deluge after payment.

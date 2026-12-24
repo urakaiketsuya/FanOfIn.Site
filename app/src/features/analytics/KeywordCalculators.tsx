@@ -6,19 +6,8 @@ import DisclosureChevron from "../../components/DisclosureChevron";
 import Button from "../../components/ui/Button";
 import Panel from "../../components/ui/Panel";
 import { probabilityAtLeast } from "../deckbuilder/synergyReadiness";
-import { averagePayoff, keywordOdds, keywordSources, type KeywordSource } from "../deckbuilder/keywordOdds";
-
-const percent = (value: number) => value > 0.9995 && value < 1 - 1e-12 ? ">99.9%" : (value * 100).toFixed(1) + "%";
-
-function Slider({ label, value, min = 0, max, change }: {
-  label: string; value: number; min?: number; max: number; change: (n: number) => void;
-}) {
-  return <label className="block">
-    <span className="flex justify-between gap-2">{label}<b>{value}</b></span>
-    <input className="block min-h-control w-full accent-ctp-blue" type="range" aria-label={label}
-      min={min} max={max} value={value} onChange={event => change(event.currentTarget.valueAsNumber)} />
-  </label>;
-}
+import { formatOdds as percent, averagePayoff, keywordOdds, keywordSources, type KeywordSource } from "../deckbuilder/keywordOdds";
+import { Slider } from "./OddsControls";
 
 function Scenario({ source, cards }: { source: KeywordSource; cards: Map<string, Card> }) {
   const { card, pool, targets, size, kind } = source;

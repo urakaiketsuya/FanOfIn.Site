@@ -28,7 +28,7 @@ import {
 import { computeAggressionForecast } from "../../lib/aggressionForecast";
 import { computeBreakthroughDamageVsAverage } from "../../lib/breakthroughDamage";
 import { computeDelugeForecasts } from "../../lib/keywordForecast";
-import { DelugeForecastList } from "../../components/KeywordForecastPanels";
+import ResourceCalculators from "../analytics/ResourceCalculators";
 import { buildDeckBuilderPath, deckBuilderParamsFromDecklist } from "../../lib/deckBuilderLink";
 import { useCardsByNames } from "../events/useCardsByNames";
 import { validateDeck, sideboardPointCost } from "../deckbuilder/validateDeck";
@@ -240,6 +240,7 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
     <>
       <DeckExpectedResults decklist={decklist} championName={championName} format={format} legal={validation.status === "Legal"} />
       <KeywordCalculators deck={namedSections} cardsByName={cardsByName} />
+      <ResourceCalculators main={namedSections.main} cards={cardsByName} champion={championName} classes={identity.classes} forecasts={delugeForecasts} />
       <RaiDrawReport deck={namedSections} cardsByName={cardsByName} />
       <TonorisDrawReport deck={namedSections} cardsByName={cardsByName} />
       <JinFuelReport deck={namedSections} cardsByName={cardsByName} />
@@ -273,12 +274,6 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
         </Panel>
       )}
       <ForeseForecast mainLines={namedSections.main} cardsByName={cardsByName} seen={10} />
-      {delugeForecasts.length > 0 && (
-        <div className="mt-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">Deluge</h3>
-          <div className="mt-2"><DelugeForecastList forecasts={delugeForecasts} /></div>
-        </div>
-      )}
 
       {[...synergyReadiness.filter(entry => entry.status === "Fragile" || entry.status === "Unlikely").map(entry => ({ key: `synergy:${entry.key}`, label: entry.label, status: entry.status, support: entry.enablerCards, payoffs: entry.payoffCards, supportLabel: "Enablers", payoffLabel: "Payoffs" })),
         ...dependencyReadiness.filter(entry => entry.status !== "Supported").map(entry => ({ key: `dependency:${entry.key}`, label: entry.label, status: entry.status, support: entry.producers, payoffs: entry.consumers, supportLabel: "Support", payoffLabel: "Consumers" }))].map(entry => <Panel key={entry.key} className="mt-4">
