@@ -29,6 +29,7 @@ export type CounterProfile = {
   thresholds: number[];
   controls: Control[];
   fixed?: boolean;
+  programAccess?: boolean;
   usesSongs?: boolean;
   showSource?: (score: number) => boolean;
   /** Zero excludes a card. Positive values encode its contribution or category. */
@@ -249,18 +250,55 @@ export function counterProfiles(deck: AnalyticsDeck, catalog: ReadonlyMap<string
     },
   });
 
+  const architect = 'Beatrice, Program Architect', directive = 'Beatrice, Master Directive';
+  const team = has(directive);
   add({
-    champion: 'Beatrice, Master Directive', title: 'Automaton buffs', unit: 'buffs', thresholds: [7, 8, 10],
-    controls: [range('board', 'Automaton allies deployed', 5, 12),
-      range('tokens', 'Existing Automaton tokens', 0), toggle('activate', 'Pay and use a compiled card for two Servitors', true)],
-    source: c => Number(ally(c, 'AUTOMATON')),
-    resolve(hits, b, v) {
-      const board = Math.min(v.board, hits.length) + v.tokens + 2 * v.activate;
-      if (v.activate && board >= 7) b.gain(board);
-      return { 'Automaton allies after activation': board, 'Team buff chance': Number(b.available > 0) };
+    champion: team ? directive : architect, programAccess: true,
+    title: team ? 'Automaton buffs' : 'Program compilation',
+    unit: team ? 'buffs' : 'compiled cards', thresholds: team ? [7, 8, 10] : [1, 2],
+    controls: [
+      ...(has(architect) ? [range('compile', 'Programs to compile on one entry', 2, 2)] : []),
+      ...(team ? [range('prior', 'Other compiled cards available', 0),
+        range('used', 'Compiled cards used earlier', 0),
+        range('board', 'Automaton allies deployed', 5, 12),
+        range('tokens', 'Existing Automaton tokens', 0),
+        toggle('activate', 'Spend one compiled card for two Servitors', true)] : []),
+    ],
+    source: c => c.subtypes.includes('PROGRAM') ? 2 : Number(team && ally(c, 'AUTOMATON')),
+    resolve(hits, b, v): Record<string, number> {
+      const programs = hits.filter(x => x === 2).length;
+      const compiled = Math.min(programs, v.compile ?? 0);
+      if (!team) {
+        b.gain(compiled);
+        return { 'Memory draws on entry': compiled };
+      }
+      const fuel = Math.max(0, v.prior + compiled - v.used);
+      const activate = v.activate && fuel > 0 ? 1 : 0;
+      const board = Math.min(v.board, hits.length - programs) + v.tokens + 2 * activate;
+      if (activate && board >= 7) b.gain(board);
+      return {
+        'Compiled fuel available chance': Number(fuel > 0),
+        'Compiled cards left': fuel - activate,
+        'Automaton allies after activation': board,
+        'Team buff chance': Number(b.available > 0),
+      };
     },
   });
   return profiles;
+}
+
+// Exact sampling without replacement. Track only the three outcomes needed
+// for a single Program Architect entry, independently of the sampled board.
+function programAccess(size: number, copies: number, seen: number) {
+  let none = 1, one = 0, twoPlus = 0;
+  for (let i = 0; i < seen; i++) {
+    const first = none * copies / (size - i);
+    const second = one * Math.max(0, copies - 1) / (size - i);
+    none -= first;
+    one += first - second;
+    twoPlus += second;
+  }
+  return { size, copies, none, one, twoPlus };
 }
 
 export function profileForecast(profile: CounterProfile, deck: AnalyticsDeck, catalog: ReadonlyMap<string, Card>, input: Settings = {}) {
@@ -278,12 +316,16 @@ export function profileForecast(profile: CounterProfile, deck: AnalyticsDeck, ca
     for (let i = 0; i < line.quantity; i++) pool.push(score);
   }
   const controls = profile.fixed ? profile.controls :
-    [range('seen', 'Main cards seen', 10, pool.length), ...profile.controls];
+    [range('seen', 'Main cards seen',
+      profile.programAccess ? 7 : 10, pool.length), ...profile.controls];
   const values: Settings = {};
   for (const control of controls) values[control.key] = Math.min(control.max, whole(input[control.key] ?? control.initial));
   const forecast = simulateCounters(pool, values.seen ?? 0, profile.thresholds, (cards, balance) =>
     profile.resolve(cards.filter(Boolean), balance, values));
   const visible = controls.filter(control =>
     !(Object.hasOwn(values, 'grim') && !values.grim && ['awake', 'kill'].includes(control.key)));
-  return { controls: visible, values, contributors, forecast };
+  const programs = profile.programAccess
+    ? programAccess(pool.length, pool.filter(score => score === 2).length, values.seen)
+    : undefined;
+  return { controls: visible, values, contributors, forecast, programs };
 }

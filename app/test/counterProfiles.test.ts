@@ -87,9 +87,9 @@ test('Silvie grants one entry bonus per eligible window', () => {
 test('Beatrice tests seven Automatons after summoning Servitors', () => {
   const material = ['Beatrice, Master Directive'];
   const main = Array(5).fill('Academy Attendant');
-  assert.equal(run(material, main, { board: 4 }).remaining, 0);
-  assert.equal(run(material, main).remaining, 7);
-  assert.equal(run(material, main, { activate: 0, tokens: 4 }).remaining, 0);
+  assert.equal(run(material, main, { board: 4, prior: 1 }).remaining, 0);
+  assert.equal(run(material, main, { prior: 1 }).remaining, 7);
+  assert.equal(run(material, main, { activate: 0, tokens: 4, prior: 1 }).remaining, 0);
 });
 
 test('Casella blocks partial Song data and missing entries never enable other profiles', () => {
@@ -100,7 +100,7 @@ test('Casella blocks partial Song data and missing entries never enable other pr
 });
 
 test('one Automaton in two cards gives a half chance to reach the buff threshold', () => {
-  const result = run(['Beatrice, Master Directive'], ['Academy Attendant', 'Healing Aura'], { seen: 1, tokens: 4 });
+  const result = run(['Beatrice, Master Directive'], ['Academy Attendant', 'Healing Aura'], { seen: 1, tokens: 4, prior: 1 });
   assert.ok(Math.abs(result.thresholds[0].chance - 0.5) < 0.025);
 });
 
@@ -111,4 +111,42 @@ test('choosing a Tristan branch excludes the other level two effect', () => {
   assert.equal(hired.remaining, 2);
   assert.equal(grim.remaining, 7);
   assert.equal(grim.metrics['Hired Blade cards drawn'], undefined);
+});
+
+const architect = 'Beatrice, Program Architect';
+const directive = 'Beatrice, Master Directive';
+const program = 'Protocol/BLITZ';
+const bot = 'Academy Attendant';
+
+test('compile access counts copies by subtype and excludes Material and Song', () => {
+  const deck = { main: [line(program), line('Kizuna AI, Virtual Artist'), { name: bot, quantity: 2 }],
+    material: [line(architect), line('Programmatica Prime')], song: [line('Chromatic')] };
+  const [profile] = counterProfiles(deck, catalog);
+  const result = profileForecast(profile, deck, catalog, { seen: 2 });
+  const odds = result.programs!;
+  assert.deepEqual([odds.copies, odds.size], [2, 4]);
+  assert.ok(Math.abs(odds.none - 1/6) < 1e-12);
+  assert.ok(Math.abs(odds.one - 4/6) < 1e-12);
+  assert.ok(Math.abs(odds.twoPlus - 1/6) < 1e-12);
+  assert.equal(profileForecast(profile, deck, catalog, { seen: 0 }).programs?.none, 1);
+  assert.equal(profileForecast(profile, deck, catalog, { seen: 4 }).programs?.twoPlus, 1);
+});
+
+test('one entry caps compilation at two and replenishes memory once per Program', () => {
+  const r = run([architect], [program, program, program]);
+  assert.equal(r.remaining, 2);
+  assert.equal(r.metrics['Memory draws on entry'], 2);
+  assert.equal(run([architect], [program, program], { compile: 1 }).remaining, 1);
+});
+
+test('Master Directive needs unspent compiled fuel and a qualifying board in the same sample', () => {
+  const material = [architect, directive];
+  const main = [...Array(5).fill(bot), program];
+  assert.equal(run(material, main).remaining, 7);
+  assert.equal(run(material, main, { seen: 5 }).remaining, 0);
+  assert.equal(run(material, main, { used: 1 }).remaining, 0);
+  assert.equal(run(material, main, { compile: 0 }).remaining, 0);
+  assert.equal(run([directive], main).remaining, 0);
+  assert.equal(run(material, Array(7).fill(bot)).remaining, 0);
+  assert.equal(run(material, [...main, program]).metrics['Compiled cards left'], 1);
 });
