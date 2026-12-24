@@ -7963,3 +7963,38 @@ copies of only one type still yield one draw. The board may include the earlier
 Wilds Whisperer recipient. Reserve non-Slimes first when equivalent. An ally kept
 for With the Pack cannot also enter later for Slime Sovereign. The forecast excludes
 cards newly drawn by With the Pack from the same sample.
+
+**Lorraine.** Count Main Attack copies per Material regalia weapon and show
+Sword-subtype attacks separately. Wandering Warrior counts printed zero-memory
+weapons. Durability is a whole-list budget across Material Swords, assuming each
+is used once. Subtract the requested usage up to that budget. Spirit Ruler assumes
+one of the selected banished weapons is a Sword costing at most one memory when
+the return is enabled and an eligible copy exists. Add three durability and remove
+one weapon from Crux Knight's bonus. Honed Operative checks the first up to three
+sampled cards as random replacements, including misses. Each advanced hit adds
+one durability and one temporary power assuming an equipped Sword. Blademaster
+uses confirmed attack kills on the entry turn. These are conditional scenarios,
+without a timeline of equips or durability losses.
+
+**Diana.** Assume the selected entry costs can be paid. Judgment's Arrow uses up
+to two seen Aethercharges assumed available in hand or memory with an equipped
+Aetherwing or a successful distant Dilettante entry. Each draws once into memory.
+Additional resolved loads use remaining charges with printed Load text. Firing
+spends the whole stack. Gun loads count sequential uses of seen loadable Bullets
+and materialized Bullets, one per shot with an unloaded Gun available. Duelist
+takes one first. Cursebreaker at four or more lineage Curses banishes all and
+takes up to two remaining Bullets. No Renewable recycling is assumed. Main Curse
+access does not establish lineage. The distant power estimate sums inherited
+Ranged on the listed line, assuming a common distance state for entry and attack.
+
+**Arisanna.** Each Herbalist Prodigy and Master Alchemist entry gathers twice.
+Resolve selected fixed Gather effects in sample order and enter variable gathers
+separately. For n independent uniform Herbs, pair probability is one minus
+the product of (6 − i)/6 for i from 0 through n − 1, guaranteed from seven.
+Average this probability over samples. For the remaining balance, compare each
+sample's midpoint quantile against its pair probability and optionally spend
+two Herbs once at end phase with Master Alchemist. Zenith uses the highest
+printed numeric Starcalling cost in the glimpsed prefix of seen cards once per
+turn, assuming a legal activation. Arbiter assumes three reserve and rest are
+available and uses matching printed reserve copies divided by Main size for
+a fresh random reveal, independent of the Glimpse scenario.
