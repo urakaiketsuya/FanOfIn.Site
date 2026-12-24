@@ -99,7 +99,11 @@ All new or revised user interfaces must be mobile-first, follow Material Design 
 
 ## Git
 
-- After completing implementation and relevant verification, commit the task's changes without waiting for a separate commit request. Report any verification limitations. Push only when requested.
+- Unless the user directs otherwise, automatically complete the following workflow for every task that changes files without asking for separate permission to branch, commit, push, open a PR, or merge.
+  1. Before editing, fetch `origin/main` and create a dedicated `codex/<task>` branch from it. Use a separate worktree to isolate unrelated work. Resume the existing task branch and PR when continuing the same task.
+  2. Run relevant local checks, commit only the task's changes, push the task branch, and open a ready-for-review PR targeting `main`. Include a summary and verification results.
+  3. Wait for all applicable GitHub checks on the latest PR head to pass, including Release checks. An empty check list is not a pass. Fix task-related failures and repeat verification after each push. If blocked, leave the PR open and report the blocker.
+  4. Once all checks pass and GitHub permits merging, merge the verified head into `main` through the PR. Never bypass protections or push directly to `main`. Confirm the merge and report the PR link, merge commit, and any verification limitations.
 - In the final response, report the commit and tell the user the next recommended work item, including any blockers.
 - Whenever reporting what is next, also name the current initiative and give its estimated completion percentage. Base the estimate on completed versus remaining scope, briefly explain the basis, and identify uncertainty when the scope is not fully defined.
 - During an audit, report findings and proposed changes without editing files unless implementation is requested.
