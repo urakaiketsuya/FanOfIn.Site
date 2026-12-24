@@ -7897,3 +7897,22 @@ lists below are intentionally bounded and do not model every conditional card in
 Shared preparation sources give three from Accepted Contract, two from Elucidate Plans,
 and one from Blackmarket Broker, Corhazi Outlook, Corhazi Trapper, Drifting Rogue,
 Strategic Planning, Sinister Composure or Winbless Lookout. Only base effects count.
+
+### Beatrice compile ratio and joint readiness
+
+The compile ratio is Main copies with subtype PROGRAM divided by all Main copies.
+Cards mentioning compilation are not necessarily Programs. For n cards seen (default
+seven), compute the exact probabilities of zero, one and two or more Programs without
+replacement. After i draws from N copies with K Programs, transfer P(0) × K/(N−i)
+from zero to one and P(1) × (K−1)/(N−i) from one to two or more simultaneously.
+These are access odds, independent of the selected compile limit.
+
+For one Program Architect entry, assume seen Programs are held in hand or memory.
+Compile up to the chosen limit (0–2) with one memory draw per card. Do not use
+replacement draws in the same entry. Master Directive uses the same sample for
+Programs and deployed Automaton allies. Add other available compiled cards and
+subtract earlier uses, floored at zero. Only an enabled activation with at least
+one compiled card consumes one, summons two Servitors and checks the seven-ally
+threshold. Without Program Architect, all fuel must come from the other compiled
+cards setting. Later entries, graveyard compilation, Scavenge and activation costs
+are not independently simulated.

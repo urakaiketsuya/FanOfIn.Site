@@ -106,7 +106,7 @@ function ProfilePanel({ deck, cardsByName, profile }: Props & { profile: Counter
   const [open, setOpen] = useState(false);
   const result = useMemo(() => profileForecast(profile, deck, cardsByName, input), [profile, deck, cardsByName, input]);
   if (!result.forecast) return <Panel><p role="status">{result.error}</p></Panel>;
-  const { controls, values, forecast, contributors } = result;
+  const { controls, values, forecast, contributors, programs } = result;
   const summary = controls.flatMap(({ key, label, toggle }) => {
     if (toggle) return values[key] ? [label] : [];
     return [label + ' ' + values[key]];
@@ -114,6 +114,14 @@ function ProfilePanel({ deck, cardsByName, profile }: Props & { profile: Counter
   return <Panel>
     <section aria-label={profile.title + ' forecast'} className="space-y-3 break-words text-sm tabular-nums">
       <Balance title={profile.title} unit={profile.unit} champion={profile.champion} cardsByName={cardsByName} forecast={forecast} />
+      {programs && <div className="rounded-lg bg-ctp-surface0 p-3" aria-live="polite">
+        <p className="font-semibold">Programs · {programs.copies}/{programs.size} Main ({percent(programs.copies / programs.size)})</p>
+        <p className="mt-1 text-xs">Programs seen in {values.seen} Main cards</p>
+        <dl className="mt-2 grid grid-cols-3 gap-1 text-center">
+          {([['None', programs.none], ['One', programs.one], ['Two or more', programs.twoPlus]] as const).map(([label, chance]) =>
+            <div key={label}><dt className="text-xs">{label}</dt><dd className="font-semibold">{percent(chance)}</dd></div>)}
+        </dl>
+      </div>}
       {Object.entries(forecast.metrics).map(([label, value]) =>
         <p key={label}>{label} · <strong>{label.includes('chance') ? percent(value) : +value.toFixed(2)}</strong></p>)}
       {!open && <p className="text-xs text-ctp-subtext1">{summary.join(' · ')}</p>}
