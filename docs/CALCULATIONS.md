@@ -8016,3 +8016,71 @@ printed numeric Starcalling cost in the glimpsed prefix of seen cards once per
 turn, assuming a legal activation. Arbiter assumes three reserve and rest are
 available and uses matching printed reserve copies divided by Main size for
 a fresh random reveal, independent of the Glimpse scenario.
+
+### Champion resource checkpoints
+
+These eight reports use Main copies and the listed Material path. Each is a
+conditional estimate. Selected effects assume their timing, targets and costs
+are satisfied except where a budget is shown. Entry searches use a fresh Main
+deck. Scenario controls do not change a deck or its independent turn simulations.
+
+**Dante.** Scavenge 10 uses exact access to at least one Aenean Spell among
+the first ten cards. Elysian upkeep counts each seen Elysian once as a card
+in hand or memory or a controlled object, plus the optional retained Test
+Subject. Spend one per Hematic Overdrive end phase until exhausted. Aura
+availability is checked before spending. Hemomancer trades 1–4 damage for
+equal Empower (zero skips it). Allow two recovery per confirmed first damage
+source. Overdrive has seven recovery capacity per damaged turn ending. These
+are separate stages. Divine Comedy's first activation is free, then four reserve
+each, on separate turns.
+
+**Allen.** Exact Glimpse 3 access is the chance of finding a Harmony or Melody
+within three, assuming it can be put on top. Exclude blind reveals beyond the
+three. Put up to the requested number of seen Animal or Beast allies into
+play, count each once, then subtract losses. Two survivors raise level two
+to four.
+
+**Kongming.** Start North. Alternate North and South using selected Landscape
+Corsair, Solar Providence, Usurp the Winds, Fan of Seven Debts and end phases.
+Only direct North-to-South changes draw through Ascetic Vice. Fel Eidolon
+can then move clockwise once per selected Spell activation. Erudite Strategist
+instead sets aside the first four sampled positions in North, East, South,
+West order. Count positions whose direction was visited, with one end phase
+at most. This measures direction access without paying to play those cards.
+For Fel Eidolon entry recovery assume the assigned Tera cards remain banished
+alongside the specified other Tera cards.
+
+**Vanitas.** Add one per selected seen Spell to the next unarmed Convergent
+Ruin hit. Test seven on that hit alone. Add earlier damage dealt to other
+champions only for Dominus Rex. Its cost is max(0, 3 − floor(total / 3)).
+Use a listed Wind Spirit for Obliviate Schemer's other Wind lineage card.
+
+**Mordred.** Inspect the first sampled position for Burnished Avenger. If
+taken, assume that Attack is activated first with up to two reserve saved
+and exclude it from graveyard supply. Optionally set aside Striking Tides
+for a hit. From the selected graveyard Attacks spend floating memory first,
+then a separate card to wake on hit, preserving the cheapest numeric replay.
+Luminary may pay printed reserve to replay one remaining Attack and draw
+two on a subsequent same-level transition to Regent. Direct Regent skips
+Luminary's abilities. Luxem access indicates delevel exposure on activation.
+
+**Polkhawk.** Pay cheapest seen Ranger Reactions first. Bombastic Shot reduces
+each printed cost by one to a minimum of zero. Boisterous Riot checks for
+a Fire Spirit and a Ranger ally. Only that ally enters distant. For the
+champion, use the selected distance or a separately paid Tinderflare Pivot
+which adds Ranged 1 to any existing Ranged 2.
+
+**Jin.** Use Polearm Attack cards first, then one printed Material Polearm
+durability per additional attack. Assume weapons can be equipped in sequence.
+Each supported attack triggers Fate Defiant once with an available Horse or
+Human ally. Maverick's entry bonus and wake apply only to the first attack.
+
+**Tonoris.** Count resolved fixed token effects in sample order from the
+reviewed list in championCheckpoints.ts. Genesis Aegis adds one distinct
+Obelisk per recollection, capped at three. Count each as a Domain alongside
+selected Main Domains. Activate once each from a shared reserve budget in
+Armaments, Fabrication, Protection order or move Protection first. Subtract
+Domains from costs 5, 6 and 4, floored at zero. The first two each produce
+one token and Protection offers two prevention. Creation's Will instead
+replaces all selected summons with Greatswords. Each sacrifice transfers
+three printed power to a separate weapon assumed available.

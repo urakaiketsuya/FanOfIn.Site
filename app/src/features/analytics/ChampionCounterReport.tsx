@@ -84,7 +84,8 @@ function CounterPanel({ kind, deck, cardsByName }: Props & { kind: CounterKind }
 }
 
 
-function Balance({ title, unit, champion, cardsByName, forecast }: {
+function Balance({ title, unit, champion, cardsByName, forecast, summaryOnly }: {
+  summaryOnly?: boolean;
   title: string; unit: string; champion: string; cardsByName: Map<string, Card>;
   forecast: NonNullable<ReturnType<typeof profileForecast>['forecast']>;
 }) {
@@ -95,10 +96,10 @@ function Balance({ title, unit, champion, cardsByName, forecast }: {
         <AssociatedCards lines={[{ name: champion, quantity: 1 }]} cardsByName={cardsByName} />
         <div aria-live="polite">
           <p className="text-3xl font-semibold">{remaining.toFixed(2)}</p>
-          <p>Average {unit} remaining</p>
-          <p className="mt-2 text-ctp-subtext1">{unit !== 'haunt'
+          <p>Average {unit}{!summaryOnly && ' remaining'}</p>
+          {!summaryOnly && <p className="mt-2 text-ctp-subtext1">{unit !== 'haunt'
             ? generated.toFixed(2) + ' gained · ' + spent.toFixed(2) + ' spent'
-            : '2 starting · +' + (generated - 2).toFixed(2) + ' gained'}</p>
+            : '2 starting · +' + (generated - 2).toFixed(2) + ' gained'}</p>}
         </div>
       </div>
       {thresholds.map(({ value, chance }) => <div key={value} className="flex items-center gap-3">
@@ -130,7 +131,7 @@ function ProfilePanel({ deck, cardsByName, profile }: Props & { profile: Counter
   });
   return <Panel>
     <section aria-label={profile.title + ' forecast'} className="space-y-3 break-words text-sm tabular-nums">
-      <Balance title={profile.title} unit={profile.unit} champion={profile.champion} cardsByName={cardsByName} forecast={forecast} />
+      <Balance summaryOnly={profile.summaryOnly} title={profile.title} unit={profile.unit} champion={profile.champion} cardsByName={cardsByName} forecast={forecast} />
       {profile.materialSource && <p className="font-medium">{profile.materialSource} · {values.active ? 'Active' : 'Inactive'}</p>}
       {!!access?.length && <div className="space-y-2 rounded-lg bg-ctp-surface0 p-3">
         <p className="font-medium">At least one in {forecast.seen} cards</p>
