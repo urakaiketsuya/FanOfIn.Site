@@ -44,17 +44,33 @@ fs.writeFileSync('data/simulator/gao-history.json','new-history');
 fs.writeFileSync('data/manifest.json',JSON.stringify({simulator:'fresh',other:fs.readFileSync('data/other.json','utf8')}));
 `, { mode: 0o755 });
   if (mode === 'denied') writeFileSync(join(remote, 'hooks/pre-receive'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-  const result = spawnSync('bash', [script], { cwd: runner, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true', PATH: `${bin}:${process.env.PATH}` } });
-  return { result, git, remote, runner, root };
+  writeFileSync(join(bin, 'gh'), `#!/bin/bash
+echo "$*" >> calls.log
+case "$1 $2" in
+  "pr create") echo https://example.org/pr/1 ;;
+  "run list") echo ${mode === 'failed' ? 'failure' : 'success'} ;;
+esac
+`, { mode: 0o755 });
+  const publisher = resolve('scripts/publish-refresh.sh');
+  const result = spawnSync('bash', ['-ec', 'bash "$1" && bash "$2"', 'test', script, publisher], { cwd: runner, encoding: 'utf8', env: { ...process.env, GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_SERVER_URL: 'https://example.org', GITHUB_REPOSITORY: 'test/repo', GITHUB_ACTIONS: 'true', PATH: `${bin}:${process.env.PATH}` } });
+  const calls = result.stdout && result.stdout.includes('https://example.org/pr/1')
+    ? readFileSync(join(runner, 'calls.log'), 'utf8') : '';
+  return { calls, result, git, remote, runner, root };
 }
 
 test('rebuilds a conflicting manifest after a competing data push', t => {
   const f = fixture(t, 'race');
   assert.equal(f.result.status, 0, f.result.stderr);
   assert.equal(readFileSync(join(f.root, 'attempts'), 'utf8'), '2');
-  assert.equal(f.git(f.remote, 'show', 'main:data/simulator/gao-history.json'), 'new-history');
-  assert.deepEqual(JSON.parse(f.git(f.remote, 'show', 'main:data/manifest.json')), {simulator:'fresh',other:'new-other-1'});
-  assert.equal(f.git(f.runner, 'status', '--porcelain'), '');
+  assert.equal(f.git(f.remote, 'show', 'automation/refresh-123-1:data/simulator/gao-history.json'), 'new-history');
+  assert.deepEqual(JSON.parse(f.git(f.remote, 'show', 'automation/refresh-123-1:data/manifest.json')), {simulator:'fresh',other:'new-other-1'});
+  assert.equal(f.git(f.remote, 'show', 'main:data/simulator/summary.json'), 'old');
+  const sha = f.git(f.runner, 'rev-parse', 'HEAD');
+  assert.ok(f.calls.includes('workflow run release-check.yml --ref automation/refresh-123-1'));
+  assert.ok(f.calls.includes('--commit ' + sha));
+  assert.ok(f.calls.includes('--match-head-commit ' + sha));
+  assert.match(f.calls, /workflow run deploy.yml --ref main/);
 });
 test('unchanged snapshots succeed without a commit', t => {
   const f = fixture(t, 'noop');
@@ -65,7 +81,7 @@ test('permission rejection fails without pointless retries', t => {
   const f = fixture(t, 'denied');
   assert.notEqual(f.result.status, 0);
   assert.equal(readFileSync(join(f.root, 'attempts'), 'utf8'), '1');
-  assert.match(f.result.stderr, /Push failed without a remote update/);
+  assert.match(f.result.stderr, /remote rejected/);
 });
 test('continued competing pushes stop after five attempts without overwriting remote data', t => {
   const f = fixture(t, 'exhaust');
@@ -73,4 +89,11 @@ test('continued competing pushes stop after five attempts without overwriting re
   assert.equal(readFileSync(join(f.root, 'attempts'), 'utf8'), '5');
   assert.equal(f.git(f.remote, 'show', 'main:data/other.json'), 'new-other-5');
   assert.equal(f.git(f.remote, 'show', 'main:data/simulator/summary.json'), 'old');
+});
+
+test('failed verification prevents merge and deployment', t => {
+  const f = fixture(t, 'failed');
+  assert.notEqual(f.result.status, 0);
+  assert.match(f.calls, /run list/);
+  assert.doesNotMatch(f.calls, /pr merge|deploy.yml/);
 });

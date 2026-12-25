@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  actions: write
+  pull-requests: write
 
 # Serialize with the daily data job; the publisher also retries other concurrent pushes.
 concurrency:
@@ -17,10 +19,11 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -28,8 +31,13 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Refresh and publish simulator analytics
+      - name: Generate simulator analytics
         run: bash scripts/refresh-simulator-analytics.sh
         env:
           # The repository variable can override this for staging or a future custom domain.
           GATCG_SIMULATOR_API_URL: ${{ vars.GATCG_SIMULATOR_API_URL || 'https://fanofin-match-ingestion-production.fanofin-match-ingestion-worker.workers.dev' }}
+
+      - name: Open refresh PR and wait for merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-refresh.sh
