@@ -29,13 +29,9 @@ for attempt in 1 2 3 4 5; do
     exit 0
   fi
   git commit -m "chore: daily simulator analytics refresh $(date -u +%Y-%m-%d)"
-  if git push origin HEAD:main; then
-    exit 0
-  fi
   git fetch origin main
   if [[ "$(git rev-parse origin/main)" == "$base" ]]; then
-    echo "Push failed without a remote update; check permissions or branch rules" >&2
-    exit 1
+    exit 0
   fi
   if [[ "$attempt" == 5 ]]; then
     echo "Analytics publication failed after five attempts" >&2

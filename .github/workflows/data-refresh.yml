@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: write
+  actions: write
+  pull-requests: write
 
 # Don't let a slow run overlap with the next day's — later one waits instead of racing it.
 concurrency:
@@ -20,12 +22,13 @@ jobs:
     runs-on: ubuntu-latest
     # Omnidex has no bulk-listing endpoint (see pipeline/src/omnidex/bounds.ts) — an incremental
     # scan plus per-event deep-fetches, each politely rate-limited, can run long.
-    timeout-minutes: 180
+    timeout-minutes: 230
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Full history, not the default shallow (depth 1) clone — the changelog page is
           # published straight from `git log`, which needs real history to read.
+          ref: main
           fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -72,8 +75,12 @@ jobs:
             echo "No data changes this run"
           else
             git commit -m "chore: daily data refresh $(date -u +%Y-%m-%d)"
-            git push
           fi
+
+      - name: Open refresh PR and wait for merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-refresh.sh
 
   publish-api:
     needs: refresh
