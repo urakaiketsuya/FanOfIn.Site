@@ -214,9 +214,14 @@ export async function eventBinderChecks(base: Env) {
   await db.prepare(`UPDATE binder_items SET finish='unspecified', condition='Any', language='Any',
     accepts_alternatives=1, edition_uuid=NULL WHERE id='trader-99'`).run();
   let queries = 0;
+  const inventoryOwners = new Set<string>();
   const counted = { ...env, ACCOUNT_DB: {
     prepare(sql: string) { queries++; return db.prepare(sql); },
-    batch: db.batch.bind(db),
+    async batch(statements: D1PreparedStatement[]) {
+      const result = await db.batch<{ user_id: string }>(statements);
+      for (const row of result[3].results) inventoryOwners.add(row.user_id);
+      return result;
+    },
   } as D1Database };
   const large = await eventDirectory(counted, { id: "event-owner" } as AuthUser, "ascent-chicago-2027",
     undefined, new URLSearchParams("matches=1&page=2"));
@@ -226,6 +231,19 @@ export async function eventBinderChecks(base: Env) {
   assert.equal(large.page, 2);
   assert.ok(large.traders.every(t => t.match?.give[0].quantity === 2 && !t.match.receive.length));
   assert.doesNotMatch(JSON.stringify(large), /userId|user_id|reservedQuantity|ownedQuantity/);
+  // Reverse the viewpoint. The other traders all want the same card as
+  // the partner, so none of their inventories should reach the Worker.
+  assert.equal(inventoryOwners.size, 215);
+  inventoryOwners.clear();
+  queries = 0;
+  const sparse = await eventDirectory(counted, { id: "event-partner" } as AuthUser, "ascent-chicago-2027",
+    undefined, new URLSearchParams("matches=1&page=17"));
+  assert.equal(queries, 4);
+  assert.equal(sparse.event.binderCount, 215);
+  assert.deepEqual([sparse.page, sparse.total, sparse.traders[0].displayName], [1, 1, "event-owner"]);
+  assert.deepEqual([...inventoryOwners].sort(), ["event-owner", "event-partner"]);
+  assert.deepEqual([sparse.traders[0].match!.give[0].id, sparse.traders[0].match!.receive[0].id],
+    [b.listingId, a.listingId]);
   const data = await owner<EventDirectory>(matches);
   const event = { slug: data.event.slug, senderBinder: data.matching!.binderId, recipientBinder: data.traders[0].id };
   const offer = { event, lines: [{ binderItemId: b.listingId, quantity: 1 }] };

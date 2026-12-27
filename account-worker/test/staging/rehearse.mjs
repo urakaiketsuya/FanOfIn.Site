@@ -51,6 +51,8 @@ async function request(query, signed = true, account = 0) {
     headers: signed ? { Cookie: "fanofin_session=" + sessions[account].token } : {} });
   const body = await response.text();
   return { status: response.status, overload: response.headers.get("X-Staging-D1-Overload") === "1", body, elapsed: Math.round(performance.now()-start),
+    rowsRead: Number(response.headers.get("X-Staging-Rows-Read")),
+    sqlMs: Number(response.headers.get("X-Staging-SQL-Ms")),
     server: Number(response.headers.get("server-timing")?.split("dur=")[1]) };
 }
 async function gate(status) {
@@ -86,7 +88,7 @@ async function measure(index, account = 0) {
   const key = account ? viewer + ":" + index : index;
   if (!baseline.has(key)) baseline.set(key, digest);
   assert.equal(digest, baseline.get(key));
-  return { index, ms: r.elapsed, directoryMs: r.server };
+  return { index, ms: r.elapsed, directoryMs: r.server, rowsRead: r.rowsRead, sqlMs: r.sqlMs };
 }
 sql(`INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at,last_seen_at,authenticated_at)
   VALUES ${sessions.map(({ id, viewer, hash }) =>

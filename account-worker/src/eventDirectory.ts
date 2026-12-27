@@ -33,19 +33,29 @@ export async function publicEvents(env: Env, viewer: AuthUser | null) {
   return (await env.ACCOUNT_DB.prepare(events).bind(null, viewer?.id ?? null).all<PublicTradeEvent>()).results;
 }
 
+// Opposite list kinds are necessary for a match. Keep all shared-card listings
+// for candidates so filters, counts, sibling allocation and exact printing checks
+// still operate on the same data. Always include the visible viewer.
 const scoped = (paged: boolean, matching: boolean) => `${visible}, scoped AS (
   SELECT * FROM visible WHERE ?3 IS NULL OR id=?3 ${matching ? "OR user_id=?2" : ""} ORDER BY id
   ${paged ? `LIMIT ${pageSize} OFFSET (
     SELECT MIN(?4, MAX(0, COUNT(*)-1) / ${pageSize}) * ${pageSize} FROM visible
   )` : ""}
-), cards AS MATERIALIZED (
+), ${matching ? `viewer_cards AS MATERIALIZED (
+  SELECT DISTINCT m.card_uuid, CASE m.kind WHEN 'wanted' THEN 'available' ELSE 'wanted' END opposite
+  FROM scoped v CROSS JOIN event_binder_entries e ON e.binder_id=v.id
+  CROSS JOIN binder_items m ON m.id=e.listing_id WHERE v.user_id=?2
+), candidates AS MATERIALIZED (
+  SELECT s.* FROM scoped s WHERE s.user_id=?2 OR EXISTS (
+    SELECT 1 FROM event_binder_entries e CROSS JOIN binder_items b ON b.id=e.listing_id
+    WHERE e.binder_id=s.id AND (b.card_uuid,b.kind) IN (SELECT card_uuid,opposite FROM viewer_cards)
+  )
+),` : ""}
+cards AS MATERIALIZED (
   SELECT DISTINCT s.user_id, s.id binder_id, l.kind, l.card_uuid
-  FROM scoped s CROSS JOIN event_binder_entries x ON x.binder_id=s.id AND x.user_id=s.user_id
+  FROM ${matching ? "candidates" : "scoped"} s CROSS JOIN event_binder_entries x ON x.binder_id=s.id AND x.user_id=s.user_id
   CROSS JOIN binder_items l ON l.id=x.listing_id AND l.user_id=s.user_id
-  ${matching ? `WHERE l.card_uuid IN (
-    SELECT m.card_uuid FROM visible v JOIN event_binder_entries e ON e.binder_id=v.id
-    JOIN binder_items m ON m.id=e.listing_id WHERE v.user_id=?2
-  )` : ""}
+  ${matching ? "WHERE l.card_uuid IN (SELECT card_uuid FROM viewer_cards)" : ""}
 )`;
 
 type Pool = {

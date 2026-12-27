@@ -12,9 +12,25 @@ export default {
       const viewer = await authenticatedUser(request, env);
       if (!viewer || !/^p[0-7]$/.test(viewer.id)) return missing();
       const start = performance.now();
-      const result = await eventDirectory(env, viewer, "ascent-chicago-2027", undefined, url.searchParams);
+      // Observe the actual directory batch, excluding the session lookup.
+      const db = env.ACCOUNT_DB;
+      let rowsRead = 0, sqlMs = 0;
+      const measured = {
+        prepare: db.prepare.bind(db),
+        async batch<T>(statements: D1PreparedStatement[]) {
+          const results = await db.batch<T>(statements);
+          for (const { meta } of results) {
+            rowsRead += meta.rows_read;
+            sqlMs += meta.duration;
+          }
+          return results;
+        },
+      } as D1Database;
+      const result = await eventDirectory({ ...env, ACCOUNT_DB: measured }, viewer, "ascent-chicago-2027", undefined, url.searchParams);
       return Response.json(result, { headers: {
         "Cache-Control": "private, no-store",
+        "X-Staging-Rows-Read": String(rowsRead),
+        "X-Staging-SQL-Ms": String(sqlMs),
         "Server-Timing": "directory;dur=" + (performance.now() - start),
       } });
     } catch (error) {
