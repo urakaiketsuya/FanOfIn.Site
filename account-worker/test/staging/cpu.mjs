@@ -1,4 +1,5 @@
-// In a separate terminal, start before rehearse.mjs. Never persist request headers.
+// Start during deployment propagation. Never persist request headers.
+// Handled overloads are counted by the runner using the dedicated 503 header.
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
@@ -18,6 +19,6 @@ for await (const line of createInterface({ input: tail.stdout })) {
   record = "";
   const { eventTimestamp, cpuTime, wallTime, outcome, event } = trace;
   console.log(JSON.stringify({ version: trace.scriptVersion?.id, eventTimestamp, cpuTime, wallTime, outcome, status: event?.response?.status,
-    d1Overload: trace.exceptions?.some(e => e.message.includes("D1 DB is overloaded")) }));
+    unhandledD1Overload: trace.exceptions?.some(e => e.message.includes("D1 DB is overloaded")) }));
 }
 if (tail.exitCode) process.exitCode = tail.exitCode;

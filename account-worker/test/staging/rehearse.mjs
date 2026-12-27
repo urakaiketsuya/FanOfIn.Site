@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
+import { sustainedReads } from "./sustained.mjs";
 import { chicagoFixture } from "../integration/chicago-fixture.mjs";
 
 const name = "fanofin-binder-staging";
@@ -37,16 +38,19 @@ assert.deepEqual(counts(), expected);
 console.log("Verified staging fixture", expected);
 
 // Only the hash reaches Wrangler. The session also expires if the runner is interrupted.
-const id = randomUUID(), token = randomBytes(32).toString("hex");
-const hash = createHash("sha256").update(token).digest("hex");
+const sustained = process.argv.includes("--sustained");
+const sessions = Array.from({ length: sustained ? 8 : 1 }, (_, i) => {
+  const token = randomBytes(32).toString("hex");
+  return { id: randomUUID(), viewer: "p" + i, token, hash: createHash("sha256").update(token).digest("hex") };
+});
 const now = new Date().toISOString(), expires = new Date(Date.now() + 600000).toISOString();
 const queries = ["", "?kind=available&q=pilot+card", "?matches=1", "?matches=1&page=17"];
-async function request(query, signed = true) {
+async function request(query, signed = true, account = 0) {
   const start = performance.now();
   const response = await fetch(url + query, { redirect: "error", signal: AbortSignal.timeout(30000),
-    headers: signed ? { Cookie: "fanofin_session=" + token } : {} });
+    headers: signed ? { Cookie: "fanofin_session=" + sessions[account].token } : {} });
   const body = await response.text();
-  return { status: response.status, body, elapsed: Math.round(performance.now()-start),
+  return { status: response.status, overload: response.headers.get("X-Staging-D1-Overload") === "1", body, elapsed: Math.round(performance.now()-start),
     server: Number(response.headers.get("server-timing")?.split("dur=")[1]) };
 }
 async function gate(status) {
@@ -59,24 +63,34 @@ async function gate(status) {
   throw Error("Gate did not reach " + status);
 }
 const baseline = new Map();
-async function measure(index) {
-  const r = await request(queries[index]);
+async function measure(index, account = 0) {
+  const r = await request(queries[index], true, account);
+  if (r.status === 503 && r.overload) return { index, account, overload: true, ms: r.elapsed };
+  const viewer = sessions[account].viewer;
   assert.equal(r.status, 200, r.body.slice(0, 150));
   const data = JSON.parse(r.body);
-  assert.equal(data.total, index >= 2 ? 200 : 201);
-  assert.equal(data.page, index === 3 ? 17 : 1);
-  assert.equal(data.traders.length, index === 3 ? 8 : 12);
+  const single = account !== 0 && index >= 2;
+  assert.equal(data.total, single ? 1 : index >= 2 ? 200 : 201);
+  assert.equal(data.page, !single && index === 3 ? 17 : 1);
+  assert.equal(data.traders.length, single ? 1 : index === 3 ? 8 : 12);
   if (index >= 2) for (const t of data.traders) {
+    assert.equal(data.matching.binderId, viewer);
+    assert.notEqual(t.id, viewer);
+    if (single) assert.equal(t.id, "p0");
+    assert.ok(t.match.give.every(line => line.id.startsWith(viewer + "-")));
+    assert.ok(t.match.receive.every(line => line.id.startsWith(t.id + "-")));
     assert.equal(t.match.give.length, 40);
     assert.equal(t.match.receive.length, 40);
   }
   const digest = createHash("sha256").update(r.body).digest("hex");
-  if (!baseline.has(index)) baseline.set(index, digest);
-  assert.equal(digest, baseline.get(index));
+  const key = account ? viewer + ":" + index : index;
+  if (!baseline.has(key)) baseline.set(key, digest);
+  assert.equal(digest, baseline.get(key));
   return { index, ms: r.elapsed, directoryMs: r.server };
 }
 sql(`INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at,last_seen_at,authenticated_at)
-  VALUES('${id}','p0','${hash}','${expires}','${now}','${now}','${now}')`);
+  VALUES ${sessions.map(({ id, viewer, hash }) =>
+    `('${id}','${viewer}','${hash}','${expires}','${now}','${now}','${now}')`).join(",")}`);
 try {
   await gate(404);
   console.log(wrangler("deploy", "--var", "EVENT_BINDERS_ENABLED:true"));
@@ -84,28 +98,36 @@ try {
   await wait(75000);
   await gate(200);
   assert.equal((await request("", false)).status, 404);
-  const failures = [];
-  for (const concurrency of [1,2,4,8]) {
-    const results = [];
-    const started = Date.now();
-    const start = performance.now();
-    for (let offset = 0; offset < 16; offset += concurrency) {
-      const wave = await Promise.allSettled(Array.from({ length: concurrency }, (_, i) => measure((offset+i)%4)));
-      for (const result of wave) {
-        if (result.status === "rejected") failures.push(result.reason);
-        else results.push(result.value);
+  if (sustained) {
+    await sustainedReads(measure);
+    assert.equal(baseline.size, 32);
+  } else {
+    const failures = [];
+    for (const concurrency of [1,2,4,8]) {
+      const results = [];
+      const started = Date.now();
+      const start = performance.now();
+      for (let offset = 0; offset < 16; offset += concurrency) {
+        const wave = await Promise.allSettled(Array.from({ length: concurrency }, (_, i) => measure((offset+i)%4)));
+        for (const result of wave) {
+          if (result.status === "rejected") failures.push(result.reason);
+          else if (result.value.overload) failures.push(new Error("D1 overloaded"));
+          else results.push(result.value);
+        }
       }
+      console.log(JSON.stringify({ concurrency, started, seconds: (performance.now()-start)/1000, results }));
     }
-    console.log(JSON.stringify({ concurrency, started, seconds: (performance.now()-start)/1000, results }));
+    console.log("Response hashes", Object.fromEntries(baseline));
+    if (failures.length) throw new AggregateError(failures, "Chicago requests failed");
   }
-  console.log("Response hashes", Object.fromEntries(baseline));
-  if (failures.length) throw new AggregateError(failures, "Chicago requests failed");
 } finally {
   try {
     console.log(wrangler("deploy"));
     await gate(404);
   } finally {
-    sql(`DELETE FROM sessions WHERE id='${id}' AND user_id='p0'`);
+    const ids = sessions.map(s => `'${s.id}'`).join(",");
+    sql(`DELETE FROM sessions WHERE id IN (${ids})`);
+    assert.equal(sql(`SELECT COUNT(*) n FROM sessions WHERE id IN (${ids})`)[0].n, 0);
   }
   assert.deepEqual(counts(), expected);
   console.log("Staging disabled, test session removed and entries preserved.");

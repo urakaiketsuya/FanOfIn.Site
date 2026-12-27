@@ -8,13 +8,21 @@ export default {
     const missing = () => new Response(null, { status: 404 });
     if (env.EVENT_BINDERS_ENABLED !== "true" || request.method !== "GET" ||
         url.pathname !== "/v1/trade/events/ascent-chicago-2027") return missing();
-    const viewer = await authenticatedUser(request, env);
-    if (viewer?.id !== "p0") return missing();
-    const start = performance.now();
-    const result = await eventDirectory(env, viewer, "ascent-chicago-2027", undefined, url.searchParams);
-    return Response.json(result, { headers: {
-      "Cache-Control": "private, no-store",
-      "Server-Timing": "directory;dur=" + (performance.now() - start),
-    } });
+    try {
+      const viewer = await authenticatedUser(request, env);
+      if (!viewer || !/^p[0-7]$/.test(viewer.id)) return missing();
+      const start = performance.now();
+      const result = await eventDirectory(env, viewer, "ascent-chicago-2027", undefined, url.searchParams);
+      return Response.json(result, { headers: {
+        "Cache-Control": "private, no-store",
+        "Server-Timing": "directory;dur=" + (performance.now() - start),
+      } });
+    } catch (error) {
+      // Classify only explicit D1 overloads, including session lookup failures.
+      if (!/D1 DB is overloaded/i.test(String(error))) throw error;
+      return new Response(null, { status: 503, headers: {
+        "Cache-Control": "no-store", "X-Staging-D1-Overload": "1",
+      } });
+    }
   },
 };

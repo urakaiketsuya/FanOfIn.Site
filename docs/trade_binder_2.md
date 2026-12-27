@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Validate sustained D1 capacity under multiple viewers and check the physical screen-reader journey before a Chicago-only pilot. See the Phase 6 handoff below.
+**Next task.** Hold the Chicago pilot. Reduce D1 work per filtered search and match request, then repeat sustained eight-account testing. Physical screen-reader checks remain open. See the Phase 6 handoff below.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -354,3 +354,27 @@ Implementation `7fa792044` was verified again on version `7008391a-0718-44fa-bf5
 | Optimized repeat | 13 | 59 ms | 108 ms |
 
 CPU observations use trace event timestamps within the client stage window, which can be affected by clock skew. The tail returned a subset of requests. Different mixes of routes and the failed baseline reads limit direct comparison. A remote D1 check after disabling staging confirmed zero sessions, zero trades and 16,080 selections. No production changes. Next, validate sustained load from distinct viewers before a pilot. Two short successful runs cannot rule out recurring D1 overload.
+
+### Sustained Chicago staging reads · 2026-12-27
+
+Remote baseline `98003c0d6` verified on `codex/community-share-previews`. Only the isolated staging harness changed. Run `node test/staging/rehearse.mjs --sustained` from `account-worker`. Start `node test/staging/cpu.mjs` separately during deployment propagation. The runner creates eight short-lived sessions in one insert and revokes just those session IDs during cleanup. The staging Worker accepts only the synthetic accounts p0–p7. It marks explicit D1 overload exceptions with HTTP 503 and a dedicated header, including during authentication. Use the client's overload counts for handled exceptions, since the tail samples requests and its exception flag only sees unhandled errors.
+
+Each wave sends eight simultaneous reads with two requests for each route. Accounts rotate through the directory, filtered search, first matches page and page 17. The original fixture is unchanged. p0 has 200 matches. Each other account has only p0 as a match, so its last-page request resolves to page one. The test checks viewer identity, listing ownership, self-exclusion, 40 match lines in each direction, page boundaries and stable hashes per account and query. Response sizes and ranking workloads therefore differ from the previous p0-only run.
+
+The first window targets one wave every two seconds for 60 seconds, followed by a 12-second cooldown and one wave per second for 60 seconds. Each wave waits for the previous one to finish. No automatic retries or catch-up traffic. Three overloaded waves stop the test early. All reported client latency percentiles use successful reads only. The rate includes pacing time.
+
+#### Results and rollout decision
+
+Staging version `9e61c30c-4a3b-4f24-a737-53feb8382859` served the measured run. All 32 account/query combinations produced validated results. No automatic retry was used.
+
+| Eight concurrent reads | Duration | Successful | D1 overloads | Median | p95 | Slowest success |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Earlier p0-only bursts, two runs | 1.8–1.9 s each | 32/32 | 0 | 849.5–879.5 ms | — | 949 ms |
+| Eight viewers, target 4 reads/s | 60 s | 240/240 | 0 | 777 ms | 989 ms | 1,213 ms |
+| Eight viewers, target 8 reads/s | 10.28 s | 66/88 | 22 | 789 ms | 1,030 ms | 1,056 ms |
+
+At the higher rate all 64 reads in waves 1–8 passed. Waves 9–11 rejected 8, 7 and 7 reads respectively, reaching the automatic stop. All eight viewers were affected. The 22 marked responses included six directory reads, four filtered searches and six reads for each match route. The sample trace recorded 18 HTTP 503s. The client observed all 22 explicit D1 overloads. The command correctly exited nonzero after shutdown. Successful-request medians exclude the failures and cannot establish safe capacity. Four reads/s passed for one minute, which does not establish a sustained limit.
+
+**Hold the pilot.** Profile D1 query duration and rows read for the four routes, particularly full-event filtering and match ranking. Reduce the work required before pagination without caching stale permissions or availability. Repeat the two windows and confirm the entire higher-rate run succeeds before considering rollout.
+
+The disabled version `5ec8a2b8-3a81-43c7-9a5c-02313e57bf48` returned 404. A separate remote check confirmed 201 users, 16,080 selections, zero sessions and zero trades. Production was untouched. The staging typecheck, targeted lint and all 188 account-worker tests passed, including pacing, rotation, early stopping and identity failure handling.
