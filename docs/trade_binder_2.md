@@ -1,0 +1,124 @@
+# Trade Binder 2.0
+
+**Rebuild plan for FanOfIn.Site** · Target file `docs/trade_binder_2.md`
+
+A player going to Ascent Chicago should be able to choose what to bring, find someone at that event who wants those cards, see what they can get in return, and record how the trade went.
+
+This is a reconstruction from product decisions, the supplied Worlds 2027 schedule and the existing GitHub code. The phase order, routes, data model and outcome labels below are proposed. Phase 1 is in progress. Check for recovered work before duplicating it. Keep one canonical document if an uppercase copy resurfaces.
+
+## Product decisions
+
+- Keep general trading available. Let players create a binder for a specific event and explicitly choose which entries appear there.
+- Give each event a shareable trade page listing available binders. Match only people participating in that event.
+- Provide trading shortcuts from the collection and individual card pages.
+- Let users select how a trade went, including Completed. Avoid mandatory check-ins, live tracking and automated follow-ups.
+- Skip QR codes.
+
+## Existing implementation to build on
+
+- `app/src/features/looking-for/TradingBinder.tsx` handles binder items and trade cards. Reuse the existing wishlist workspace and offer flow.
+- `account-worker/src/trading.ts` contains myBinder, publicBinder, binderMatches, listing edits, reservations, offers and applyCompletedTrade. Today matching iterates discoverable public profiles. Scope candidates in the database before fetching event results.
+- Review `account-worker/migrations/0024_trade_allocations.sql`, `0034_collection_finishes.sql` in the same directory and all later migrations. Extend the current schema with the next available migration. Preserve existing printing, finish and allocation semantics.
+- Start tests in `account-worker/test/trading.test.ts` and `app/test/tradeAvailability.test.ts`. Confirm current route registration, shared types, account client and test discovery before editing.
+
+## Phase 1 — Make the everyday binder easier to use
+
+- [x] Run the existing trading tests. Capture mobile and desktop behavior for an empty binder, a populated one and a partially reserved card.
+- [ ] Make "My binder", "Matches" and "Trades" easy to find within the existing workspace. Keep current URLs working. Separate "Available" and "Wanted" with counts and persistent search while editing.
+- [ ] Show card name, printing, finish, listed quantity, reserved quantity and remaining tradable quantity. Distinguish "I own this" from "I am offering this". Explain why a reserved copy cannot be removed.
+- [ ] Offer inline quantity edits, explicit removal, retry after failed save and clear visibility controls. Preserve unsaved input on errors. Add a public preview using only public data.
+- [ ] Cover loading, empty, no search results, signed-out and private states. Return focus to the edited row. Make all controls keyboard accessible and usable on a narrow screen.
+
+**Exit test.** List three copies, reserve one through the existing flow and see two available. A rejected edit leaves the draft intact. A second account cannot read private entries. Existing offers, counters and completion still pass.
+
+## Phase 2 — Create event binders
+
+- [ ] Add an event catalog with stable ID, unique slug, name, season, region, city, month, optional exact times and timezone, and publication state. Upsert by stable ID. Keep dates nullable until confirmed.
+- [ ] Add one event binder per owner and event, private by default. Store optional display title, visibility and updated time. Each entry references an owned available or wanted listing with a positive event quantity. Enforce uniqueness per binder and listing.
+- [ ] From "Create event binder", select the event, choose existing entries or add new ones, review quantities, preview and publish. Starting from the general binder requires explicit selection. Explain that publishing reveals event participation.
+- [ ] Reuse inventory across events. An event quantity caps what is shown. It never creates additional copies or reserves inventory. For available items show the lesser of the cap and current unreserved tradable quantity, floored at zero. Subtract reservations only once. Revalidate on every write and offer acceptance.
+- [ ] Support unpublish, leave and archive. Hide deleted or unavailable entries. Retain existing trade records. Require ownership on every write and reject cross-account listing IDs.
+
+**Exit test.** One copy can appear at Chicago and Auckland. Reserving it once removes availability at both. Releasing it restores availability. Existing users have no event participation after migration.
+
+### 2027 event catalog
+
+Source: user-supplied Grand Archive Worlds 2027 Schedule. Month only. Verify exact dates and venues before publishing them.
+
+| Month | Event | Proposed slug or action |
+| --- | --- | --- |
+| January | Ascent Auckland | ascent-auckland-2027 |
+| February | Ascent Kaohsiung | ascent-kaohsiung-2027 |
+| March | Ascent Chicago | ascent-chicago-2027 |
+| May | Ascent Kuala Lumpur | ascent-kuala-lumpur-2027 |
+| May | Nationals SEA | nationals-sea-2027 |
+| June | Nationals NA | nationals-na-2027 |
+| June | Nationals OCE | nationals-oce-2027 |
+| June | Nationals EU | nationals-eu-2027 |
+| July | Ascent Hong Kong | ascent-hong-kong-2027 |
+| August | Worlds 2027, Houston | worlds-houston-2027 |
+| Q2 | Additional EU event | Hold as draft until identified |
+
+Keep the four Nationals regions separate. Confirm whether a region has multiple venues before opening a shared directory. Avoid duplicating the unannounced EU event. April's HLA and July's SP5 are product releases. The August–December 2026 row belongs to the previous calendar year.
+
+## Phase 3 — Browse the event trade pages
+
+- [ ] Add an event index at `/trade/events`, an event directory at `/trade/events/:slug` and a scoped detail view at `/trade/events/:slug/binders/:id`. Adapt paths to router conventions. Link from binder navigation and existing event pages where available.
+- [ ] Show month or verified dates, location, visible binder count, "Create my binder" or "Edit my binder", and a copy-link action. Include a clear first-publisher prompt when empty.
+- [ ] List trader display name, available and wanted counts, a few card previews and last update. Search by card or trader, filter by available or wanted, paginate and preserve filters on back navigation.
+- [ ] Apply profile discoverability, binder privacy, event membership and existing block rules server-side to rows, counts, previews, direct links and search. Require explicit publication. Never expose private inventory, contact details or other event attendance. Invalidate stale public results when visibility changes.
+- [ ] Keep archived events read-only for owners and remove their active public listings. Use manual archive controls where end dates are unknown.
+
+**Exit test.** A visitor following a Chicago link sees only published Chicago entries. Changing the slug while keeping a binder ID cannot reveal another event. Unpublishing removes the entry and updates counts.
+
+## Phase 4 — Explain event matches
+
+- [ ] Let everyone browse permitted listings. Offer personal matches after sign-in and selection of the player's event binder. Keep general matching separate.
+- [ ] Exclude self and ineligible accounts. Compare available against wanted in both directions using existing card compatibility rules, including any specified printing and finish. Respect remaining quantities and avoid counting the same copy twice.
+- [ ] Group by trader. Show "They have what you want" and "You have what they want" with card names and quantities. Rank mutual matches first, then distinct matched cards, then stable binder ID. Allow one-way results.
+- [ ] Query eligible listings by event and card, batch profile reads and paginate results. Index event visibility and listing joins. Verify query counts on a large fixture.
+- [ ] Start an offer from matched lines using the existing composer. Preserve event context and recheck availability before submission. Show conflicts without losing the draft.
+
+**Exit test.** Alice offers two A and wants B. Ben wants one A and offers B. Both see a mutual match for one A and one B. A third player offering B only in Osaka is excluded from Chicago. Reserving Ben's B changes the result to one-way.
+
+## Phase 5 — Add shortcuts and optional outcomes
+
+- [ ] In `app/src/features/collection/CollectionBrowser.tsx`, reuse selection and quantity controls for "Add to trade binder". Support a single card and bulk review. Show skipped entries and reasons. Do not change owned quantities.
+- [ ] On individual card pages, offer "Offer for trade" and "Add to wants". Carry the selected printing and finish into the editor. When there are no eligible copies, explain why and keep the wanted action available.
+- [ ] Let users choose the general binder or an event binder. Preview existing quantities before merging. Prevent duplicate writes on retry. Restore the original page, search and scroll position on return.
+- [ ] Add "How did the trade go?" to an event interaction or existing trade. Suggested choices are Completed, Partially completed, Didn't trade and Cancelled. Leave unset by default. Allow correction. Store one private response per participant and interaction with an updated timestamp.
+- [ ] For in-person exchanges without a formal offer, allow a player to record the result from the other binder. Give each exchange a distinct reference so repeat trades remain separate. Do not require the other player to respond.
+- [ ] Keep this feedback separate from formal trade status. Recording Completed must never invoke applyCompletedTrade, release reservations, change ownership, mark the other party's trade complete or publish a rating.
+
+**Exit test.** Add a foil from a card page and the collection without accidental duplication. Record and revise an outcome. Confirm inventory, reservation rows, formal status and the other participant's response are unchanged.
+
+## Phase 6 — Verify and roll out
+
+- [ ] Test one complete Chicago journey with two accounts and a signed-out visitor. Include a private binder, a second event, blocked access, stale links, a lost connection during save and simultaneous offers for the final copy.
+- [ ] Verify permissions on direct API calls, pagination without duplicates, idempotent event seeding, migration on populated data and compatibility with old clients. Confirm the existing atomic completion path still applies once.
+- [ ] Check phone layouts at 360px, desktop, keyboard navigation, focus, screen-reader labels, contrast, long names and slow card images. Save representative screenshots of the match view and trader page.
+- [ ] Run the repository's current test scripts. Start with `npm test --workspace=account-worker`, `npm test --workspace=app` and `npm run accounts:typecheck`. Verify the intended test files actually ran. Run the app build after checking its prerequisites.
+- [ ] Gate new event features behind a switch. Test on a nonproduction database. Enable a pilot event first. If problems arise, disable new event reads and writes while preserving user data and general trading. Do not run production migrations as part of drafting this plan.
+
+**Exit test.** Record passing checks, unresolved issues and rollback steps. Verify a fresh checkout can reproduce the feature using the documented migrations and seed data.
+
+## Handoff after each phase
+
+Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
+
+**First task.** Establish the Phase 1 baseline and add a regression test for partially reserved copies before changing the binder UI.
+### Phase 1 baseline · 2026-12-27
+
+Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
+
+Ran both files explicitly with `node --import tsx --test account-worker/test/trading.test.ts app/test/tradeAvailability.test.ts` (20 passed, up from 18 before edits). The worker test accepts one copy through updateTradeStatus and checks myBinder and ownership. The app test checks remaining availability and prevents relisting. `npm run accounts:typecheck` passed.
+
+Chromium captures of `/looking-for` used synthetic account responses and the local catalog. Neither width showed horizontal page overflow. The reservation was simulated in the browser, separately from the SQLite acceptance test.
+
+| State | 360 × 860 | 1280 × 860 |
+| --- | --- | --- |
+| Empty sections with zero counts | [Mobile](trade-binder-baseline/360-empty.png) | [Desktop](trade-binder-baseline/1280-empty.png) |
+| One listing, three available | [Mobile](trade-binder-baseline/360-populated.png) | [Desktop](trade-binder-baseline/1280-populated.png) |
+| Same listing, two available and one reserved | [Mobile](trade-binder-baseline/360-reserved.png) | [Desktop](trade-binder-baseline/1280-reserved.png) |
+
+Next, update Listings and Offers navigation and preserve the existing search and section counts. The reserved row still exposes Remove without explaining the restriction. Verify failed edits, focus recovery and private access during the remaining Phase 1 work.
