@@ -26,7 +26,7 @@ This is a reconstruction from product decisions, the supplied Worlds 2027 schedu
 - [x] Run the existing trading tests. Capture mobile and desktop behavior for an empty binder, a populated one and a partially reserved card.
 - [x] Make "My binder", "Matches" and "Trades" easy to find within the existing workspace. Keep current URLs working. Separate "Available" and "Wanted" with counts and persistent search while editing.
 - [x] Show card name, printing, finish, listed quantity, reserved quantity and remaining tradable quantity. Distinguish "I own this" from "I am offering this". Explain why a reserved copy cannot be removed.
-- [ ] Offer inline quantity edits, explicit removal, retry after failed save and clear visibility controls. Preserve unsaved input on errors. Add a public preview using only public data.
+- [x] Offer inline quantity edits, explicit removal, retry after failed save and clear visibility controls. Preserve unsaved input on errors. Add a public preview using only public data.
 - [ ] Cover loading, empty, no search results, signed-out and private states. Return focus to the edited row. Make all controls keyboard accessible and usable on a narrow screen.
 
 **Exit test.** List three copies, reserve one through the existing flow and see two available. A rejected edit leaves the draft intact. A second account cannot read private entries. Existing offers, counters and completion still pass.
@@ -134,3 +134,11 @@ Chromium checks with synthetic account responses passed at 360px and 1280px. All
 Owner listings show owned copies for the exact printing and finish, saved listing quantity, reservations and effective availability. Accepted trades prevent removal and lock printing and finish. The editor explains the minimum quantity. No API or schema changes.
 
 Chromium with synthetic responses at 360px and 1280px covered partial, full and zero reservations, empty and public views, keyboard opening, minimum quantity, removal controls, touch sizes and overflow. The card name fallback appeared during capture. App typecheck, targeted lint and 21 focused tests passed. Next, add inline quantity edits with failed-save recovery.
+
+### Phase 1 editing and visibility · 2026-12-27
+
+On `codex/community-share-previews`, TradingBinder holds per-listing drafts across filtering and tab changes. ListingQuantity handles inline edits. BinderSettingsSheet protects unsaved settings. BinderItemEditor offers retry. Shared links and preview use the same public endpoint and view. No schema changes.
+
+Chromium at 360px and 1280px with mocked accounts covered invalid input, rejected saves, retry, independent drafts, keyboard submission, focus, publishing, unpublishing, private preview, loading, preview errors, public-only responses and page overflow. App typecheck and targeted lint passed. All 35 tests in trading, tradeAvailability and collectionBinder passed, including SQLite regressions for visibility and quantity retries.
+
+Next, finish the state and accessibility checks and run the Phase 1 exit journey with two accounts. Drafts live in memory while the workspace is mounted.

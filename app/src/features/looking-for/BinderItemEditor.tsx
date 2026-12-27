@@ -60,7 +60,7 @@ export default function BinderItemEditor({ cards, collection, item, onDismiss, o
   return <DialogSheet title={item ? "Edit listing" : "Add card"} onDismiss={onDismiss} dirty={dirty} dismissible={!busy} footer={<>
     {saved && <p role="status" className="mb-2 text-sm">Card added. Search for another card.</p>}
     {error && <p role="alert" className="mb-2 text-sm text-ctp-red">{error}</p>}
-    <Button disabled={busy || !chosen || !Number.isInteger(quantity) || quantity < Math.max(1, reserved) || quantity > 999 || (kind === "available" && quantity > (ownedPool?.ownedQuantity ?? 0))} onClick={() => void save()}>{busy ? "Saving…" : item ? "Save listing" : "Add card"}</Button>
+    <Button disabled={busy || !chosen || !Number.isInteger(quantity) || quantity < Math.max(1, reserved) || quantity > 999 || (kind === "available" && quantity > (ownedPool?.ownedQuantity ?? 0))} onClick={() => void save()}>{busy ? "Saving…" : error ? "Retry save" : item ? "Save listing" : "Add card"}</Button>
   </>}><fieldset disabled={busy} onChange={() => setDirty(true)} className="min-w-0 space-y-4">
     {!item && <label className="block text-sm">List<select className={inputClass} value={kind} onChange={event => { setKind(event.target.value as typeof kind); setChosen(null); setQuery(""); setEditionUuid(""); setFinish("unspecified"); }}><option value="available">Available</option><option value="wanted">Wanted</option></select></label>}
     {!item && <div><label htmlFor={id} className="text-sm">Search {kind === "available" ? "owned cards" : "cards"}</label>

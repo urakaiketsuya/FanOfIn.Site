@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { myBinder, counterTrade, updateTradeStatus, createBinderItem, updateBinderItem } from "../src/trading";
+import { myBinder, publicBinder, saveBinderSettings, counterTrade, updateTradeStatus, createBinderItem, updateBinderItem } from "../src/trading";
 import type { Env, AuthUser } from "../src/auth";
 
 function fixture(printing = false, copies = 4, binderCount = 2, finish = "unspecified") {
@@ -202,6 +202,48 @@ test("accepting one of three listed copies leaves two available", async () => {
     assert.equal(items[0].quantity, 3);
     assert.equal(items[0].reservedQuantity, 1);
     assert.equal(items[0].quantity - items[0].reservedQuantity, 2);
+    assert.deepEqual(f.quantities(), [3]);
+  } finally { f.db.close(); }
+});
+
+test("public preview requires both publication and profile discovery", async () => {
+  const f = fixture(false, 3, 1);
+  try {
+    f.db.exec(`
+      ALTER TABLE users ADD COLUMN profile_slug TEXT;
+      ALTER TABLE users ADD COLUMN display_name TEXT;
+      ALTER TABLE users ADD COLUMN profile_discoverable INTEGER DEFAULT 0;
+      CREATE TABLE profile_aliases(slug TEXT PRIMARY KEY, user_id TEXT);
+      UPDATE users SET profile_slug='alice', display_name='Alice' WHERE id='a';
+    `);
+    const owner = { id: "a" } as AuthUser;
+    const settings = { public: true, tradeMethod: "local", notes: "Meet at the venue" };
+    await saveBinderSettings(f.env, owner, settings);
+    assert.equal(await publicBinder(f.env, "alice"), null);
+    f.db.exec("UPDATE users SET profile_discoverable=1 WHERE id='a'");
+    const published = await publicBinder(f.env, "alice");
+    assert.ok(published);
+    assert.equal(published.settings.notes, settings.notes);
+    assert.equal(published.items.length, 1);
+    assert.equal("ownedQuantity" in published.items[0], false);
+    await saveBinderSettings(f.env, owner, { ...settings, public: false });
+    assert.equal(await publicBinder(f.env, "alice"), null);
+    assert.equal((await myBinder(f.env, owner)).items.length, 1);
+  } finally { f.db.close(); }
+});
+
+test("a rejected quantity can be corrected and retried without changing ownership or reservations", async () => {
+  const f = fixture(false, 3, 1);
+  try {
+    const owner = { id: "a" } as AuthUser;
+    const [listing] = (await myBinder(f.env, owner)).items;
+    const save = (quantity: number) => updateBinderItem(f.env, owner, listing.id, { ...listing, quantity });
+    await assert.rejects(save(4), /collection quantity/);
+    assert.equal((await myBinder(f.env, owner)).items[0].quantity, 3);
+    await save(2);
+    await save(2);
+    const { items } = await myBinder(f.env, owner);
+    assert.deepEqual(items.map(item => [item.quantity, item.reservedQuantity]), [[2, 1]]);
     assert.deepEqual(f.quantities(), [3]);
   } finally { f.db.close(); }
 });
