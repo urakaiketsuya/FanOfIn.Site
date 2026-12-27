@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Measure hosted CPU and peak memory and investigate latency at eight concurrent reads before a Chicago-only pilot. See the Phase 6 handoff below.
+**Next task.** Validate sustained D1 capacity under multiple viewers and check the physical screen-reader journey before a Chicago-only pilot. See the Phase 6 handoff below.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -324,3 +324,33 @@ Client latency includes reading the response. Worker directory time includes wai
 From `account-worker`, run `npm run typecheck -- --project test/staging/tsconfig.json` and `node test/staging/rehearse.mjs`. The second command deploys to the dedicated staging hostname, uses a ten-minute synthetic session, and redeploys with the gate off in cleanup. Run one rehearsal at a time. The isolated local rehearsal, staging typecheck and targeted lint passed.
 
 If interrupted, run `../node_modules/.bin/wrangler deploy --config wrangler.staging.jsonc` from the same directory to restore the disabled gate. The synthetic session expires automatically. Verify the disabled endpoint and check session and selection counts in staging D1. After this run, disabled version `c6256f98-8e55-4c9f-b401-bbeba6df66bb` returned 404 with the valid session before revocation. A separate remote query confirmed zero sessions, zero trades, 201 users and all 16,080 entries retained for subsequent tests.
+
+### Eight concurrent reads · 2026-12-27
+
+On `codex/community-share-previews`, the remote staging baseline was verified at `9af2bba10`. The directory now decodes inventory one trader at a time from a single D1 snapshot. Standard listings omit default metadata in transit. Ranking uses the existence of compatible offers for each card in each direction. The requested page still uses full printing allocation. Neither public results nor membership decisions are cached across requests.
+
+The 185 account-worker tests, local D1 (including non-default preferences, incompatible wants and page-two quantities), worker and staging typechecks and targeted lint passed. For the staging fixture, the four successful response body hashes matched the baseline across runs.
+
+From `account-worker`, start `node test/staging/rehearse.mjs`. In a second terminal start `node test/staging/cpu.mjs` about 45 seconds after the enabled version ID appears, during the 75-second propagation wait. Starting the tail too early can leave an idle stream without measurements. The CPU stream records version, timestamps, outcomes and timings without request headers. The runner reports successful responses per wave, checks hashes and fails after cleanup if any request failed. Allow time for deployment before comparing measurements. Each group runs 16 reads with no retries in the timed window.
+
+For local heap profiling use `node --import tsx test/staging/heap.ts`. Two eight-request waves against the same synthetic inventory gave a sampled high of 88,650,364 bytes (84.5 MiB, 7 samples) before and 53,489,032 bytes (51.0 MiB, 8 samples) after. V8 inspector samples can miss short peaks and exclude native memory and D1. These are local workerd observations. The hosted trace exposes CPU and wall time only. Cloudflare's [runtime metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/) describe memory at invocation end, which cannot establish a hosted peak.
+
+Two fresh baseline runs returned HTTP 500 during the eight-request stage. The instrumented repeat returned 12 of 16 successful reads at that level. All four errors were D1 overload exceptions in a ten-second window. The original successful rehearsal is the reference for timing comparisons below. Comparing only the fast successes in a failed run would bias latency. Two early optimized rehearsals saw intermittent 404s while switching deployments. The runner now waits 75 seconds after deployment before checking the gate and starting the measured waves.
+
+| Concurrent reads | Original median | Optimized median | Optimized slowest | Optimized reads/s |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 429 ms | 280.5 ms | 400 ms | 3.87 |
+| 2 | 476.5 ms | 339 ms | 588 ms | 5.10 |
+| 4 | 529 ms | 388.5 ms | 662 ms | 6.90 |
+| 8 | 1,029.5 ms | 849.5 ms | 899 ms | 8.93 |
+
+All 64 reads passed on version `36b2d913-effb-40de-a5bf-dc94d15f189d`. The trace stream did not cover those waves. Staging was disabled, the synthetic session removed and all entries preserved.
+
+Implementation `7fa792044` was verified again on version `7008391a-0718-44fa-bf54-6042f609f85f`. All 64 reads passed a second time. At eight concurrent reads, median client time was 879.5 ms, maximum 949 ms and throughput 8.60 reads/s. Compared with the original successful 1,029.5 ms median, both optimized runs were 15–17% faster.
+
+| Successful Worker CPU samples during the eight-request stage | Samples | Median | Highest observed |
+| --- | ---: | ---: | ---: |
+| Fresh baseline with four failed reads excluded | 9 | 80 ms | 177 ms |
+| Optimized repeat | 13 | 59 ms | 108 ms |
+
+CPU observations use trace event timestamps within the client stage window, which can be affected by clock skew. The tail returned a subset of requests. Different mixes of routes and the failed baseline reads limit direct comparison. A remote D1 check after disabling staging confirmed zero sessions, zero trades and 16,080 selections. No production changes. Next, validate sustained load from distinct viewers before a pilot. Two short successful runs cannot rule out recurring D1 overload.
