@@ -198,6 +198,32 @@ export async function eventBinderChecks(base: Env) {
   const send = () => owner<{id:string}>("trades", "POST", offer, 201);
   const pending = await send(), accepted = await send();
   await partner("trades/" + accepted.id, "PATCH", { status: "accepted" });
+  const formal = "trade-outcomes?tradeId=" + accepted.id;
+  const snapshot = async () => Promise.all(["trades","trade_card_reservations","collection_entries","binder_items"]
+    .map(async table => (await db.prepare("SELECT * FROM " + table).all()).results));
+  // A reservation between review and submission must not implicitly increase a listing.
+  await partner("binder/merge", "PUT", {
+    requestId: crypto.randomUUID(), listingId: b.listingId, previous: 1, reserved: 0, public: true,
+    item: { kind: "available", cardUuid: "b", cardName: "B", quantity: 2, finish: "foil" },
+  }, 409);
+  const before = await snapshot();
+  await (await client("trader-01"))(formal, "PUT", { outcome: "completed" }, 404);
+  await partner(formal, "PUT", { outcome: "partial" });
+  const theirs = await partner(formal);
+  assert.deepEqual(await owner(formal), { outcomes: [] });
+  await owner(formal, "PUT", { outcome: "completed" });
+  await owner(formal, "PUT", { outcome: "unknown" }, 400);
+  const revised = await owner<{ outcomes: {outcome:string}[] }>(formal, "PUT", { outcome: "none" });
+  assert.deepEqual(revised.outcomes.map(o => o.outcome), ["none"]);
+  assert.deepEqual(await partner(formal), theirs);
+  const meeting = "trade-outcomes?slug=" + event.slug + "&binderId=" + event.recipientBinder;
+  const record = { reference: "meeting:" + crypto.randomUUID(), outcome: "completed" };
+  await partner(meeting, "PUT", record, 404);
+  await owner(meeting, "PUT", record);
+  await owner(meeting, "PUT", { ...record, outcome: "cancelled" });
+  await owner(meeting, "PUT", { ...record, reference: "meeting:" + crypto.randomUUID() });
+  assert.equal((await owner<{ outcomes: unknown[] }>(meeting)).outcomes.length, 2);
+  assert.deepEqual(await snapshot(), before);
   await partner("trades/" + pending.id, "PATCH", { status: "accepted" }, 409);
   await owner("trades", "POST", offer, 409);
   assert.deepEqual((await partner<EventDirectory>(matches)).traders[0].match!.give, []);
@@ -206,5 +232,24 @@ export async function eventBinderChecks(base: Env) {
   await partner(chicago, "PUT", { ...ben, visibility: "private" });
   await owner("trades", "POST", offer, 409);
   await partner("trades/" + pending.id, "PATCH", { status: "accepted" }, 409);
+  await owner(meeting, "GET", undefined, 404);
+  const merge = "binder/merge";
+  const row = { requestId: crypto.randomUUID(), previous: 0, listingId: null, public: false,
+    item: { kind: "wanted", cardUuid: "unique", cardName: "Unique", quantity: 1, finish: "foil" },
+    event: { id: event.senderBinder, visibility: "public", previous: 0 } };
+  await owner(merge, "PUT", { ...row, event: { ...row.event, id: event.recipientBinder } }, 409);
+  const saved = () => db.prepare("SELECT id,quantity FROM binder_items WHERE card_uuid='unique'").all<{id:string;quantity:number}>();
+  assert.equal((await saved()).results.length, 0);
+  await Promise.all([owner(merge, "PUT", row), owner(merge, "PUT", row)]);
+  assert.equal((await saved()).results.length, 1);
+  await owner(merge, "PUT", { ...row, requestId: crypto.randomUUID() }, 409);
+  const increase = { ...row, requestId: crypto.randomUUID(), listingId: (await saved()).results[0].id, previous: 1,
+    event: { ...row.event, previous: 1 }, item: { ...row.item, quantity: 2 } };
+  await owner(merge, "PUT", { ...increase, public: true }, 409);
+  await owner(merge, "PUT", increase);
+  await owner(merge, "PUT", { ...increase, item: { ...increase.item, quantity: 3 } }, 409);
+  await owner(merge, "PUT", row);
+  assert.equal((await saved()).results[0].quantity, 2);
+  assert.equal((await read(chicago)).entries.find(e => e.listingId === increase.listingId)?.quantity, 2);
   console.log("Event binders: Chicago and Auckland shared one foil, 1 -> 0 -> 1 on acceptance and cancellation.");
 }

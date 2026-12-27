@@ -4,7 +4,7 @@
 
 A player going to Ascent Chicago should be able to choose what to bring, find someone at that event who wants those cards, see what they can get in return, and record how the trade went.
 
-This is a reconstruction from product decisions, the supplied Worlds 2027 schedule and the existing GitHub code. The phase order, routes, data model and outcome labels below are proposed. Phases 1 through 3 passed local acceptance on 2026-12-27. Check for recovered work before duplicating it. Keep one canonical document if an uppercase copy resurfaces.
+This is a reconstruction from product decisions, the supplied Worlds 2027 schedule and the existing GitHub code. The phase order, routes, data model and outcome labels below are proposed. Phases 1 through 5 passed local acceptance on 2026-12-27. Check for recovered work before duplicating it. Keep one canonical document if an uppercase copy resurfaces.
 
 ## Product decisions
 
@@ -83,12 +83,12 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 ## Phase 5 — Add shortcuts and optional outcomes
 
-- [ ] In `app/src/features/collection/CollectionBrowser.tsx`, reuse selection and quantity controls for "Add to trade binder". Support a single card and bulk review. Show skipped entries and reasons. Do not change owned quantities.
-- [ ] On individual card pages, offer "Offer for trade" and "Add to wants". Carry the selected printing and finish into the editor. When there are no eligible copies, explain why and keep the wanted action available.
-- [ ] Let users choose the general binder or an event binder. Preview existing quantities before merging. Prevent duplicate writes on retry. Restore the original page, search and scroll position on return.
-- [ ] Add "How did the trade go?" to an event interaction or existing trade. Suggested choices are Completed, Partially completed, Didn't trade and Cancelled. Leave unset by default. Allow correction. Store one private response per participant and interaction with an updated timestamp.
-- [ ] For in-person exchanges without a formal offer, allow a player to record the result from the other binder. Give each exchange a distinct reference so repeat trades remain separate. Do not require the other player to respond.
-- [ ] Keep this feedback separate from formal trade status. Recording Completed must never invoke applyCompletedTrade, release reservations, change ownership, mark the other party's trade complete or publish a rating.
+- [x] In `app/src/features/collection/CollectionBrowser.tsx`, reuse selection and quantity controls for "Add to trade binder". Support a single card and bulk review. Show skipped entries and reasons. Do not change owned quantities.
+- [x] On individual card pages, offer "Offer for trade" and "Add to wants". Carry the selected printing and finish into the editor. When there are no eligible copies, explain why and keep the wanted action available.
+- [x] Let users choose the general binder or an event binder. Preview existing quantities before merging. Prevent duplicate writes on retry. Restore the original page, search and scroll position on return.
+- [x] Add "How did the trade go?" to an event interaction or existing trade. Suggested choices are Completed, Partially completed, Didn't trade and Cancelled. Leave unset by default. Allow correction. Store one private response per participant and interaction with an updated timestamp.
+- [x] For in-person exchanges without a formal offer, allow a player to record the result from the other binder. Give each exchange a distinct reference so repeat trades remain separate. Do not require the other player to respond.
+- [x] Keep this feedback separate from formal trade status. Recording Completed must never invoke applyCompletedTrade, release reservations, change ownership, mark the other party's trade complete or publish a rating.
 
 **Exit test.** Add a foil from a card page and the collection without accidental duplication. Record and revise an outcome. Confirm inventory, reservation rows, formal status and the other participant's response are unchanged.
 
@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Phase 5 collection and card shortcuts, followed by optional private outcomes. Review CollectionBinderReview and preserve explicit quantities and destination choices.
+**Next task.** Phase 6 rollout checks. Start with simultaneous offers for the final copy, populated migration and old-client compatibility before considering a pilot.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -216,3 +216,20 @@ Local D1 exercised a mutual Chicago pair, an Auckland-only participant, reservat
 Fixture screenshots show [mobile matches](trade-binder-phase4/matches-360.png) and [desktop matches](trade-binder-phase4/matches-1280.png).
 
 All 202 worker and focused app tests, shared/worker/app typechecks and targeted lint passed. The local two-account Chromium journey covered prefilled quantities, unpublication conflicts, retained messages, retry and cancellation at 360px and 1280px, followed by a general offer, Trades focus, counteroffer and completion. Synthetic responses covered loading, empty, failed reads, retry, keyboard pagination, touch targets and overflow.
+
+### Phase 5 shortcuts and private outcomes · 2026-12-27
+
+Phase 4 was pushed and verified at `332b14a6f` on `origin/codex/community-share-previews`. Apply account migration `0047_binder_shortcuts.sql` before deploying this worker. It adds merge receipts and private outcomes. No production migrations or feature changes were applied.
+
+CardCollectionSummary passes the current edition and finish to CollectionBinderReview. CollectionBrowser and CollectionPrintingGrid support single and selected rows. Choose the general binder or an existing active event binder. Create new event binders in My binder. The review stays on the original page. Ambiguous listings are skipped for manual review. Each row is atomic and successful rows remain saved if a later one fails. See CALCULATIONS.md for target totals.
+
+The worker checks the account on every request to `/v1/me/trade-outcomes`. Formal outcomes require participation. In-person outcomes require another currently visible event binder. The latter are accessible while the binder is visible to that viewer. The sheet can correct an existing response or start a new exchange. No public response or change to the trade lifecycle.
+
+Run `npm run test:d1` in account-worker and both `node --import tsx scripts/check-trade-binder.mjs` and the same command with `--shortcuts` from the repository root against local Vite. Disposable data only. Local D1 verified rollback, concurrent retry, receipt reuse, visibility and reservation conflicts, participant isolation and unchanged inventory, reservations and formal status. Chromium covered an exact foil, lost save response and retry, reuse in Chicago, filtered collection return, bulk selection, two separate exchanges and correction. Recording a private Completed response on an accepted trade still allowed normal shipments, receipts and inventory transfer.
+
+| View | 360px | 1280px |
+| --- | --- | --- |
+| Event selection | [Mobile](trade-binder-phase5/merge-360.png) | [Desktop](trade-binder-phase5/merge-1280.png) |
+| Private outcome | [Mobile](trade-binder-phase5/outcome-360.png) | [Desktop](trade-binder-phase5/outcome-1280.png) |
+
+All 204 worker and focused app tests and the three workspace typechecks passed. Controlled browser responses at both widths covered loading, failed reads, retry, no stock, disabled events and unsaved edits. Targeted lint reported the existing unused catch parameter in account-worker/src/index.ts. Phase 6 still includes full suites, production build and pilot checks.

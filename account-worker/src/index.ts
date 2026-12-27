@@ -1,3 +1,4 @@
+import { privateOutcomes } from "./privateOutcomes";
 import { eventDirectory, publicEvents } from "./eventDirectory";
 import { getEventBinder, hideEventBinder, leaveEventBinder, listBinderEvents, saveEventBinder } from "./eventBinders";
 import { createCollectionLocation, listCollectionLocations } from "./collectionLocations";
@@ -31,7 +32,7 @@ import { listOfficialProductFavorites, parseOfficialProductFavorite, setOfficial
 import { deleteMatchLogRecord, listMatchLog, upsertMatchLog } from "./match-log";
 import { getAnalysisProfile, listAnalysisProfiles, upsertAnalysisProfile } from "./analysis-profiles";
 import { createComment, deleteComment, editComment, getComments, parseCommentTarget, reportComment, setBlock, setThreadLocked } from "./comments";
-import { binderMatches, counterTrade, createBinderItem, createTrade, deleteBinderItem, listTrades, myBinder, publicBinder, saveBinderSettings, updateBinderItem, updateTradeStatus } from "./trading";
+import { mergeBinderItem, binderMatches, counterTrade, createBinderItem, createTrade, deleteBinderItem, listTrades, myBinder, publicBinder, saveBinderSettings, updateBinderItem, updateTradeStatus } from "./trading";
 
 function response(env: Env, request: Request, body: unknown, status = 200, extra: HeadersInit = {}): Response {
   const origin = request.headers.get("Origin");
@@ -345,6 +346,16 @@ const handler = {
         if (request.method === "PUT") await saveEventBinder(env, user, eventId, await jsonBody(request));
         else if (request.method === "PATCH") await hideEventBinder(env, user, eventId, await jsonBody(request));
         else await leaveEventBinder(env, user, eventId);
+        return response(env, request, { success: true });
+      }
+      if (url.pathname === "/v1/me/trade-outcomes" && ["GET","PUT"].includes(request.method)) {
+        if (request.method === "PUT" && await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        const outcomes = await privateOutcomes(env, user, url.searchParams, request.method === "PUT" ? await jsonBody(request) : undefined);
+        return response(env, request, { outcomes });
+      }
+      if (url.pathname === "/v1/me/binder/merge" && request.method === "PUT") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        await mergeBinderItem(env, user, await jsonBody(request));
         return response(env, request, { success: true });
       }
       if (url.pathname === "/v1/me/binder" && request.method === "GET") return response(env, request, await myBinder(env, user));

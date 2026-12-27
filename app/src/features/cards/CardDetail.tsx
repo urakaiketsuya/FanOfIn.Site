@@ -375,7 +375,7 @@ export default function CardDetail() {
         )}
 
         <CardTrivia slug={card.slug} />
-        <CardCollectionSummary key={`collection:${card.uuid}`} card={card} active={showOverview} />
+        <CardCollectionSummary key={`collection:${card.uuid}:${edition?.uuid}`} printing={edition?.uuid} card={card} active={showOverview} />
         <CardCommunityTags key={`tags:${card.uuid}`} cardUuid={card.uuid} editionUuid={edition?.uuid} editions={card.editions} onEditionChange={setEditionIndex} />
       </TabPanel>
 

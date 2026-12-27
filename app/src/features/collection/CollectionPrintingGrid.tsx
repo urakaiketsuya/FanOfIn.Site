@@ -1,3 +1,4 @@
+import CollectionBinderReview from "./CollectionBinderReview";
 import PrintingBulkReview from "./PrintingBulkReview";
 import { useMemo, useState } from "react";
 import type { Card, CardEdition, CollectionEntry, CollectionUpdateLine } from "@gatcg/shared";
@@ -29,6 +30,7 @@ export default function CollectionPrintingGrid({ catalog, members, entries, save
   const [prefix, setPrefix] = useState("");
   const [selected, setSelected] = useState(new Set<string>());
   const [review, setReview] = useState<"selected" | "set" | null>(null);
+  const [trade, setTrade] = useState<ReturnType<typeof printingRows>>();
   const [selecting, setSelecting] = useState(false);
   const saved = useMemo(() => new Map(printingRows(members, savedEntries).map(row => [row.edition.uuid, row.owned])), [members, savedEntries]);
   const rows = useMemo(() => printingRows(members, entries), [members, entries]);
@@ -61,9 +63,16 @@ export default function CollectionPrintingGrid({ catalog, members, entries, save
       {selecting && onUpdate && <Button disabled={busy || !selectedRows.length} onClick={() => setReview("selected")}>
         Review selected ({selectedRows.length})
       </Button>}
+      {selecting && onUpdate && <Button disabled={busy || !selectedRows.length} onClick={() => setTrade(selectedRows)}>
+        Add to trade binder ({selectedRows.length})
+      </Button>}
       {!selecting && onUpdate && catalog && prefixes.length > 0 &&
         <Button disabled={busy} onClick={() => setReview("set")}>Complete set or range</Button>}
     </div>
+    {trade && <CollectionBinderReview kind="available" cards={trade.map(row => row.card)}
+      choices={Object.fromEntries(trade.map(({ card, edition }) => [edition.uuid, {
+        name: card.name, quantity: 1, cardUuid: card.uuid, editionUuid: edition.uuid,
+      }]))} onDismiss={() => setTrade(undefined)} />}
     {review && onUpdate && <PrintingBulkReview cards={catalog ?? []} entries={entries} busy={busy}
       prefixes={activePrefix ? [activePrefix] : prefixes} selected={review === "selected" ? selectedRows : undefined}
       hidden={selected.size - selectedRows.length} onDismiss={() => setReview(null)}
@@ -99,6 +108,7 @@ export default function CollectionPrintingGrid({ catalog, members, entries, save
                 onRemove={() => remove ? onUpdate([remove], "Remove printing") : onManage(card)} />
               {row.needsIdentification && <p className="text-sm text-ctp-yellow">Unidentified copies available</p>}
               <Button className="mt-1 w-full" disabled={busy} onClick={() => onManage(card)}>Manage copies</Button>
+              <Button className="mt-1 w-full" disabled={busy} onClick={() => setTrade([row])}>Add to trade binder</Button>
             </>}
           </CardResult>;
         })}</div>}

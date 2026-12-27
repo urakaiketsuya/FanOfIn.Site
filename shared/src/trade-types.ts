@@ -124,6 +124,7 @@ export interface EventTrader {
 }
 
 export interface EventDirectory {
+  canRecordMeeting?: boolean;
   matching?: { binderId: string | null };
   event: PublicTradeEvent;
   traders: EventTrader[];
@@ -142,4 +143,22 @@ export interface EventContext {
   slug: string;
   senderBinder: string;
   recipientBinder: string;
+}
+
+export type TradeOutcome = "completed" | "partial" | "none" | "cancelled";
+export type OutcomeTarget = { tradeId: string } | { binderId: string; slug: string };
+export interface PrivateOutcome {
+  reference: string;
+  outcome: TradeOutcome;
+  updatedAt: string;
+}
+
+export interface BinderMerge {
+  requestId: string;
+  item: Pick<BinderItem, "kind" | "cardUuid" | "cardName" | "editionUuid" | "finish" | "quantity" | "setPrefix" | "collectorNumber">;
+  listingId: string | null;
+  reserved?: number;
+  previous: number;
+  public: boolean;
+  event?: { id: string; visibility: "private" | "public"; previous: number };
 }

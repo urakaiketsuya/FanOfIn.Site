@@ -40,11 +40,17 @@ async function openBinder(browser, env, id, index, width) {
   }
 
   const page = await browser.newPage({ viewport: { width, height: 850 }, reducedMotion: 'reduce' });
+  let loseMerge = process.argv.includes('--shortcuts');
   await page.route(endpoint + '/v1/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname.slice('/v1/'.length) + url.search;
     const response = await call(path, request.method(), request.postDataJSON());
+    if (loseMerge && path === 'me/binder/merge' && response.ok) {
+      loseMerge = false;
+      await route.abort('failed');
+      return;
+    }
     await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
   });
   await page.goto(origin + '/looking-for', { timeout: 60000 });
@@ -214,10 +220,117 @@ async function directoryJourney(browser, env, owner) {
   console.log('Public event links, back navigation, filters, private membership and unpublishing passed.');
 }
 
+async function shortcuts(env, players) {
+  const card = cards[2], edition = card.editions[0];
+  const path = 'me/event-binders/2027-03';
+  const binders = [];
+  for (const [index, { call }] of players.entries()) {
+    const { items } = await (await call('me/binder')).json();
+    const listingId = items.find(i => i.kind === 'available').id;
+    await env.ACCOUNT_DB.prepare(`INSERT INTO collection_printing_entries
+      (user_id,card_uuid,card_name,edition_uuid,owned_quantity,updated_at,finish) VALUES(?,?,?,?,1,'now','foil')`)
+      .bind(index ? 'bruno' : 'alice', card.uuid, card.name, edition.uuid).run();
+    assert.equal((await call(path, 'PUT', { visibility: 'public', entries: [{ listingId, quantity: 1 }] })).status, 200);
+    binders.push((await (await call(path)).json()).binder);
+  }
+  for (const [index, { page, call }] of players.entries()) {
+    const sheet = page.getByRole('dialog');
+    const width = page.viewportSize().width;
+    page.setDefaultTimeout(60000);
+    page.on('pageerror', e => console.log(e.message));
+    const check = async () => {
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      assert.ok(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth));
+      assert.deepEqual(await sheet.locator('button:visible,select:visible,input[type=number]:visible').evaluateAll(nodes =>
+        nodes.filter(n => n.offsetHeight < 48 || n.offsetWidth < 48).map(n => n.innerText)), []);
+    };
+    try {
+      await page.goto(origin + '/cards/' + card.slug + '?edition=' + edition.uuid, { timeout: 60000 });
+      const finish = page.getByLabel('Trade finish');
+      await finish.selectOption('nonfoil');
+      assert.ok(await button(page, 'Offer for trade').isDisabled());
+      await button(page, 'Add to wants').click();
+      await sheet.getByLabel('Destination').waitFor();
+      assert.equal(await sheet.getByLabel('Finish').inputValue(), 'nonfoil');
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'hidden' });
+      await finish.selectOption('foil');
+      await button(page, 'Offer for trade').press('Enter');
+      await sheet.getByLabel('Destination').waitFor();
+      assert.equal(await sheet.getByLabel('Printing').inputValue(), edition.uuid);
+      assert.equal(await sheet.getByLabel('Finish').inputValue(), 'foil');
+      await check();
+      await button(sheet, 'Save selected cards').click();
+      await button(sheet, 'Retry save').click();
+      await see(sheet, 'Saved to binder');
+      await button(sheet, 'Done').click();
+      await page.goto(origin + '/collection?collection-q=' + encodeURIComponent(card.name), { timeout: 60000 });
+      const add = page.locator('article').filter({ hasText: card.name }).getByRole('button', { name: 'Add to trade binder' }).first();
+      await add.scrollIntoViewIfNeeded();
+      const position = await page.evaluate(() => [location.href, scrollY]);
+      await add.press('Enter');
+      await see(sheet, 'Already listed');
+      await sheet.getByLabel('Destination').selectOption('2027-03');
+      await see(sheet, 'Event 0');
+      await check();
+      await page.screenshot({path:'/tmp/merge5-' + width + '.png'});
+      await button(sheet, 'Publish selected cards').click();
+      await see(sheet, 'Saved to binder');
+      await button(sheet, 'Done').click();
+      await sheet.waitFor({state:'hidden'});
+      assert.deepEqual(await page.evaluate(() => [location.href, scrollY]), position);
+      await page.getByRole('button', { name: 'Select', exact:true }).click();
+      await button(page, 'Select ' + card.name).first().click();
+      await button(page, 'Add to trade binder').click();
+      await see(sheet, 'Already listed');
+      await button(sheet, 'Done').click();
+      const { items } = await (await call('me/binder')).json();
+      const foil = items.filter(i => i.editionUuid === edition.uuid);
+      assert.deepEqual(foil.map(i => [i.quantity, i.finish]), [[1,'foil']]);
+      assert.equal((await (await call(path)).json()).binder.entries.find(e => e.listingId === foil[0].id).quantity, 1);
+      assert.equal((await (await call('me/collection')).json()).entries.find(e => e.editionUuid === edition.uuid).ownedQuantity, 1);
+      await page.goto(origin + '/collection?collection-edition=' + edition.set.prefix, { timeout: 60000 });
+      const grid = page.getByRole('region', {name:'Set printings'});
+      await grid.getByRole('button', {name:'Select',exact:true}).click();
+      const picks = grid.locator('article button[aria-pressed]');
+      await picks.nth(0).click();
+      await picks.nth(1).click();
+      await button(grid, 'Add to trade binder (2)').click();
+      await sheet.getByLabel('Destination').waitFor();
+      assert.equal(await sheet.locator('article').count(), 2);
+      assert.ok(await sheet.getByLabel('Printing').first().isDisabled());
+      await check();
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({state:'hidden'});
+      await page.goto(origin + '/trade/events/ascent-chicago-2027/binders/' + binders[1-index].id);
+      await button(page, 'How did the trade go?').press('Enter');
+      await sheet.getByLabel('Completed', {exact:true}).waitFor();
+      await check();
+      assert.equal(await sheet.locator(':checked').count(), 0);
+      for (const label of ['Completed', 'Partially completed']) {
+        await sheet.getByLabel(label, {exact:true}).check();
+        await button(sheet, 'Save privately').click();
+        await see(sheet, 'Saved privately');
+      }
+      await sheet.getByLabel('In-person exchange').selectOption('');
+      await sheet.getByLabel("Didn't trade").check();
+      await button(sheet, 'Save privately').click();
+      await see(sheet, 'Saved privately');
+      assert.equal(await sheet.locator('option').count(), 3);
+      await page.screenshot({path:'/tmp/outcome5-' + width + '.png'});
+      console.log('Shortcut and outcome journey passed at', width);
+    } catch (error) {
+      console.log(page.url(), (await page.locator('body').innerText()).slice(0,900), await sheet.allTextContents());
+      throw error;
+    }
+  }
+}
+
 async function journey(browser, env) {
   await env.ACCOUNT_DB.prepare("UPDATE trade_event_catalog SET publication_state='published' WHERE city IN ('Chicago','Auckland')").run();
   const alice = await openBinder(browser, env, 'alice', 0, 360);
   const bruno = await openBinder(browser, env, 'bruno', 1, 1280);
+  if (process.argv.includes("--shortcuts")) return shortcuts(env, [alice, bruno]);
   await eventJourney(alice);
   await eventJourney(bruno);
   for (const { page, call } of [alice, bruno]) {
@@ -285,6 +398,14 @@ async function journey(browser, env) {
   await see(b, 'Waiting for a response');
   await trades(a);
   await button(a, 'Accept').click();
+  await button(a, 'Mark my cards sent').waitFor();
+  await button(a, 'How did the trade go?').first().click();
+  const outcome = a.getByRole('dialog');
+  await outcome.getByLabel('Completed', { exact: true }).check();
+  await button(outcome, 'Save privately').click();
+  await see(outcome, 'Saved privately');
+  await a.keyboard.press('Escape');
+  await outcome.waitFor({ state: 'hidden' });
   await button(a, 'Mark my cards sent').waitFor();
 
   await tab(a, 'My binder').click();

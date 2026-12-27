@@ -1,3 +1,4 @@
+import PrivateOutcomeSheet from "./PrivateOutcomeSheet";
 import OfferComposer from "./OfferComposer";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
@@ -156,6 +157,7 @@ function Directory({ data, detail, offer }: { offer: (trader: EventTrader, binde
       <Link className={link} to={path + back}>All binders at {event.name}</Link>
       <PageHeader title={trader.title || `${trader.displayName}’s binder`} description={`${trader.displayName} · ${event.name} · ${whenWhere(event)}`}
         actions={<CopyLink path={path + "/binders/" + trader.id} />} />
+      {data.canRecordMeeting && <PrivateOutcomeSheet target={{ slug: event.slug, binderId: trader.id }} />}
       <Counts trader={trader} />
       {!trader.items.length && <EmptyState title="No cards currently listed" />}
       <div className={pair ? "grid max-w-md grid-cols-2 gap-3" : ""}>

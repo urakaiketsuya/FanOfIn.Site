@@ -99,7 +99,8 @@ export async function eventDirectory(env: Env, viewer: AuthUser | null, slug: st
   const total = paged ? event.binderCount : results.length;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(page, pages);
-  return { matching: matching ? { binderId: self ? String(self.id) : null } : undefined, event, total, pages, page: current,
+  return { canRecordMeeting: id && viewer ? owners.results[0].user_id !== viewer.id : undefined,
+    matching: matching ? { binderId: self ? String(self.id) : null } : undefined, event, total, pages, page: current,
     traders: paged ? results : results.slice((current - 1) * pageSize, current * pageSize),
     viewer: !viewer ? "visitor" : mine.results.length ? "edit" : "create" };
 }
@@ -185,4 +186,10 @@ export async function eventPartner(env: Env, sender: string, context: EventConte
       binderItemId, quantity, cardUuid, cardName, editionUuid, finish, setPrefix, collectorNumber };
   });
   return { id: String(partner.user_id), lines: snapshot };
+}
+
+export async function requireMeetingPartner(env: Env, user: AuthUser, slug: string, binderId: string) {
+  if (env.EVENT_BINDERS_ENABLED !== "true" || !slug || !binderId ||
+    !await env.ACCOUNT_DB.prepare(visible + " SELECT 1 FROM visible WHERE id=?3 AND user_id<>?2")
+      .bind(slug, user.id, binderId).first()) throw missing();
 }

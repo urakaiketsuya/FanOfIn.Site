@@ -1,4 +1,4 @@
-import type { EventContext, PublicTradeEvent, EventDirectory, TradeEventSummary, EventBinderInput, OwnerEventBinder } from "@gatcg/shared";
+import type { OutcomeTarget, PrivateOutcome, BinderMerge, EventContext, PublicTradeEvent, EventDirectory, TradeEventSummary, EventBinderInput, OwnerEventBinder } from "@gatcg/shared";
 import type { SignatureSlots } from "@gatcg/shared";
 import type { CollectionLocation } from "@gatcg/shared";
 import type { AdminUserRoles, AdminRoleInput } from "@gatcg/shared";
@@ -163,6 +163,10 @@ export const accountApi = {
   tradeEvents: () => accountRequest<{ events: PublicTradeEvent[] }>("/v1/trade/events"),
   tradeDirectory: (slug: string, query: string, binderId?: string) => accountRequest<EventDirectory>(
     `/v1/trade/events/${encodeURIComponent(slug)}${binderId ? "/binders/" + encodeURIComponent(binderId) : query}`),
+  mergeBinderItem: (input: BinderMerge) => accountRequest("/v1/me/binder/merge", { method: "PUT", body: JSON.stringify(input) }),
+  outcomes: (target: OutcomeTarget, value?: Pick<PrivateOutcome, "reference" | "outcome">) =>
+    accountRequest<{ outcomes: PrivateOutcome[] }>("/v1/me/trade-outcomes?" + new URLSearchParams(target),
+      value ? { method: "PUT", body: JSON.stringify(value) } : undefined),
   binderEvents: () => accountRequest<{ events: TradeEventSummary[] }>("/v1/me/event-binders"),
   eventBinder: (eventId: string) => accountRequest<{ binder: OwnerEventBinder }>(`/v1/me/event-binders/${encodeURIComponent(eventId)}`),
   saveEventBinder: (eventId: string, input: EventBinderInput) => accountRequest<{ success: true }>(

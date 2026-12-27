@@ -1,6 +1,6 @@
 import { assertAllowedText } from "./content-policy";
 import { eventPartner } from "./eventDirectory";
-import type { EventContext } from "@gatcg/shared";
+import type { BinderMerge, EventContext } from "@gatcg/shared";
 import { resolveProfileAddress } from "./profile-address";
 import type { AuthUser, Env } from "./auth";
 import type { BinderItem, BinderItemKind, BinderSettings, PublicBinder, Trade, TradeLine, TradeMethod, TradeStatus } from "@gatcg/shared";
@@ -343,5 +343,77 @@ async function applyCompletedTrade(env: Env, trade: Record<string, unknown>, act
   ]);
   if (result[guards.length + 1].meta.changes !== 1 && (await tradeFor(env, { id: actorUserId } as AuthUser, String(trade.id))).status !== "completed") {
     throw new ApiError("Trade inventory changed; retry receipt confirmation", 409, "trade_inventory_changed");
+  }
+}
+
+// Each review row is an absolute target. A lost response can be retried with the
+// same receipt, even if the listing has since been edited or removed.
+export async function mergeBinderItem(env: Env, user: AuthUser, raw: unknown) {
+  const input = raw as BinderMerge;
+  if (!input?.item || typeof input.requestId !== "string" || !/^[a-f0-9-]{36}$/.test(input.requestId)
+    || typeof input.public !== "boolean" || !Number.isInteger(input.previous)) throw badRequest("Invalid review");
+  const db = env.ACCOUNT_DB, uid = user.id;
+  const item = parseItem(input.item), event = input.event;
+  if (input.listingId !== null && typeof input.listingId !== "string") throw badRequest("Invalid listing");
+  if (event !== undefined && (!event || typeof event.id !== "string" || !["public","private"].includes(event.visibility)
+    || !Number.isInteger(event.previous))) throw badRequest("Invalid event selection");
+  const payload = JSON.stringify([item,input.listingId,input.previous,input.public,input.reserved ?? 0,
+    event?.id,event?.visibility,event?.previous]);
+  const conflict = () => new ApiError("Binder changed. Reopen the review to check current quantities.", 409, "binder_changed");
+  const replay = async () => {
+    const row = await db.prepare("SELECT payload FROM binder_merge_receipts WHERE user_id=? AND request_id=?")
+      .bind(uid, input.requestId).first<{payload:string}>();
+    if (row && row.payload !== payload) throw conflict();
+    return !!row;
+  };
+  if (await replay()) return;
+  if (event && env.EVENT_BINDERS_ENABLED !== "true") throw conflict();
+  const existing = (await itemsForUser(env, uid)).find(i => i.id === input.listingId);
+  const target = item.quantity;
+  if ((input.listingId !== null && !existing) || input.previous !== (existing?.quantity ?? 0)
+    || (input.reserved ?? 0) !== (existing?.reservedQuantity ?? 0) || target <= (event?.previous ?? input.previous)) {
+    if (await replay()) return;
+    throw conflict();
+  }
+  const total = Math.max(input.previous, target + (event ? existing?.reservedQuantity ?? 0 : 0));
+  if (total > 999) throw badRequest("Too many copies");
+  try {
+    if (total > input.previous) await assertOwned(env, uid, { ...item, quantity: total }, existing?.id);
+    else if (item.kind === "available") {
+      const current = (await effectiveItemsForUser(env,user)).find(i => i.id === existing?.id);
+      if (!current || current.quantity - current.reservedQuantity < target) throw conflict();
+    }
+  } catch (error) {
+    if (await replay()) return;
+    throw error;
+  }
+  const now = new Date().toISOString(), id = existing?.id ?? crypto.randomUUID();
+  const visible = "COALESCE((SELECT is_public FROM binder_settings WHERE user_id=?),0)=?";
+  const identity = [uid,item.kind,item.cardUuid,item.editionUuid,item.finish];
+  const pool = "user_id=? AND kind=? AND card_uuid=? AND edition_uuid IS ? AND finish=?";
+  const writes = [existing
+    ? db.prepare(`UPDATE binder_items SET quantity=?,updated_at=? WHERE id=? AND quantity=? AND ${pool} AND ${visible}
+        AND (SELECT COALESCE(SUM(quantity),0) FROM trade_card_reservations WHERE user_id=? AND binder_item_id=?)=?`)
+      .bind(total,now,id,input.previous,...identity,uid,Number(input.public),uid,id,input.reserved ?? 0)
+    : db.prepare(`INSERT INTO binder_items(id,user_id,kind,card_uuid,edition_uuid,finish,card_name,set_prefix,collector_number,
+        quantity,condition,language,accepts_alternatives,updated_at)
+      SELECT ?,?,?,?,?,?,?,?,?,?,'Any','Any',?,? WHERE NOT EXISTS(SELECT 1 FROM binder_items WHERE ${pool}) AND ${visible}`)
+      .bind(id,...identity,item.cardName,item.setPrefix,item.collectorNumber,total,Number(!item.editionUuid),now,...identity,uid,Number(input.public))];
+  if (event) {
+    writes.push(db.prepare(`INSERT INTO event_binder_entries(user_id,binder_id,listing_id,quantity)
+      SELECT b.user_id,b.id,?,? FROM event_binders b JOIN trade_event_catalog e ON e.id=b.event_id
+      WHERE changes()=1 AND b.user_id=? AND b.id=? AND b.visibility=? AND e.publication_state='published'
+        AND COALESCE((SELECT quantity FROM event_binder_entries WHERE binder_id=b.id AND listing_id=?),0)=?
+      ON CONFLICT(binder_id,listing_id) DO UPDATE SET quantity=excluded.quantity`)
+      .bind(id,target,uid,event.id,event.visibility,id,event.previous));
+    writes.push(db.prepare("UPDATE event_binders SET updated_at=? WHERE changes()=1 AND id=? AND user_id=?").bind(now,event.id,uid));
+  }
+  // CHECK(applied=1) aborts the entire batch if any guarded write missed.
+  writes.push(db.prepare("INSERT INTO binder_merge_receipts VALUES(?,?,?,changes())").bind(uid,input.requestId,payload));
+  try { await db.batch(writes); }
+  catch (error) {
+    if (await replay()) return;
+    if (/constraint/i.test(String(error))) throw conflict();
+    throw error;
   }
 }
