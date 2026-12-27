@@ -1,4 +1,4 @@
-import { effectiveBinderItems, type BinderItem, type CollectionCardTracking, type CollectionEntry,
+import { matchedOffers, type EventContext, type TradeLine, effectiveBinderItems, type BinderItem, type CollectionCardTracking, type CollectionEntry,
   type EventBinderSelection, type EventCard, type EventDirectory, type EventTrader, type PublicTradeEvent } from "@gatcg/shared";
 import type { AuthUser, Env } from "./auth";
 import { ApiError, badRequest } from "./errors";
@@ -33,8 +33,8 @@ export async function publicEvents(env: Env, viewer: AuthUser | null) {
   return (await env.ACCOUNT_DB.prepare(events).bind(null, viewer?.id ?? null).all<PublicTradeEvent>()).results;
 }
 
-const scoped = (paged: boolean) => `${visible}, scoped AS (
-  SELECT * FROM visible WHERE ?3 IS NULL OR id=?3 ORDER BY id
+const scoped = (paged: boolean, matching: boolean) => `${visible}, scoped AS (
+  SELECT * FROM visible WHERE ?3 IS NULL OR id=?3 ${matching ? "OR user_id=?2" : ""} ORDER BY id
   ${paged ? `LIMIT ${pageSize} OFFSET (
     SELECT MIN(?4, MAX(0, COUNT(*)-1) / ${pageSize}) * ${pageSize} FROM visible
   )` : ""}
@@ -42,6 +42,10 @@ const scoped = (paged: boolean) => `${visible}, scoped AS (
   SELECT s.user_id, s.id binder_id, l.card_uuid, l.id listing_id, x.quantity cap
   FROM scoped s JOIN event_binder_entries x ON x.binder_id=s.id AND x.user_id=s.user_id
   JOIN binder_items l ON l.id=x.listing_id AND l.user_id=s.user_id
+  ${matching ? `WHERE l.card_uuid IN (
+    SELECT m.card_uuid FROM visible v JOIN event_binder_entries e ON e.binder_id=v.id
+    JOIN binder_items m ON m.id=e.listing_id WHERE v.user_id=?2
+  )` : ""}
 ), cards AS (SELECT DISTINCT user_id,card_uuid FROM selected)`;
 
 type Pool = {
@@ -67,10 +71,44 @@ export async function eventDirectory(env: Env, viewer: AuthUser | null, slug: st
   if (query.length > 120 || (kind !== null && kind !== "available" && kind !== "wanted")
       || !Number.isSafeInteger(page) || page < 1) throw badRequest("Invalid directory filters");
 
+  const matching = !id && !!viewer && params.get("matches") === "1";
+  const paged = !matching && !id && !query && !kind;
+  const { event, mine, owners, itemsFor } = await load(env, viewer?.id ?? null, slug, id, paged, page, matching);
+  const self = matching && owners.results.find(row => row.user_id === viewer!.id);
+  const own = self ? itemsFor(self.user_id) : [];
+  const results: EventTrader[] = [];
+  for (const row of owners.results) {
+    if (matching && (!self || self.id === row.id)) continue;
+    const items = itemsFor(row.user_id);
+    const match = matching ? compare(own, items) : undefined;
+    if (match && !match.give.length && !match.receive.length) continue;
+    const displayName = String(row.display_name);
+    const traderMatch = displayName.toLowerCase().includes(query);
+    const matches = items.filter(item => (!kind || item.kind === kind) && (traderMatch || item.cardName.toLowerCase().includes(query)));
+    if (!matches.length && (kind || !traderMatch)) continue;
+    const available = items.filter(item => item.kind === "available").length;
+    results.push({ match, id: String(row.id), displayName, title: row.title as string | null,
+      updatedAt: String(row.updated_at), available, wanted: items.length - available,
+      items: match ? [] : (id ? items : matches.slice(0, 3)).map(publicCard) });
+  }
+  if (matching) {
+    const mutual = (t: EventTrader) => Number(!!t.match!.give.length && !!t.match!.receive.length);
+    const count = (t: EventTrader) => new Set([...t.match!.give, ...t.match!.receive].map(i => i.cardUuid)).size;
+    results.sort((a,b) => mutual(b)-mutual(a) || count(b)-count(a) || a.id.localeCompare(b.id));
+  }
+  const total = paged ? event.binderCount : results.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const current = Math.min(page, pages);
+  return { matching: matching ? { binderId: self ? String(self.id) : null } : undefined, event, total, pages, page: current,
+    traders: paged ? results : results.slice((current - 1) * pageSize, current * pageSize),
+    viewer: !viewer ? "visitor" : mine.results.length ? "edit" : "create" };
+}
+
+async function load(env: Env, viewerId: string | null, slug: string, id: string | undefined,
+  paged: boolean, page: number, matching: boolean) {
   const db = env.ACCOUNT_DB;
-  const viewerId = viewer?.id ?? null;
-  const paged = !id && !query && !kind;
-  const scope = (sql: string) => db.prepare(scoped(paged) + sql).bind(slug, viewerId, id ?? null, ...(paged ? [page - 1] : []));
+
+  const scope = (sql: string) => db.prepare(scoped(paged, matching) + sql).bind(slug, viewerId, id ?? null, ...(paged ? [page - 1] : []));
   // One D1 snapshot. Include sibling listings for the same card only for allocation.
   // Unfiltered pages fetch just their owners. With filters, compute availability
   // before matching and pagination so a reserved card cannot produce a hit.
@@ -114,23 +152,37 @@ export async function eventDirectory(env: Env, viewer: AuthUser | null, slug: st
     if (row.cap != null) pool.caps.push({ listingId: String(row.id), quantity: Number(row.cap) });
   }
 
-  const results: EventTrader[] = [];
-  for (const row of owners.results) {
-    const pool = pools.get(row.user_id)!;
-    const items = eventItems(effectiveBinderItems(pool.inventory, pool.tracking, pool.listings), pool.caps);
-    const displayName = String(row.display_name);
-    const traderMatch = displayName.toLowerCase().includes(query);
-    const matches = items.filter(item => (!kind || item.kind === kind) && (traderMatch || item.cardName.toLowerCase().includes(query)));
-    if (!matches.length && (kind || !traderMatch)) continue;
-    const available = items.filter(item => item.kind === "available").length;
-    results.push({ id: String(row.id), displayName, title: row.title as string | null,
-      updatedAt: String(row.updated_at), available, wanted: items.length - available,
-      items: (id ? items : matches.slice(0, 3)).map(publicCard) });
+  function itemsFor(userId: unknown) {
+    const pool = pools.get(userId)!;
+    return eventItems(effectiveBinderItems(pool.inventory, pool.tracking, pool.listings), pool.caps)
+      .map(i => ({ ...i, reservedQuantity: 0 }));
   }
-  const total = paged ? event.binderCount : results.length;
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  const current = Math.min(page, pages);
-  return { event, total, pages, page: current,
-    traders: paged ? results : results.slice((current - 1) * pageSize, current * pageSize),
-    viewer: !viewer ? "visitor" : mine.results.length ? "edit" : "create" };
+  return { event, mine, owners, itemsFor };
+}
+
+function compare(own: BinderItem[], other: BinderItem[]) {
+  const line = (item: BinderItem) => ({ ...publicCard(item), id: item.id });
+  return { give: matchedOffers(own, other).map(line), receive: matchedOffers(other, own).map(line) };
+}
+
+export async function eventPartner(env: Env, sender: string, context: EventContext,
+  lines: { binderItemId: string; quantity: number }[], expected?: string) {
+  const conflict = () => new ApiError("Event match changed. Review quantities or refresh matches.", 409, "match_changed");
+  if (env.EVENT_BINDERS_ENABLED !== "true" || typeof context.slug !== "string" ||
+      typeof context.recipientBinder !== "string" || !context.recipientBinder) throw conflict();
+  const { owners, itemsFor } = await load(env, sender, context.slug, context.recipientBinder, false, 1, true);
+  const me = owners.results.find(row => row.user_id === sender && row.id === context.senderBinder);
+  const partner = owners.results.find(row => row.user_id !== sender && row.id === context.recipientBinder);
+  if (!me || !partner || (expected && partner.user_id !== expected)) throw conflict();
+  const match = compare(itemsFor(sender), itemsFor(partner.user_id));
+  const matched = new Map([...match.give, ...match.receive].map(item => [item.id, item]));
+  const giving = new Set(match.give.map(item => item.id));
+  const snapshot = lines.map(({ binderItemId, quantity }): TradeLine => {
+    const item = matched.get(binderItemId);
+    if (!item || quantity > item.quantity) throw conflict();
+    const { cardUuid, cardName, editionUuid, finish, setPrefix, collectorNumber } = item;
+    return { direction: giving.has(binderItemId) ? "sender_gives" : "recipient_gives",
+      binderItemId, quantity, cardUuid, cardName, editionUuid, finish, setPrefix, collectorNumber };
+  });
+  return { id: String(partner.user_id), lines: snapshot };
 }

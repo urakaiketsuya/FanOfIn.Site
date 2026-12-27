@@ -1,3 +1,5 @@
+import { eventDirectory } from "../../src/eventDirectory";
+import type { AuthUser } from "../../src/auth";
 import assert from "node:assert/strict";
 import type { EventDirectory, PublicTradeEvent, OwnerEventBinder, TradeEventSummary } from "@gatcg/shared";
 import { createSessionForUser, type Env } from "../../src/auth";
@@ -128,7 +130,8 @@ export async function eventBinderChecks(base: Env) {
   assert.equal((await owner<{ trades: { status: string }[] }>("trades")).trades[0].status, "cancelled");
   // Two pages of public traders, each with a wanted card. Exclude a private binder
   // from results without counting it or disturbing the stable ordering across page reads.
-  await db.batch(Array.from({ length: 14 }, (_, index) => {
+  const seed = (start: number, length: number) => db.batch(Array.from({ length }, (_, offset) => {
+    const index = start + offset;
     const key = "trader-" + String(index).padStart(2, "0");
     return [
       db.prepare(`INSERT INTO users(id,google_subject,email,display_name,profile_slug,profile_discoverable,created_at,updated_at)
@@ -140,6 +143,7 @@ export async function eventBinderChecks(base: Env) {
       db.prepare("INSERT INTO event_binder_entries VALUES(?,?,?,2)").bind(key, key, key),
     ];
   }).flat());
+  await seed(0, 14);
   for (const filter of ["", "&kind=wanted&q=shared"]) {
     const pages = await Promise.all([1, 2].map(n => visitor<EventDirectory>(directory + "?page=" + n + filter)));
     assert.deepEqual(pages.map(data => data.traders.length), [12, 1]);
@@ -151,5 +155,56 @@ export async function eventBinderChecks(base: Env) {
   }
   await visitor(directory + "?page=-1", "GET", undefined, 400);
   await visitor(directory + "?kind=private", "GET", undefined, 400);
+  const matches = directory + "?matches=1";
+  const add = async (get: typeof owner, cardUuid: string, kind: string, quantity = 1) => ({
+    listingId: (await get<{ id: string }>("binder/items", "POST",
+      { cardUuid, cardName: cardUuid, kind, quantity, finish: "foil" }, 201)).id, quantity,
+  });
+  await db.prepare(`INSERT INTO collection_entries(user_id,card_uuid,card_name,owned_quantity,proxy_quantity,updated_at,finish)
+    VALUES('event-partner','b','B',1,0,'now','foil')`).run();
+  await db.prepare("UPDATE collection_entries SET owned_quantity=2 WHERE user_id='event-owner'").run();
+  const a = await add(owner, "card", "available", 2);
+  const b = await add(partner, "b", "available");
+  const alice = { visibility: "public", entries: [a, await add(owner, "b", "wanted")] };
+  const ben = { visibility: "public", entries: [b, await add(partner, "card", "wanted")] };
+  await owner(chicago, "PUT", alice);
+  await partner(auckland, "PUT", ben);
+  assert.ok(!(await owner<EventDirectory>(matches)).traders.some(t => t.displayName === "event-partner"));
+  await partner(chicago, "PUT", ben);
+  assert.equal((await visitor<EventDirectory>(matches)).matching, undefined);
+  for (const get of [owner, partner]) {
+    const result = await get<EventDirectory>(matches);
+    const first = result.traders[0];
+    assert.deepEqual([first.match!.give[0].quantity, first.match!.receive[0].quantity], [1,1]);
+    assert.ok(result.traders.every(t => t.id !== result.matching!.binderId));
+  }
+  for (let i = 14; i < 214; i += 20) await seed(i, 20);
+  let queries = 0;
+  const counted = { ...env, ACCOUNT_DB: {
+    prepare(sql: string) { queries++; return db.prepare(sql); },
+    batch: db.batch.bind(db),
+  } as D1Database };
+  const large = await eventDirectory(counted, { id: "event-owner" } as AuthUser, "ascent-chicago-2027",
+    undefined, new URLSearchParams("matches=1&page=2"));
+  assert.equal(queries, 6);
+  assert.equal(large.total, 214);
+  assert.equal(large.traders.length, 12);
+  assert.equal(large.page, 2);
+  const data = await owner<EventDirectory>(matches);
+  const event = { slug: data.event.slug, senderBinder: data.matching!.binderId, recipientBinder: data.traders[0].id };
+  const offer = { event, lines: [{ binderItemId: b.listingId, quantity: 1 }] };
+  await owner("trades", "POST", { event, lines: [{ binderItemId: a.listingId, quantity: 2 }] }, 409);
+  await owner("trades", "POST", { ...offer, message: "Sh1t" }, 400);
+  const send = () => owner<{id:string}>("trades", "POST", offer, 201);
+  const pending = await send(), accepted = await send();
+  await partner("trades/" + accepted.id, "PATCH", { status: "accepted" });
+  await partner("trades/" + pending.id, "PATCH", { status: "accepted" }, 409);
+  await owner("trades", "POST", offer, 409);
+  assert.deepEqual((await partner<EventDirectory>(matches)).traders[0].match!.give, []);
+  await partner("trades/" + accepted.id, "PATCH", { status: "cancelled" });
+  assert.equal((await owner<EventDirectory>(matches)).traders[0].match!.receive.length, 1);
+  await partner(chicago, "PUT", { ...ben, visibility: "private" });
+  await owner("trades", "POST", offer, 409);
+  await partner("trades/" + pending.id, "PATCH", { status: "accepted" }, 409);
   console.log("Event binders: Chicago and Auckland shared one foil, 1 -> 0 -> 1 on acceptance and cancellation.");
 }

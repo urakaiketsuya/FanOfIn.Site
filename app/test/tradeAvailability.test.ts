@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {tradeAvailability,effectiveBinderItems,cardLocationState,planCardTransfer,type BinderItem,type CollectionEntry,type CollectionCardTracking} from '@gatcg/shared';
+import {matchedOffers,tradeAvailability,effectiveBinderItems,cardLocationState,planCardTransfer,type BinderItem,type CollectionEntry,type CollectionCardTracking} from '@gatcg/shared';
 const entries=[{cardUuid:'c',cardName:'Card',ownedQuantity:8,proxyQuantity:20}] as CollectionEntry[];
 const record={cardUuid:'c',assignments:[{deckId:'d',quantity:4}],loans:[{quantity:1}],tradeReservedQuantity:1} as CollectionCardTracking;
 const item=(id:string,quantity:number,reservedQuantity=0)=>({id,kind:'available',cardUuid:'c',editionUuid:null,quantity,reservedQuantity}) as BinderItem;
@@ -40,4 +40,16 @@ test('deck assignments cap availability without changing the saved listing or co
   assert.equal(listing.quantity, 3);
   assert.equal(effective.reservedQuantity, 1);
   assert.equal(effective.quantity - effective.reservedQuantity, 1);
+});
+
+test('event matching reroutes flexible wants, respects finish and never repeats a copy', () => {
+  const rare = { ...item('a', 2, 1), editionUuid: 'rare', finish: 'foil' as const };
+  const plain = { ...item('b', 1), editionUuid: 'plain' };
+  const any = { ...item('a', 1), kind: 'wanted' as const };
+  const exact = { ...any, id: 'b', editionUuid: 'rare', finish: 'foil' as const };
+  assert.deepEqual(matchedOffers([rare,plain], [any,exact]).map(i => i.quantity), [1,1]);
+  assert.deepEqual(matchedOffers([rare], [any,exact]).map(i => i.quantity), [1]);
+  assert.deepEqual(matchedOffers([plain], [exact]), []);
+  assert.deepEqual(matchedOffers([{ ...rare, editionUuid: 'alt' }], [exact]), []);
+  assert.equal(matchedOffers([{ ...rare, editionUuid: 'alt' }], [{ ...exact, acceptsAlternatives: true }]).length, 1);
 });

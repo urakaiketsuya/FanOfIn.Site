@@ -37,3 +37,48 @@ export function binderItemsMatch(available: BinderItem, wanted: BinderItem): boo
     && ((wanted.finish ?? "unspecified") === "unspecified" || available.finish === wanted.finish)
     && (!wanted.editionUuid || wanted.acceptsAlternatives || available.editionUuid === wanted.editionUuid);
 }
+
+// Capacitated bipartite matching. Reverse edges let a narrow want reclaim
+// a printing already allocated to a flexible want, without expanding copies.
+export function matchedOffers(from: BinderItem[], to: BinderItem[]) {
+  const offers = from.filter(i => i.kind === "available").sort((a,b) => a.id.localeCompare(b.id));
+  const wants = to.filter(i => i.kind === "wanted").sort((a,b) => a.id.localeCompare(b.id));
+  const sink = offers.length + wants.length + 1;
+  type Edge = { end: number; free: number; reverse: number };
+  const graph = Array.from({ length: sink + 1 }, (): Edge[] => []);
+  function connect(start: number, end: number, free: number) {
+    const reverse = { end: start, free: 0, reverse: graph[start].length };
+    graph[start].push({ end, free, reverse: graph[end].length });
+    graph[end].push(reverse);
+    return reverse;
+  }
+  const used = offers.map((offer, i) => connect(0, i + 1, offer.quantity - offer.reservedQuantity));
+  wants.forEach((want, j) => {
+    const node = offers.length + 1 + j;
+    connect(node, sink, want.quantity);
+    offers.forEach((offer, i) => {
+      if (binderItemsMatch(offer, want)) connect(i + 1, node, want.quantity);
+    });
+  });
+  for (;;) {
+    const parent: (Edge | undefined)[] = [];
+    const queue = [0];
+    for (let i = 0; i < queue.length && !parent[sink]; i++) {
+      for (const edge of graph[queue[i]]) {
+        if (!edge.end || parent[edge.end] || edge.free <= 0) continue;
+        parent[edge.end] = graph[edge.end][edge.reverse];
+        queue.push(edge.end);
+      }
+    }
+    if (!parent[sink]) break;
+    const path: Edge[] = [];
+    for (let n = sink; n; n = parent[n]!.end) path.push(parent[n]!);
+    const forward = (edge: Edge) => graph[edge.end][edge.reverse];
+    const amount = Math.min(...path.map(edge => forward(edge).free));
+    for (const edge of path) {
+      edge.free += amount;
+      forward(edge).free -= amount;
+    }
+  }
+  return offers.flatMap((item, i) => used[i].free ? [{ ...item, quantity: used[i].free, reservedQuantity: 0 }] : []);
+}

@@ -42,7 +42,8 @@ async function openBinder(browser, env, id, index, width) {
   const page = await browser.newPage({ viewport: { width, height: 850 }, reducedMotion: 'reduce' });
   await page.route(endpoint + '/v1/**', async route => {
     const request = route.request();
-    const path = new URL(request.url()).pathname.slice('/v1/'.length);
+    const url = new URL(request.url());
+    const path = url.pathname.slice('/v1/'.length) + url.search;
     const response = await call(path, request.method(), request.postDataJSON());
     await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
   });
@@ -219,6 +220,42 @@ async function journey(browser, env) {
   const bruno = await openBinder(browser, env, 'bruno', 1, 1280);
   await eventJourney(alice);
   await eventJourney(bruno);
+  for (const { page, call } of [alice, bruno]) {
+    await page.goto(origin + '/trade/events/ascent-chicago-2027');
+    await page.getByRole('link', { name: 'My event matches' }).press('Enter');
+    await see(page, 'Mutual match');
+    await see(page, 'They have what you want');
+    await see(page, 'You have what they want');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), page.viewportSize().width);
+    const build = button(page, 'Build offer');
+    assert.ok((await build.boundingBox()).height >= 48);
+    await build.press('Enter');
+    const dialog = page.getByRole('dialog');
+    const quantities = dialog.getByRole('spinbutton');
+    await quantities.first().waitFor();
+    assert.deepEqual(await quantities.evaluateAll(nodes => nodes.map(n => n.value)), ['1', '1']);
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await dialog.getByLabel('Message').fill('At Chicago');
+    const path = 'me/event-binders/2027-03';
+    const { binder } = await (await call(path)).json();
+    const visibility = async value => assert.equal((await call(path, 'PUT', {
+      visibility: value, title: binder.title, entries: binder.entries,
+    })).status, 200);
+    await visibility('private');
+    await button(dialog, 'Send offer').click();
+    await see(dialog, 'Event match changed');
+    assert.equal(await dialog.getByLabel('Message').inputValue(), 'At Chicago');
+    await visibility('public');
+    await button(dialog, 'Send offer').click();
+    await see(page, 'Offer sent');
+    const { trades } = await (await call('me/trades')).json();
+    const offer = trades.find(t => t.status === 'sent');
+    assert.equal(offer.event.slug, 'ascent-chicago-2027');
+    assert.equal((await call('me/trades/' + offer.id, 'PATCH', { status: 'cancelled' })).status, 200);
+    await page.goto(origin + '/looking-for');
+    await tab(page, 'My binder').waitFor();
+    console.log('Event matching, conflict and retry passed at', page.viewportSize().width);
+  }
   await directoryJourney(browser, env, alice);
   const a = alice.page;
   const b = bruno.page;

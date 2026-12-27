@@ -1,3 +1,4 @@
+import OfferComposer from "./OfferComposer";
 import TradeEventsLink from "./TradeEventsLink";
 import EventBinders from "./EventBinders";
 import CardRarityControls from "../../components/filters/CardRarityControls";
@@ -78,6 +79,7 @@ function TradeCard({ trade, me, refresh, cards }: { cards: Card[]; trade: Trade;
 
   const open = ["sent", "countered"].includes(trade.status), active = ["accepted", "sender_sent", "recipient_sent", "both_sent"].includes(trade.status);
   return <Panel padding="sm"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">Trade with <Link to={`/users/${partner.profileSlug}`} className="text-ctp-blue hover:underline">{partner.displayName}</Link></p><p className="mt-1 text-xs uppercase tracking-wide text-ctp-yellow">{trade.status.replaceAll("_", " ")}</p></div><span className="text-xs text-ctp-subtext0">{new Date(trade.updatedAt).toLocaleDateString()}</span></div>
+    {trade.event && <Link className="inline-flex min-h-12 items-center text-ctp-blue underline" to={"/trade/events/" + trade.event.slug}>{trade.event.slug}</Link>}
     <div className="mt-3 grid gap-2 sm:grid-cols-2">{(["sender_gives", "recipient_gives"] as const).map((direction) => <div key={direction} className="rounded-lg bg-ctp-surface0 p-3"><p className="text-xs font-semibold text-ctp-subtext1">{direction === "sender_gives" ? `${trade.sender.displayName} gives` : `${trade.recipient.displayName} gives`}</p>{trade.currentRevision.lines.filter((line) => line.direction === direction).map((line) => <div key={line.binderItemId} className="mt-2 flex items-center gap-2"><div className="w-16 shrink-0"><CardArtTile card={cards.find(card=>card.uuid===line.cardUuid)} name={line.cardName}/></div><p className="text-sm">{line.quantity}× {line.cardName} · {finishLabel(line.finish)}</p></div>)}</div>)}</div>
     {trade.currentRevision.message && <p className="mt-3 text-sm text-ctp-subtext1">“{trade.currentRevision.message}”</p>}
     {counterOpen && <DialogSheet title="Counteroffer" onDismiss={() => setCounterOpen(false)} dirty={counterMessage !== trade.currentRevision.message || JSON.stringify(counterLines) !== JSON.stringify(trade.currentRevision.lines)} dismissible={!busy} footer={<>{notice && <p role="alert">{notice}</p>}<Button disabled={busy || !counterLines.some(line => line.quantity > 0) || counterLines.some(line => !Number.isInteger(line.quantity) || line.quantity < 0 || line.quantity > 999)} onClick={() => void counter()}>Send counteroffer</Button></>}>
@@ -159,7 +161,12 @@ function MyBinder() {
   const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
   const [filter, setNameFilter] = useBrowseState('looking-for/TradingBinder.filter', ""), [setFilter, setSetFilter] = useBrowseState('looking-for/TradingBinder.setFilter', "");
   const [matchLoading, setMatchLoading] = useState(false), [matchError, setMatchError] = useState("");
-  const [partner, setPartner] = useState<PublicBinder | null>(null), [selected, setSelected] = useState<Record<string, number>>({}), [message, setMessage] = useState("");
+  useEffect(() => {
+    if (tab !== "offers") return;
+    const frame = requestAnimationFrame(() => document.getElementById("trading-tab-offers")?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [tab]);
+  const [partner, setPartner] = useState<PublicBinder | null>(null);
   const loadMatches = async () => { setMatchLoading(true); setMatchError(""); try { setMatches((await accountApi.binderMatches()).binders); } catch (error) { setMatchError(error instanceof Error ? error.message : "Could not load matches."); } finally { setMatchLoading(false); } };
 
   const [sheet, setSheet] = useState<"settings" | "preview" | null>(null);
@@ -200,7 +207,8 @@ function MyBinder() {
     return edition ? [edition.rarity] : [];
   }, rarityControls);
   const ownAvailable = visibleItems.filter((item) => item.kind === "available" && item.quantity > item.reservedQuantity);
-  const offerItems = partner ? [...ownAvailable, ...partner.items.filter((item) => item.kind === "available" && item.quantity > item.reservedQuantity)] : [];
+  const free = (item: BinderItem) => ({ ...item, quantity: item.quantity - item.reservedQuantity });
+
   return <section className="mt-6">
     <Tabs baseId="trading" wrap label="Trading binder" active={tab}
       tabs={[
@@ -263,11 +271,17 @@ function MyBinder() {
         </div>;
       })}
     </TabPanel>
-    <TabPanel baseId="trading" tab="matches" active={tab} className="mt-5">{matchLoading ? <p role="status">Finding matches…</p> : matchError ? <div role="alert"><p>{matchError}</p><Button onClick={() => void loadMatches()}>Retry</Button></div> : matches.length ? <div className="grid gap-4 sm:grid-cols-2">{matches.map((binder) => <Panel key={binder.owner.profileSlug} padding="sm"><h2 className="font-semibold"><Link to={`/users/${binder.owner.profileSlug}`} className="text-ctp-blue hover:underline">{binder.owner.displayName}</Link></h2><p className="mt-1 text-xs text-ctp-subtext0">{binder.settings.tradeMethod} · {binder.settings.location || "Location not listed"}</p><p className="mt-3 text-sm">{binder.items.filter((item) => item.kind === "available").length} available · {binder.items.filter((item) => item.kind === "wanted").length} wanted</p>{(["available", "wanted"] as const).map(kind => <div key={kind} className="mt-3"><h3 className="text-sm font-semibold">{kind === "available" ? "They have your wants" : "You have theirs"}</h3><div className="mt-2 grid grid-cols-2 gap-2">{binder.items.filter(item => item.kind === kind && visibleItems.some(own => (kind === "available" ? binderItemsMatch(item, own) : binderItemsMatch(own, item)))).slice(0, 4).map(item => <CardResult key={item.id} card={cards.find(card => card.uuid === item.cardUuid)} name={item.cardName} editionUuid={item.editionUuid ?? undefined}><p className="text-xs">{item.kind === "wanted" && (!item.finish || item.finish === "unspecified") ? "Any finish" : finishLabel(item.finish)}</p></CardResult>)}</div></div>)}<Button className="mt-3" onClick={() => { setPartner(binder); setSelected({}); setMessage(""); setNotice(null); }}>Build offer</Button></Panel>)}</div> : <p className="rounded-xl border border-dashed border-ctp-surface1 p-8 text-center text-sm text-ctp-subtext1">No reciprocal matches yet. Add both Available and Wanted cards, then check again.</p>}
-      {partner && <DialogSheet title={`Offer with ${partner.owner.displayName}`} onDismiss={() => setPartner(null)} dirty={Object.values(selected).some(value => value > 0) || !!message} dismissible={!busy} footer={<>{notice && <p role="status" className="mb-2 text-sm">{notice}</p>}<Button disabled={busy || !Object.values(selected).some(value => value > 0) || Object.values(selected).some(value => !Number.isInteger(value) || value < 0) || offerItems.some(item => (selected[item.id] ?? 0) > item.quantity - item.reservedQuantity)} onClick={() => void act(() => accountApi.createTrade(partner.owner.profileSlug, offerItems.filter(item => selected[item.id] > 0).map(item => ({ binderItemId: item.id, quantity: selected[item.id] })), message), "Offer sent.").then(success => { if (success) { setPartner(null); setTab("offers"); requestAnimationFrame(() => document.getElementById("trading-tab-offers")?.focus()); } })}>Send offer</Button></>}>
-        {([true, false]).map(mine => <div key={String(mine)} className="mb-4"><h3 className="mb-2 font-semibold">{mine ? "You give" : "You receive"}</h3><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{(mine ? ownAvailable : partner.items.filter(item => item.kind === "available" && item.quantity > item.reservedQuantity)).map(item => <CardResult compactOnMobile key={item.id} card={cards.find(card => card.uuid === item.cardUuid)} name={item.cardName} editionUuid={item.editionUuid ?? undefined} newTab><p className="text-sm">{finishLabel(item.finish)}</p><label className="block text-sm">Quantity · {item.quantity - item.reservedQuantity} available<input disabled={busy} aria-label={`${mine ? "Give" : "Receive"} ${item.cardName}`} type="number" min={0} max={item.quantity - item.reservedQuantity} value={selected[item.id] ?? 0} onChange={event => setSelected(current => ({ ...current, [item.id]: Number(event.target.value) }))} className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3" /></label></CardResult>)}</div></div>)}
-        <label className="block text-sm">Message<textarea disabled={busy} rows={3} value={message} onChange={event => setMessage(event.target.value)} className="mt-1 block w-full rounded-lg border border-ctp-surface1 bg-ctp-base p-3" /></label>
-      </DialogSheet>}</TabPanel>
+    <TabPanel baseId="trading" tab="matches" active={tab} className="mt-5">{matchLoading ? <p role="status">Finding matches…</p> : matchError ? <div role="alert"><p>{matchError}</p><Button onClick={() => void loadMatches()}>Retry</Button></div> : matches.length ? <div className="grid gap-4 sm:grid-cols-2">{matches.map((binder) => <Panel key={binder.owner.profileSlug} padding="sm"><h2 className="font-semibold"><Link to={`/users/${binder.owner.profileSlug}`} className="text-ctp-blue hover:underline">{binder.owner.displayName}</Link></h2><p className="mt-1 text-xs text-ctp-subtext0">{binder.settings.tradeMethod} · {binder.settings.location || "Location not listed"}</p><p className="mt-3 text-sm">{binder.items.filter((item) => item.kind === "available").length} available · {binder.items.filter((item) => item.kind === "wanted").length} wanted</p>{(["available", "wanted"] as const).map(kind => <div key={kind} className="mt-3"><h3 className="text-sm font-semibold">{kind === "available" ? "They have your wants" : "You have theirs"}</h3><div className="mt-2 grid grid-cols-2 gap-2">{binder.items.filter(item => item.kind === kind && visibleItems.some(own => (kind === "available" ? binderItemsMatch(item, own) : binderItemsMatch(own, item)))).slice(0, 4).map(item => <CardResult key={item.id} card={cards.find(card => card.uuid === item.cardUuid)} name={item.cardName} editionUuid={item.editionUuid ?? undefined}><p className="text-xs">{item.kind === "wanted" && (!item.finish || item.finish === "unspecified") ? "Any finish" : finishLabel(item.finish)}</p></CardResult>)}</div></div>)}<Button className="mt-3" onClick={() => { setPartner(binder); setNotice(null); }}>Build offer</Button></Panel>)}</div> : <p className="rounded-xl border border-dashed border-ctp-surface1 p-8 text-center text-sm text-ctp-subtext1">No reciprocal matches yet. Add both Available and Wanted cards, then check again.</p>}
+      {partner && <OfferComposer title={`Offer with ${partner.owner.displayName}`} cards={cards}
+        dismiss={() => setPartner(null)} items={{ give: ownAvailable.map(free),
+          receive: partner.items.filter(i => i.kind === "available" && i.quantity > i.reservedQuantity).map(free) }}
+        send={async (lines, message) => {
+          await accountApi.createTrade(partner.owner.profileSlug, lines, message);
+          setPartner(null);
+          setTab("offers");
+          setNotice("Offer sent.");
+          try { await refresh(); } catch { setNotice("Offer sent. Reload to see the latest changes."); }
+        }} />}</TabPanel>
     <TabPanel baseId="trading" tab="offers" active={tab} className="mt-5 space-y-4">{trades.map((trade) => <TradeCard cards={cards} key={trade.id} trade={trade} me={user} refresh={refresh} />)}{trades.length === 0 && <p className="rounded-xl border border-dashed border-ctp-surface1 p-8 text-center text-sm text-ctp-subtext1">No trade offers yet.</p>}</TabPanel>
   </section>;
 }

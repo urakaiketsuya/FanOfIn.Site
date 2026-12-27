@@ -1,3 +1,6 @@
+import { assertAllowedText } from "./content-policy";
+import { eventPartner } from "./eventDirectory";
+import type { EventContext } from "@gatcg/shared";
 import { resolveProfileAddress } from "./profile-address";
 import type { AuthUser, Env } from "./auth";
 import type { BinderItem, BinderItemKind, BinderSettings, PublicBinder, Trade, TradeLine, TradeMethod, TradeStatus } from "@gatcg/shared";
@@ -161,15 +164,31 @@ async function tradeFor(env: Env, user: AuthUser, id: string): Promise<Record<st
   return row;
 }
 
+function tradeMessage(value: unknown) {
+  const message = typeof value === "string" ? value.trim() : "";
+  if (message.length > 1000) throw badRequest("Trade messages can have up to 1,000 characters");
+  assertAllowedText(message, "Trade message");
+  return message;
+}
+
+async function revisionLines(env: Env, trade: Record<string, unknown>, raw: unknown) {
+  const sender = String(trade.sender_user_id), recipient = String(trade.recipient_user_id);
+  if (!trade.event_context) return snapshotLines(env, sender, recipient, raw);
+  return (await eventPartner(env, sender, JSON.parse(String(trade.event_context)), parseLines(raw), recipient)).lines;
+}
+
 export async function createTrade(env: Env, user: AuthUser, value: unknown): Promise<{ id: string }> {
-  const input = value as { recipientProfileSlug?: unknown; lines?: unknown; message?: unknown } | null;
-  if (!input || typeof input.recipientProfileSlug !== "string") throw badRequest("A trade partner is required");
-  const recipient = await env.ACCOUNT_DB.prepare(`SELECT u.id FROM users u JOIN binder_settings s ON s.user_id = u.id WHERE u.profile_slug = ? AND s.is_public = 1`).bind(await resolveProfileAddress(env, input.recipientProfileSlug)).first<{ id: string }>();
+  const input = value as { event?: EventContext; recipientProfileSlug?: unknown; lines?: unknown; message?: unknown } | null;
+  if (!input || (!input.event && typeof input.recipientProfileSlug !== "string")) throw badRequest("A trade partner is required");
+  const event = input.event ? { slug: input.event.slug, senderBinder: input.event.senderBinder, recipientBinder: input.event.recipientBinder } : null;
+  const match = event ? await eventPartner(env, user.id, event, parseLines(input.lines)) : null;
+  const recipient = match ??
+    await env.ACCOUNT_DB.prepare(`SELECT u.id FROM users u JOIN binder_settings s ON s.user_id = u.id WHERE u.profile_slug = ? AND s.is_public = 1`).bind(await resolveProfileAddress(env, String(input.recipientProfileSlug))).first<{ id: string }>();
   if (!recipient || recipient.id === user.id) throw badRequest("Trade partner is unavailable");
-  const lines = await snapshotLines(env, user.id, recipient.id, input.lines);
-  const now = new Date().toISOString(), id = crypto.randomUUID(), message = typeof input.message === "string" ? input.message.trim().slice(0, 1_000) : "";
+  const lines = match?.lines ?? await snapshotLines(env, user.id, recipient.id, input.lines);
+  const now = new Date().toISOString(), id = crypto.randomUUID(), message = tradeMessage(input.message);
   await env.ACCOUNT_DB.batch([
-    env.ACCOUNT_DB.prepare("INSERT INTO trades (id, sender_user_id, recipient_user_id, status, created_at, updated_at) VALUES (?, ?, ?, 'sent', ?, ?)").bind(id, user.id, recipient.id, now, now),
+    env.ACCOUNT_DB.prepare("INSERT INTO trades (id, sender_user_id, recipient_user_id, status, created_at, updated_at,event_context) VALUES (?, ?, ?, 'sent', ?, ?, ?)").bind(id, user.id, recipient.id, now, now, event ? JSON.stringify(event) : null),
     env.ACCOUNT_DB.prepare("INSERT INTO trade_revisions (trade_id, revision_number, proposer_user_id, message, lines_json, created_at) VALUES (?, 1, ?, ?, ?, ?)").bind(id, user.id, message, JSON.stringify(lines), now),
     env.ACCOUNT_DB.prepare("INSERT INTO trade_events (id, trade_id, actor_user_id, event_type, created_at) VALUES (?, ?, ?, 'sent', ?)").bind(crypto.randomUUID(), id, user.id, now),
   ]);
@@ -182,7 +201,7 @@ export async function listTrades(env: Env, user: AuthUser): Promise<Trade[]> {
     FROM trades t JOIN users su ON su.id=t.sender_user_id JOIN users ru ON ru.id=t.recipient_user_id
     JOIN trade_revisions r ON r.trade_id=t.id AND r.revision_number=t.current_revision JOIN users pu ON pu.id=r.proposer_user_id
     WHERE t.sender_user_id=? OR t.recipient_user_id=? ORDER BY t.updated_at DESC`).bind(user.id, user.id).all<Record<string, unknown>>();
-  return rows.results.map((row) => ({ id: String(row.id), status: row.status as TradeStatus, sender: { displayName: String(row.sender_name), profileSlug: String(row.sender_slug) }, recipient: { displayName: String(row.recipient_name), profileSlug: String(row.recipient_slug) }, currentRevision: { number: Number(row.current_revision), proposerProfileSlug: String(row.proposer_slug), message: String(row.message), lines: JSON.parse(String(row.lines_json)) as TradeLine[], createdAt: String(row.revision_created) }, createdAt: String(row.created_at), updatedAt: String(row.updated_at) }));
+  return rows.results.map((row) => ({ id: String(row.id), event: row.event_context ? JSON.parse(String(row.event_context)) : undefined, status: row.status as TradeStatus, sender: { displayName: String(row.sender_name), profileSlug: String(row.sender_slug) }, recipient: { displayName: String(row.recipient_name), profileSlug: String(row.recipient_slug) }, currentRevision: { number: Number(row.current_revision), proposerProfileSlug: String(row.proposer_slug), message: String(row.message), lines: JSON.parse(String(row.lines_json)) as TradeLine[], createdAt: String(row.revision_created) }, createdAt: String(row.created_at), updatedAt: String(row.updated_at) }));
 }
 
 export async function counterTrade(env: Env, user: AuthUser, id: string, value: unknown): Promise<void> {
@@ -191,10 +210,10 @@ export async function counterTrade(env: Env, user: AuthUser, id: string, value: 
   const current = await env.ACCOUNT_DB.prepare("SELECT proposer_user_id FROM trade_revisions WHERE trade_id=? AND revision_number=?").bind(id, trade.current_revision).first<{ proposer_user_id: string }>();
   if (current?.proposer_user_id === user.id) throw badRequest("The other trader must respond to your offer");
   const input = value as { lines?: unknown; message?: unknown } | null;
-  const lines = await snapshotLines(env, String(trade.sender_user_id), String(trade.recipient_user_id), input?.lines);
+  const lines = await revisionLines(env, trade, input?.lines);
   const revision = Number(trade.current_revision) + 1, now = new Date().toISOString();
   const changed = await env.ACCOUNT_DB.batch([
-    env.ACCOUNT_DB.prepare("INSERT INTO trade_revisions (trade_id, revision_number, proposer_user_id, message, lines_json, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM trades WHERE id=? AND status=? AND current_revision=?)").bind(id, revision, user.id, typeof input?.message === "string" ? input.message.trim().slice(0, 1_000) : "", JSON.stringify(lines), now, id, trade.status, trade.current_revision),
+    env.ACCOUNT_DB.prepare("INSERT INTO trade_revisions (trade_id, revision_number, proposer_user_id, message, lines_json, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM trades WHERE id=? AND status=? AND current_revision=?)").bind(id, revision, user.id, tradeMessage(input?.message), JSON.stringify(lines), now, id, trade.status, trade.current_revision),
     env.ACCOUNT_DB.prepare("UPDATE trades SET status='countered', current_revision=?, updated_at=? WHERE id=? AND status=? AND current_revision=? AND changes()=1").bind(revision, now, id, trade.status, trade.current_revision),
     env.ACCOUNT_DB.prepare("INSERT INTO trade_events (id, trade_id, actor_user_id, event_type, created_at) SELECT ?, ?, ?, 'countered', ? WHERE changes()=1").bind(crypto.randomUUID(), id, user.id, now),
   ]);
@@ -230,7 +249,7 @@ export async function updateTradeStatus(env: Env, user: AuthUser, id: string, ne
       if (currentRevision?.proposer_user_id === user.id) throw badRequest("The other trader must accept this offer");
     }
     const original = JSON.parse(revision!.lines_json) as TradeLine[];
-    const fresh = await snapshotLines(env, String(trade.sender_user_id), String(trade.recipient_user_id), original.map(line => ({ binderItemId: line.binderItemId, quantity: line.quantity })));
+    const fresh = await revisionLines(env, trade, original);
     if (fresh.some((line,index)=>line.cardUuid!==original[index].cardUuid || line.editionUuid!==original[index].editionUuid || (line.finish ?? "unspecified") !== (original[index].finish ?? "unspecified") || line.direction!==original[index].direction)) throw badRequest("An offered printing changed. Create a new offer.");
   }
   const now = new Date().toISOString();

@@ -55,6 +55,7 @@ export interface TradeRevision {
 }
 
 export interface Trade {
+  event?: EventContext;
   id: string;
   status: TradeStatus;
   sender: { displayName: string; profileSlug: string };
@@ -112,6 +113,7 @@ export type EventCard = Pick<BinderItem, "cardUuid" | "cardName" | "editionUuid"
   "finish" | "setPrefix" | "collectorNumber" | "condition" | "language" | "acceptsAlternatives">;
 
 export interface EventTrader {
+  match?: EventMatch;
   id: string;
   displayName: string;
   title: string | null;
@@ -122,10 +124,22 @@ export interface EventTrader {
 }
 
 export interface EventDirectory {
+  matching?: { binderId: string | null };
   event: PublicTradeEvent;
   traders: EventTrader[];
   page: number;
   pages: number;
   total: number;
   viewer: "visitor" | "create" | "edit";
+}
+
+export type MatchedCard = EventCard & { id: string };
+export interface EventMatch {
+  give: MatchedCard[];
+  receive: MatchedCard[];
+}
+export interface EventContext {
+  slug: string;
+  senderBinder: string;
+  recipientBinder: string;
 }

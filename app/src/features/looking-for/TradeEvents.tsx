@@ -1,3 +1,4 @@
+import OfferComposer from "./OfferComposer";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { finishLabel, type Card, type EventCard, type EventDirectory, type EventTrader, type PublicTradeEvent } from "@gatcg/shared";
@@ -43,6 +44,9 @@ export default function TradeEvents() {
 }
 
 function DirectoryPage({ slug, binderId, query }: { slug?: string; binderId?: string; query: string }) {
+  const [draft, setDraft] = useState<{ trader: EventTrader; binder: string; event: PublicTradeEvent }>();
+  const catalog = useCardCatalog();
+  const [sent, setSent] = useState(false);
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -80,6 +84,15 @@ function DirectoryPage({ slug, binderId, query }: { slug?: string; binderId?: st
   }, [slug, binderId, query, attempt]);
 
   return <PageLayout width="wide">
+    {sent && <p role="status">Offer sent. <Link className={link} to="/looking-for">My binder</Link></p>}
+    {draft && <OfferComposer prefill title={draft.event.name + " · " + draft.trader.displayName}
+      cards={catalog} items={draft.trader.match!} dismiss={() => setDraft(undefined)}
+      send={async (lines, message) => {
+        await accountApi.createTrade({ slug: draft.event.slug, senderBinder: draft.binder, recipientBinder: draft.trader.id }, lines, message);
+        setDraft(undefined);
+        setSent(true);
+        setAttempt(n => n + 1);
+      }} />}
     {result ? "events" in result ? <>
       <PageHeader title="Trade events" actions={<Link className={link} to="/looking-for">My binder</Link>} />
       {!result.events.length && <EmptyState title="No upcoming trade events" />}
@@ -92,7 +105,7 @@ function DirectoryPage({ slug, binderId, query }: { slug?: string; binderId?: st
           </div>
         </Panel>)}
       </div>
-    </> : <Directory data={result} detail={!!binderId} /> : error ? <>
+    </> : <Directory offer={(trader, binder) => { setSent(false); setDraft({ trader, binder, event: result.event }); }} data={result} detail={!!binderId} /> : error ? <>
       <Link className={link} to={slug ? "/trade/events" : "/looking-for"}>{slug ? "All trade events" : "Trading binder"}</Link>
       <p role="alert" className="my-3">{error}</p>
       <Button onClick={() => { setError(""); setAttempt(n => n + 1); }}>Retry</Button>
@@ -100,15 +113,15 @@ function DirectoryPage({ slug, binderId, query }: { slug?: string; binderId?: st
   </PageLayout>;
 }
 
-function EventCards({ items, cards, detail }: { items: EventCard[]; cards: Map<string, Card>; detail?: boolean }) {
+function EventCards({ items, cards, detail, matched }: { matched?: boolean; items: EventCard[]; cards: Map<string, Card>; detail?: boolean }) {
   const grid = detail ? "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
     : items.length > 2 ? "grid grid-cols-2 gap-2 min-[410px]:grid-cols-3" : "grid grid-cols-2 gap-2";
   return <div className={detail && items.length === 1 ? "max-w-56" : grid}>
     {items.map((item, index) => <CardResult key={index} name={item.cardName} card={cards.get(item.cardUuid)} editionUuid={item.editionUuid ?? undefined}>
-      <p className="text-sm font-semibold text-ctp-blue">{item.quantity} {item.kind}</p>
+      <p className="text-sm font-semibold text-ctp-blue">{item.quantity} {matched ? "matched" : item.kind}</p>
       <p className="mt-1 break-words text-xs text-ctp-subtext1">
         {item.setPrefix ? `${item.setPrefix} #${item.collectorNumber ?? "?"}` : "Unspecified printing"} · {item.kind === "wanted" && (!item.finish || item.finish === "unspecified") ? "Any finish" : finishLabel(item.finish)}
-        {detail && ` · ${item.condition} · ${item.language}`}
+        {detail && !matched && ` · ${item.condition} · ${item.language}`}
       </p>
     </CardResult>)}
   </div>;
@@ -118,7 +131,7 @@ function Counts({ trader }: { trader: EventTrader }) {
   return <p className="mb-3 text-sm text-ctp-subtext1">{trader.available} available · {trader.wanted} wanted · Updated {new Date(trader.updatedAt).toLocaleDateString()}</p>;
 }
 
-function Directory({ data, detail }: { data: EventDirectory; detail: boolean }) {
+function Directory({ data, detail, offer }: { offer: (trader: EventTrader, binder: string) => void; data: EventDirectory; detail: boolean }) {
   const { event, traders, viewer, total, page, pages } = data;
   const path = pathFor(event);
   const cards = new Map(useCardCatalog().map(card => [card.uuid, card]));
@@ -129,6 +142,7 @@ function Directory({ data, detail }: { data: EventDirectory; detail: boolean }) 
   const [search, setSearch] = useState(query);
   function filter(nextKind: string, nextSearch: string, nextPage = 1) {
     const next = new URLSearchParams();
+    if (data.matching) next.set("matches", "1");
     if (nextSearch.trim()) next.set("q", nextSearch.trim());
     if (nextKind) next.set("kind", nextKind);
     if (nextPage > 1) next.set("page", String(nextPage));
@@ -165,8 +179,11 @@ function Directory({ data, detail }: { data: EventDirectory; detail: boolean }) 
         </Link>
         <CopyLink path={path} />
       </>} />
+    {viewer === "edit" && <Link className={link + " mb-3"} to={data.matching ? path : path + "?matches=1"}>
+      {data.matching ? "All event binders" : "My event matches"}
+    </Link>}
     {!event.binderCount ? <EmptyState title="Be the first to publish a binder" description={`Choose cards to bring to ${event.name}.`} /> : <>
-      <form role="search" className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+      {!data.matching && <><form role="search" className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
         onSubmit={e => { e.preventDefault(); filter(kind, search); }}>
         <label className="col-span-2 min-w-0 text-sm sm:col-span-1">Card or trader
           <input type="search" maxLength={120} className={field} value={search} onChange={e => setSearch(e.target.value)} />
@@ -180,14 +197,26 @@ function Directory({ data, detail }: { data: EventDirectory; detail: boolean }) 
       </form>
       {(query || kind) && <div className="mb-3 flex items-center gap-3"><span role="status">{countText(total)}</span>
         <Button variant="ghost" onClick={() => filter("", "")}>Clear filters</Button></div>}
-      {!total && <EmptyState title="No matching binders" />}
+      </>}
+      {!total && <EmptyState title={data.matching ? data.matching.binderId ? "No event matches yet" : "Publish your event binder and make your profile discoverable to see matches" : "No matching binders"} />}
       <div className="grid gap-4 md:grid-cols-2">
         {traders.map(trader => <Panel key={trader.id} padding="sm" className="min-w-0">
           <Link className={link + " max-w-full text-lg"} to={path + "/binders/" + trader.id} state={{ filters: location.search }}>
             {trader.displayName}{trader.title && " · " + trader.title}
           </Link>
-          <Counts trader={trader} />
-          <EventCards items={trader.items} cards={cards} />
+          {trader.match && data.matching?.binderId ? <>
+            <p className="text-sm text-ctp-blue">{trader.match.give.length && trader.match.receive.length ? "Mutual match" : "One-way match"}</p>
+            <div className={trader.match.give.length === 1 && trader.match.receive.length === 1 ? "grid grid-cols-2 gap-2" : ""}>
+            {(["receive", "give"] as const).map(side => trader.match![side].length > 0 && <section key={side} className="min-w-0">
+              <h3 className="my-2 font-semibold">{side === "receive" ? "They have what you want" : "You have what they want"}</h3>
+              <EventCards items={trader.match![side]} cards={cards} matched detail={trader.match!.give.length === 1 && trader.match!.receive.length === 1} />
+            </section>)}
+            </div>
+            <Button variant="primary" className="mt-4" onClick={() => offer(trader, data.matching!.binderId!)}>Build offer</Button>
+          </> : <>
+            <Counts trader={trader} />
+            <EventCards items={trader.items} cards={cards} />
+          </>}
         </Panel>)}
       </div>
       {pages > 1 && <nav aria-label="Binder pages" className="mt-5 flex flex-wrap items-center justify-center gap-3">

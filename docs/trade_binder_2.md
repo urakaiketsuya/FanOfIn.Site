@@ -73,11 +73,11 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 ## Phase 4 — Explain event matches
 
-- [ ] Let everyone browse permitted listings. Offer personal matches after sign-in and selection of the player's event binder. Keep general matching separate.
-- [ ] Exclude self and ineligible accounts. Compare available against wanted in both directions using existing card compatibility rules, including any specified printing and finish. Respect remaining quantities and avoid counting the same copy twice.
-- [ ] Group by trader. Show "They have what you want" and "You have what they want" with card names and quantities. Rank mutual matches first, then distinct matched cards, then stable binder ID. Allow one-way results.
-- [ ] Query eligible listings by event and card, batch profile reads and paginate results. Index event visibility and listing joins. Verify query counts on a large fixture.
-- [ ] Start an offer from matched lines using the existing composer. Preserve event context and recheck availability before submission. Show conflicts without losing the draft.
+- [x] Let everyone browse permitted listings. Offer personal matches after sign-in and selection of the player's event binder. Keep general matching separate.
+- [x] Exclude self and ineligible accounts. Compare available against wanted in both directions using existing card compatibility rules, including any specified printing and finish. Respect remaining quantities and avoid counting the same copy twice.
+- [x] Group by trader. Show "They have what you want" and "You have what they want" with card names and quantities. Rank mutual matches first, then distinct matched cards, then stable binder ID. Allow one-way results.
+- [x] Query eligible listings by event and card, batch profile reads and paginate results. Index event visibility and listing joins. Verify query counts on a large fixture.
+- [x] Start an offer from matched lines using the existing composer. Preserve event context and recheck availability before submission. Show conflicts without losing the draft.
 
 **Exit test.** Alice offers two A and wants B. Ben wants one A and offers B. Both see a mutual match for one A and one B. A third player offering B only in Osaka is excluded from Chicago. Reserving Ben's B changes the result to one-way.
 
@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Phase 4 event-only matching. Scope candidates to visible participants and verify printing, finish and reciprocal quantities before building the match view.
+**Next task.** Phase 5 collection and card shortcuts, followed by optional private outcomes. Review CollectionBinderReview and preserve explicit quantities and destination choices.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -204,3 +204,15 @@ Local verification used `npm run test:d1` in account-worker and `node --import t
 | --- | --- | --- |
 | Directory | [Mobile](trade-binder-phase3/directory-360.png) | [Desktop](trade-binder-phase3/directory-1280.png) |
 | Public binder | [Mobile](trade-binder-phase3/binder-360.png) | [Desktop](trade-binder-phase3/binder-1280.png) |
+
+### Phase 4 event matches · 2026-12-27
+
+Verified Phase 3 through `cd08b9329` on `origin/codex/community-share-previews`. Apply account migration `0046_trade_event_context.sql` before deploying this worker. It adds a nullable event context to trades and an owner/card index. The worker health check probes the new column. The event flag remains off by default. Disabling it prevents event proposals, counters and acceptance. Existing cancellation and fulfillment paths stay available. No production changes.
+
+On the event directory, signed-in players with an event binder can open My event matches. Both binders must be published and discoverable. The worker's eventDirectory module uses the same visibility and block checks for matching, offers, counters and acceptance. Only the authenticated match result includes matched listing IDs for the shared OfferComposer. Public browsing and general matching remain separate. The event context preserves both binder IDs so leaving and rejoining cannot silently revive a pending match. See CALCULATIONS.md and shared tradeAvailability for allocation and ranking.
+
+Local D1 exercised a mutual Chicago pair, an Auckland-only participant, reservation changing the pair to one-way, release, invalid quantities, blocked text, stale submission and acceptance, and unpublication. The fixture used six prepared statements for 214 matches, with 12 traders on page two. Matching ranks eligible results in worker memory before pagination. Measure latency and memory with larger inventories before enabling the pilot.
+
+Fixture screenshots show [mobile matches](trade-binder-phase4/matches-360.png) and [desktop matches](trade-binder-phase4/matches-1280.png).
+
+All 202 worker and focused app tests, shared/worker/app typechecks and targeted lint passed. The local two-account Chromium journey covered prefilled quantities, unpublication conflicts, retained messages, retry and cancellation at 360px and 1280px, followed by a general offer, Trades focus, counteroffer and completion. Synthetic responses covered loading, empty, failed reads, retry, keyboard pagination, touch targets and overflow.
