@@ -28,3 +28,16 @@ test('one accepted copy leaves two tradable without freeing another listing slot
   assert.equal(listing.quantity - listing.reservedQuantity, 2);
   assert.equal(tradeAvailability('c', inventory, tracking, listings).listable, 0);
 });
+
+test('deck assignments cap availability without changing the saved listing or counting other finishes', () => {
+  const inventory = [
+    { ...entries[0], ownedQuantity: 4 },
+    { ...entries[0], ownedQuantity: 8, finish: 'foil' as const },
+  ];
+  const tracking = { ...record, assignments: [{ deckId: 'd', quantity: 10 }], loans: [] };
+  const listing = item('a', 3, 1);
+  const [effective] = effectiveBinderItems(inventory, [tracking], [listing]);
+  assert.equal(listing.quantity, 3);
+  assert.equal(effective.reservedQuantity, 1);
+  assert.equal(effective.quantity - effective.reservedQuantity, 1);
+});

@@ -16,6 +16,7 @@ const inputClass = "mt-1 block min-h-12 w-full rounded-lg border border-ctp-surf
 export default function BinderItemEditor({ cards, collection, item, onDismiss, onSaved }: {
   cards: Card[]; collection: CollectionEntry[]; item?: BinderItem; onDismiss: () => void; onSaved: () => void;
 }) {
+  const reserved = item?.reservedQuantity ?? 0;
   const [kind, setKind] = useState(item?.kind ?? "available");
   const [query, setQuery] = useState("");
   const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
@@ -59,7 +60,7 @@ export default function BinderItemEditor({ cards, collection, item, onDismiss, o
   return <DialogSheet title={item ? "Edit listing" : "Add card"} onDismiss={onDismiss} dirty={dirty} dismissible={!busy} footer={<>
     {saved && <p role="status" className="mb-2 text-sm">Card added. Search for another card.</p>}
     {error && <p role="alert" className="mb-2 text-sm text-ctp-red">{error}</p>}
-    <Button disabled={busy || !chosen || !Number.isInteger(quantity) || quantity < Math.max(1, item?.reservedQuantity ?? 0) || quantity > 999 || (kind === "available" && quantity > (ownedPool?.ownedQuantity ?? 0))} onClick={() => void save()}>{busy ? "Saving…" : item ? "Save listing" : "Add card"}</Button>
+    <Button disabled={busy || !chosen || !Number.isInteger(quantity) || quantity < Math.max(1, reserved) || quantity > 999 || (kind === "available" && quantity > (ownedPool?.ownedQuantity ?? 0))} onClick={() => void save()}>{busy ? "Saving…" : item ? "Save listing" : "Add card"}</Button>
   </>}><fieldset disabled={busy} onChange={() => setDirty(true)} className="min-w-0 space-y-4">
     {!item && <label className="block text-sm">List<select className={inputClass} value={kind} onChange={event => { setKind(event.target.value as typeof kind); setChosen(null); setQuery(""); setEditionUuid(""); setFinish("unspecified"); }}><option value="available">Available</option><option value="wanted">Wanted</option></select></label>}
     {!item && <div><label htmlFor={id} className="text-sm">Search {kind === "available" ? "owned cards" : "cards"}</label>
@@ -75,9 +76,12 @@ export default function BinderItemEditor({ cards, collection, item, onDismiss, o
       </div>}
     </div>}
     {chosen && <><CardResult compactOnMobile card={card} name={chosen.name} editionUuid={editionUuid || undefined} newTab><p className="text-sm">{kind === "wanted" ? "Wanted" : "Available"} · {finish === "unspecified" && kind === "wanted" ? "Any finish" : finishLabel(finish)}</p></CardResult>
-      <label className="block text-sm">Finish<select className={inputClass} value={finish} onChange={event => setFinish(event.target.value as CardFinish)}>{CARD_FINISHES.map(value => <option key={value} value={value}>{kind === "wanted" && value === "unspecified" ? "Any finish" : finishLabel(value)}</option>)}</select></label>
-      <label className="block text-sm">Quantity<input type="number" min={Math.max(1, item?.reservedQuantity ?? 0)} max={999} className={inputClass} value={quantity} onChange={event => setQuantity(Number(event.target.value))} /></label>
-      {card && <div><h3 className="mb-2 text-sm font-semibold">{kind === "wanted" ? "Preferred printing · unspecified means any" : "Owned printing"}</h3><PrintingChoices card={kind === "wanted" ? card : { ...card, editions: card.editions.filter(edition => collection.some(row => row.cardUuid === card.uuid && row.editionUuid === edition.uuid && (row.finish ?? "unspecified") === finish && row.ownedQuantity > 0) || edition.uuid === item?.editionUuid) }} entries={kind === "available" ? collection.filter(entry => (entry.finish ?? "unspecified") === finish) : undefined} allowSplit={false} quantity={Number.isInteger(quantity) && quantity > 0 ? quantity : 1} value={editionUuid ? [{ editionUuid, quantity: Number.isInteger(quantity) && quantity > 0 ? quantity : 1 }] : []} onChange={value => { setEditionUuid(value[0]?.editionUuid ?? ""); setDirty(true); }} /></div>}
+      <label className="block text-sm">Finish<select disabled={reserved > 0} className={inputClass} value={finish} onChange={event => setFinish(event.target.value as CardFinish)}>{CARD_FINISHES.map(value => <option key={value} value={value}>{kind === "wanted" && value === "unspecified" ? "Any finish" : finishLabel(value)}</option>)}</select></label>
+      <label className="block text-sm">Quantity<input aria-describedby={reserved ? id + "-reserved" : undefined} type="number" min={Math.max(1, reserved)} max={999} className={inputClass} value={quantity} onChange={event => setQuantity(Number(event.target.value))} /></label>
+      {reserved > 0 && <p id={id + "-reserved"} className="text-sm text-ctp-subtext1">
+        Accepted trades reserve {reserved === 1 ? "one copy" : `${reserved} copies`}. Keep at least {reserved} listed with the same printing and finish.
+      </p>}
+      {card && !reserved && <div><h3 className="mb-2 text-sm font-semibold">{kind === "wanted" ? "Preferred printing · unspecified means any" : "Owned printing"}</h3><PrintingChoices card={kind === "wanted" ? card : { ...card, editions: card.editions.filter(edition => collection.some(row => row.cardUuid === card.uuid && row.editionUuid === edition.uuid && (row.finish ?? "unspecified") === finish && row.ownedQuantity > 0) || edition.uuid === item?.editionUuid) }} entries={kind === "available" ? collection.filter(entry => (entry.finish ?? "unspecified") === finish) : undefined} allowSplit={false} quantity={Number.isInteger(quantity) && quantity > 0 ? quantity : 1} value={editionUuid ? [{ editionUuid, quantity: Number.isInteger(quantity) && quantity > 0 ? quantity : 1 }] : []} onChange={value => { setEditionUuid(value[0]?.editionUuid ?? ""); setDirty(true); }} /></div>}
       {kind === "available" && <p role="status" className="text-sm text-ctp-subtext1">{ownedPool?.ownedQuantity ?? 0} recorded owned in this printing and finish.</p>}
       {kind === "wanted" && <label className="flex min-h-12 items-center gap-3 text-sm"><input type="checkbox" checked={alternatives} onChange={event => setAlternatives(event.target.checked)} />Accept alternative printings</label>}
       <label className="block text-sm">Condition<select className={inputClass} value={condition} onChange={event => setCondition(event.target.value)}>{[...new Set([item?.condition ?? "Any", "Any", "Near mint", "Lightly played", "Moderately played", "Heavily played", "Damaged"])].map(value => <option key={value}>{value}</option>)}</select></label>

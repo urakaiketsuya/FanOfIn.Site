@@ -5,7 +5,7 @@ import CardQueryInput from "../../components/CardQueryInput";
 import { searchCardPool } from "../cards/filters";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { effectiveBinderItems, finishLabel, binderItemsMatch } from "@gatcg/shared";
+import { collectionEntryKey, effectiveBinderItems, finishLabel, binderItemsMatch } from "@gatcg/shared";
 import CardArtTile from "../../components/CardArtTile";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import type { Card, CollectionCardTracking, AccountUser, BinderItem, BinderSettings, CollectionEntry, PublicBinder, Trade, TradeStatus } from "@gatcg/shared";
@@ -21,12 +21,30 @@ import CardResult from "../../components/CardResult";
 
 const EMPTY_SETTINGS: BinderSettings = { public: false, tradeMethod: "either", location: "", notes: "", updatedAt: null };
 
-function ItemRow({ cards, item, onDelete, onEdit }: { cards: Card[]; item: BinderItem; onDelete?: () => void; onEdit?: () => void }) {
+function ItemRow({ cards, item, owner }: {
+  cards: Card[];
+  item: BinderItem;
+  owner?: { owned: number; listed: number; onDelete: () => void; onEdit: () => void };
+}) {
+  const available = Math.max(0, item.quantity - item.reservedQuantity);
+  const reserved = item.reservedQuantity > 0;
   return <CardResult card={cards.find(card => card.uuid === item.cardUuid)} name={item.cardName} editionUuid={item.editionUuid ?? undefined}>
     <p className="text-xs text-ctp-subtext1">{item.setPrefix ? `${item.setPrefix} #${item.collectorNumber ?? "?"}` : "Unspecified printing"} · {item.kind === "wanted" && (!item.finish || item.finish === "unspecified") ? "Any finish" : finishLabel(item.finish)} · {item.condition} · {item.language}</p>
-    <p className="mt-2 text-sm">{Math.max(0, item.quantity - item.reservedQuantity)} {item.kind === "wanted" ? "wanted" : "available"}{item.reservedQuantity ? ` · ${item.reservedQuantity} reserved` : ""}</p>
-    {onEdit && <Button className="mt-2 w-full" variant="secondary" onClick={onEdit}>Edit listing</Button>}
-    {onDelete && <Button className="mt-2 w-full" variant="secondary" onClick={onDelete}>Remove</Button>}
+    {owner && item.kind === "available" ? <>
+      <dl className="mt-2 space-y-1 text-sm tabular-nums">
+        <div className="flex justify-between"><dt>Owned</dt><dd>{owner.owned}</dd></div>
+        <div className="flex justify-between"><dt>Listed</dt><dd>{owner.listed}</dd></div>
+        <div className="flex justify-between"><dt>Reserved</dt><dd>{item.reservedQuantity}</dd></div>
+        <div className="flex justify-between border-t border-ctp-surface1 pt-1 font-semibold text-ctp-blue"><dt>Available</dt><dd>{available}</dd></div>
+      </dl>
+      {reserved && <p id={`reservation-${item.id}`} className="mt-2 text-xs text-ctp-subtext1">
+        You can’t remove this listing while accepted trades reserve copies.
+      </p>}
+    </> : <p className="mt-2 text-sm">{available} {item.kind === "wanted" ? "wanted" : "available"}{reserved ? ` · ${item.reservedQuantity} reserved` : ""}</p>}
+    {owner && <>
+      <Button className="mt-2 w-full" onClick={owner.onEdit}>Edit listing</Button>
+      <Button className="mt-2 w-full" disabled={reserved} aria-describedby={reserved ? `reservation-${item.id}` : undefined} onClick={owner.onDelete}>Remove</Button>
+    </>}
   </CardResult>;
 }
 
@@ -77,6 +95,8 @@ export default function TradingBinder({ publicSlug }: { publicSlug?: string } = 
   if (loading || user === undefined) return <Panel className="mt-6">Loading your trading binder…</Panel>;
   if (!user) return <Panel className="mt-6"><h2 className="text-lg font-semibold">Trading binder</h2><p className="mt-2 text-sm text-ctp-subtext1">Sign in to publish cards, find reciprocal matches, and make auditable trade offers.</p><Link to="/account" className="mt-4 inline-flex min-h-12 items-center rounded-lg bg-ctp-blue px-4 text-sm font-semibold text-ctp-base">Sign in</Link></Panel>;
   const visibleItems = effectiveBinderItems(collection,tracking,items);
+  const ownedByPool = new Map(collection.map(entry => [collectionEntryKey(entry), entry.ownedQuantity]));
+  const listings = new Map(items.map(item => [item.id, item]));
   const matchingNames = new Set(searchCardPool(visibleItems.map(item => ({ name: item.cardName })), cards, filter).map(card => card.name));
   const byId = new Map(cards.map(card => [card.uuid, card]));
   const matchingItems = applyRarity(visibleItems.filter(item => matchingNames.has(item.cardName) && (!setFilter || item.setPrefix === setFilter)), item => {
@@ -109,7 +129,24 @@ export default function TradingBinder({ publicSlug }: { publicSlug?: string } = 
 
       <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Search binder<CardQueryInput type="search" value={filter} onChange={event => setNameFilter(event.target.value)} className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3" /></label><label className="text-sm">Set<select value={setFilter} onChange={event => setSetFilter(event.target.value)} className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3"><option value="">All sets</option>{[...new Set(visibleItems.map(item => item.setPrefix).filter(Boolean))].sort().map(set => <option key={set} value={set!}>{set}</option>)}</select></label></div>
       <CardRarityControls value={rarityControls} onChange={setRarityControls} />
-      {(["available", "wanted"] as const).map((group) => <div key={group}><h2 className="text-lg font-semibold capitalize">{group} ({visibleItems.filter(item => item.kind === group).length})</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{matchingItems.filter(item => item.kind === group).map((item) => <ItemRow cards={cards} key={item.id} item={item} onEdit={() => setEditor(items.find(row => row.id === item.id) ?? item)} onDelete={() => void act(() => accountApi.deleteBinderItem(item.id), "Card removed.")} />)}</div>{!matchingItems.some(item => item.kind === group) && <p className="mt-2 text-sm text-ctp-subtext0">No {group} cards{filter || setFilter || rarityControls.rarity ? " match these filters" : " yet"}.</p>}</div>)}
+      {(["available", "wanted"] as const).map(group => {
+        const rows = matchingItems.filter(item => item.kind === group);
+        return <div key={group}>
+          <h2 className="text-lg font-semibold capitalize">{group} ({visibleItems.filter(item => item.kind === group).length})</h2>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {rows.map(item => {
+              const listing = listings.get(item.id) ?? item;
+              return <ItemRow cards={cards} key={item.id} item={item} owner={{
+                owned: ownedByPool.get(collectionEntryKey(item)) ?? 0,
+                listed: listing.quantity,
+                onEdit: () => setEditor(listing),
+                onDelete: () => void act(() => accountApi.deleteBinderItem(item.id), "Card removed."),
+              }} />;
+            })}
+          </div>
+          {!rows.length && <p className="mt-2 text-sm text-ctp-subtext0">No {group} cards{filter || setFilter || rarityControls.rarity ? " match these filters" : " yet"}.</p>}
+        </div>;
+      })}
       <details><summary className="flex min-h-12 cursor-pointer items-center gap-2 text-sm">Binder settings<DisclosureChevron/></summary><Panel><label className="mt-3 flex min-h-control items-start gap-3 text-sm"><input type="checkbox" checked={settings.public} onChange={(event) => setSettings({ ...settings, public: event.target.checked })} className="mt-1 h-5 w-5" /><span><span className="font-medium">Publish my binder</span><br /><span className="text-ctp-subtext0">Show your listings and wants on your public profile.</span></span></label><div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs text-ctp-subtext1">Trade method<select value={settings.tradeMethod} onChange={(event) => setSettings({ ...settings, tradeMethod: event.target.value as BinderSettings["tradeMethod"] })} className="mt-1 block min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3"><option value="either">Local or shipping</option><option value="local">Local only</option><option value="shipping">Shipping only</option></select></label><label className="text-xs text-ctp-subtext1">General location<input value={settings.location} onChange={(event) => setSettings({ ...settings, location: event.target.value })} placeholder="City, region, or country" className="mt-1 block min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3" /></label></div><label className="mt-3 block text-xs text-ctp-subtext1">Trading notes<textarea rows={2} value={settings.notes} onChange={(event) => setSettings({ ...settings, notes: event.target.value })} className="mt-1 block w-full rounded-lg border border-ctp-surface1 bg-ctp-base p-3" /></label><Button className="mt-3" disabled={busy} onClick={() => void act(() => accountApi.saveBinderSettings(settings), "Binder settings saved.")}>Save settings</Button></Panel></details>
     </TabPanel>
     <TabPanel baseId="trading" tab="matches" active={tab} className="mt-5">{matchLoading ? <p role="status">Finding matches…</p> : matchError ? <div role="alert"><p>{matchError}</p><Button onClick={() => void loadMatches()}>Retry</Button></div> : matches.length ? <div className="grid gap-4 sm:grid-cols-2">{matches.map((binder) => <Panel key={binder.owner.profileSlug} padding="sm"><h2 className="font-semibold"><Link to={`/users/${binder.owner.profileSlug}`} className="text-ctp-blue hover:underline">{binder.owner.displayName}</Link></h2><p className="mt-1 text-xs text-ctp-subtext0">{binder.settings.tradeMethod} · {binder.settings.location || "Location not listed"}</p><p className="mt-3 text-sm">{binder.items.filter((item) => item.kind === "available").length} available · {binder.items.filter((item) => item.kind === "wanted").length} wanted</p>{(["available", "wanted"] as const).map(kind => <div key={kind} className="mt-3"><h3 className="text-sm font-semibold">{kind === "available" ? "They have your wants" : "You have theirs"}</h3><div className="mt-2 grid grid-cols-2 gap-2">{binder.items.filter(item => item.kind === kind && visibleItems.some(own => (kind === "available" ? binderItemsMatch(item, own) : binderItemsMatch(own, item)))).slice(0, 4).map(item => <CardResult key={item.id} card={cards.find(card => card.uuid === item.cardUuid)} name={item.cardName} editionUuid={item.editionUuid ?? undefined}><p className="text-xs">{item.kind === "wanted" && (!item.finish || item.finish === "unspecified") ? "Any finish" : finishLabel(item.finish)}</p></CardResult>)}</div></div>)}<Button className="mt-3" onClick={() => { setPartner(binder); setSelected({}); setMessage(""); setNotice(null); }}>Build offer</Button></Panel>)}</div> : <p className="rounded-xl border border-dashed border-ctp-surface1 p-8 text-center text-sm text-ctp-subtext1">No reciprocal matches yet. Add both Available and Wanted cards, then check again.</p>}
