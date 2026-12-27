@@ -12,13 +12,14 @@ export async function eventBinderChecks(base: Env) {
   const db = env.ACCOUNT_DB;
   async function client(id?: string) {
     const cookie = id ? (await createSessionForUser(env, id)).cookie.split(";")[0] : "";
-    return async function request<T = unknown>(path: string, method = "GET", data?: unknown, status = 200) {
+    return async function request<T = unknown>(path: string, method = "GET", data?: unknown, status: number | ((code: number) => void) = 200) {
       const response = await worker.fetch(new Request("http://localhost:8788/v1/" + (path.startsWith("trade/") ? path : "me/" + path), {
         method, headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/json" },
         ...(data === undefined ? {} : { body: JSON.stringify(data) }),
       }), env);
       const text = await response.text();
-      assert.equal(response.status, status, method + " " + path + ": " + text);
+      if (typeof status === "function") status(response.status);
+      else assert.equal(response.status, status, method + " " + path + ": " + text);
       return JSON.parse(text) as T;
     };
   }
@@ -34,7 +35,11 @@ export async function eventBinderChecks(base: Env) {
   const chicago = root + "/2027-03", auckland = root + "/2027-01";
   await (await client())(root, "GET", undefined, 401);
   await owner(chicago, "PUT", { entries: [] }, 404);
-  await db.prepare("UPDATE trade_event_catalog SET publication_state='published' WHERE city IN ('Chicago','Auckland')").run();
+  await db.prepare("UPDATE trade_event_catalog SET publication_state='published' WHERE city='Chicago'").run();
+  const pilot = await owner<{ events: TradeEventSummary[] }>(root);
+  assert.deepEqual(pilot.events.map(event => event.city), ["Chicago"]);
+  await owner(auckland, "PUT", { entries: [] }, 404);
+  await db.prepare("UPDATE trade_event_catalog SET publication_state='published' WHERE city='Auckland'").run();
   const catalog = await owner<{ events: TradeEventSummary[] }>(root);
   assert.deepEqual(catalog.events.map(event => event.city), ["Auckland", "Chicago"]);
   const { id: listingId } = await owner<{ id: string }>("binder/items", "POST",
@@ -196,8 +201,16 @@ export async function eventBinderChecks(base: Env) {
   await owner("trades", "POST", { event, lines: [{ binderItemId: a.listingId, quantity: 2 }] }, 409);
   await owner("trades", "POST", { ...offer, message: "Sh1t" }, 400);
   const send = () => owner<{id:string}>("trades", "POST", offer, 201);
-  const pending = await send(), accepted = await send();
-  await partner("trades/" + accepted.id, "PATCH", { status: "accepted" });
+  const offers = await Promise.all([send(), send()]);
+  const responses = await Promise.all(offers.map(async offer => {
+    let code = 0;
+    await partner("trades/" + offer.id, "PATCH", { status: "accepted" }, value => { code = value; });
+    return { id: offer.id, code };
+  }));
+  const [accepted, pending] = responses.sort((a, b) => a.code - b.code);
+  assert.deepEqual([accepted.code, pending.code], [200, 409]);
+  assert.equal(await db.prepare("SELECT SUM(quantity) FROM trade_card_reservations WHERE binder_item_id=?")
+    .bind(b.listingId).first("SUM(quantity)"), 1);
   const formal = "trade-outcomes?tradeId=" + accepted.id;
   const snapshot = async () => Promise.all(["trades","trade_card_reservations","collection_entries","binder_items"]
     .map(async table => (await db.prepare("SELECT * FROM " + table).all()).results));
@@ -227,7 +240,12 @@ export async function eventBinderChecks(base: Env) {
   await partner("trades/" + pending.id, "PATCH", { status: "accepted" }, 409);
   await owner("trades", "POST", offer, 409);
   assert.deepEqual((await partner<EventDirectory>(matches)).traders[0].match!.give, []);
+  env.EVENT_BINDERS_ENABLED = "false";
+  await visitor(direct, "GET", undefined, 404);
+  await owner("trades", "POST", offer, 409);
   await partner("trades/" + accepted.id, "PATCH", { status: "cancelled" });
+  await partner("trades/" + pending.id, "PATCH", { status: "accepted" }, 409);
+  env.EVENT_BINDERS_ENABLED = "true";
   assert.equal((await owner<EventDirectory>(matches)).traders[0].match!.receive.length, 1);
   await partner(chicago, "PUT", { ...ben, visibility: "private" });
   await owner("trades", "POST", offer, 409);

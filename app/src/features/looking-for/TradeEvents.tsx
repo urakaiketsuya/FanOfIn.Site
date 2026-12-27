@@ -13,7 +13,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { accountApi, AccountApiError } from "../../lib/accountApi";
 import { useCardCatalog } from "../cards/useCardCatalog";
 
-const link = "inline-flex min-h-12 min-w-12 items-center break-words text-sm font-semibold text-ctp-blue underline";
+const link = "inline-flex min-h-12 min-w-12 items-center text-sm font-semibold text-ctp-blue underline";
 const field = "mt-1 block min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-base";
 const pathFor = (event: PublicTradeEvent) => "/trade/events/" + encodeURIComponent(event.slug);
 const countText = (n: number) => n === 1 ? "1 binder" : `${n} binders`;
@@ -84,7 +84,7 @@ function DirectoryPage({ slug, binderId, query }: { slug?: string; binderId?: st
     };
   }, [slug, binderId, query, attempt]);
 
-  return <PageLayout width="wide">
+  return <PageLayout width="wide" className="[overflow-wrap:anywhere]">
     {sent && <p role="status">Offer sent. <Link className={link} to="/looking-for">My binder</Link></p>}
     {draft && <OfferComposer prefill title={draft.event.name + " · " + draft.trader.displayName}
       cards={catalog} items={draft.trader.match!} dismiss={() => setDraft(undefined)}
@@ -155,7 +155,7 @@ function Directory({ data, detail, offer }: { offer: (trader: EventTrader, binde
     const back = typeof location.state?.filters === "string" && location.state.filters.startsWith("?") ? location.state.filters : "";
     return <>
       <Link className={link} to={path + back}>All binders at {event.name}</Link>
-      <PageHeader title={trader.title || `${trader.displayName}’s binder`} description={`${trader.displayName} · ${event.name} · ${whenWhere(event)}`}
+      <PageHeader title={<span className="[overflow-wrap:anywhere]">{trader.title || `${trader.displayName}’s binder`}</span>} description={`${trader.displayName} · ${event.name} · ${whenWhere(event)}`}
         actions={<CopyLink path={path + "/binders/" + trader.id} />} />
       {data.canRecordMeeting && <PrivateOutcomeSheet target={{ slug: event.slug, binderId: trader.id }} />}
       <Counts trader={trader} />

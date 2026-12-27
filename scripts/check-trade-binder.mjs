@@ -40,12 +40,18 @@ async function openBinder(browser, env, id, index, width) {
   }
 
   const page = await browser.newPage({ viewport: { width, height: 850 }, reducedMotion: 'reduce' });
+  let loseDraft = true;
   let loseMerge = process.argv.includes('--shortcuts');
   await page.route(endpoint + '/v1/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname.slice('/v1/'.length) + url.search;
     const response = await call(path, request.method(), request.postDataJSON());
+    if (loseDraft && path === 'me/event-binders/2027-03' && request.method() === 'PUT' && response.ok) {
+      loseDraft = false;
+      await route.abort('connectionclosed');
+      return;
+    }
     if (loseMerge && path === 'me/binder/merge' && response.ok) {
       loseMerge = false;
       await route.abort('failed');
@@ -106,9 +112,19 @@ async function eventJourney({ page, call }) {
   assert.equal(await sheet.locator('article').count(), 1);
   await see(sheet, '2 available');
   await button(sheet, 'Back').click();
+  const dropped = page.waitForEvent('requestfailed', request =>
+    request.method() === 'PUT' && request.url().endsWith('/me/event-binders/2027-03'));
+  await button(sheet, 'Save privately').click();
+  await dropped;
+  await sheet.getByRole('alert').filter({ hasText: 'Failed to fetch' }).waitFor();
+  const committed = await read();
+  assert.ok(committed?.id);
+  assert.equal(await quantity.inputValue(), '2');
+  assert.equal(await sheet.getByLabel('Binder title').inputValue(), 'Chicago trades');
   await button(sheet, 'Save privately').click();
   await sheet.waitFor({ state: 'hidden' });
   const draft = await read();
+  assert.equal(draft.id, committed.id);
   assert.equal(draft.visibility, 'private');
   assert.equal(draft.title, 'Chicago trades');
   assert.equal(draft.entries.length, 1);
@@ -125,7 +141,7 @@ async function eventJourney({ page, call }) {
   assert.equal((await read()).visibility, 'private');
   await button(sheet, 'Back').click();
   assert.equal(await quantity.count(), 2);
-  await sheet.getByLabel('Binder title').fill('Chicago trades');
+  await sheet.getByLabel('Binder title').fill('Chicago trades ' + 'W'.repeat(60));
   await button(sheet, 'Preview').click();
   await button(sheet, 'Publish binder').click();
   await sheet.waitFor({ state: 'hidden' });
@@ -333,6 +349,13 @@ async function journey(browser, env) {
   if (process.argv.includes("--shortcuts")) return shortcuts(env, [alice, bruno]);
   await eventJourney(alice);
   await eventJourney(bruno);
+  const chicago = (await (await alice.call('me/event-binders/2027-03')).json()).binder;
+  const direct = 'trade/events/ascent-chicago-2027/binders/' + chicago.id;
+  assert.equal((await bruno.call(direct)).status, 200);
+  await env.ACCOUNT_DB.prepare("INSERT INTO user_blocks(blocker_user_id,blocked_user_id,created_at) VALUES('alice','bruno','now')").run();
+  assert.equal((await bruno.call(direct)).status, 404);
+  await env.ACCOUNT_DB.prepare("DELETE FROM user_blocks WHERE blocker_user_id='alice' AND blocked_user_id='bruno'").run();
+  assert.equal((await bruno.call(direct)).status, 200);
   for (const { page, call } of [alice, bruno]) {
     await page.goto(origin + '/trade/events/ascent-chicago-2027');
     await page.getByRole('link', { name: 'My event matches' }).press('Enter');

@@ -54,6 +54,27 @@ for (const printing of [false, true]) test(`completion aggregates duplicate ${pr
   } finally { f.db.close(); }
 });
 
+test("event rollout preserves a legacy trade and applies old-client receipts once", async () => {
+  const f = fixture(false, 4, 1);
+  try {
+    const snapshot = () => ["binder_items", "trade_revisions", "collection_entries", "trade_card_reservations"]
+      .map(table => f.db.prepare("SELECT * FROM " + table).all());
+    const before = snapshot();
+    for (const name of ["0045_event_binders", "0046_trade_event_context", "0047_binder_shortcuts"]) {
+      f.db.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), "utf8"));
+    }
+    assert.deepEqual(snapshot(), before);
+    assert.equal(f.db.prepare("SELECT event_context FROM trades WHERE id='t'").get()!.event_context, null);
+    assert.equal(f.count("event_binders"), 0);
+    await f.receive("a");
+    await f.receive("b");
+    await f.receive("b");
+    assert.deepEqual(f.quantities(), [3, 1]);
+    assert.equal(f.count("collection_transactions"), 2);
+    assert.equal(f.count("private_trade_outcomes"), 0);
+  } finally { f.db.close(); }
+});
+
 test("simultaneous receipts and retries apply completion exactly once", async () => {
   const f = fixture(false, 4, 1);
   try {
