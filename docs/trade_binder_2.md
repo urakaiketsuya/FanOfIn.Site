@@ -33,8 +33,8 @@ This is a reconstruction from product decisions, the supplied Worlds 2027 schedu
 
 ## Phase 2 — Create event binders
 
-- [ ] Add an event catalog with stable ID, unique slug, name, season, region, city, month, optional exact times and timezone, and publication state. Upsert by stable ID. Keep dates nullable until confirmed.
-- [ ] Add one event binder per owner and event, private by default. Store optional display title, visibility and updated time. Each entry references an owned available or wanted listing with a positive event quantity. Enforce uniqueness per binder and listing.
+- [x] Add an event catalog with stable ID, unique slug, name, season, region, city, month, optional exact times and timezone, and publication state. Upsert by stable ID. Keep dates nullable until confirmed.
+- [x] Add one event binder per owner and event, private by default. Store optional display title, visibility and updated time. Each entry references an owned available or wanted listing with a positive event quantity. Enforce uniqueness per binder and listing.
 - [ ] From "Create event binder", select the event, choose existing entries or add new ones, review quantities, preview and publish. Starting from the general binder requires explicit selection. Explain that publishing reveals event participation.
 - [ ] Reuse inventory across events. An event quantity caps what is shown. It never creates additional copies or reserves inventory. For available items show the lesser of the cap and current unreserved tradable quantity, floored at zero. Subtract reservations only once. Revalidate on every write and offer acceptance.
 - [ ] Support unpublish, leave and archive. Hide deleted or unavailable entries. Retain existing trade records. Require ownership on every write and reject cross-account listing IDs.
@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Start Phase 2 with the event catalog and owner-scoped event binder schema. Recheck migration numbering first.
+**Next task.** Implement atomic owner-only event binder saves and reservation-aware reads before adding the creation flow.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -153,3 +153,13 @@ Run `npm run dev` on http://localhost:5173 with the default development account 
 - A private binder returned 404 to the other account and was absent from matches. Both accounts published, matched, offered, countered, accepted, sent, and confirmed receipt. Three listed copies with one reserved left two available. The failed four-copy edit kept its draft. Each player finished with two original copies, one incoming copy and no reserved copies.
 - Controlled responses covered signed-out, loading, failure and retry, empty binder, empty matches and trades, no results, and settings discard protection. Checked tab keys, editor focus restoration, accessible names, minimum 48px binder targets and horizontal overflow. No manual screen-reader session. No-results captures show [mobile](trade-binder-phase1/phase1-empty-360.png) and [desktop](trade-binder-phase1/phase1-empty-1280.png).
 - App and account worker typechecks, targeted lint, and all 35 tests in trading, collectionBinder and tradeAvailability passed. No known Phase 1 blockers.
+
+### Phase 2 schema · 2026-12-27
+
+Phase 1 commit `c78c12b17` was verified on `origin/codex/community-share-previews`. Migration `account-worker/migrations/0045_event_binders.sql` adds the catalog, binders and entries. The worker readiness check in `src/health.ts` now requires 0045. Apply the migration before deploying this worker. No production migration or rollout was performed.
+
+The ten named 2027 events start as drafts. IDs are permanent sequence numbers, independent of month. Exact times, timezones and unknown cities remain unset. The Q2 placeholder stays in the schedule above until identified. Reseeding the catalog statement preserves publication state and confirmed times. Existing accounts have no event participation.
+
+The new `test/eventBinders.test.ts` covers populated migration, seed replay, privacy defaults, unique and cross-owner constraints, cascade behavior, transaction rollback and retry. All 181 worker tests, local D1 integration, account typecheck and targeted lint passed. No UI changes.
+
+Next, implement owner reads and atomic saves. Validate titles through the shared policy, cap availability from effective listings, and test the same copy across Chicago and Auckland through reservation and release. The schema alone does not expose any event routes.
