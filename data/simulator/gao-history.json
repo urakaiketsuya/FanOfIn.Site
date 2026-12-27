@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T13:08:34.194Z",
+  "generatedAt": "2026-12-27T12:42:47.789Z",
   "snapshots": [
     {
       "at": "2026-11-25T16:48:52.664Z",
@@ -341,6 +341,17 @@
       "firstWins": 399,
       "timedGames": 755,
       "turns": 7570
+    },
+    {
+      "at": "2026-12-27T12:42:47.789Z",
+      "matches": 929,
+      "decks": 1858,
+      "games": 929,
+      "draws": 0,
+      "firstGames": 929,
+      "firstWins": 485,
+      "timedGames": 929,
+      "turns": 9192
     }
   ]
 }
