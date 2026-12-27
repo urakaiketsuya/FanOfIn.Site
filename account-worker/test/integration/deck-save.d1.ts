@@ -7,23 +7,13 @@ import { adminOverview } from "../../src/admin-workspace";
 import { adminWorkspaceChecks } from "./admin-workspace-checks";
 import { restoreChecks } from "../../../scripts/account-restore-check.mjs";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { saveDeck, createDeckVersion, getDeck, getPublicDeck, listDecks, saveDeckSignatures } from "../../src/decks";
 import { parseSaveInput } from "../../src/deck-input";
 import type { AuthUser, Env } from "../../src/auth";
 
-const directory = mkdtempSync(join(tmpdir(), "fanofin-d1-test-"));
-let runtime: Miniflare | undefined;
-try {
-  execFileSync(process.execPath, ["../node_modules/wrangler/bin/wrangler.js", "d1", "migrations", "apply", "fanofin-accounts-dev", "--local", "--persist-to", directory],
-    { cwd: new URL("../../", import.meta.url), env: { ...process.env, WRANGLER_SEND_METRICS: "false", WRANGLER_LOG_PATH: join(directory, "wrangler.log") }, stdio: "pipe" });
-  runtime = new Miniflare(convertV4MiniflareOptions({ modules: true, script: "export default { fetch() { return new Response('test'); } }", compatibilityDate: "2026-08-24",
-    d1Databases: { ACCOUNT_DB: "replace-with-development-d1-id" }, resourcePersistencePath: join(directory, "v3") }));
-  const db = await runtime.getD1Database("ACCOUNT_DB");
+import { withLocalD1 } from "./local-d1";
+
+await withLocalD1(async db => {
   const recovery = await db.batch(restoreChecks().map((sql: string) => db.prepare(sql)));
   assert.ok(recovery.length > 0);
   assert.ok(recovery.every(result => result.success && result.results.every(row => row.orphan_count === 0)));
@@ -66,7 +56,4 @@ try {
   const operation = await db.prepare("SELECT requests,rejected,errors FROM admin_operation_metrics WHERE day='2026-11-18' AND operation='deck-save'").first();
   assert.deepEqual(operation, { requests: 3, rejected: 1, errors: 1 });
   console.log("Local D1: migrations, recovery queries, batch rollback, retry receipts, concurrent retries, and revision conflicts passed.");
-} finally {
-  await runtime?.dispose();
-  rmSync(directory, { recursive: true, force: true });
-}
+});

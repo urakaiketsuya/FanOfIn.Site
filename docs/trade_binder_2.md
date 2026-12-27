@@ -271,3 +271,18 @@ node --import tsx scripts/check-trade-binder.mjs --shortcuts
 1. Rehearse with representative inventory sizes on staging. Check response time, Worker CPU and memory, especially for in-memory ranking. The 214-trader fixture verifies query count only. Verify a restorable backup before an authorized production migration.
 2. Keep `EVENT_BINDERS_ENABLED` false while applying migrations through 0047. Verify schema health, general trading and existing offers. Confirm publication dates with the organizer. Publish only Chicago (catalog ID `2027-03`) and confirm every other event is unpublished before enabling the flag in the intended Worker environment.
 3. Check signed-out and blocked access, links, proposal conflicts and restoration after cancellation before expanding. For a privacy leak, duplicate reservation or failed general trade, immediately set the flag false and redeploy the Worker. Check public and owner event reads return 404, event proposals fail, general trading still works and existing reservations can be cancelled or fulfilled. Keep all rows and migrations. Verify stock and trade history before re-enabling.
+
+### Chicago load rehearsal · 2026-12-27
+
+Run `cd account-worker && node --import tsx test/integration/chicago-pilot.ts`. This uses the same disposable local D1 migration setup as the passing integration suite. Only Chicago was published. Each of 200 partners matched all 40 offers and 40 wants of the viewer. All 12 sequential authenticated requests returned the expected totals and page sizes. After disabling events the match endpoint returned 404, the general binder remained accessible and all 16,080 selections remained intact.
+
+| Request | Median elapsed (3 runs) | Median Node CPU | Response bytes |
+| --- | ---: | ---: | ---: |
+| Directory | 132 ms | 70 ms | 9,533 |
+| Filtered card search | 1,002 ms | 316 ms | 9,676 |
+| Matches, first page | 922 ms | 351 ms | 231,881 |
+| Matches, page 17 | 943 ms | 277 ms | 154,432 |
+
+Local Node heap changes ranged from −20 to +26 MiB across requests and include garbage collection. They cannot establish peak Worker memory. Timings include Miniflare communication and concurrent local integration testing. This synthetic workload stresses overlap. It does not measure hosted capacity or simultaneous traffic.
+
+Filtered search and matching both approach a second despite different payload sizes. Profile inventory loading and ranking on a dedicated staging Worker before authorizing a pilot. The checked-in configuration has a placeholder development D1 ID and a production binding only. No remote database was used.
