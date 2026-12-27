@@ -38,15 +38,15 @@ const scoped = (paged: boolean, matching: boolean) => `${visible}, scoped AS (
   ${paged ? `LIMIT ${pageSize} OFFSET (
     SELECT MIN(?4, MAX(0, COUNT(*)-1) / ${pageSize}) * ${pageSize} FROM visible
   )` : ""}
-), selected AS (
-  SELECT s.user_id, s.id binder_id, l.card_uuid, l.id listing_id, x.quantity cap
-  FROM scoped s JOIN event_binder_entries x ON x.binder_id=s.id AND x.user_id=s.user_id
-  JOIN binder_items l ON l.id=x.listing_id AND l.user_id=s.user_id
+), cards AS MATERIALIZED (
+  SELECT DISTINCT s.user_id, s.id binder_id, l.kind, l.card_uuid
+  FROM scoped s CROSS JOIN event_binder_entries x ON x.binder_id=s.id AND x.user_id=s.user_id
+  CROSS JOIN binder_items l ON l.id=x.listing_id AND l.user_id=s.user_id
   ${matching ? `WHERE l.card_uuid IN (
     SELECT m.card_uuid FROM visible v JOIN event_binder_entries e ON e.binder_id=v.id
     JOIN binder_items m ON m.id=e.listing_id WHERE v.user_id=?2
   )` : ""}
-), cards AS (SELECT DISTINCT user_id,card_uuid FROM selected)`;
+)`;
 
 type Pool = {
   inventory: CollectionEntry[];
@@ -113,44 +113,63 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
   // One D1 snapshot. Include sibling listings for the same card only for allocation.
   // Unfiltered pages fetch just their owners. With filters, compute availability
   // before matching and pagination so a reserved card cannot produce a hit.
-  const [catalog, mine, owners, inventory, tracking, listings] = await db.batch<Record<string, unknown>>([
+  const [catalog, mine, owners, rows] = await db.batch<Record<string, unknown>>([
     db.prepare(events).bind(slug, viewerId),
     db.prepare("SELECT 1 FROM event_binders b JOIN trade_event_catalog e ON b.event_id=e.id WHERE e.slug=? AND b.user_id=?")
       .bind(slug, viewerId),
     scope(" SELECT id,user_id,title,display_name,updated_at FROM scoped ORDER BY id"),
-    scope(` SELECT user_id, card_uuid, NULL edition_uuid, finish, owned_quantity FROM cards JOIN collection_entries USING(user_id,card_uuid)
-      UNION ALL SELECT user_id, card_uuid, edition_uuid, finish, owned_quantity FROM cards JOIN collection_printing_entries USING(user_id,card_uuid)`),
-    scope(` SELECT user_id,card_uuid,assignments_json,loans_json FROM cards JOIN collection_card_tracking USING(user_id,card_uuid)`),
-    scope(` SELECT l.*, x.cap, COALESCE(r.reserved,0) reserved FROM cards c
-      JOIN binder_items l ON l.user_id=c.user_id AND l.card_uuid=c.card_uuid
-      LEFT JOIN selected x ON x.listing_id=l.id AND x.user_id=l.user_id
-      LEFT JOIN (SELECT user_id,binder_item_id,SUM(quantity) reserved FROM trade_card_reservations
-        WHERE user_id IN (SELECT user_id FROM scoped) GROUP BY user_id,binder_item_id) r
-        ON r.binder_item_id=l.id AND r.user_id=l.user_id
-      WHERE x.cap IS NOT NULL OR l.kind='available'`),
+    // Share the card selection across branches. Group at most 64 listings or
+    // inventory rows per JSON value. Tracking can be large, so keep it separate.
+    scope(`
+    SELECT c.user_id, 'listing' source, json_group_array(json_array(
+      l.id,l.kind,l.card_uuid,l.card_name,l.edition_uuid,l.finish,l.set_prefix,l.collector_number,
+      l.quantity,l.condition,l.language,l.accepts_alternatives,l.updated_at,x.quantity,COALESCE(r.reserved,0)
+    )) payload
+    FROM cards c CROSS JOIN binder_items l USING(user_id,card_uuid,kind)
+    LEFT JOIN event_binder_entries x ON x.binder_id=c.binder_id AND x.listing_id=l.id
+    LEFT JOIN (
+      SELECT user_id,binder_item_id,SUM(quantity) reserved FROM trade_card_reservations
+      WHERE user_id IN (SELECT user_id FROM scoped) GROUP BY user_id,binder_item_id
+    ) r ON r.binder_item_id=l.id AND r.user_id=l.user_id
+    WHERE x.quantity IS NOT NULL OR l.kind='available'
+    GROUP BY c.user_id, l.rowid / 64
+    UNION ALL
+    SELECT c.user_id,'inventory',json_group_array(json_array(c.card_uuid,NULL,i.finish,i.owned_quantity))
+      FROM cards c CROSS JOIN collection_entries i USING(user_id,card_uuid)
+      WHERE c.kind='available' GROUP BY c.user_id, i.rowid / 64
+    UNION ALL
+    SELECT c.user_id,'inventory',json_group_array(json_array(c.card_uuid,i.edition_uuid,i.finish,i.owned_quantity))
+      FROM cards c CROSS JOIN collection_printing_entries i USING(user_id,card_uuid)
+      WHERE c.kind='available' GROUP BY c.user_id, i.rowid / 64
+    UNION ALL
+    SELECT c.user_id,'tracking',json_array(c.card_uuid,json(assignments_json),json(loans_json))
+      FROM cards c CROSS JOIN collection_card_tracking USING(user_id,card_uuid) WHERE c.kind='available'`),
   ]);
   const event = catalog.results[0] as unknown as PublicTradeEvent;
   if (!event || (id && !owners.results.length)) throw missing();
 
   const pools = new Map<unknown, Pool>();
   for (const row of owners.results) pools.set(row.user_id, { inventory: [], tracking: [], listings: [], caps: [] });
-  for (const row of inventory.results) {
-    pools.get(row.user_id)!.inventory.push({
-      cardUuid: String(row.card_uuid), editionUuid: row.edition_uuid ? String(row.edition_uuid) : undefined,
-      finish: row.finish as CollectionEntry["finish"], ownedQuantity: Number(row.owned_quantity),
-      cardName: "", updatedAt: "", proxyQuantity: 0,
-    });
-  }
-  for (const row of tracking.results) {
-    pools.get(row.user_id)!.tracking.push({
-      cardUuid: String(row.card_uuid), assignments: JSON.parse(String(row.assignments_json)), loans: JSON.parse(String(row.loans_json)),
-      cardName: "", mightOwn: false, updatedAt: "", revision: 0,
-    });
-  }
-  for (const row of listings.results) {
-    const pool = pools.get(row.user_id)!;
-    pool.listings.push(mapItem(row, Number(row.reserved)));
-    if (row.cap != null) pool.caps.push({ listingId: String(row.id), quantity: Number(row.cap) });
+  for (const { user_id, source, payload } of rows.results) {
+    const pool = pools.get(user_id)!;
+    const data = JSON.parse(String(payload));
+    if (source === "inventory") {
+      for (const [cardUuid, edition, finish, ownedQuantity] of data) {
+        pool.inventory.push({ cardUuid, editionUuid: edition ?? undefined, finish, ownedQuantity,
+          cardName: "", updatedAt: "", proxyQuantity: 0 });
+      }
+    } else if (source === "tracking") {
+      const [cardUuid, assignments, loans] = data;
+      pool.tracking.push({ cardUuid, assignments, loans,
+        cardName: "", mightOwn: false, updatedAt: "", revision: 0 });
+    } else {
+      for (const [id, kind, card_uuid, card_name, edition_uuid, finish, set_prefix, collector_number,
+        quantity, condition, language, accepts_alternatives, updated_at, cap, reserved] of data) {
+        pool.listings.push(mapItem({ id, kind, card_uuid, card_name, edition_uuid, finish, set_prefix,
+          collector_number, quantity, condition, language, accepts_alternatives, updated_at }, reserved));
+        if (cap != null) pool.caps.push({ listingId: id, quantity: cap });
+      }
+    }
   }
 
   function itemsFor(userId: unknown) {

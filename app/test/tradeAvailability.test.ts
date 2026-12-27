@@ -53,3 +53,14 @@ test('event matching reroutes flexible wants, respects finish and never repeats 
   assert.deepEqual(matchedOffers([{ ...rare, editionUuid: 'alt' }], [exact]), []);
   assert.equal(matchedOffers([{ ...rare, editionUuid: 'alt' }], [{ ...exact, acceptsAlternatives: true }]).length, 1);
 });
+
+test('independent cards preserve global offer order, reservations and flexible printing allocation', () => {
+  const rare = { ...item('z', 2, 1), editionUuid: 'rare' };
+  const plain = { ...item('b', 2), editionUuid: 'plain' };
+  const second = { ...item('a', 4, 2), cardUuid: 'second' };
+  const any = { ...item('1', 2), kind: 'wanted' as const };
+  const exact = { ...any, id: '2', editionUuid: 'rare', quantity: 1, acceptsAlternatives: false };
+  const wanted = { ...any, id: '3', cardUuid: 'second', quantity: 3 };
+  const matched = matchedOffers([rare, second, plain, {...item('x', 2), cardUuid: 'other'}], [wanted, exact, any]);
+  assert.deepEqual(matched.map(i => [i.id, i.quantity, i.reservedQuantity]), [['a', 2, 0], ['b', 2, 0], ['z', 1, 0]]);
+});

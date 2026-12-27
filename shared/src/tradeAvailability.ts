@@ -1,7 +1,7 @@
 import { collectionEntryKey } from "./collection-types.js";
 import type { BinderItem } from './trade-types.js';
 import type { CollectionEntry, CollectionCardTracking } from './collection-types.js';
-import { cardLocationState } from './cardLocations.js';
+import { cardLocationState, collectionLocationIndex } from './cardLocations.js';
 
 /** Listings are intent, reservations are commitments. Printing pools remain distinct. */
 export function tradeAvailability(cardUuid: string, entries: CollectionEntry[], record: CollectionCardTracking | undefined, items: BinderItem[]) {
@@ -14,11 +14,14 @@ export function tradeAvailability(cardUuid: string, entries: CollectionEntry[], 
 
 /** Deterministically cap public availability when ownership or locations change. */
 export function effectiveBinderItems(entries: CollectionEntry[], records: CollectionCardTracking[], items: BinderItem[]): BinderItem[] {
+  // Compute capacity once per card. Listing reservations below are authoritative.
+  const locations = collectionLocationIndex(entries, records.map(r => ({...r, tradeReservedQuantity: 0})));
   const remaining = new Map<string,number>();
   const pools = new Map<string,number>();
   for(const entry of entries) pools.set(collectionEntryKey(entry),entry.ownedQuantity);
   for(const item of items) if(item.kind==='available') {
-    if(!remaining.has(item.cardUuid)) remaining.set(item.cardUuid,tradeAvailability(item.cardUuid,entries,records.find(r=>r.cardUuid===item.cardUuid),items).free);
+    const capacity = remaining.get(item.cardUuid) ?? locations.get(item.cardUuid)?.unassigned ?? 0;
+    remaining.set(item.cardUuid, Math.max(0, capacity - item.reservedQuantity));
     const k=collectionEntryKey(item); pools.set(k,Math.max(0,(pools.get(k)??0)-item.reservedQuantity));
   }
   return [...items].sort((a,b)=>a.id.localeCompare(b.id)).map(item=>{
@@ -41,8 +44,36 @@ export function binderItemsMatch(available: BinderItem, wanted: BinderItem): boo
 // Capacitated bipartite matching. Reverse edges let a narrow want reclaim
 // a printing already allocated to a flexible want, without expanding copies.
 export function matchedOffers(from: BinderItem[], to: BinderItem[]) {
-  const offers = from.filter(i => i.kind === "available").sort((a,b) => a.id.localeCompare(b.id));
-  const wants = to.filter(i => i.kind === "wanted").sort((a,b) => a.id.localeCompare(b.id));
+  // Cards never compete across UUIDs. Preserve ID order within each flow
+  // and restore global offer order after combining the independent results.
+  const groups = new Map<string, { offers: BinderItem[]; wants: BinderItem[] }>();
+  for (const offer of from) {
+    if (offer.kind !== "available") continue;
+    let group = groups.get(offer.cardUuid);
+    if (!group) groups.set(offer.cardUuid, group = { offers: [], wants: [] });
+    group.offers.push(offer);
+  }
+  for (const want of to) {
+    if (want.kind === "wanted") groups.get(want.cardUuid)?.wants.push(want);
+  }
+  const byId = (a: BinderItem, b: BinderItem) => a.id.localeCompare(b.id);
+  const result: BinderItem[] = [];
+  for (const { offers, wants } of groups.values()) {
+    if (!wants.length) continue;
+    if (offers.length === 1 && wants.length === 1) {
+      const offer = offers[0], want = wants[0];
+      if (binderItemsMatch(offer, want)) {
+        const quantity = Math.min(offer.quantity - offer.reservedQuantity, want.quantity);
+        if (quantity > 0) result.push({ ...offer, quantity, reservedQuantity: 0 });
+      }
+    } else {
+      result.push(...matchPrintings(offers.sort(byId), wants.sort(byId)));
+    }
+  }
+  return result.sort(byId);
+}
+
+function matchPrintings(offers: BinderItem[], wants: BinderItem[]) {
   const sink = offers.length + wants.length + 1;
   type Edge = { end: number; free: number; reverse: number };
   const graph = Array.from({ length: sink + 1 }, (): Edge[] => []);

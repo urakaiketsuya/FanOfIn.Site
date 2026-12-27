@@ -75,6 +75,25 @@ export async function eventBinderChecks(base: Env) {
   assert.equal((await visitor<EventDirectory>(directory + "?kind=wanted")).total, 0);
   assert.equal((await visitor<EventDirectory>(directory + "?q=CARD&kind=available")).total, 1);
   assert.equal((await visitor<EventDirectory>(directory + "?q=event-owner")).total, 1);
+  // A private loan consumes capacity without exposing its details in directory results.
+  await db.prepare(`INSERT INTO collection_card_tracking(user_id,card_uuid,card_name,loans_json,updated_at)
+    VALUES('event-owner','card','Card',?,'now')`).bind(JSON.stringify([{ quantity: 1, borrower: "Private borrower" }])).run();
+  assert.equal((await visitor<EventDirectory>(directory + "?q=card")).total, 0);
+  const loaned = await visitor<EventDirectory>(direct);
+  assert.deepEqual(loaned.traders[0].items, []);
+  assert.doesNotMatch(JSON.stringify(loaned), /Private borrower/);
+  await db.prepare("DELETE FROM collection_card_tracking WHERE user_id='event-owner' AND card_uuid='card'").run();
+  assert.equal((await visitor<EventDirectory>(directory + "?q=card")).total, 1);
+  // The unselected printing cannot supply a listed foil or appear in search.
+  await db.prepare("UPDATE binder_items SET edition_uuid='print' WHERE id=?").bind(listingId).run();
+  await db.prepare(`INSERT INTO collection_printing_entries(user_id,card_uuid,card_name,edition_uuid,owned_quantity,finish,updated_at)
+    VALUES('event-owner','card','Card','print',1,'nonfoil','now')`).run();
+  assert.equal((await visitor<EventDirectory>(directory + "?q=card")).total, 0);
+  await db.prepare("UPDATE collection_printing_entries SET finish='foil' WHERE user_id='event-owner' AND edition_uuid='print'").run();
+  const printed = (await visitor<EventDirectory>(direct)).traders[0].items[0];
+  assert.deepEqual([printed.editionUuid, printed.finish, printed.quantity], ["print", "foil", 1]);
+  await db.prepare("UPDATE binder_items SET edition_uuid=NULL WHERE id=?").bind(listingId).run();
+  await db.prepare("DELETE FROM collection_printing_entries WHERE user_id='event-owner' AND edition_uuid='print'").run();
   for (const [a,b] of [["event-owner","event-partner"], ["event-partner","event-owner"]]) {
     await db.prepare("INSERT INTO user_blocks(blocker_user_id,blocked_user_id,created_at) VALUES(?,?,'now')").bind(a,b).run();
     assert.deepEqual(await counts(partner), [0, 0]);
@@ -191,7 +210,7 @@ export async function eventBinderChecks(base: Env) {
   } as D1Database };
   const large = await eventDirectory(counted, { id: "event-owner" } as AuthUser, "ascent-chicago-2027",
     undefined, new URLSearchParams("matches=1&page=2"));
-  assert.equal(queries, 6);
+  assert.equal(queries, 4);
   assert.equal(large.total, 214);
   assert.equal(large.traders.length, 12);
   assert.equal(large.page, 2);
