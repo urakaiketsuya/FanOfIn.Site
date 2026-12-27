@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Hold the Chicago pilot. Reduce D1 work per filtered search and match request, then repeat sustained eight-account testing. Physical screen-reader checks remain open. See the Phase 6 handoff below.
+**Next task.** Keep Chicago disabled until a denser multi-viewer workload and physical screen-reader checks are complete. See the latest D1 comparison below. See the Phase 6 handoff below.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -378,3 +378,33 @@ At the higher rate all 64 reads in waves 1–8 passed. Waves 9–11 rejected 8, 
 **Hold the pilot.** Profile D1 query duration and rows read for the four routes, particularly full-event filtering and match ranking. Reduce the work required before pagination without caching stale permissions or availability. Repeat the two windows and confirm the entire higher-rate run succeeds before considering rollout.
 
 The disabled version `5ec8a2b8-3a81-43c7-9a5c-02313e57bf48` returned 404. A separate remote check confirmed 201 users, 16,080 selections, zero sessions and zero trades. Production was untouched. The staging typecheck, targeted lint and all 188 account-worker tests passed, including pacing, rotation, early stopping and identity failure handling.
+
+### Chicago D1 cost comparison · 2026-12-27
+
+Remote staging baseline `33ec411ce` verified on `codex/community-share-previews`. No schema or production changes. The directory now checks for a shared card with opposite listing kinds before loading a potential partner's inventory. A pair of wants or a pair of offers cannot trade that card. Candidates still undergo printing, finish, reservation, allocation, filter and ranking checks within the same four-statement snapshot. The visible directory count includes nonmatches. One local D1 regression checks both viewpoints of a 215-binder event, including which owners' inventory reached the Worker and how an out-of-range page resolves.
+
+The following read-only profiles used the directory's four prepared statements against the hosted synthetic fixture. Each cell counts just the fourth statement, which fetches inventory, listings and tracking. Point timings vary. The unchanged search path still scans the event for filters.
+
+| Workload | Rows read before | Rows read after | Result rows before → after | SQL ms before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Directory | 14,397 | 14,397 | 472 → 472 | 10.05 → 9.87 |
+| Available card search | 233,764 | 233,764 | 8,457 → 8,457 | 127.92 → 122.38 |
+| Viewer with 200 matches | 233,929 | 219,091 | 8,457 → 8,457 | 130.13 → 126.29 |
+| Viewer with one match | 233,929 | 34,820 | 8,457 → 49 | 117.54 → 12.05 |
+
+For the sustained run, the staging Worker reports `rowsRead` and `sqlMs` across **all four** directory statements, excluding session lookup. The production endpoint does not expose these counters. Run `cd account-worker && node test/staging/rehearse.mjs --sustained` against the dedicated staging resources only.
+
+#### Sustained comparison
+
+Implementation `50b3f9162` ran on staging version `4fd5db34-4e99-4108-a6e0-19aac0a33d73`. Eight distinct sessions rotated through the same routes on the unchanged 201-account fixture. Both 60-second windows completed. The runner validated all 32 account/query combinations without retries. The staging trace showed no unhandled D1 overload. Client totals include every measured request.
+
+| Target rate | Prior successes | New successes | Overloads before → after | Median ms before → after | p95 ms before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4 reads/s | 240/240 | 240/240 | 0 → 0 | 777 → 417.5 | 989 → 561 |
+| 8 reads/s | 66/88 | 480/480 | 22 → 0 | 789 → 418 | 1,030 → 580 |
+
+Prior higher-rate latency covers successful reads only and the prior window stopped after 10.28 seconds. The optimized higher-rate run averaged 92,311 directory rows read per request versus an estimated 180,568 using the previous four-statement profiles weighted by the same route mix. The baseline lacked per-request row counters. Filtered search still cost 235,385 rows per request, accounting for about 64% of all rows read during this window.
+
+All 188 account-worker tests, the extended local D1 suite, production and staging typechecks and targeted lint passed. Disabled version `98feb700-f310-440e-9083-d1af09bbd9ec` returned 404. A separate D1 check confirmed zero sessions, zero trades, 201 users and 16,080 selections. Production was unchanged.
+
+The previous overload was not reproduced with this mix. Seven of eight viewers have only one partner. Before enabling the pilot, repeat with multiple viewers who each have many partners and a search-heavy mix. Keep the physical screen-reader check on the rollout list.
