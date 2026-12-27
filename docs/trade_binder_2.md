@@ -286,3 +286,20 @@ Run `cd account-worker && node --import tsx test/integration/chicago-pilot.ts`. 
 Local Node heap changes ranged from −20 to +26 MiB across requests and include garbage collection. They cannot establish peak Worker memory. Timings include Miniflare communication and concurrent local integration testing. This synthetic workload stresses overlap. It does not measure hosted capacity or simultaneous traffic.
 
 Filtered search and matching both approach a second despite different payload sizes. Profile inventory loading and ranking on a dedicated staging Worker before authorizing a pilot. The checked-in configuration has a placeholder development D1 ID and a production binding only. No remote database was used.
+
+### Chicago performance comparison · 2026-12-27
+
+On `codex/community-share-previews`, pushed through `a2f2466ad` and verified the remote SHA. Local optimization `dcc28dbea` changes the event directory and shared trade availability logic, with D1 and app regressions. No migration or flag change.
+
+Reran the same Chicago rehearsal on the pushed commit and twice on the optimized version. Each column reports median local elapsed milliseconds over three sequential requests per route. The first optimized run overlapped local typechecking. The repeat finished after the other checks. Differences include host variability.
+
+| Route | Fresh baseline | Optimized | Repeat | Reduction across runs |
+| --- | ---: | ---: | ---: | ---: |
+| Directory | 121 | 90 | 91 | 25–26% |
+| Filtered search | 866 | 480 | 425 | 45–51% |
+| Matches, first page | 795 | 437 | 378 | 45–52% |
+| Matches, page 17 | 817 | 372 | 361 | 54–56% |
+
+The batch now prepares four statements instead of six. It shares the eligible cards across inventory reads, groups listing and inventory records in bounded arrays, and skips inventory for wanted-only cards. Matching separates independent card IDs while retaining the flow algorithm for competing listings. All response byte counts matched the prior rehearsal, with 200 partners, 40 matches in each direction per partner and all 16,080 entries retained after rollback.
+
+Passed 185 account-worker and 1,281 app tests, local D1 including loans and printing pools, three workspace typechecks and targeted lint. A temporary comparison of 1,000 synthetic inventories against the pushed implementation found identical allocations and matched offers. Next, verify Worker CPU, peak memory and latency under concurrent traffic on staging. Local timing does not establish production capacity.
