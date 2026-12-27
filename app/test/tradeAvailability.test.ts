@@ -19,3 +19,12 @@ test('printing pools cannot substitute for each other',()=>{
  assert.equal(effectiveBinderItems(entries,[],[printing])[0].quantity,0);
  assert.equal(tradeAvailability('c',[{...entries[0],ownedQuantity:0}],undefined,[]).free,0);
 });
+
+test('one accepted copy leaves two tradable without freeing another listing slot', () => {
+  const inventory = [{ ...entries[0], ownedQuantity: 3 }];
+  const tracking = { ...record, assignments: [], loans: [], tradeReservedQuantity: 1 };
+  const listings = [item('a', 3, 1)];
+  const [listing] = effectiveBinderItems(inventory, [tracking], listings);
+  assert.equal(listing.quantity - listing.reservedQuantity, 2);
+  assert.equal(tradeAvailability('c', inventory, tracking, listings).listable, 0);
+});

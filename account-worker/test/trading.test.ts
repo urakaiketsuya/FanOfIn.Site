@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { counterTrade, updateTradeStatus, createBinderItem, updateBinderItem } from "../src/trading";
+import { myBinder, counterTrade, updateTradeStatus, createBinderItem, updateBinderItem } from "../src/trading";
 import type { Env, AuthUser } from "../src/auth";
 
 function fixture(printing = false, copies = 4, binderCount = 2, finish = "unspecified") {
@@ -190,4 +190,18 @@ test('binder mutations persist finish and enforce the exact owned finish pool',a
  assert.equal(f.db.prepare('SELECT finish FROM binder_items WHERE id=?').get(wanted.id)!.finish,'nonfoil');
  await assert.rejects(createBinderItem(f.env,{id:'a'} as AuthUser,{...item,finish:'shiny'}),/finish/);
  }finally{f.db.close();}
+});
+
+test("accepting one of three listed copies leaves two available", async () => {
+  const f = fixture(false, 3, 1);
+  try {
+    f.db.exec("UPDATE trades SET status='sent'");
+    await updateTradeStatus(f.env, { id: "b" } as AuthUser, "t", "accepted");
+    const { items } = await myBinder(f.env, { id: "a" } as AuthUser);
+    assert.equal(items.length, 1);
+    assert.equal(items[0].quantity, 3);
+    assert.equal(items[0].reservedQuantity, 1);
+    assert.equal(items[0].quantity - items[0].reservedQuantity, 2);
+    assert.deepEqual(f.quantities(), [3]);
+  } finally { f.db.close(); }
 });
