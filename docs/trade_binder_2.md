@@ -94,10 +94,10 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 ## Phase 6 — Verify and roll out
 
-- [ ] Test one complete Chicago journey with two accounts and a signed-out visitor. Include a private binder, a second event, blocked access, stale links, a lost connection during save and simultaneous offers for the final copy.
-- [ ] Verify permissions on direct API calls, pagination without duplicates, idempotent event seeding, migration on populated data and compatibility with old clients. Confirm the existing atomic completion path still applies once.
-- [ ] Check phone layouts at 360px, desktop, keyboard navigation, focus, screen-reader labels, contrast, long names and slow card images. Save representative screenshots of the match view and trader page.
-- [ ] Run the repository's current test scripts. Start with `npm test --workspace=account-worker`, `npm test --workspace=app` and `npm run accounts:typecheck`. Verify the intended test files actually ran. Run the app build after checking its prerequisites.
+- [x] Test one complete Chicago journey with two accounts and a signed-out visitor. Include a private binder, a second event, blocked access, stale links, a lost connection during save and simultaneous offers for the final copy.
+- [x] Verify permissions on direct API calls, pagination without duplicates, idempotent event seeding, migration on populated data and compatibility with old clients. Confirm the existing atomic completion path still applies once.
+- [x] Check phone layouts at 360px, desktop, keyboard navigation, focus, screen-reader labels, contrast, long names and slow card images. Save representative screenshots of the match view and trader page.
+- [x] Run the repository's current test scripts. Start with `npm test --workspace=account-worker`, `npm test --workspace=app` and `npm run accounts:typecheck`. Verify the intended test files actually ran. Run the app build after checking its prerequisites.
 - [ ] Gate new event features behind a switch. Test on a nonproduction database. Enable a pilot event first. If problems arise, disable new event reads and writes while preserving user data and general trading. Do not run production migrations as part of drafting this plan.
 
 **Exit test.** Record passing checks, unresolved issues and rollback steps. Verify a fresh checkout can reproduce the feature using the documented migrations and seed data.
@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Phase 6 rollout checks. Start with simultaneous offers for the final copy, populated migration and old-client compatibility before considering a pilot.
+**Next task.** Validate production-sized inventories on a staging database before authorizing a Chicago-only pilot. See the Phase 6 handoff below.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -233,3 +233,41 @@ Run `npm run test:d1` in account-worker and both `node --import tsx scripts/chec
 | Private outcome | [Mobile](trade-binder-phase5/outcome-360.png) | [Desktop](trade-binder-phase5/outcome-1280.png) |
 
 All 204 worker and focused app tests and the three workspace typechecks passed. Controlled browser responses at both widths covered loading, failed reads, retry, no stock, disabled events and unsaved edits. Targeted lint reported the existing unused catch parameter in account-worker/src/index.ts. Phase 6 still includes full suites, production build and pilot checks.
+
+### Phase 6 · Local release verification · 2026-12-27
+
+Branch `codex/community-share-previews`. Phase 5 pushed and verified at `7283a0718`. Local implementation and checks in `5bcba3f45`. No new migration. Production is unchanged.
+
+- `account-worker/test/trading.test.ts` applies 0045–0047 to a populated trading fixture. Existing listings, collection, reservations and revisions survive intact. An old trade retains null event context and repeated receipts transfer stock once.
+- `account-worker/test/integration/event-binder-checks.ts` publishes Chicago alone before adding Auckland. Two simultaneous acceptances for one foil produce one 200, one 409 and one reserved copy. Disabling events rejects new proposals and acceptance while permitting cancellation. Re-enabling restores the match. Separate checks cover blocked direct links, page boundaries, private listings and shared availability.
+- `app/src/features/looking-for/TradeEvents.tsx` wraps unbroken trader names and titles. The 360px match page previously expanded to 504px. Chromium at 360px and 1280px stayed within the viewport with delayed art on both match and detail pages. Sampled default-theme text against solid backgrounds measured at least 6.28:1. Role and label queries exercise accessible names. No physical screen reader or alternate-theme contrast pass was performed.
+- Representative fixtures from the earlier phases show [matches on mobile](trade-binder-phase4/matches-360.png), [matches on desktop](trade-binder-phase4/matches-1280.png), [trader on mobile](trade-binder-phase3/binder-360.png) and [trader on desktop](trade-binder-phase3/binder-1280.png).
+
+Both Chromium runs of `scripts/check-trade-binder.mjs` passed. The main journey now drops the response after the private draft commits and checks the original ID, quantity and title after retry. It verifies a blocked link returns 404 until unblocked and exercises a 60-character unbroken word on the directory, match and trader pages. The separate D1 race uses the same Chicago catalog event with a single available foil. The shortcuts run includes lost merge responses and private outcomes.
+
+Account-worker passed 185 tests and app passed 1,280 with no skips. Logs included the seed, populated migration, repeated receipt, event matching and reservation tests. Local D1, account-worker and app typechecks and targeted lint passed. The full app build verified 7,882 canonical sitemap targets. It began before the wrapping change, so the final client bundle was also rebuilt separately with Vite.
+
+#### Repeat locally
+
+Use Node with built-in SQLite (verified on 25.9.0), workspace dependencies and Playwright Chromium. From the repository root run the following commands. The D1 suite creates disposable local storage, applies the migration chain including the ten draft seeds in 0045 and cleans up after itself. A fresh Git archive of the worker, scripts and shared sources at `7283a0718` also passed D1 with existing dependencies.
+
+```sh
+npm test --workspace=account-worker
+npm test --workspace=app
+npm run accounts:typecheck
+npm run test:d1 --workspace=account-worker
+npm run build --workspace=app
+```
+
+Start `npm run dev --workspace=app -- --host localhost --port 5173 --strictPort` and run these in another terminal. Both scripts use disposable local D1 and test sessions.
+
+```sh
+node --import tsx scripts/check-trade-binder.mjs
+node --import tsx scripts/check-trade-binder.mjs --shortcuts
+```
+
+#### Pilot and rollback
+
+1. Rehearse with representative inventory sizes on staging. Check response time, Worker CPU and memory, especially for in-memory ranking. The 214-trader fixture verifies query count only. Verify a restorable backup before an authorized production migration.
+2. Keep `EVENT_BINDERS_ENABLED` false while applying migrations through 0047. Verify schema health, general trading and existing offers. Confirm publication dates with the organizer. Publish only Chicago (catalog ID `2027-03`) and confirm every other event is unpublished before enabling the flag in the intended Worker environment.
+3. Check signed-out and blocked access, links, proposal conflicts and restoration after cancellation before expanding. For a privacy leak, duplicate reservation or failed general trade, immediately set the flag false and redeploy the Worker. Check public and owner event reads return 404, event proposals fail, general trading still works and existing reservations can be cancelled or fulfilled. Keep all rows and migrations. Verify stock and trade history before re-enabling.
