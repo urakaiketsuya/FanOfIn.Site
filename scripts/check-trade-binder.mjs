@@ -150,12 +150,76 @@ async function eventJourney({ page, call }) {
   console.log('Event creation, validation, private save and publication passed at', page.viewportSize().width);
 }
 
+async function directoryJourney(browser, env, owner) {
+  const chicago = origin + '/trade/events/ascent-chicago-2027';
+  const visitor = await browser.newPage({ viewport: { width: 360, height: 820 }, reducedMotion: 'reduce' });
+  await visitor.route(endpoint + '/v1/**', async route => {
+    const request = route.request();
+    const response = await worker.fetch(new Request(request.url(), { method: request.method(), headers: { Origin: origin } }), env);
+    await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
+  });
+  await visitor.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async value => { window.copied = value; } } });
+  });
+  await visitor.goto(origin + '/trade/events', { timeout: 60000 });
+  await visitor.getByRole('link', { name: 'Ascent Auckland' }).click();
+  await see(visitor, 'Be the first to publish');
+  await visitor.getByRole('link', { name: 'All trade events' }).click();
+  await visitor.getByRole('link', { name: 'Ascent Chicago' }).click();
+  await see(visitor, '2 binders');
+  await visitor.getByRole('link', { name: 'Sign in to trade' }).waitFor();
+  await button(visitor, 'Copy link').click();
+  assert.equal(await visitor.evaluate(() => window.copied), chicago);
+  const search = visitor.getByRole('searchbox', { name: 'Card or trader' });
+  await search.fill('nobody123');
+  await search.press('Enter');
+  await see(visitor, 'No matching binders');
+  await search.fill(cards[0].name);
+  await visitor.getByRole('combobox', { name: 'Listings' }).selectOption('available');
+  const alice = visitor.getByRole('link', { name: /alice · Chicago trades/ });
+  await alice.waitFor();
+  const filtered = visitor.url();
+  assert.ok(filtered.includes('kind=available'));
+  assert.equal(await visitor.getByRole('link', { name: /bruno · Chicago trades/ }).count(), 0);
+  assert.equal(await visitor.evaluate(() => document.documentElement.scrollWidth), 360);
+  await alice.click();
+  await see(visitor, 'Wanted (1)');
+  await button(visitor, 'Copy link').click();
+  const direct = await visitor.evaluate(() => window.copied);
+  assert.ok(direct.startsWith(chicago + '/binders/'));
+  assert.equal(await visitor.evaluate(() => document.documentElement.scrollWidth), 360);
+  await visitor.goBack();
+  await alice.waitFor();
+  assert.equal(visitor.url(), filtered);
+  assert.equal(await search.inputValue(), cards[0].name);
+  await visitor.goto(direct.replace('ascent-chicago', 'ascent-auckland'));
+  await see(visitor, 'This event or binder is unavailable');
+  await visitor.goto(direct);
+  await see(visitor, 'Wanted (1)');
+
+  const page = owner.page;
+  await page.getByRole('link', { name: 'Trade events', exact: true }).click();
+  await page.getByRole('link', { name: 'Ascent Chicago' }).click();
+  await page.getByRole('link', { name: 'Edit my binder' }).click();
+  const sheet = page.getByRole('dialog');
+  await button(sheet, 'Unpublish').click();
+  await sheet.waitFor({ state: 'hidden' });
+  await visitor.reload();
+  await see(visitor, 'This event or binder is unavailable');
+  await visitor.goto(chicago);
+  await see(visitor, '1 binder');
+  assert.equal(await alice.count(), 0);
+  await visitor.close();
+  console.log('Public event links, back navigation, filters, private membership and unpublishing passed.');
+}
+
 async function journey(browser, env) {
   await env.ACCOUNT_DB.prepare("UPDATE trade_event_catalog SET publication_state='published' WHERE city IN ('Chicago','Auckland')").run();
   const alice = await openBinder(browser, env, 'alice', 0, 360);
   const bruno = await openBinder(browser, env, 'bruno', 1, 1280);
   await eventJourney(alice);
   await eventJourney(bruno);
+  await directoryJourney(browser, env, alice);
   const a = alice.page;
   const b = bruno.page;
   assert.equal((await bruno.call('binders/alice')).status, 404);

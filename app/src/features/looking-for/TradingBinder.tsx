@@ -1,3 +1,4 @@
+import TradeEventsLink from "./TradeEventsLink";
 import EventBinders from "./EventBinders";
 import CardRarityControls from "../../components/filters/CardRarityControls";
 import { applyRarity, cardRarities, DEFAULT_RARITY_CONTROLS } from "../cards/rarities";
@@ -186,7 +187,7 @@ function MyBinder() {
   const act = async (action: () => Promise<unknown>, success: string) => { setBusy(true); setNotice(null); try { await action(); setNotice(success); try { await refresh(); } catch { setNotice(`${success} Refresh failed. Reload to see the latest changes.`); } return true; } catch (error) { setNotice(error instanceof Error ? error.message : "Action failed"); return false; } finally { setBusy(false); } };
   if (loadError) return <Panel className="mt-6"><p role="alert">{loadError}</p><Button className="mt-3" disabled={loading} onClick={() => { setLoading(true); void accountApi.session().then(async ({user: result}) => { setUser(result); if(result) await refresh(); setLoadError(null); }).catch(error => setLoadError(error instanceof Error ? error.message : "Could not load your binder.")).finally(() => setLoading(false)); }}>Retry</Button></Panel>;
   if (loading || user === undefined) return <Panel className="mt-6"><p role="status">Loading your trading binder…</p></Panel>;
-  if (!user) return <Panel className="mt-6"><h2 className="text-lg font-semibold">Trading binder</h2><p className="mt-2 text-sm text-ctp-subtext1">Sign in to publish cards, find reciprocal matches, and make auditable trade offers.</p><Link to="/account" className="mt-4 inline-flex min-h-12 items-center rounded-lg bg-ctp-blue px-4 text-sm font-semibold text-ctp-base">Sign in</Link></Panel>;
+  if (!user) return <Panel className="mt-6"><h2 className="text-lg font-semibold">Trading binder</h2><p className="mt-2 text-sm text-ctp-subtext1">Sign in to publish cards, find reciprocal matches, and make auditable trade offers.</p><Link to="/account" className="mt-4 inline-flex min-h-12 items-center rounded-lg bg-ctp-blue px-4 text-sm font-semibold text-ctp-base">Sign in</Link><TradeEventsLink /></Panel>;
   const visibleItems = effectiveBinderItems(collection,tracking,items);
   const ownedByPool = new Map(collection.map(entry => [collectionEntryKey(entry), entry.ownedQuantity]));
   const listings = new Map(items.map(item => [item.id, item]));

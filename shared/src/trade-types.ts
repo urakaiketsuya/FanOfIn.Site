@@ -103,3 +103,29 @@ export interface OwnerEventBinder {
   /** Quantities already exclude reservations. */
   items: Omit<BinderItem, "reservedQuantity">[];
 }
+
+export type PublicTradeEvent = Omit<TradeEventSummary, "publicationState" | "binderVisibility"> & {
+  binderCount: number;
+};
+
+export type EventCard = Pick<BinderItem, "cardUuid" | "cardName" | "editionUuid" | "kind" | "quantity" |
+  "finish" | "setPrefix" | "collectorNumber" | "condition" | "language" | "acceptsAlternatives">;
+
+export interface EventTrader {
+  id: string;
+  displayName: string;
+  title: string | null;
+  updatedAt: string;
+  available: number;
+  wanted: number;
+  items: EventCard[];
+}
+
+export interface EventDirectory {
+  event: PublicTradeEvent;
+  traders: EventTrader[];
+  page: number;
+  pages: number;
+  total: number;
+  viewer: "visitor" | "create" | "edit";
+}

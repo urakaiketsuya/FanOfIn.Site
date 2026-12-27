@@ -1,4 +1,4 @@
-import type { TradeEventSummary, EventBinderInput, OwnerEventBinder } from "@gatcg/shared";
+import type { PublicTradeEvent, EventDirectory, TradeEventSummary, EventBinderInput, OwnerEventBinder } from "@gatcg/shared";
 import type { SignatureSlots } from "@gatcg/shared";
 import type { CollectionLocation } from "@gatcg/shared";
 import type { AdminUserRoles, AdminRoleInput } from "@gatcg/shared";
@@ -57,6 +57,9 @@ async function performAccountRequest<T>(path: string, init?: RequestInit): Promi
   if (init?.method && init.method !== "GET") collectionReads.clear();
   const body = await response.json() as T & { error?: string };
   if (!response.ok) throw new AccountApiError(response.status, body.error ?? `Account request failed (${response.status})`);
+  if (init?.method && init.method !== "GET" && /^\/v1\/me(?:$|\/(?:blocks|event-binders|binder|trades)(?:\/|$))/.test(path)) {
+    try { localStorage.setItem("trade-directory-change", String(Date.now())); } catch { /* Storage can be disabled. */ }
+  }
   return body;
 }
 
@@ -157,6 +160,9 @@ export const accountApi = {
   reportComment: (id: string, reason: CommentReportReason, details = "") => accountRequest<{ reported: true }>(`/v1/me/comments/${encodeURIComponent(id)}/report`, { method: "POST", body: JSON.stringify({ reason, details }) }),
   lockDeckComments: (target: DeckCommentTarget, locked: boolean) => accountRequest<{ success: true }>(`/v1/deck-comments/${target.kind}/${encodeURIComponent(target.id)}`, { method: "PATCH", body: JSON.stringify({ locked }) }),
   setBlock: (profileSlug: string, blocked: boolean) => accountRequest<{ success: true }>(`/v1/me/blocks/${encodeURIComponent(profileSlug)}`, { method: "PUT", body: JSON.stringify({ blocked }) }),
+  tradeEvents: () => accountRequest<{ events: PublicTradeEvent[] }>("/v1/trade/events"),
+  tradeDirectory: (slug: string, query: string, binderId?: string) => accountRequest<EventDirectory>(
+    `/v1/trade/events/${encodeURIComponent(slug)}${binderId ? "/binders/" + encodeURIComponent(binderId) : query}`),
   binderEvents: () => accountRequest<{ events: TradeEventSummary[] }>("/v1/me/event-binders"),
   eventBinder: (eventId: string) => accountRequest<{ binder: OwnerEventBinder }>(`/v1/me/event-binders/${encodeURIComponent(eventId)}`),
   saveEventBinder: (eventId: string, input: EventBinderInput) => accountRequest<{ success: true }>(

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { finishLabel, type BinderItem, type Card, type CollectionEntry, type EventBinderVisibility, type OwnerEventBinder, type TradeEventSummary } from "@gatcg/shared";
 import CardResult from "../../components/CardResult";
 import { useActionNotice } from "../../components/ui/toast/useActionNotice";
@@ -22,6 +23,8 @@ const message = (error: unknown) => error instanceof Error ? error.message : "Co
 const capacity = (item: BinderItem) => Math.max(0, item.quantity - item.reservedQuantity);
 
 export default function EventBinders(props: Props) {
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("event");
   const [events, setEvents] = useState<TradeEventSummary[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
@@ -41,19 +44,31 @@ export default function EventBinders(props: Props) {
     return () => { active = false; };
   }, [attempt]);
 
-  async function choose(event: TradeEventSummary) {
+  const { refresh } = props;
+  const choose = useCallback(async (event: TradeEventSummary) => {
     setBusy(true);
     setError("");
     try {
       const [result] = await Promise.all([
         event.binderVisibility ? accountApi.eventBinder(event.id) : undefined,
-        props.refresh(),
+        refresh(),
       ]);
       setSelection({ event, binder: result?.binder });
     } catch (reason) {
       setError(message(reason));
     } finally { setBusy(false); }
-  }
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!requested || !events.length || open) return;
+    const target = events.find(event => event.slug === requested);
+    const next = new URLSearchParams(params);
+    next.delete("event");
+    setParams(next, { replace: true });
+    setOpen(true);
+    if (target) void choose(target);
+    else setError("This event is unavailable.");
+  }, [events, requested, open, choose, params, setParams]);
 
   function close() {
     setOpen(false);
@@ -66,6 +81,7 @@ export default function EventBinders(props: Props) {
   }}>Retry events</Button></div> : null;
 
   return <>
+    <Link className="inline-flex min-h-12 items-center px-2 text-sm font-semibold text-ctp-blue" to="/trade/events">Trade events</Link>
     <Button ref={trigger} onClick={() => setOpen(true)}>
       {events.some(event => event.binderVisibility) ? "Event binders" : "Create event binder"}
     </Button>

@@ -4,7 +4,7 @@
 
 A player going to Ascent Chicago should be able to choose what to bring, find someone at that event who wants those cards, see what they can get in return, and record how the trade went.
 
-This is a reconstruction from product decisions, the supplied Worlds 2027 schedule and the existing GitHub code. The phase order, routes, data model and outcome labels below are proposed. Phases 1 and 2 passed local acceptance on 2026-12-27. Check for recovered work before duplicating it. Keep one canonical document if an uppercase copy resurfaces.
+This is a reconstruction from product decisions, the supplied Worlds 2027 schedule and the existing GitHub code. The phase order, routes, data model and outcome labels below are proposed. Phases 1 through 3 passed local acceptance on 2026-12-27. Check for recovered work before duplicating it. Keep one canonical document if an uppercase copy resurfaces.
 
 ## Product decisions
 
@@ -63,11 +63,11 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 ## Phase 3 — Browse the event trade pages
 
-- [ ] Add an event index at `/trade/events`, an event directory at `/trade/events/:slug` and a scoped detail view at `/trade/events/:slug/binders/:id`. Adapt paths to router conventions. Link from binder navigation and existing event pages where available.
-- [ ] Show month or verified dates, location, visible binder count, "Create my binder" or "Edit my binder", and a copy-link action. Include a clear first-publisher prompt when empty.
-- [ ] List trader display name, available and wanted counts, a few card previews and last update. Search by card or trader, filter by available or wanted, paginate and preserve filters on back navigation.
-- [ ] Apply profile discoverability, binder privacy, event membership and existing block rules server-side to rows, counts, previews, direct links and search. Require explicit publication. Never expose private inventory, contact details or other event attendance. Invalidate stale public results when visibility changes.
-- [ ] Keep archived events read-only for owners and remove their active public listings. Use manual archive controls where end dates are unknown.
+- [x] Add an event index at `/trade/events`, an event directory at `/trade/events/:slug` and a scoped detail view at `/trade/events/:slug/binders/:id`. Adapt paths to router conventions. Link from binder navigation and existing event pages where available.
+- [x] Show month or verified dates, location, visible binder count, "Create my binder" or "Edit my binder", and a copy-link action. Include a clear first-publisher prompt when empty.
+- [x] List trader display name, available and wanted counts, a few card previews and last update. Search by card or trader, filter by available or wanted, paginate and preserve filters on back navigation.
+- [x] Apply profile discoverability, binder privacy, event membership and existing block rules server-side to rows, counts, previews, direct links and search. Require explicit publication. Never expose private inventory, contact details or other event attendance. Invalidate stale public results when visibility changes.
+- [x] Keep archived events read-only for owners and remove their active public listings. Use manual archive controls where end dates are unknown.
 
 **Exit test.** A visitor following a Chicago link sees only published Chicago entries. Changing the slug while keeping a binder ID cannot reveal another event. Unpublishing removes the entry and updates counts.
 
@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Phase 3 public event pages and directory reads, starting with server-side visibility and block checks.
+**Next task.** Phase 4 event-only matching. Scope candidates to visible participants and verify printing, finish and reciprocal quantities before building the match view.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -187,3 +187,20 @@ On `codex/community-share-previews`, `EventBinders.tsx` opens from My binder in 
 The previous API commit is `decf4d376`. No new migrations. Keep the worker flag off until a pilot is ready. To test locally, run the app at localhost:5173 and use `node --import tsx scripts/check-trade-binder.mjs`. Only that temporary database enables Chicago and Auckland.
 
 Chromium at 360px and 1280px covered explicit selection, empty search, quantity bounds, reopening a private draft, rejecting a blocked title, correcting it and publishing, adding a wanted listing, keeping the general binder private, keyboard selection, touch targets and overflow. Controlled responses also covered empty listings, network failure, keeping and discarding edits. Preview captures with fixture account data and catalog art are available for [mobile](trade-binder-phase2/preview-360.png) and [desktop](trade-binder-phase2/preview-1280.png). App typecheck, targeted lint and 41 focused tests passed.
+
+### Phase 3 public directories · 2026-12-27
+
+Verified both Phase 2 commits on `origin/codex/community-share-previews` through `7c0ac2ee0`. Phase 3 uses migration 0045 and the existing disabled-by-default switch. No deployment, catalog change or production migration. Public links appear when the worker serves published events. Existing tournament pages link only on a unique name, month and year match. There is no shared tournament ID yet.
+
+The app routes under `/trade/events` have corresponding GET endpoints under `/v1/trade/events`. The index lists published events. The slug route accepts `q`, `kind` (available or wanted) and `page` (one-based, 12 traders per page). The detail route requires both the slug and binder ID. Copy link omits search state. The directory retains filters in the URL for back navigation.
+
+The worker applies event publication, explicit event membership, binder visibility, discoverability and bidirectional signed-in blocks before reading listings. Public event visibility is independent of general binder visibility. Counts include published binders with saved entries even when all copies are temporarily reserved. Those cards disappear from previews, card searches, listing counts and details. Responses exclude owner IDs, general listing IDs, inventory, reservations, profile contact fields and other attendance. Filtered reads compute effective inventory for the eligible event before pagination. Test large-event costs before pilot rollout.
+
+Responses use no-store. Open pages refresh on visibility changes, page restoration and same-browser visibility writes, and recheck every 30 seconds while visible. Archive manually by changing the catalog publication state to `archived` through authorized catalog maintenance. No dates are inferred. Owners keep read-only access.
+
+Local verification used `npm run test:d1` in account-worker and `node --import tsx scripts/check-trade-binder.mjs` with local Vite. A signed-out visitor and two authenticated accounts exercised filters, link copying with a test clipboard, back navigation, mismatched event links and unpublishing. D1 also covered blocked and private profiles, reserved cards, archiving and two pages of filtered and unfiltered results with no duplicates. All 184 worker tests and 17 focused app tests passed. Additional browser fixtures covered slow responses, retry, keyboard pagination, 48px targets and overflow.
+
+| View | 360px | 1280px |
+| --- | --- | --- |
+| Directory | [Mobile](trade-binder-phase3/directory-360.png) | [Desktop](trade-binder-phase3/directory-1280.png) |
+| Public binder | [Mobile](trade-binder-phase3/binder-360.png) | [Desktop](trade-binder-phase3/binder-1280.png) |

@@ -33,17 +33,20 @@ export async function getEventBinder(env: Env, user: AuthUser, eventId: string):
   if (!row) throw unavailable();
   const { selections, ...binder } = row;
   const entries: EventBinderSelection[] = JSON.parse(selections);
+  const items = entries.length ? eventItems(await effectiveItemsForUser(env, user), entries) : [];
+  return { ...binder, entries, items };
+}
+
+export function eventItems(effective: BinderItem[], entries: EventBinderSelection[]): OwnerEventBinder["items"] {
   const caps = new Map(entries.map(entry => [entry.listingId, entry.quantity]));
   const items: OwnerEventBinder["items"] = [];
-  if (entries.length) {
-    for (const item of await effectiveItemsForUser(env, user)) {
-      const quantity = Math.min(caps.get(item.id) ?? 0, remaining(item));
-      if (!quantity) continue;
-      const { reservedQuantity: _reserved, ...listing } = item;
-      items.push({ ...listing, quantity });
-    }
+  for (const item of effective) {
+    const quantity = Math.min(caps.get(item.id) ?? 0, remaining(item));
+    if (!quantity) continue;
+    const { reservedQuantity: _reserved, ...listing } = item;
+    items.push({ ...listing, quantity });
   }
-  return { ...binder, entries, items };
+  return items;
 }
 
 function parseBinder(value: unknown) {

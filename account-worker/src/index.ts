@@ -1,3 +1,4 @@
+import { eventDirectory, publicEvents } from "./eventDirectory";
 import { getEventBinder, hideEventBinder, leaveEventBinder, listBinderEvents, saveEventBinder } from "./eventBinders";
 import { createCollectionLocation, listCollectionLocations } from "./collectionLocations";
 import { listAdminUsers, saveAdminRoles } from './admin-roles';
@@ -244,6 +245,14 @@ const handler = {
       if (publicProfileMatch && request.method === "GET") {
         const profile = await getPublicProfile(env, publicProfileMatch[1]);
         return profile ? response(env, request, { profile }) : response(env, request, { error: "Profile not found" }, 404);
+      }
+      const directory = url.pathname.match(/^\/v1\/trade\/events(?:\/([a-zA-Z0-9_-]+)(?:\/binders\/([a-zA-Z0-9_-]+))?)?$/);
+      if (directory && request.method === "GET") {
+        if (env.EVENT_BINDERS_ENABLED !== "true") return response(env, request, { error: "Not found" }, 404);
+        const viewer = await authenticatedUser(request, env);
+        return response(env, request, directory[1]
+          ? await eventDirectory(env, viewer, directory[1], directory[2], url.searchParams)
+          : { events: await publicEvents(env, viewer) });
       }
       const publicBinderMatch = url.pathname.match(/^\/v1\/binders\/([a-zA-Z0-9_-]{1,80})$/);
       if (publicBinderMatch && request.method === "GET") {

@@ -19,7 +19,7 @@ async function reservations(env: Env): Promise<Map<string, number>> {
   return result;
 }
 
-function mapItem(row: Record<string, unknown>, reserved: number): BinderItem {
+export function mapItem(row: Record<string, unknown>, reserved: number): BinderItem {
   return { id: String(row.id), kind: row.kind as BinderItemKind, cardUuid: String(row.card_uuid), cardName: String(row.card_name), editionUuid: row.edition_uuid ? String(row.edition_uuid) : null, finish: (row.finish ?? "unspecified") as CardFinish, setPrefix: row.set_prefix ? String(row.set_prefix) : null, collectorNumber: row.collector_number ? String(row.collector_number) : null, quantity: Number(row.quantity), reservedQuantity: reserved, condition: String(row.condition), language: String(row.language), acceptsAlternatives: Boolean(row.accepts_alternatives), updatedAt: String(row.updated_at) };
 }
 
