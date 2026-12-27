@@ -4,7 +4,7 @@
 
 A player going to Ascent Chicago should be able to choose what to bring, find someone at that event who wants those cards, see what they can get in return, and record how the trade went.
 
-This is a reconstruction from product decisions, the supplied Worlds 2027 schedule and the existing GitHub code. The phase order, routes, data model and outcome labels below are proposed. Phase 1 is in progress. Check for recovered work before duplicating it. Keep one canonical document if an uppercase copy resurfaces.
+This is a reconstruction from product decisions, the supplied Worlds 2027 schedule and the existing GitHub code. The phase order, routes, data model and outcome labels below are proposed. Phase 1 passed local acceptance on 2026-12-27. Check for recovered work before duplicating it. Keep one canonical document if an uppercase copy resurfaces.
 
 ## Product decisions
 
@@ -27,7 +27,7 @@ This is a reconstruction from product decisions, the supplied Worlds 2027 schedu
 - [x] Make "My binder", "Matches" and "Trades" easy to find within the existing workspace. Keep current URLs working. Separate "Available" and "Wanted" with counts and persistent search while editing.
 - [x] Show card name, printing, finish, listed quantity, reserved quantity and remaining tradable quantity. Distinguish "I own this" from "I am offering this". Explain why a reserved copy cannot be removed.
 - [x] Offer inline quantity edits, explicit removal, retry after failed save and clear visibility controls. Preserve unsaved input on errors. Add a public preview using only public data.
-- [ ] Cover loading, empty, no search results, signed-out and private states. Return focus to the edited row. Make all controls keyboard accessible and usable on a narrow screen.
+- [x] Cover loading, empty, no search results, signed-out and private states. Return focus to the edited row. Make all controls keyboard accessible and usable on a narrow screen.
 
 **Exit test.** List three copies, reserve one through the existing flow and see two available. A rejected edit leaves the draft intact. A second account cannot read private entries. Existing offers, counters and completion still pass.
 
@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**First task.** Establish the Phase 1 baseline and add a regression test for partially reserved copies before changing the binder UI.
+**Next task.** Start Phase 2 with the event catalog and owner-scoped event binder schema. Recheck migration numbering first.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -142,3 +142,14 @@ On `codex/community-share-previews`, TradingBinder holds per-listing drafts acro
 Chromium at 360px and 1280px with mocked accounts covered invalid input, rejected saves, retry, independent drafts, keyboard submission, focus, publishing, unpublishing, private preview, loading, preview errors, public-only responses and page overflow. App typecheck and targeted lint passed. All 35 tests in trading, tradeAvailability and collectionBinder passed, including SQLite regressions for visibility and quantity retries.
 
 Next, finish the state and accessibility checks and run the Phase 1 exit journey with two accounts. Drafts live in memory while the workspace is mounted.
+
+### Phase 1 acceptance passed · 2026-12-27
+
+On `codex/community-share-previews`, `TradingBinder.tsx` now identifies listing actions by card, announces loading and empty results, focuses Trades after sending and distinguishes the current proposer from the responding player. No schema changes.
+
+Run `npm run dev` on http://localhost:5173 with the default development account URL. With Playwright Chromium installed, run `node --import tsx scripts/check-trade-binder.mjs` from the repository root. It applies local migrations to a fresh temporary Miniflare D1 database and removes the directory after the run. The intentional over-listing logs one HTTP 400.
+
+- Two isolated browser contexts (360px and 1280px) used seeded accounts and inventory, worker-generated sessions, and browser requests dispatched to the local worker handler. The write limiter was stubbed. No production services, external login or deployed gateway were tested.
+- A private binder returned 404 to the other account and was absent from matches. Both accounts published, matched, offered, countered, accepted, sent, and confirmed receipt. Three listed copies with one reserved left two available. The failed four-copy edit kept its draft. Each player finished with two original copies, one incoming copy and no reserved copies.
+- Controlled responses covered signed-out, loading, failure and retry, empty binder, empty matches and trades, no results, and settings discard protection. Checked tab keys, editor focus restoration, accessible names, minimum 48px binder targets and horizontal overflow. No manual screen-reader session. No-results captures show [mobile](trade-binder-phase1/phase1-empty-360.png) and [desktop](trade-binder-phase1/phase1-empty-1280.png).
+- App and account worker typechecks, targeted lint, and all 35 tests in trading, collectionBinder and tradeAvailability passed. No known Phase 1 blockers.

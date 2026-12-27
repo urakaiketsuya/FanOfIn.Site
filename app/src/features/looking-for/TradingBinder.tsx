@@ -32,10 +32,13 @@ function ItemRow({ cards, item, owner }: {
     onDraft: (draft?: QuantityDraft) => void;
     onSave: (quantity: number) => void;
     disabled: boolean;
-    onDelete: () => void; onEdit: () => void };
+    onDelete: () => void;
+    onEdit: () => void;
+  };
 }) {
   const available = Math.max(0, item.quantity - item.reservedQuantity);
   const reserved = item.reservedQuantity > 0;
+  const identity = `${item.cardName}, ${item.kind}, ${item.setPrefix ?? "unspecified printing"}, ${finishLabel(item.finish)}`;
   return <CardResult card={cards.find(card => card.uuid === item.cardUuid)} name={item.cardName} editionUuid={item.editionUuid ?? undefined}>
     <p className="text-xs text-ctp-subtext1">{item.setPrefix ? `${item.setPrefix} #${item.collectorNumber ?? "?"}` : "Unspecified printing"} · {item.kind === "wanted" && (!item.finish || item.finish === "unspecified") ? "Any finish" : finishLabel(item.finish)} · {item.condition} · {item.language}</p>
     {owner && item.kind === "available" ? <>
@@ -52,8 +55,8 @@ function ItemRow({ cards, item, owner }: {
     {owner && <>
       <ListingQuantity listing={owner.listing} draft={owner.draft} onChange={owner.onDraft} onSave={owner.onSave} />
       {!owner.draft && <>
-      <Button className="mt-2 w-full" disabled={owner.disabled} onClick={owner.onEdit}>Edit listing</Button>
-      <Button className="mt-2 w-full" disabled={reserved || owner.disabled} aria-describedby={reserved ? `reservation-${item.id}` : undefined} onClick={owner.onDelete}>Remove</Button>
+        <Button aria-label={`Edit listing for ${identity}`} className="mt-2 w-full" disabled={owner.disabled} onClick={owner.onEdit}>Edit listing</Button>
+        <Button aria-label={`Remove ${identity}`} className="mt-2 w-full" disabled={reserved || owner.disabled} aria-describedby={reserved ? `reservation-${item.id}` : undefined} onClick={owner.onDelete}>Remove</Button>
       </>}
     </>}
   </CardResult>;
@@ -62,6 +65,8 @@ function ItemRow({ cards, item, owner }: {
 function TradeCard({ trade, me, refresh, cards }: { cards: Card[]; trade: Trade; me: AccountUser; refresh: () => Promise<void> }) {
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState<string | null>(null);
   const mine = trade.sender.profileSlug === me.profileSlug;
+  const proposed = trade.currentRevision.proposerProfileSlug === me.profileSlug;
+  const sent = trade.status === (mine ? "sender_sent" : "recipient_sent");
   const partner = mine ? trade.recipient : trade.sender;
   const act = async (status: TradeStatus | "sent" | "received") => { setBusy(true); setNotice(null); try { await accountApi.updateTradeStatus(trade.id, status); await refresh(); } catch (error) { setNotice(error instanceof Error ? error.message : "Trade could not be updated"); } finally { setBusy(false); } };
   const [counterOpen, setCounterOpen] = useState(false);
@@ -77,7 +82,25 @@ function TradeCard({ trade, me, refresh, cards }: { cards: Card[]; trade: Trade;
       {counterLines.map((line, index) => <div key={line.binderItemId} className="mb-3"><CardResult compactOnMobile card={cards.find(card => card.uuid === line.cardUuid)} name={line.cardName} editionUuid={line.editionUuid ?? undefined} newTab><p className="text-sm">{finishLabel(line.finish)}</p><label className="block text-sm">{line.direction === "sender_gives" ? trade.sender.displayName : trade.recipient.displayName} gives<input disabled={busy} aria-label={`Counter quantity for ${line.cardName}`} type="number" min={0} max={999} value={line.quantity} onChange={event => setCounterLines(rows => rows.map((row, i) => i === index ? { ...row, quantity: Number(event.target.value) } : row))} className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3" /></label></CardResult></div>)}
       <label className="block text-sm">Message<textarea disabled={busy} value={counterMessage} onChange={event => setCounterMessage(event.target.value)} className="mt-1 min-h-24 w-full rounded-lg border border-ctp-surface1 bg-ctp-base p-3" /></label>
     </DialogSheet>}
-    <div className="mt-3 flex flex-wrap gap-2">{open && <><Button disabled={busy} onClick={() => void act("accepted")}>Accept</Button><Button variant="secondary" disabled={busy} onClick={() => { setCounterLines(trade.currentRevision.lines); setCounterMessage(trade.currentRevision.message); setCounterOpen(true); }}>Counter</Button><Button variant="secondary" disabled={busy} onClick={() => void act("declined")}>Decline</Button>{mine && <Button variant="secondary" disabled={busy} onClick={() => void act("cancelled")}>Cancel</Button>}</>}{active && trade.status !== "both_sent" && <Button disabled={busy} onClick={() => void act("sent")}>Mark my cards sent</Button>}{trade.status === "both_sent" && <Button disabled={busy} onClick={() => void act("received")}>Confirm received</Button>}{active && <Button variant="secondary" disabled={busy} onClick={() => void act("disputed")}>Report a problem</Button>}</div>{notice && <p className="mt-2 text-xs text-ctp-yellow">{notice}</p>}
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      {open && (proposed ? <>
+        <p role="status" className="text-sm">Waiting for a response</p>
+        <Button disabled={busy} onClick={() => void act("cancelled")}>Cancel</Button>
+      </> : <>
+        <Button disabled={busy} onClick={() => void act("accepted")}>Accept</Button>
+        <Button disabled={busy} onClick={() => {
+          setCounterLines(trade.currentRevision.lines);
+          setCounterMessage(trade.currentRevision.message);
+          setCounterOpen(true);
+        }}>Counter</Button>
+        <Button disabled={busy} onClick={() => void act("declined")}>Decline</Button>
+      </>)}
+      {sent && <p role="status" className="text-sm">Waiting for the other trader to send</p>}
+      {active && !sent && trade.status !== "both_sent" && <Button disabled={busy} onClick={() => void act("sent")}>Mark my cards sent</Button>}
+      {trade.status === "both_sent" && <Button disabled={busy} onClick={() => void act("received")}>Confirm received</Button>}
+      {active && <Button disabled={busy} onClick={() => void act("disputed")}>Report a problem</Button>}
+    </div>
+    {notice && <p role="alert" className="mt-2 text-xs text-ctp-yellow">{notice}</p>}
   </Panel>;
 }
 
@@ -161,7 +184,7 @@ function MyBinder() {
   useEffect(() => { void accountApi.session().then(async ({ user: result }) => { setUser(result); if (result) { await refresh(); } }).catch(error => setLoadError(error instanceof Error ? error.message : "Could not load your binder.")).finally(() => setLoading(false)); }, [refresh]);
   const act = async (action: () => Promise<unknown>, success: string) => { setBusy(true); setNotice(null); try { await action(); setNotice(success); try { await refresh(); } catch { setNotice(`${success} Refresh failed. Reload to see the latest changes.`); } return true; } catch (error) { setNotice(error instanceof Error ? error.message : "Action failed"); return false; } finally { setBusy(false); } };
   if (loadError) return <Panel className="mt-6"><p role="alert">{loadError}</p><Button className="mt-3" disabled={loading} onClick={() => { setLoading(true); void accountApi.session().then(async ({user: result}) => { setUser(result); if(result) await refresh(); setLoadError(null); }).catch(error => setLoadError(error instanceof Error ? error.message : "Could not load your binder.")).finally(() => setLoading(false)); }}>Retry</Button></Panel>;
-  if (loading || user === undefined) return <Panel className="mt-6">Loading your trading binder…</Panel>;
+  if (loading || user === undefined) return <Panel className="mt-6"><p role="status">Loading your trading binder…</p></Panel>;
   if (!user) return <Panel className="mt-6"><h2 className="text-lg font-semibold">Trading binder</h2><p className="mt-2 text-sm text-ctp-subtext1">Sign in to publish cards, find reciprocal matches, and make auditable trade offers.</p><Link to="/account" className="mt-4 inline-flex min-h-12 items-center rounded-lg bg-ctp-blue px-4 text-sm font-semibold text-ctp-base">Sign in</Link></Panel>;
   const visibleItems = effectiveBinderItems(collection,tracking,items);
   const ownedByPool = new Map(collection.map(entry => [collectionEntryKey(entry), entry.ownedQuantity]));
@@ -232,12 +255,12 @@ function MyBinder() {
               }} />;
             })}
           </div>
-          {!rows.length && <p className="mt-2 text-sm text-ctp-subtext0">No {group} cards{filter || setFilter || rarityControls.rarity ? " match these filters" : " yet"}.</p>}
+          {!rows.length && <p role="status" className="mt-2 text-sm text-ctp-subtext0">No {group} cards{filter || setFilter || rarityControls.rarity ? " match these filters" : " yet"}.</p>}
         </div>;
       })}
     </TabPanel>
     <TabPanel baseId="trading" tab="matches" active={tab} className="mt-5">{matchLoading ? <p role="status">Finding matches…</p> : matchError ? <div role="alert"><p>{matchError}</p><Button onClick={() => void loadMatches()}>Retry</Button></div> : matches.length ? <div className="grid gap-4 sm:grid-cols-2">{matches.map((binder) => <Panel key={binder.owner.profileSlug} padding="sm"><h2 className="font-semibold"><Link to={`/users/${binder.owner.profileSlug}`} className="text-ctp-blue hover:underline">{binder.owner.displayName}</Link></h2><p className="mt-1 text-xs text-ctp-subtext0">{binder.settings.tradeMethod} · {binder.settings.location || "Location not listed"}</p><p className="mt-3 text-sm">{binder.items.filter((item) => item.kind === "available").length} available · {binder.items.filter((item) => item.kind === "wanted").length} wanted</p>{(["available", "wanted"] as const).map(kind => <div key={kind} className="mt-3"><h3 className="text-sm font-semibold">{kind === "available" ? "They have your wants" : "You have theirs"}</h3><div className="mt-2 grid grid-cols-2 gap-2">{binder.items.filter(item => item.kind === kind && visibleItems.some(own => (kind === "available" ? binderItemsMatch(item, own) : binderItemsMatch(own, item)))).slice(0, 4).map(item => <CardResult key={item.id} card={cards.find(card => card.uuid === item.cardUuid)} name={item.cardName} editionUuid={item.editionUuid ?? undefined}><p className="text-xs">{item.kind === "wanted" && (!item.finish || item.finish === "unspecified") ? "Any finish" : finishLabel(item.finish)}</p></CardResult>)}</div></div>)}<Button className="mt-3" onClick={() => { setPartner(binder); setSelected({}); setMessage(""); setNotice(null); }}>Build offer</Button></Panel>)}</div> : <p className="rounded-xl border border-dashed border-ctp-surface1 p-8 text-center text-sm text-ctp-subtext1">No reciprocal matches yet. Add both Available and Wanted cards, then check again.</p>}
-      {partner && <DialogSheet title={`Offer with ${partner.owner.displayName}`} onDismiss={() => setPartner(null)} dirty={Object.values(selected).some(value => value > 0) || !!message} dismissible={!busy} footer={<>{notice && <p role="status" className="mb-2 text-sm">{notice}</p>}<Button disabled={busy || !Object.values(selected).some(value => value > 0) || Object.values(selected).some(value => !Number.isInteger(value) || value < 0) || offerItems.some(item => (selected[item.id] ?? 0) > item.quantity - item.reservedQuantity)} onClick={() => void act(() => accountApi.createTrade(partner.owner.profileSlug, offerItems.filter(item => selected[item.id] > 0).map(item => ({ binderItemId: item.id, quantity: selected[item.id] })), message), "Offer sent.").then(success => { if (success) { setPartner(null); setTab("offers"); } })}>Send offer</Button></>}>
+      {partner && <DialogSheet title={`Offer with ${partner.owner.displayName}`} onDismiss={() => setPartner(null)} dirty={Object.values(selected).some(value => value > 0) || !!message} dismissible={!busy} footer={<>{notice && <p role="status" className="mb-2 text-sm">{notice}</p>}<Button disabled={busy || !Object.values(selected).some(value => value > 0) || Object.values(selected).some(value => !Number.isInteger(value) || value < 0) || offerItems.some(item => (selected[item.id] ?? 0) > item.quantity - item.reservedQuantity)} onClick={() => void act(() => accountApi.createTrade(partner.owner.profileSlug, offerItems.filter(item => selected[item.id] > 0).map(item => ({ binderItemId: item.id, quantity: selected[item.id] })), message), "Offer sent.").then(success => { if (success) { setPartner(null); setTab("offers"); requestAnimationFrame(() => document.getElementById("trading-tab-offers")?.focus()); } })}>Send offer</Button></>}>
         {([true, false]).map(mine => <div key={String(mine)} className="mb-4"><h3 className="mb-2 font-semibold">{mine ? "You give" : "You receive"}</h3><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{(mine ? ownAvailable : partner.items.filter(item => item.kind === "available" && item.quantity > item.reservedQuantity)).map(item => <CardResult compactOnMobile key={item.id} card={cards.find(card => card.uuid === item.cardUuid)} name={item.cardName} editionUuid={item.editionUuid ?? undefined} newTab><p className="text-sm">{finishLabel(item.finish)}</p><label className="block text-sm">Quantity · {item.quantity - item.reservedQuantity} available<input disabled={busy} aria-label={`${mine ? "Give" : "Receive"} ${item.cardName}`} type="number" min={0} max={item.quantity - item.reservedQuantity} value={selected[item.id] ?? 0} onChange={event => setSelected(current => ({ ...current, [item.id]: Number(event.target.value) }))} className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3" /></label></CardResult>)}</div></div>)}
         <label className="block text-sm">Message<textarea disabled={busy} rows={3} value={message} onChange={event => setMessage(event.target.value)} className="mt-1 block w-full rounded-lg border border-ctp-surface1 bg-ctp-base p-3" /></label>
       </DialogSheet>}</TabPanel>
