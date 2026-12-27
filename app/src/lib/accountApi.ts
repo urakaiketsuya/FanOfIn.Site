@@ -1,3 +1,4 @@
+import type { TradeEventSummary, EventBinderInput, OwnerEventBinder } from "@gatcg/shared";
 import type { SignatureSlots } from "@gatcg/shared";
 import type { CollectionLocation } from "@gatcg/shared";
 import type { AdminUserRoles, AdminRoleInput } from "@gatcg/shared";
@@ -156,6 +157,14 @@ export const accountApi = {
   reportComment: (id: string, reason: CommentReportReason, details = "") => accountRequest<{ reported: true }>(`/v1/me/comments/${encodeURIComponent(id)}/report`, { method: "POST", body: JSON.stringify({ reason, details }) }),
   lockDeckComments: (target: DeckCommentTarget, locked: boolean) => accountRequest<{ success: true }>(`/v1/deck-comments/${target.kind}/${encodeURIComponent(target.id)}`, { method: "PATCH", body: JSON.stringify({ locked }) }),
   setBlock: (profileSlug: string, blocked: boolean) => accountRequest<{ success: true }>(`/v1/me/blocks/${encodeURIComponent(profileSlug)}`, { method: "PUT", body: JSON.stringify({ blocked }) }),
+  binderEvents: () => accountRequest<{ events: TradeEventSummary[] }>("/v1/me/event-binders"),
+  eventBinder: (eventId: string) => accountRequest<{ binder: OwnerEventBinder }>(`/v1/me/event-binders/${encodeURIComponent(eventId)}`),
+  saveEventBinder: (eventId: string, input: EventBinderInput) => accountRequest<{ success: true }>(
+    `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "PUT", body: JSON.stringify(input) }),
+  hideEventBinder: (eventId: string, visibility: "private" | "archived") => accountRequest<{ success: true }>(
+    `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "PATCH", body: JSON.stringify({ visibility }) }),
+  leaveEventBinder: (eventId: string) => accountRequest<{ success: true }>(
+    `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "DELETE" }),
   binder: () => accountRequest<{ settings: BinderSettings; items: BinderItem[] }>("/v1/me/binder"),
   publicBinder: (profileSlug: string) => accountRequest<{ binder: PublicBinder }>(`/v1/binders/${encodeURIComponent(profileSlug)}`),
   saveBinderSettings: (settings: BinderSettings) => accountRequest<{ settings: BinderSettings }>("/v1/me/binder/settings", { method: "PUT", body: JSON.stringify(settings) }),

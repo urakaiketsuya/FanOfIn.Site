@@ -1,3 +1,4 @@
+import { getEventBinder, hideEventBinder, leaveEventBinder, listBinderEvents, saveEventBinder } from "./eventBinders";
 import { createCollectionLocation, listCollectionLocations } from "./collectionLocations";
 import { listAdminUsers, saveAdminRoles } from './admin-roles';
 import { metricOperation, recordOperation } from './operation-metrics';
@@ -319,6 +320,24 @@ const handler = {
       const blockMatch = url.pathname.match(/^\/v1\/me\/blocks\/([a-zA-Z0-9_-]{1,80})$/);
       if (blockMatch && request.method === "PUT") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); await setBlock(env, user, await resolveProfileAddress(env, blockMatch[1]), (await jsonBody(request) as { blocked?: unknown }).blocked); return response(env, request, { success: true }); }
 
+      const eventBinder = url.pathname.match(/^\/v1\/me\/event-binders(?:\/([a-zA-Z0-9_-]+))?$/);
+      if (eventBinder) {
+        if (env.EVENT_BINDERS_ENABLED !== "true") return response(env, request, { error: "Not found" }, 404);
+        const eventId = eventBinder[1];
+        if (request.method === "GET") {
+          return response(env, request, eventId
+            ? { binder: await getEventBinder(env, user, eventId) }
+            : { events: await listBinderEvents(env, user) });
+        }
+        if (!eventId || !["PUT", "PATCH", "DELETE"].includes(request.method)) {
+          return response(env, request, { error: "Method not allowed" }, 405);
+        }
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        if (request.method === "PUT") await saveEventBinder(env, user, eventId, await jsonBody(request));
+        else if (request.method === "PATCH") await hideEventBinder(env, user, eventId, await jsonBody(request));
+        else await leaveEventBinder(env, user, eventId);
+        return response(env, request, { success: true });
+      }
       if (url.pathname === "/v1/me/binder" && request.method === "GET") return response(env, request, await myBinder(env, user));
       if (url.pathname === "/v1/me/binder/settings" && request.method === "PUT") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); return response(env, request, { settings: await saveBinderSettings(env, user, await jsonBody(request)) }); }
       if (url.pathname === "/v1/me/binder/items" && request.method === "POST") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); return response(env, request, await createBinderItem(env, user, await jsonBody(request)), 201); }

@@ -36,8 +36,8 @@ This is a reconstruction from product decisions, the supplied Worlds 2027 schedu
 - [x] Add an event catalog with stable ID, unique slug, name, season, region, city, month, optional exact times and timezone, and publication state. Upsert by stable ID. Keep dates nullable until confirmed.
 - [x] Add one event binder per owner and event, private by default. Store optional display title, visibility and updated time. Each entry references an owned available or wanted listing with a positive event quantity. Enforce uniqueness per binder and listing.
 - [ ] From "Create event binder", select the event, choose existing entries or add new ones, review quantities, preview and publish. Starting from the general binder requires explicit selection. Explain that publishing reveals event participation.
-- [ ] Reuse inventory across events. An event quantity caps what is shown. It never creates additional copies or reserves inventory. For available items show the lesser of the cap and current unreserved tradable quantity, floored at zero. Subtract reservations only once. Revalidate on every write and offer acceptance.
-- [ ] Support unpublish, leave and archive. Hide deleted or unavailable entries. Retain existing trade records. Require ownership on every write and reject cross-account listing IDs.
+- [x] Reuse inventory across events. An event quantity caps what is shown. It never creates additional copies or reserves inventory. For available items show the lesser of the cap and current unreserved tradable quantity, floored at zero. Subtract reservations only once. Revalidate on every write and offer acceptance.
+- [x] Support unpublish, leave and archive. Hide deleted or unavailable entries. Retain existing trade records. Require ownership on every write and reject cross-account listing IDs.
 
 **Exit test.** One copy can appear at Chicago and Auckland. Reserving it once removes availability at both. Releasing it restores availability. Existing users have no event participation after migration.
 
@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Implement atomic owner-only event binder saves and reservation-aware reads before adding the creation flow.
+**Next task.** Build the owner creation, review and publication flow using the event binder APIs.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -163,3 +163,19 @@ The ten named 2027 events start as drafts. IDs are permanent sequence numbers, i
 The new `test/eventBinders.test.ts` covers populated migration, seed replay, privacy defaults, unique and cross-owner constraints, cascade behavior, transaction rollback and retry. All 181 worker tests, local D1 integration, account typecheck and targeted lint passed. No UI changes.
 
 Next, implement owner reads and atomic saves. Validate titles through the shared policy, cap availability from effective listings, and test the same copy across Chicago and Auckland through reservation and release. The schema alone does not expose any event routes.
+
+### Phase 2 owner APIs · 2026-12-27
+
+On `codex/community-share-previews`, the authenticated worker routes require migration 0045 and `EVENT_BINDERS_ENABLED="true"`. The flag defaults to false in both environments. Disabling it returns 404 without deleting participation or affecting general trading. Only test fixtures publish events. No production changes or new migration.
+
+| Request under `/v1/me/event-binders` | Behavior |
+| --- | --- |
+| GET | Published events plus the owner’s archived events. `binderVisibility` is null until participation. |
+| GET /{eventId} | Owner’s binder or 404. `entries` holds saved caps. `items` holds visible quantities after reservations. |
+| PUT /{eventId} | Atomically replace the full selection. Send optional title (80 characters), visibility (defaults to private) and entries with listingId and quantity. Publishing requires at least one valid listing. A 409 calls for refreshing availability. |
+| PATCH /{eventId} | Set visibility to private or archived without changing selections, even if reserved. Use PUT to republish. |
+| DELETE /{eventId} | Leave the event. Keep general listings and trade history. |
+
+Use the catalog ID for owner requests. Archived catalog events are read-only. Public directories and event-scoped offers remain in Phases 3 and 4. The owner UI remains the next Phase 2 task.
+
+Verification included 184 worker tests, app/shared/account typechecks and `npm run test:d1` in account-worker. Two authenticated local sessions exercised the routes on a disposable database. Chicago and Auckland both showed one foil before acceptance, zero while reserved and one after cancellation. The test also checked authorization, feature rollback, concurrent retries and cascading entry deletion. D1 counts cascades in affected rows, so general listing deletion now treats zero affected rows as missing. No UI changes.

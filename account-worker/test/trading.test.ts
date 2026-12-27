@@ -1,3 +1,4 @@
+import { getEventBinder, saveEventBinder, hideEventBinder } from "../src/eventBinders";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
@@ -246,4 +247,69 @@ test("a rejected quantity can be corrected and retried without changing ownershi
     assert.deepEqual(items.map(item => [item.quantity, item.reservedQuantity]), [[2, 1]]);
     assert.deepEqual(f.quantities(), [3]);
   } finally { f.db.close(); }
+});
+
+function eventFixture(copies: number) {
+  const f = fixture(true, copies, 1, "foil");
+  f.db.exec(readFileSync(new URL("../migrations/0045_event_binders.sql", import.meta.url), "utf8"));
+  f.db.exec("UPDATE trades SET status='sent'; UPDATE trade_event_catalog SET publication_state='published' WHERE city IN ('Chicago','Auckland')");
+  const owner = { id: "a" } as AuthUser;
+  const read = (id = "2027-03") => getEventBinder(f.env, owner, id);
+  const save = (quantity: number, id = "2027-03") => saveEventBinder(f.env, owner, id, {
+    title: "Event", visibility: "public", entries: [{ listingId: "item0", quantity }],
+  });
+  return { ...f, owner, read, save };
+}
+
+test("event caps apply after reservations, not before, and don't multiply inventory", async t => {
+  const f = eventFixture(3);
+  t.after(() => f.db.close());
+  await f.save(1);
+  await f.save(3, "2027-01");
+  await updateTradeStatus(f.env, { id: "b" } as AuthUser, "t", "accepted");
+  assert.equal((await f.read()).items[0].quantity, 1);
+  assert.equal((await f.read("2027-01")).items[0].quantity, 2);
+  assert.deepEqual(f.quantities(), [3]);
+  await updateTradeStatus(f.env, f.owner, "t", "cancelled");
+  assert.equal((await f.read("2027-01")).items[0].quantity, 3);
+  f.db.exec("UPDATE binder_items SET quantity=1");
+  assert.equal((await f.read("2027-01")).items[0].quantity, 1);
+  assert.equal((await f.read("2027-01")).entries[0].quantity, 3);
+});
+
+test("a concurrent reservation rolls back event publication and selection replacement", async t => {
+  const f = eventFixture(1);
+  t.after(() => f.db.close());
+  await saveEventBinder(f.env, f.owner, "2027-03", { entries: [], title: "Draft" });
+  const original = await f.read();
+  f.beforeBatch(() => f.db.exec("UPDATE trades SET status='accepted'"));
+  await assert.rejects(f.save(1), /changed/);
+  assert.deepEqual(await f.read(), original);
+  await updateTradeStatus(f.env, f.owner, "t", "cancelled");
+  await f.save(1);
+  assert.equal((await f.read()).id, original.id);
+  f.beforeBatch(() => f.db.exec("UPDATE trade_event_catalog SET publication_state='archived'"));
+  await assert.rejects(f.save(1), /changed/);
+  await assert.rejects(hideEventBinder(f.env, f.owner, "2027-03", { visibility: "private" }), /not found/);
+  assert.equal((await f.read()).visibility, "public");
+});
+
+test("wanted entries need no inventory, and invalid updates cannot publish or erase them", async t => {
+  const f = eventFixture(1);
+  t.after(() => f.db.close());
+  const { id: listingId } = await createBinderItem(f.env, f.owner, {
+    kind: "wanted", cardUuid: "other", cardName: "Other", quantity: 4,
+  });
+  const entry = { listingId, quantity: 2 };
+  const save = (value: unknown) => saveEventBinder(f.env, f.owner, "2027-01", value);
+  await save({ entries: [entry] });
+  const original = await f.read("2027-01");
+  assert.equal(original.items[0].quantity, 2);
+  assert.equal(original.items[0].kind, "wanted");
+  for (const entries of [[entry, entry], [{ listingId, quantity: 1.5 }], [{ listingId, quantity: 0 }], [{ listingId, quantity: 5 }], []]) {
+    await assert.rejects(save({ entries, visibility: "public" }));
+  }
+  await assert.rejects(save({ entries: [entry], title: "x".repeat(81) }));
+  await assert.rejects(save({ entries: [entry], title: "Sh1t" }));
+  assert.deepEqual(await f.read("2027-01"), original);
 });

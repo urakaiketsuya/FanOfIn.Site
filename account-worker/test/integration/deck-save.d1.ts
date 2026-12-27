@@ -1,3 +1,4 @@
+import { eventBinderChecks } from "./event-binder-checks";
 import { adminSiteHealth } from '../../src/admin-site-health';
 import { recordOperation } from '../../src/operation-metrics';
 import { adminCollectionMetricsChecks } from './admin-collection-metrics-checks';
@@ -60,6 +61,7 @@ try {
   await adminWorkspaceChecks(env, user);
   await adminCollectionMetricsChecks(env);
   await profileAddressChecks(env);
+  await eventBinderChecks(env);
   await Promise.all([200, 409, 500].map(status => recordOperation(env, 'deck-save', status, new Date('2026-11-18T12:00:00Z'))));
   const operation = await db.prepare("SELECT requests,rejected,errors FROM admin_operation_metrics WHERE day='2026-11-18' AND operation='deck-save'").first();
   assert.deepEqual(operation, { requests: 3, rejected: 1, errors: 1 });

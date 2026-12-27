@@ -63,3 +63,43 @@ export interface Trade {
   createdAt: string;
   updatedAt: string;
 }
+
+export type EventBinderVisibility = "private" | "public" | "archived";
+
+export interface TradeEventSummary {
+  id: string;
+  slug: string;
+  name: string;
+  season: number;
+  region: string;
+  city: string | null;
+  month: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  timezone: string | null;
+  publicationState: "published" | "archived";
+  binderVisibility: EventBinderVisibility | null;
+}
+
+export interface EventBinderSelection {
+  listingId: string;
+  quantity: number;
+}
+
+export interface EventBinderInput {
+  title?: string | null;
+  visibility?: EventBinderVisibility;
+  entries: EventBinderSelection[];
+}
+
+export interface OwnerEventBinder {
+  id: string;
+  eventId: string;
+  title: string | null;
+  visibility: EventBinderVisibility;
+  updatedAt: string;
+  /** Saved caps remain editable even when a reservation temporarily hides a card. */
+  entries: EventBinderSelection[];
+  /** Quantities already exclude reservations. */
+  items: Omit<BinderItem, "reservedQuantity">[];
+}

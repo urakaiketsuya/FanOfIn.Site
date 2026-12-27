@@ -29,10 +29,21 @@ async function inventory(env: Env, userId: string) {
 }
 
 async function itemsForUser(env: Env, userId: string, effective = false): Promise<BinderItem[]> {
-  const [rows, reserved] = await Promise.all([env.ACCOUNT_DB.prepare("SELECT * FROM binder_items WHERE user_id = ? ORDER BY kind, card_name COLLATE NOCASE").bind(userId).all<Record<string, unknown>>(), reservations(env)]);
-  const items = rows.results.map((row) => mapItem(row, reserved.get(String(row.id)) ?? 0));
+  const rows = await env.ACCOUNT_DB.prepare(`
+    SELECT b.*, COALESCE(r.reserved, 0) reserved
+    FROM binder_items b LEFT JOIN (
+      SELECT binder_item_id, SUM(quantity) reserved FROM trade_card_reservations
+      WHERE user_id=? GROUP BY binder_item_id
+    ) r ON r.binder_item_id=b.id
+    WHERE b.user_id=? ORDER BY b.kind, b.card_name COLLATE NOCASE`)
+    .bind(userId, userId).all<Record<string, unknown>>();
+  const items = rows.results.map(row => mapItem(row, Number(row.reserved)));
   if (!effective) return items;
   return effectiveBinderItems(await inventory(env,userId),await listCollectionTracking(env,{id:userId} as AuthUser),items);
+}
+
+export function effectiveItemsForUser(env: Env, user: AuthUser): Promise<BinderItem[]> {
+  return itemsForUser(env, user.id, true);
 }
 
 export async function myBinder(env: Env, user: AuthUser): Promise<{ settings: BinderSettings; items: BinderItem[] }> {
@@ -104,7 +115,8 @@ export async function updateBinderItem(env: Env, user: AuthUser, id: string, val
 export async function deleteBinderItem(env: Env, user: AuthUser, id: string): Promise<void> {
   if (((await reservations(env)).get(id) ?? 0) > 0) throw badRequest("An accepted trade reserves this item");
   const result = await env.ACCOUNT_DB.prepare("DELETE FROM binder_items WHERE id = ? AND user_id = ?").bind(id, user.id).run();
-  if (result.meta.changes !== 1) throw new ApiError("Binder item not found", 404, "binder_item_not_found");
+  // D1 includes event entry cascades in the affected row count.
+  if (!result.meta.changes) throw new ApiError("Binder item not found", 404, "binder_item_not_found");
 }
 
 export async function binderMatches(env: Env, user: AuthUser): Promise<PublicBinder[]> {
