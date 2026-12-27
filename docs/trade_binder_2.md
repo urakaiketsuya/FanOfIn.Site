@@ -24,7 +24,7 @@ This is a reconstruction from product decisions, the supplied Worlds 2027 schedu
 ## Phase 1 — Make the everyday binder easier to use
 
 - [x] Run the existing trading tests. Capture mobile and desktop behavior for an empty binder, a populated one and a partially reserved card.
-- [ ] Make "My binder", "Matches" and "Trades" easy to find within the existing workspace. Keep current URLs working. Separate "Available" and "Wanted" with counts and persistent search while editing.
+- [x] Make "My binder", "Matches" and "Trades" easy to find within the existing workspace. Keep current URLs working. Separate "Available" and "Wanted" with counts and persistent search while editing.
 - [ ] Show card name, printing, finish, listed quantity, reserved quantity and remaining tradable quantity. Distinguish "I own this" from "I am offering this". Explain why a reserved copy cannot be removed.
 - [ ] Offer inline quantity edits, explicit removal, retry after failed save and clear visibility controls. Preserve unsaved input on errors. Add a public preview using only public data.
 - [ ] Cover loading, empty, no search results, signed-out and private states. Return focus to the edited row. Make all controls keyboard accessible and usable on a narrow screen.
@@ -121,4 +121,10 @@ Chromium captures of `/looking-for` used synthetic account responses and the loc
 | One listing, three available | [Mobile](trade-binder-baseline/360-populated.png) | [Desktop](trade-binder-baseline/1280-populated.png) |
 | Same listing, two available and one reserved | [Mobile](trade-binder-baseline/360-reserved.png) | [Desktop](trade-binder-baseline/1280-reserved.png) |
 
-Next, update Listings and Offers navigation and preserve the existing search and section counts. The reserved row still exposes Remove without explaining the restriction. Verify failed edits, focus recovery and private access during the remaining Phase 1 work.
+The reserved row still exposes Remove without explaining the restriction. Verify failed edits, focus recovery and private access during the remaining Phase 1 work.
+
+### Phase 1 navigation · 2026-12-27
+
+Updated `LookingForIndex.tsx` and `TradingBinder.tsx` on `codex/community-share-previews`. Quick share list opens from the header. Back to trading restores the previous trading view. No route or schema changes.
+
+Chromium checks with synthetic account responses passed at 360px and 1280px. All three tabs fit in one row with 48px minimum height. Checked arrow and Home keys, match loading and retry, empty matches and trades, no search results, listing counts, editor dismissal, quick-share drafts and horizontal overflow. Next, show owned and listed quantities alongside remaining and reserved copies, and explain removal restrictions.

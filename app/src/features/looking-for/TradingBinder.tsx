@@ -88,7 +88,17 @@ export default function TradingBinder({ publicSlug }: { publicSlug?: string } = 
   const ownAvailable = visibleItems.filter((item) => item.kind === "available" && item.quantity > item.reservedQuantity);
   const offerItems = partner ? [...ownAvailable, ...partner.items.filter((item) => item.kind === "available" && item.quantity > item.reservedQuantity)] : [];
   return <section className="mt-6">
-    <Tabs baseId="trading" variant="pill" wrap label="Trading binder" active={tab} tabs={[{ key: "binder", label: "Listings" }, { key: "matches", label: "Matches" }, { key: "offers", label: `Offers (${trades.length})` }]} onChange={value => { setTab(value); if (value === "matches") void loadMatches(); }} />
+    <Tabs baseId="trading" wrap label="Trading binder" active={tab}
+      tabs={[
+        { key: "binder", label: "My binder" },
+        { key: "matches", label: "Matches" },
+        { key: "offers", label: `Trades (${trades.length})` },
+      ]}
+      onChange={value => {
+        setTab(value);
+        if (value === "matches") void loadMatches();
+      }}
+    />
     {editor && <BinderItemEditor cards={cards} collection={collection} item={editor === "new" ? undefined : editor} onDismiss={() => setEditor(null)} onSaved={() => { setNotice("Listing saved."); void refresh().catch(() => setNotice("Listing saved. Refresh failed; reload to see it.")); }} />}
     {notice && <p role="status" className="mt-3 rounded-lg bg-ctp-surface0 p-3 text-sm text-ctp-yellow">{notice}</p>}
     <TabPanel baseId="trading" tab="binder" active={tab} className="mt-5 space-y-5">
