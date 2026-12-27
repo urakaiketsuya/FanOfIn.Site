@@ -1,4 +1,4 @@
-import { matchedOffers, type EventContext, type TradeLine, effectiveBinderItems, type BinderItem, type CollectionCardTracking, type CollectionEntry,
+import { binderItemsMatch, matchedOffers, type EventContext, type TradeLine, effectiveBinderItems, type BinderItem, type CollectionCardTracking, type CollectionEntry,
   type EventBinderSelection, type EventCard, type EventDirectory, type EventTrader, type PublicTradeEvent } from "@gatcg/shared";
 import type { AuthUser, Env } from "./auth";
 import { ApiError, badRequest } from "./errors";
@@ -76,32 +76,57 @@ export async function eventDirectory(env: Env, viewer: AuthUser | null, slug: st
   const { event, mine, owners, itemsFor } = await load(env, viewer?.id ?? null, slug, id, paged, page, matching);
   const self = matching && owners.results.find(row => row.user_id === viewer!.id);
   const own = self ? itemsFor(self.user_id) : [];
-  const results: EventTrader[] = [];
+  // Rank by existence, not quantities. Every feasible edge belongs to a
+  // card with positive flow because capacities never cross card UUIDs.
+  const byCard = new Map<string, BinderItem[]>();
+  for (const item of own) {
+    const group = byCard.get(item.cardUuid);
+    if (group) group.push(item);
+    else byCard.set(item.cardUuid, [item]);
+  }
+  const results: { trader: EventTrader; userId: unknown; mutual: boolean; count: number }[] = [];
   for (const row of owners.results) {
     if (matching && (!self || self.id === row.id)) continue;
     const items = itemsFor(row.user_id);
-    const match = matching ? compare(own, items) : undefined;
-    if (match && !match.give.length && !match.receive.length) continue;
     const displayName = String(row.display_name);
     const traderMatch = displayName.toLowerCase().includes(query);
     const matches = items.filter(item => (!kind || item.kind === kind) && (traderMatch || item.cardName.toLowerCase().includes(query)));
     if (!matches.length && (kind || !traderMatch)) continue;
+    let give = false, receive = false;
+    const distinct = new Set<string>();
+    if (matching) {
+      for (const item of items) {
+        const candidates = byCard.get(item.cardUuid);
+        if (!candidates) continue;
+        if (item.kind === "wanted") {
+          if (!candidates.some(offer => binderItemsMatch(offer, item))) continue;
+          give = true;
+        } else {
+          if (!candidates.some(want => binderItemsMatch(item, want))) continue;
+          receive = true;
+        }
+        distinct.add(item.cardUuid);
+      }
+      if (!distinct.size) continue;
+    }
     const available = items.filter(item => item.kind === "available").length;
-    results.push({ match, id: String(row.id), displayName, title: row.title as string | null,
+    const trader: EventTrader = { id: String(row.id), displayName, title: row.title as string | null,
       updatedAt: String(row.updated_at), available, wanted: items.length - available,
-      items: match ? [] : (id ? items : matches.slice(0, 3)).map(publicCard) });
+      items: matching ? [] : (id ? items : matches.slice(0, 3)).map(publicCard) };
+    results.push({ trader, userId: row.user_id, mutual: give && receive, count: distinct.size });
   }
   if (matching) {
-    const mutual = (t: EventTrader) => Number(!!t.match!.give.length && !!t.match!.receive.length);
-    const count = (t: EventTrader) => new Set([...t.match!.give, ...t.match!.receive].map(i => i.cardUuid)).size;
-    results.sort((a,b) => mutual(b)-mutual(a) || count(b)-count(a) || a.id.localeCompare(b.id));
+    results.sort((a,b) => Number(b.mutual)-Number(a.mutual) || b.count-a.count || a.trader.id.localeCompare(b.trader.id));
   }
   const total = paged ? event.binderCount : results.length;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(page, pages);
+  const selected = paged ? results : results.slice((current - 1) * pageSize, current * pageSize);
+  const traders = selected.map(({ trader, userId }) =>
+    matching ? { match: compare(own, itemsFor(userId)), ...trader } : trader);
   return { canRecordMeeting: id && viewer ? owners.results[0].user_id !== viewer.id : undefined,
     matching: matching ? { binderId: self ? String(self.id) : null } : undefined, event, total, pages, page: current,
-    traders: paged ? results : results.slice((current - 1) * pageSize, current * pageSize),
+    traders,
     viewer: !viewer ? "visitor" : mine.results.length ? "edit" : "create" };
 }
 
@@ -121,10 +146,14 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
     // Share the card selection across branches. Group at most 64 listings or
     // inventory rows per JSON value. Tracking can be large, so keep it separate.
     scope(`
-    SELECT c.user_id, 'listing' source, json_group_array(json_array(
-      l.id,l.kind,l.card_uuid,l.card_name,l.edition_uuid,l.finish,l.set_prefix,l.collector_number,
-      l.quantity,l.condition,l.language,l.accepts_alternatives,l.updated_at,x.quantity,COALESCE(r.reserved,0)
-    )) payload
+    SELECT c.user_id, 'listing' source, json_group_array(
+      CASE WHEN l.edition_uuid IS NULL AND l.finish='unspecified' AND l.set_prefix IS NULL
+        AND l.collector_number IS NULL AND l.condition='Any' AND l.language='Any' AND l.accepts_alternatives=1
+      THEN json_array(l.id,l.kind='available',l.card_uuid,l.card_name,l.quantity,x.quantity,COALESCE(r.reserved,0))
+      ELSE json_array(l.id,l.kind='available',l.card_uuid,l.card_name,l.quantity,x.quantity,COALESCE(r.reserved,0),
+        l.edition_uuid,l.finish,l.set_prefix,l.collector_number,l.condition,l.language,l.accepts_alternatives)
+      END
+    ) payload
     FROM cards c CROSS JOIN binder_items l USING(user_id,card_uuid,kind)
     LEFT JOIN event_binder_entries x ON x.binder_id=c.binder_id AND x.listing_id=l.id
     LEFT JOIN (
@@ -134,11 +163,11 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
     WHERE x.quantity IS NOT NULL OR l.kind='available'
     GROUP BY c.user_id, l.rowid / 64
     UNION ALL
-    SELECT c.user_id,'inventory',json_group_array(json_array(c.card_uuid,NULL,i.finish,i.owned_quantity))
+    SELECT c.user_id,'inventory',json_group_array(json_array(c.card_uuid,i.owned_quantity,NULLIF(i.finish,'unspecified')))
       FROM cards c CROSS JOIN collection_entries i USING(user_id,card_uuid)
       WHERE c.kind='available' GROUP BY c.user_id, i.rowid / 64
     UNION ALL
-    SELECT c.user_id,'inventory',json_group_array(json_array(c.card_uuid,i.edition_uuid,i.finish,i.owned_quantity))
+    SELECT c.user_id,'inventory',json_group_array(json_array(c.card_uuid,i.owned_quantity,i.finish,i.edition_uuid))
       FROM cards c CROSS JOIN collection_printing_entries i USING(user_id,card_uuid)
       WHERE c.kind='available' GROUP BY c.user_id, i.rowid / 64
     UNION ALL
@@ -148,32 +177,39 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
   const event = catalog.results[0] as unknown as PublicTradeEvent;
   if (!event || (id && !owners.results.length)) throw missing();
 
-  const pools = new Map<unknown, Pool>();
-  for (const row of owners.results) pools.set(row.user_id, { inventory: [], tracking: [], listings: [], caps: [] });
-  for (const { user_id, source, payload } of rows.results) {
-    const pool = pools.get(user_id)!;
-    const data = JSON.parse(String(payload));
-    if (source === "inventory") {
-      for (const [cardUuid, edition, finish, ownedQuantity] of data) {
-        pool.inventory.push({ cardUuid, editionUuid: edition ?? undefined, finish, ownedQuantity,
-          cardName: "", updatedAt: "", proxyQuantity: 0 });
-      }
-    } else if (source === "tracking") {
-      const [cardUuid, assignments, loans] = data;
-      pool.tracking.push({ cardUuid, assignments, loans,
-        cardName: "", mightOwn: false, updatedAt: "", revision: 0 });
-    } else {
-      for (const [id, kind, card_uuid, card_name, edition_uuid, finish, set_prefix, collector_number,
-        quantity, condition, language, accepts_alternatives, updated_at, cap, reserved] of data) {
-        pool.listings.push(mapItem({ id, kind, card_uuid, card_name, edition_uuid, finish, set_prefix,
-          collector_number, quantity, condition, language, accepts_alternatives, updated_at }, reserved));
-        if (cap != null) pool.caps.push({ listingId: id, quantity: cap });
-      }
-    }
+  // Keep the single D1 snapshot packed. Decode one trader at a time,
+  // including a second pass for the few traders on the requested match page.
+  const packed = new Map<unknown, typeof rows.results>();
+  for (const row of rows.results) {
+    const chunks = packed.get(row.user_id);
+    if (chunks) chunks.push(row);
+    else packed.set(row.user_id, [row]);
   }
 
   function itemsFor(userId: unknown) {
-    const pool = pools.get(userId)!;
+    const pool: Pool = { inventory: [], tracking: [], listings: [], caps: [] };
+    for (const { source, payload } of packed.get(userId) ?? []) {
+      const data = JSON.parse(String(payload));
+      if (source === "inventory") {
+        for (const [cardUuid, ownedQuantity, finish, edition] of data) {
+          pool.inventory.push({ cardUuid, editionUuid: edition ?? undefined, finish: finish ?? "unspecified", ownedQuantity,
+            cardName: "", updatedAt: "", proxyQuantity: 0 });
+        }
+      } else if (source === "tracking") {
+        const [cardUuid, assignments, loans] = data;
+        pool.tracking.push({ cardUuid, assignments, loans,
+          cardName: "", mightOwn: false, updatedAt: "", revision: 0 });
+      } else {
+        // The compact form omits only default printing and preference fields.
+        for (const [id, available, card_uuid, card_name, quantity, cap, reserved,
+          edition_uuid, finish, set_prefix, collector_number, condition = "Any", language = "Any", accepts_alternatives = 1] of data) {
+          pool.listings.push(mapItem({ id, kind: available ? "available" : "wanted", card_uuid, card_name,
+            edition_uuid, finish, set_prefix, collector_number, quantity, condition, language,
+            accepts_alternatives, updated_at: "" }, reserved));
+          if (cap != null) pool.caps.push({ listingId: id, quantity: cap });
+        }
+      }
+    }
     return eventItems(effectiveBinderItems(pool.inventory, pool.tracking, pool.listings), pool.caps)
       .map(i => ({ ...i, reservedQuantity: 0 }));
   }

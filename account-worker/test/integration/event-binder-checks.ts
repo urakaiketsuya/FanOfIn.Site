@@ -203,6 +203,16 @@ export async function eventBinderChecks(base: Env) {
     assert.ok(result.traders.every(t => t.id !== result.matching!.binderId));
   }
   for (let i = 14; i < 214; i += 20) await seed(i, 20);
+  // Expanded preference fields must survive packing. An incompatible want
+  // must disappear before pagination, even on a page we do not materialize.
+  await db.prepare(`UPDATE binder_items SET finish='nonfoil', condition='NM', language='JP',
+    accepts_alternatives=0, edition_uuid='other' WHERE id='trader-99'`).run();
+  const restricted = (await visitor<EventDirectory>(directory + "/binders/trader-99")).traders[0].items[0];
+  assert.deepEqual([restricted.finish, restricted.condition, restricted.language, restricted.acceptsAlternatives],
+    ["nonfoil", "NM", "JP", false]);
+  assert.equal((await owner<EventDirectory>(matches)).total, 213);
+  await db.prepare(`UPDATE binder_items SET finish='unspecified', condition='Any', language='Any',
+    accepts_alternatives=1, edition_uuid=NULL WHERE id='trader-99'`).run();
   let queries = 0;
   const counted = { ...env, ACCOUNT_DB: {
     prepare(sql: string) { queries++; return db.prepare(sql); },
@@ -214,6 +224,8 @@ export async function eventBinderChecks(base: Env) {
   assert.equal(large.total, 214);
   assert.equal(large.traders.length, 12);
   assert.equal(large.page, 2);
+  assert.ok(large.traders.every(t => t.match?.give[0].quantity === 2 && !t.match.receive.length));
+  assert.doesNotMatch(JSON.stringify(large), /userId|user_id|reservedQuantity|ownedQuantity/);
   const data = await owner<EventDirectory>(matches);
   const event = { slug: data.event.slug, senderBinder: data.matching!.binderId, recipientBinder: data.traders[0].id };
   const offer = { event, lines: [{ binderItemId: b.listingId, quantity: 1 }] };

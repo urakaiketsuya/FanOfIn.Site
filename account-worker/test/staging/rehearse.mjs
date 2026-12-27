@@ -80,20 +80,26 @@ sql(`INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at,last_seen_
 try {
   await gate(404);
   console.log(wrangler("deploy", "--var", "EVENT_BINDERS_ENABLED:true"));
+  // Wait for edge propagation outside the timed waves. Do not retry measured reads.
+  await wait(75000);
   await gate(200);
   assert.equal((await request("", false)).status, 404);
+  const failures = [];
   for (const concurrency of [1,2,4,8]) {
     const results = [];
+    const started = Date.now();
     const start = performance.now();
     for (let offset = 0; offset < 16; offset += concurrency) {
       const wave = await Promise.allSettled(Array.from({ length: concurrency }, (_, i) => measure((offset+i)%4)));
       for (const result of wave) {
-        if (result.status === "rejected") throw result.reason;
-        results.push(result.value);
+        if (result.status === "rejected") failures.push(result.reason);
+        else results.push(result.value);
       }
     }
-    console.log(JSON.stringify({ concurrency, seconds: (performance.now()-start)/1000, results }));
+    console.log(JSON.stringify({ concurrency, started, seconds: (performance.now()-start)/1000, results }));
   }
+  console.log("Response hashes", Object.fromEntries(baseline));
+  if (failures.length) throw new AggregateError(failures, "Chicago requests failed");
 } finally {
   try {
     console.log(wrangler("deploy"));
