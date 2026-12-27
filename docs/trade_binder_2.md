@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Validate production-sized inventories on a staging database before authorizing a Chicago-only pilot. See the Phase 6 handoff below.
+**Next task.** Measure hosted CPU and peak memory and investigate latency at eight concurrent reads before a Chicago-only pilot. See the Phase 6 handoff below.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -303,3 +303,24 @@ Reran the same Chicago rehearsal on the pushed commit and twice on the optimized
 The batch now prepares four statements instead of six. It shares the eligible cards across inventory reads, groups listing and inventory records in bounded arrays, and skips inventory for wanted-only cards. Matching separates independent card IDs while retaining the flow algorithm for competing listings. All response byte counts matched the prior rehearsal, with 200 partners, 40 matches in each direction per partner and all 16,080 entries retained after rollback.
 
 Passed 185 account-worker and 1,281 app tests, local D1 including loans and printing pools, three workspace typechecks and targeted lint. A temporary comparison of 1,000 synthetic inventories against the pushed implementation found identical allocations and matched offers. Next, verify Worker CPU, peak memory and latency under concurrent traffic on staging. Local timing does not establish production capacity.
+
+### Hosted Chicago rehearsal · 2026-12-27
+
+Branch `codex/community-share-previews`, remote verified at `ec5320c50`. Created dedicated Cloudflare Worker and D1 resources named `fanofin-binder-staging`. Applied migrations through 0047 only to the new staging database. The staging entry point authenticates the synthetic viewer and calls the real directory handler. It accepts only Chicago GETs. No public directory, account sign-in or write routes are exposed. Production configuration and data were untouched.
+
+The local and hosted runners share `account-worker/test/integration/chicago-fixture.mjs`. The fixture has 201 synthetic users and 16,080 entries. Only Chicago is published in staging. Four waves of concurrency levels each measured 16 reads evenly divided across the directory, filtered search, first matches page and last matches page. Each batch waited for the slowest request before starting the next. All 64 reads passed with stable response hashes per route, correct totals, page sizes and 40 matches in both directions per partner. Anonymous access returned 404 during testing.
+
+| Concurrent requests | Median client latency | Slowest request | Median directory time | Reads per second |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 429 ms | 596 ms | 183 ms | 2.37 |
+| 2 | 476.5 ms | 651 ms | 187.5 ms | 3.74 |
+| 4 | 529 ms | 716 ms | 307.5 ms | 5.84 |
+| 8 | 1,029.5 ms | 1,195 ms | 580 ms | 6.97 |
+
+Client latency includes reading the response. Worker directory time includes waiting for D1 and excludes authentication and serialization. Neither measurement captures CPU or peak heap. This short run used one synthetic viewer from one client. Moving from four to eight concurrent reads nearly doubled median latency for only 19% more throughput. Investigate D1 wait time and collect Worker resource metrics before deciding pilot capacity. Physical screen-reader checks remain outstanding.
+
+#### Repeat or shut down staging
+
+From `account-worker`, run `npm run typecheck -- --project test/staging/tsconfig.json` and `node test/staging/rehearse.mjs`. The second command deploys to the dedicated staging hostname, uses a ten-minute synthetic session, and redeploys with the gate off in cleanup. Run one rehearsal at a time. The isolated local rehearsal, staging typecheck and targeted lint passed.
+
+If interrupted, run `../node_modules/.bin/wrangler deploy --config wrangler.staging.jsonc` from the same directory to restore the disabled gate. The synthetic session expires automatically. Verify the disabled endpoint and check session and selection counts in staging D1. After this run, disabled version `c6256f98-8e55-4c9f-b401-bbeba6df66bb` returned 404 with the valid session before revocation. A separate remote query confirmed zero sessions, zero trades, 201 users and all 16,080 entries retained for subsequent tests.

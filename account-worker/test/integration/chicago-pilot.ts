@@ -1,3 +1,4 @@
+import { chicagoFixture } from "./chicago-fixture.mjs";
 import assert from "node:assert/strict";
 import { createSessionForUser, type Env } from "../../src/auth";
 import worker from "../../src/index";
@@ -10,20 +11,7 @@ await withLocalD1(async db => {
   const origin = "http://localhost:5173";
   const env = { ACCOUNT_DB: db, ALLOWED_ORIGINS: origin, EVENT_BINDERS_ENABLED: "false" } as Env;
   const directory = "trade/events/ascent-chicago-2027";
-  const rows = (n: number) => `WITH RECURSIVE seq(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM seq WHERE i<${n-1})`;
-  await db.batch([
-    db.prepare(`UPDATE trade_event_catalog SET publication_state='published' WHERE id='2027-03'`),
-    db.prepare(`${rows(201)} INSERT INTO users(id,google_subject,email,display_name,profile_slug,profile_discoverable,created_at,updated_at)
-      SELECT 'p'||i,'p'||i,i||'@test','Pilot '||i,'pilot-'||i,1,'now','now' FROM seq`),
-    db.prepare(`INSERT INTO event_binders(id,user_id,event_id,visibility,updated_at)
-      SELECT id,id,'2027-03','public','now' FROM users`),
-    db.prepare(`${rows(80)} INSERT INTO binder_items(id,user_id,kind,card_uuid,card_name,quantity,updated_at)
-      SELECT id||'-'||i,id,CASE WHEN (id='p0')=(i<40) THEN 'available' ELSE 'wanted' END,
-        'card-'||i,'Pilot card '||i,2,'now' FROM users CROSS JOIN seq`),
-    db.prepare(`INSERT INTO collection_entries(user_id,card_uuid,card_name,owned_quantity,proxy_quantity,updated_at)
-      SELECT user_id,card_uuid,card_name,2,0,'now' FROM binder_items WHERE kind='available'`),
-    db.prepare("INSERT INTO event_binder_entries SELECT user_id,user_id,id,quantity FROM binder_items"),
-  ]);
+  await db.batch(chicagoFixture().map(sql => db.prepare(sql)));
   const cookie = (await createSessionForUser(env, "p0")).cookie.split(";")[0];
   const get = (path: string) => worker.fetch(new Request("http://localhost:8788/v1/" + path,
     { headers: { Origin: origin, Cookie: cookie } }), env);
