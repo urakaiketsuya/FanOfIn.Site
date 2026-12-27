@@ -1,3 +1,4 @@
+import EventBinders from "./EventBinders";
 import CardRarityControls from "../../components/filters/CardRarityControls";
 import { applyRarity, cardRarities, DEFAULT_RARITY_CONTROLS } from "../cards/rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
@@ -224,6 +225,8 @@ function MyBinder() {
           Visibility · {settings.public ? user.profileDiscoverable ? "Public" : "Hidden profile" : "Private"}
         </Button>
         <Button onClick={() => setSheet("preview")}>Public preview</Button>
+        <EventBinders cards={cards} items={visibleItems} collection={collection} refresh={refresh}
+          generalPublic={settings.public && user.profileDiscoverable} discoverable={user.profileDiscoverable} />
       </div>
       {sheet === "settings" && <BinderSettingsSheet initial={settings} discoverable={user.profileDiscoverable}
         onDismiss={() => setSheet(null)} onSaved={saved => {

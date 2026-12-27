@@ -63,9 +63,99 @@ async function trades(page) {
   await tab(page, 'Trades').click();
 }
 
+async function eventJourney({ page, call }) {
+  const sheet = page.getByRole('dialog');
+  const choose = button(sheet, /Ascent Chicago/);
+  const review = button(sheet, 'Review quantities');
+  const quantity = sheet.getByRole('spinbutton', { name: /Event quantity for/ });
+  const read = async () => (await (await call('me/event-binders/2027-03')).json()).binder;
+  async function checkLayout() {
+    assert.equal(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+    const small = await sheet.locator('button:visible, input:visible').evaluateAll(controls =>
+      controls.filter(el => el.offsetHeight < 48 || el.offsetWidth < 48).map(el => el.outerHTML.slice(0, 120)));
+    assert.deepEqual(small, []);
+  }
+
+  await button(page, 'Create event binder').press('Enter');
+  await choose.click();
+  await review.waitFor();
+  assert.ok(await review.isDisabled());
+  assert.equal(await sheet.locator('[aria-pressed=true]').count(), 0);
+  await checkLayout();
+  await sheet.getByLabel('Search listings').fill('no matching listing xyz');
+  await see(sheet, 'No matching listings');
+  await sheet.getByLabel('Search listings').fill('');
+  await button(sheet, /Select .*available/).press('Enter');
+  await review.click();
+  await checkLayout();
+  assert.equal(await quantity.count(), 1);
+  await quantity.fill('4');
+  assert.ok(await button(sheet, 'Preview').isDisabled());
+  await quantity.fill('2');
+  await sheet.getByLabel('Binder title').fill('Chicago trades');
+  await button(sheet, 'Preview').click();
+  await see(sheet, 'Publishing reveals');
+  await checkLayout();
+  assert.equal(await sheet.locator('article').count(), 1);
+  await see(sheet, '2 available');
+  await button(sheet, 'Back').click();
+  await button(sheet, 'Save privately').click();
+  await sheet.waitFor({ state: 'hidden' });
+  const draft = await read();
+  assert.equal(draft.visibility, 'private');
+  assert.equal(draft.title, 'Chicago trades');
+  assert.equal(draft.entries.length, 1);
+
+  await button(page, 'Event binders').click();
+  await choose.click();
+  await button(sheet, /Select .*wanted/).click();
+  await review.click();
+  assert.equal(await quantity.first().inputValue(), '2');
+  await sheet.getByLabel('Binder title').fill('Sh1t');
+  await button(sheet, 'Preview').click();
+  await button(sheet, 'Publish binder').click();
+  await see(sheet, 'blocked language');
+  assert.equal((await read()).visibility, 'private');
+  await button(sheet, 'Back').click();
+  assert.equal(await quantity.count(), 2);
+  await sheet.getByLabel('Binder title').fill('Chicago trades');
+  await button(sheet, 'Preview').click();
+  await button(sheet, 'Publish binder').click();
+  await sheet.waitFor({ state: 'hidden' });
+  const published = await read();
+  assert.equal(published.visibility, 'public');
+  assert.equal(published.id, draft.id);
+  assert.deepEqual(Object.fromEntries(published.items.map(item => [item.kind, item.quantity])), { available: 2, wanted: 1 });
+  assert.equal((await (await call('me/binder')).json()).settings.public, false);
+  await button(page, 'Event binders').click();
+  await button(sheet, /Ascent Auckland/).click();
+  await button(sheet, /Select .*available/).click();
+  await button(sheet, 'Add to general binder').click();
+  await sheet.getByRole('combobox', { name: 'List', exact: true }).selectOption('wanted');
+  const search = sheet.getByRole('combobox', { name: 'Search cards' });
+  await search.fill(cards[2].name);
+  await sheet.getByRole('listbox').getByText(cards[2].name, { exact: true }).first().click();
+  await button(sheet, 'Add card').click();
+  const added = button(sheet, 'Select ' + cards[2].name);
+  await added.waitFor();
+  assert.equal(await added.getAttribute('aria-pressed'), 'false');
+  assert.equal(await sheet.locator('[aria-pressed=true]').count(), 1);
+  await added.click();
+  await review.click();
+  await button(sheet, 'Save privately').click();
+  await sheet.waitFor({ state: 'hidden' });
+  const auckland = (await (await call('me/event-binders/2027-01')).json()).binder;
+  assert.equal(auckland.items.find(item => item.kind === 'wanted').cardName, cards[2].name);
+  assert.equal((await read()).visibility, 'public');
+  console.log('Event creation, validation, private save and publication passed at', page.viewportSize().width);
+}
+
 async function journey(browser, env) {
+  await env.ACCOUNT_DB.prepare("UPDATE trade_event_catalog SET publication_state='published' WHERE city IN ('Chicago','Auckland')").run();
   const alice = await openBinder(browser, env, 'alice', 0, 360);
   const bruno = await openBinder(browser, env, 'bruno', 1, 1280);
+  await eventJourney(alice);
+  await eventJourney(bruno);
   const a = alice.page;
   const b = bruno.page;
   assert.equal((await bruno.call('binders/alice')).status, 404);
@@ -140,6 +230,7 @@ try {
   browser = await chromium.launch();
   await journey(browser, {
     ACCOUNT_DB: await runtime.getD1Database('ACCOUNT_DB'), ALLOWED_ORIGINS: origin,
+    EVENT_BINDERS_ENABLED: 'true',
     WRITE_RATE_LIMITER: { limit: async () => ({ success: true }) },
   });
   console.log('Two-account binder acceptance passed.');

@@ -4,7 +4,7 @@
 
 A player going to Ascent Chicago should be able to choose what to bring, find someone at that event who wants those cards, see what they can get in return, and record how the trade went.
 
-This is a reconstruction from product decisions, the supplied Worlds 2027 schedule and the existing GitHub code. The phase order, routes, data model and outcome labels below are proposed. Phase 1 passed local acceptance on 2026-12-27. Check for recovered work before duplicating it. Keep one canonical document if an uppercase copy resurfaces.
+This is a reconstruction from product decisions, the supplied Worlds 2027 schedule and the existing GitHub code. The phase order, routes, data model and outcome labels below are proposed. Phases 1 and 2 passed local acceptance on 2026-12-27. Check for recovered work before duplicating it. Keep one canonical document if an uppercase copy resurfaces.
 
 ## Product decisions
 
@@ -35,7 +35,7 @@ This is a reconstruction from product decisions, the supplied Worlds 2027 schedu
 
 - [x] Add an event catalog with stable ID, unique slug, name, season, region, city, month, optional exact times and timezone, and publication state. Upsert by stable ID. Keep dates nullable until confirmed.
 - [x] Add one event binder per owner and event, private by default. Store optional display title, visibility and updated time. Each entry references an owned available or wanted listing with a positive event quantity. Enforce uniqueness per binder and listing.
-- [ ] From "Create event binder", select the event, choose existing entries or add new ones, review quantities, preview and publish. Starting from the general binder requires explicit selection. Explain that publishing reveals event participation.
+- [x] From "Create event binder", select the event, choose existing entries or add new ones, review quantities, preview and publish. Starting from the general binder requires explicit selection. Explain that publishing reveals event participation.
 - [x] Reuse inventory across events. An event quantity caps what is shown. It never creates additional copies or reserves inventory. For available items show the lesser of the cap and current unreserved tradable quantity, floored at zero. Subtract reservations only once. Revalidate on every write and offer acceptance.
 - [x] Support unpublish, leave and archive. Hide deleted or unavailable entries. Retain existing trade records. Require ownership on every write and reject cross-account listing IDs.
 
@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Build the owner creation, review and publication flow using the event binder APIs.
+**Next task.** Phase 3 public event pages and directory reads, starting with server-side visibility and block checks.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -176,6 +176,14 @@ On `codex/community-share-previews`, the authenticated worker routes require mig
 | PATCH /{eventId} | Set visibility to private or archived without changing selections, even if reserved. Use PUT to republish. |
 | DELETE /{eventId} | Leave the event. Keep general listings and trade history. |
 
-Use the catalog ID for owner requests. Archived catalog events are read-only. Public directories and event-scoped offers remain in Phases 3 and 4. The owner UI remains the next Phase 2 task.
+Use the catalog ID for owner requests. Archived catalog events are read-only. Public directories and event-scoped offers remain in Phases 3 and 4.
 
 Verification included 184 worker tests, app/shared/account typechecks and `npm run test:d1` in account-worker. Two authenticated local sessions exercised the routes on a disposable database. Chicago and Auckland both showed one foil before acceptance, zero while reserved and one after cancellation. The test also checked authorization, feature rollback, concurrent retries and cascading entry deletion. D1 counts cascades in affected rows, so general listing deletion now treats zero affected rows as missing. No UI changes.
+
+### Phase 2 creation and publication · 2026-12-27
+
+On `codex/community-share-previews`, `EventBinders.tsx` opens from My binder in `TradingBinder.tsx` when the owner catalog returns events. New event selections start empty. Adding a general listing saves it separately, preserving the event draft without selecting the new card. Review sets per-event quantities and an optional title. Save privately or preview before publishing. Publication records the event visibility on the worker. Public browsing comes in Phase 3.
+
+The previous API commit is `decf4d376`. No new migrations. Keep the worker flag off until a pilot is ready. To test locally, run the app at localhost:5173 and use `node --import tsx scripts/check-trade-binder.mjs`. Only that temporary database enables Chicago and Auckland.
+
+Chromium at 360px and 1280px covered explicit selection, empty search, quantity bounds, reopening a private draft, rejecting a blocked title, correcting it and publishing, adding a wanted listing, keeping the general binder private, keyboard selection, touch targets and overflow. Controlled responses also covered empty listings, network failure, keeping and discarding edits. Preview captures with fixture account data and catalog art are available for [mobile](trade-binder-phase2/preview-360.png) and [desktop](trade-binder-phase2/preview-1280.png). App typecheck, targeted lint and 41 focused tests passed.
