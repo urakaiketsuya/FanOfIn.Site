@@ -1,3 +1,4 @@
+import { observeChicago } from "../../lib/chicagoFunnel";
 import PrivateOutcomeSheet from "./PrivateOutcomeSheet";
 import OfferComposer from "./OfferComposer";
 import { useEffect, useState } from "react";
@@ -52,6 +53,12 @@ function DirectoryPage({ slug, binderId, query }: { slug?: string; binderId?: st
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   useDocumentTitle(result && "event" in result ? result.event.name + " · Trade events" : "Trade events");
+
+  const chicagoViewer = !binderId && result && "event" in result && result.event.slug === "ascent-chicago-2027"
+    ? result.viewer : undefined;
+  useEffect(() => {
+    if (chicagoViewer) return observeChicago(chicagoViewer !== "visitor", accountApi.chicagoInteraction);
+  }, [chicagoViewer]);
 
   useEffect(() => {
     let generation = 0;

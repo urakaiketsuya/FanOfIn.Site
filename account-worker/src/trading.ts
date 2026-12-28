@@ -1,3 +1,4 @@
+import { chicagoOutcome } from "./chicagoFunnel";
 import { assertAllowedText } from "./content-policy";
 import { eventPartner } from "./eventDirectory";
 import type { BinderMerge, EventContext } from "@gatcg/shared";
@@ -192,6 +193,7 @@ export async function createTrade(env: Env, user: AuthUser, value: unknown): Pro
     env.ACCOUNT_DB.prepare("INSERT INTO trade_revisions (trade_id, revision_number, proposer_user_id, message, lines_json, created_at) VALUES (?, 1, ?, ?, ?, ?)").bind(id, user.id, message, JSON.stringify(lines), now),
     env.ACCOUNT_DB.prepare("INSERT INTO trade_events (id, trade_id, actor_user_id, event_type, created_at) VALUES (?, ?, ?, 'sent', ?)").bind(crypto.randomUUID(), id, user.id, now),
   ]);
+  if (event?.slug === "ascent-chicago-2027") await chicagoOutcome(env, value, "proposal");
   return { id };
 }
 

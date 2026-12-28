@@ -1,3 +1,4 @@
+import { chicagoOutcome } from "./chicagoFunnel";
 import type { BinderItem, EventBinderInput, EventBinderSelection, OwnerEventBinder, TradeEventSummary } from "@gatcg/shared";
 import type { AuthUser, Env } from "./auth";
 import { normalizeDisplayText } from "./content-policy";
@@ -82,6 +83,7 @@ export async function saveEventBinder(env: Env, user: AuthUser, eventId: string,
     return { ...entry, updatedAt: item.updatedAt, reserved: item.reservedQuantity };
   });
 
+  const candidate = crypto.randomUUID();
   // Replace the complete selection atomically. The unique owner/event key retains the
   // binder ID across retries. Failed guards violate NOT NULL and roll back the batch.
   try {
@@ -90,7 +92,7 @@ export async function saveEventBinder(env: Env, user: AuthUser, eventId: string,
         VALUES (?,?,(SELECT id FROM trade_event_catalog WHERE id=? AND publication_state='published'),?,?,?)
         ON CONFLICT(user_id,event_id) DO UPDATE SET title=excluded.title,
           visibility=excluded.visibility, updated_at=excluded.updated_at`)
-        .bind(crypto.randomUUID(), user.id, eventId, title, visibility, new Date().toISOString()),
+        .bind(candidate, user.id, eventId, title, visibility, new Date().toISOString()),
       db.prepare(`DELETE FROM event_binder_entries WHERE user_id=? AND binder_id=(
         SELECT id FROM event_binders WHERE user_id=? AND event_id=?)`).bind(user.id, user.id, eventId),
       db.prepare(`INSERT INTO event_binder_entries(user_id,binder_id,listing_id,quantity)
@@ -108,6 +110,7 @@ export async function saveEventBinder(env: Env, user: AuthUser, eventId: string,
     if (error instanceof Error && /NOT NULL constraint failed: (event_binders.event_id|event_binder_entries.listing_id)/.test(error.message)) throw changed();
     throw error;
   }
+  if (eventId === "2027-03") await chicagoOutcome(env, value, { candidate, publish: visibility === "public" });
 }
 
 // Privacy reductions must still work when every selected copy is reserved.

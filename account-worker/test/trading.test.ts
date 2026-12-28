@@ -334,3 +334,51 @@ test("wanted entries need no inventory, and invalid updates cannot publish or er
   await assert.rejects(save({ entries: [entry], title: "Sh1t" }));
   assert.deepEqual(await f.read("2027-01"), original);
 });
+
+test("Chicago conversion credits successful inserts once, never edits, retries or failed saves", async t => {
+  const { chicagoInteraction, chicagoOutcome } = await import("../src/chicagoFunnel");
+  const f = eventFixture(3);
+  t.after(() => f.db.close());
+  f.env.EVENT_BINDERS_ENABLED = "true";
+  f.db.exec(readFileSync(new URL("../migrations/0048_chicago_funnel.sql", import.meta.url), "utf8"));
+  const visit = { chicagoVisit: crypto.randomUUID(), stage: "visit" };
+  const totals = () => Object.values(f.db.prepare("SELECT count(*),count(signed_in),count(started),count(created),count(published),count(proposed) FROM chicago_funnel").get()!);
+  const save = (visibility: string, quantity: number, key = visit.chicagoVisit) =>
+    saveEventBinder(f.env, f.owner, "2027-03", { chicagoVisit: key, visibility, entries: [{ listingId: "item0", quantity }] });
+  await assert.rejects(chicagoInteraction(f.env, { ...visit, stage: "created" }, true));
+  await assert.rejects(chicagoInteraction(f.env, { ...visit, chicagoVisit: "invalid" }, true));
+  await chicagoInteraction(f.env, visit, false);
+  await chicagoInteraction(f.env, visit, false);
+  await chicagoInteraction(f.env, { ...visit, stage: "start" }, false);
+  assert.deepEqual(totals(), [1,0,0,0,0,0]);
+  await chicagoInteraction(f.env, { ...visit, stage: "start" }, true);
+  await assert.rejects(save("public", 99));
+  assert.deepEqual(totals(), [1,1,1,0,0,0]);
+  await save("private", 1);
+  await save("private", 1);
+  assert.deepEqual(totals(), [1,1,1,1,0,0]);
+  await save("public", 1);
+  await chicagoOutcome(f.env, visit, "proposal");
+  const other = { ...visit, chicagoVisit: crypto.randomUUID() };
+  await chicagoInteraction(f.env, other, true);
+  await save("public", 1, other.chicagoVisit);
+  assert.deepEqual(totals(), [2,2,1,1,1,1]);
+  await chicagoInteraction(f.env, { ...visit, chicagoVisit: crypto.randomUUID() }, false, Date.now()+3*86400000);
+  assert.deepEqual(totals(), [1,0,0,0,0,0]);
+});
+
+test("pilot funnel report uses unique converting browsers and bounds late outcomes", t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("../migrations/0048_chicago_funnel.sql", import.meta.url), "utf8"));
+  const sql = readFileSync(new URL("../../scripts/chicago-funnel.sql", import.meta.url), "utf8")
+    .replace("unixepoch('now')", "unixepoch('2026-12-30')");
+  const report = () => db.prepare(sql).get()!;
+  assert.equal(report().creation_pct, null);
+  const end = Date.parse("2026-12-29T17:56:06Z");
+  const add = db.prepare("INSERT INTO chicago_funnel(visit,visited,created) VALUES(?,?,?)");
+  add.run("a", end-6000000, end-500);
+  add.run("b", end-10000, end+1000);
+  add.run("c", end+1000, null);
+  assert.deepEqual(Object.values(report()), [2,0,0,1,0,0,50,1,1]);
+});

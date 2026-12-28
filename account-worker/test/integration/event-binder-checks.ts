@@ -44,10 +44,15 @@ export async function eventBinderChecks(base: Env) {
   assert.deepEqual(catalog.events.map(event => event.city), ["Auckland", "Chicago"]);
   const { id: listingId } = await owner<{ id: string }>("binder/items", "POST",
     { cardUuid: "card", cardName: "Card", kind: "available", finish: "foil", quantity: 1 }, 201);
-  const draft = { entries: [{ listingId, quantity: 1 }] };
+  const chicagoVisit = crypto.randomUUID();
+  const interaction = "trade/chicago-interaction";
+  await (await client())(interaction, "POST", { chicagoVisit, stage: "visit" });
+  await owner(interaction, "POST", { chicagoVisit, stage: "start" });
+  const draft = { chicagoVisit, entries: [{ listingId, quantity: 1 }] };
   const read = async (path: string) => (await owner<{ binder: OwnerEventBinder }>(path)).binder;
   await Promise.all([owner(chicago, "PUT", draft), owner(chicago, "PUT", draft)]);
   await owner(auckland, "PUT", draft);
+  assert.equal(await db.prepare("SELECT count(created) FROM chicago_funnel").first("count(created)"), 1);
   const first = await read(chicago);
   assert.equal(first.visibility, "private");
   await partner(chicago, "GET", undefined, 404);
@@ -60,6 +65,7 @@ export async function eventBinderChecks(base: Env) {
   assert.equal(published.title, "My cards");
   assert.equal(published.visibility, "public");
 
+  assert.equal(await db.prepare("SELECT count(*) n FROM chicago_funnel WHERE started IS NOT NULL AND published IS NOT NULL").first("n"), 1);
   const visitor = await client();
   const index = "trade/events", directory = index + "/ascent-chicago-2027";
   const direct = directory + "/binders/" + first.id;
@@ -266,11 +272,13 @@ export async function eventBinderChecks(base: Env) {
     [b.listingId, a.listingId]);
   const data = await owner<EventDirectory>(matches);
   const event = { slug: data.event.slug, senderBinder: data.matching!.binderId, recipientBinder: data.traders[0].id };
-  const offer = { event, lines: [{ binderItemId: b.listingId, quantity: 1 }] };
+  const offer = { chicagoVisit: crypto.randomUUID(), event, lines: [{ binderItemId: b.listingId, quantity: 1 }] };
   await owner("trades", "POST", { event, lines: [{ binderItemId: a.listingId, quantity: 2 }] }, 409);
   await owner("trades", "POST", { ...offer, message: "Sh1t" }, 400);
+  await owner("trade/chicago-interaction", "POST", { chicagoVisit: offer.chicagoVisit, stage: "visit" });
   const send = () => owner<{id:string}>("trades", "POST", offer, 201);
   const offers = await Promise.all([send(), send()]);
+  assert.equal(await db.prepare("SELECT count(proposed) n FROM chicago_funnel").first("n"), 1);
   const responses = await Promise.all(offers.map(async offer => {
     let code = 0;
     await partner("trades/" + offer.id, "PATCH", { status: "accepted" }, value => { code = value; });

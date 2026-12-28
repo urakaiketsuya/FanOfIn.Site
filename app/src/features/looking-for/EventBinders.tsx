@@ -1,3 +1,4 @@
+import { startChicago } from "../../lib/chicagoFunnel";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { finishLabel, type BinderItem, type Card, type CollectionEntry, type EventBinderVisibility, type OwnerEventBinder, type TradeEventSummary } from "@gatcg/shared";
@@ -53,6 +54,7 @@ export default function EventBinders(props: Props) {
         event.binderVisibility ? accountApi.eventBinder(event.id) : undefined,
         refresh(),
       ]);
+      if (event.id === "2027-03" && !event.binderVisibility) startChicago(accountApi.chicagoInteraction);
       setSelection({ event, binder: result?.binder });
     } catch (reason) {
       setError(message(reason));
