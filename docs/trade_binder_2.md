@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Keep Chicago disabled until a denser multi-viewer workload and physical screen-reader checks are complete. See the latest D1 comparison below. See the Phase 6 handoff below.
+**Next task.** Hold the Chicago pilot. Reduce full-event reads for searches and dense matches and rerun the workload comparisons below. Physical screen-reader checks remain open.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -408,3 +408,30 @@ Prior higher-rate latency covers successful reads only and the prior window stop
 All 188 account-worker tests, the extended local D1 suite, production and staging typechecks and targeted lint passed. Disabled version `98feb700-f310-440e-9083-d1af09bbd9ec` returned 404. A separate D1 check confirmed zero sessions, zero trades, 201 users and 16,080 selections. Production was unchanged.
 
 The previous overload was not reproduced with this mix. Seven of eight viewers have only one partner. Before enabling the pilot, repeat with multiple viewers who each have many partners and a search-heavy mix. Keep the physical screen-reader check on the rollout list.
+
+### Chicago traffic and inventory stress tests · 2026-12-27
+
+Branch `codex/community-share-previews` pushed and verified through `42b6ad3ed`. Staging harness only, no new schema. Both scenarios keep eight simultaneous synthetic accounts, 201 users, 16,080 selections, the same 60-second pacing windows and the stop after three overloaded waves. Run separately from `account-worker` with the staging database idle.
+
+- `node test/staging/rehearse.mjs --search-heavy` retains the original inventory. Six of eight reads per wave use search (card text, available and wanted), with two first-page match reads. Each response checks the card name and any requested listing kind.
+- `node test/staging/rehearse.mjs --dense` retains the original route mix. A staging-only D1 import moves p1–p7 to the same side as p0, giving each of the eight accounts 193 mutual partners, 40 offers in each direction and a one-trader page 17. The other 193 accounts stay unchanged. The runner verifies the layout before and after each change.
+- If interrupted, disable the staging gate as described above. After the synthetic sessions expire, use `node test/staging/rehearse.mjs --restore-layout` only if the dense layout remains. The command requires an exact match to the dense fixture checks before reverting it.
+
+Costs are the mean D1 rows read and SQL duration across the four directory statements per successful response. Session lookup is excluded. Rejected requests lack cost counters and are excluded from cost and latency statistics. Rate targets describe the schedule. A run that stops early does not establish sustained capacity.
+
+#### Hosted results and pilot decision
+
+| Scenario | Target reads/s | Successful | D1 overloads | Mean rows/read | Mean SQL ms | Median client ms | p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous mixed baseline | 4 | 240/240 | 0 | 91,543 | 40.48 | 417.5 | 561 |
+| Search-heavy | 4 | 240/240 | 0 | 190,974 | 85.56 | 781 | 972 |
+| Dense matches | 4 | 240/240 | 0 | 169,689 | 81.16 | 773 | 977 |
+| Previous mixed baseline | 8 | 480/480 | 0 | 92,311 | 41.68 | 418 | 580 |
+| Search-heavy | 8 | 76/88 | 12 | 192,873 | 87.43 | 826 | 1,002 |
+| Dense matches | 8 | 62/80 | 18 | 171,463 | 79.12 | 662 | 1,012 |
+
+The lower-rate windows completed. Search-heavy reads averaged 2.09 times the previous row cost and dense reads 1.85 times. At the higher rate, search-heavy version `618564e8-fa1c-4ae6-a53a-e19c19a7792e` rejected 3, 4 and 5 reads in waves 9–11 and stopped at 10.61 seconds. Dense version `6b5979cf-977f-49c9-ac92-a7ddd1b9d37e` rejected 2, 8 and 8 reads in waves 8–10 and stopped at 9.17 seconds. Each run observed all 32 viewer/query combinations. Counts come from the explicit D1 overload response marker. The sampled traces captured 6 and 14 HTTP 503s respectively. Both test commands exited nonzero after cleanup as intended.
+
+**Hold Chicago.** Search still reads 235,385 rows per success. A dense match page reads 214,030, even on the one-result last page. Prioritize reducing full-event listing and inventory retrieval for both workloads while keeping availability, blocks and visibility current. Repeat both windows before considering a pilot. A single passing minute at four reads/s does not establish a safe production limit.
+
+All 190 account-worker tests, staging typecheck and targeted lint passed. The SQLite regression checks exact restoration of the synthetic listings, collection and selections. Final disabled version `ad76e9e6-835f-409a-adc1-7b85cc46a6ce` returned 404. The runner verified the original layout. A separate D1 read confirmed 201 users, 16,080 entries, zero sessions, zero trades and the original single offer for card-0. No production changes.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sustainedReads, summary } from "./staging/sustained.mjs";
+import { directoryCosts, sustainedReads, summary } from "./staging/sustained.mjs";
 
 function clock() {
   let time = 0;
@@ -50,4 +50,11 @@ test("a failed identity check ends the run after the outstanding wave settles", 
     return { ms: 50 };
   }, clock()), /wrong account/);
   assert.equal(completed, 7);
+});
+
+test("D1 averages exclude overloads and missing measurements", () => {
+  const empty = [{ overload: true }, { rowsRead: 10 }];
+  assert.deepEqual(directoryCosts(empty), { samples: 0, meanRowsRead: null, meanSqlMs: null });
+  assert.deepEqual(directoryCosts([...empty, { rowsRead: 30, sqlMs: 4 }, { rowsRead: 60, sqlMs: 7 }]),
+    { samples: 2, meanRowsRead: 45, meanSqlMs: 5.5 });
 });

@@ -9,6 +9,14 @@ export function summary(results, seconds) {
     p95: times[Math.ceil(n * 0.95) - 1] ?? null, max: times.at(-1) ?? null };
 }
 
+// Failed requests do not return batch metadata. Never attribute zero cost to them.
+export function directoryCosts(results) {
+  const measured = results.filter(r => !r.overload && Number.isFinite(r.rowsRead) && Number.isFinite(r.sqlMs));
+  const mean = field => measured.length
+    ? measured.reduce((sum, r) => sum + r[field], 0) / measured.length : null;
+  return { samples: measured.length, meanRowsRead: mean("rowsRead"), meanSqlMs: mean("sqlMs") };
+}
+
 // One outstanding read per account. Start the next wave only after all eight
 // settle and the pacing interval expires. Never catch up or retry failures.
 export async function sustainedReads(measure, { now = () => performance.now(), wait = sleep, report = console.log } = {}) {
@@ -31,7 +39,7 @@ export async function sustainedReads(measure, { now = () => performance.now(), w
       await wait(Math.max(0, interval - (now() - sent)));
     }
     const stats = summary(results, (now() - start) / 1000);
-    report(JSON.stringify({ interval, overloadedWaves, stats }));
+    report(JSON.stringify({ interval, overloadedWaves, stats, costs: directoryCosts(results) }));
     overloads += stats.overloads;
     if (overloadedWaves >= 3) break;
   }

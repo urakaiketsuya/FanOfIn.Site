@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { layoutChange, layoutQuery, validLayout } from "./dense.mjs";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { sustainedReads } from "./sustained.mjs";
 import { chicagoFixture } from "../integration/chicago-fixture.mjs";
@@ -38,21 +41,47 @@ assert.deepEqual(counts(), expected);
 console.log("Verified staging fixture", expected);
 
 // Only the hash reaches Wrangler. The session also expires if the runner is interrupted.
-const sustained = process.argv.includes("--sustained");
+const searchHeavy = process.argv.includes("--search-heavy");
+const dense = process.argv.includes("--dense");
+assert.ok(!(dense && searchHeavy), "Run one scenario at a time");
+const sustained = dense || searchHeavy || process.argv.includes("--sustained");
+function setLayout(target) {
+  const dir = mkdtempSync(join(tmpdir(), "chicago-staging-"));
+  try {
+    const file = join(dir, "layout.sql");
+    writeFileSync(file, layoutChange(target));
+    // A single remote import keeps both fixture changes together.
+    wrangler("d1", "execute", name, "--remote", "--file", file, "--yes");
+    assert.deepEqual(sql(layoutQuery(target))[0], validLayout);
+    console.log("Verified fixture layout", target ? "dense" : "original");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+assert.equal(sql("SELECT count(*) n FROM sessions")[0].n, 0, "Staging sessions already exist");
+if (process.argv.includes("--restore-layout")) {
+  assert.deepEqual(sql(layoutQuery(true))[0], validLayout);
+  setLayout(false);
+  process.exit(0);
+}
+assert.deepEqual(sql(layoutQuery(false))[0], validLayout);
+console.log("Scenario", dense ? "dense" : searchHeavy ? "search-heavy" : "original");
 const sessions = Array.from({ length: sustained ? 8 : 1 }, (_, i) => {
   const token = randomBytes(32).toString("hex");
   return { id: randomUUID(), viewer: "p" + i, token, hash: createHash("sha256").update(token).digest("hex") };
 });
 const now = new Date().toISOString(), expires = new Date(Date.now() + 600000).toISOString();
-const queries = ["", "?kind=available&q=pilot+card", "?matches=1", "?matches=1&page=17"];
+const queries = searchHeavy
+  ? ["?q=pilot+card+1", "?kind=available&q=pilot+card", "?matches=1", "?kind=wanted&q=pilot+card"]
+  : ["", "?kind=available&q=pilot+card", "?matches=1", "?matches=1&page=17"];
 async function request(query, signed = true, account = 0) {
   const start = performance.now();
   const response = await fetch(url + query, { redirect: "error", signal: AbortSignal.timeout(30000),
     headers: signed ? { Cookie: "fanofin_session=" + sessions[account].token } : {} });
   const body = await response.text();
   return { status: response.status, overload: response.headers.get("X-Staging-D1-Overload") === "1", body, elapsed: Math.round(performance.now()-start),
-    rowsRead: Number(response.headers.get("X-Staging-Rows-Read")),
-    sqlMs: Number(response.headers.get("X-Staging-SQL-Ms")),
+    rowsRead: Number(response.headers.get("X-Staging-Rows-Read") ?? NaN),
+    sqlMs: Number(response.headers.get("X-Staging-SQL-Ms") ?? NaN),
     server: Number(response.headers.get("server-timing")?.split("dur=")[1]) };
 }
 async function gate(status) {
@@ -71,14 +100,25 @@ async function measure(index, account = 0) {
   const viewer = sessions[account].viewer;
   assert.equal(r.status, 200, r.body.slice(0, 150));
   const data = JSON.parse(r.body);
-  const single = account !== 0 && index >= 2;
-  assert.equal(data.total, single ? 1 : index >= 2 ? 200 : 201);
-  assert.equal(data.page, !single && index === 3 ? 17 : 1);
-  assert.equal(data.traders.length, single ? 1 : index === 3 ? 8 : 12);
-  if (index >= 2) for (const t of data.traders) {
+  const params = new URLSearchParams(queries[index]);
+  const matching = params.has("matches");
+  const single = !dense && account !== 0 && matching;
+  const last = !single && params.has("page");
+  assert.equal(data.total, single ? 1 : matching ? (dense ? 193 : 200) : 201);
+  assert.equal(data.page, last ? 17 : 1);
+  assert.equal(data.traders.length, single ? 1 : last ? (dense ? 1 : 8) : 12);
+  if (params.has("q")) for (const t of data.traders) {
+    assert.ok(t.items.length > 0);
+    for (const item of t.items) {
+      assert.ok(item.cardName.toLowerCase().includes(params.get("q")));
+      if (params.has("kind")) assert.equal(item.kind, params.get("kind"));
+    }
+  }
+  if (matching) for (const t of data.traders) {
     assert.equal(data.matching.binderId, viewer);
     assert.notEqual(t.id, viewer);
     if (single) assert.equal(t.id, "p0");
+    if (dense) assert.ok(!/^p[0-7]$/.test(t.id));
     assert.ok(t.match.give.every(line => line.id.startsWith(viewer + "-")));
     assert.ok(t.match.receive.every(line => line.id.startsWith(t.id + "-")));
     assert.equal(t.match.give.length, 40);
@@ -95,6 +135,7 @@ sql(`INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at,last_seen_
     `('${id}','${viewer}','${hash}','${expires}','${now}','${now}','${now}')`).join(",")}`);
 try {
   await gate(404);
+  if (dense) setLayout(true);
   console.log(wrangler("deploy", "--var", "EVENT_BINDERS_ENABLED:true"));
   // Wait for edge propagation outside the timed waves. Do not retry measured reads.
   await wait(75000);
@@ -130,6 +171,8 @@ try {
     const ids = sessions.map(s => `'${s.id}'`).join(",");
     sql(`DELETE FROM sessions WHERE id IN (${ids})`);
     assert.equal(sql(`SELECT COUNT(*) n FROM sessions WHERE id IN (${ids})`)[0].n, 0);
+    if (dense && sql(layoutQuery(false))[0].listings !== validLayout.listings) setLayout(false);
+    assert.deepEqual(sql(layoutQuery(false))[0], validLayout);
   }
   assert.deepEqual(counts(), expected);
   console.log("Staging disabled, test session removed and entries preserved.");
