@@ -16,7 +16,15 @@ await withLocalD1(async db => {
       method:body ? "POST" : "GET",
       headers:{ Cookie:cookies[index], ...(marker && {"X-Staging-Mixed":"1"}) },
       body:JSON.stringify(body),
-    }),env);
+    }),env).then(response => {
+      if ([200,409].includes(response.status)) {
+        const written = Number(response.headers.get("X-Staging-Rows-Written"));
+        assert.ok(Number(response.headers.get("X-Staging-Rows-Read")) > 0);
+        if (body && response.status===200) assert.ok(written>0);
+        else assert.equal(written,0);
+      }
+      return response;
+    });
   }
   async function available() {
     const response = await call(2,"/binders/m0");

@@ -1,3 +1,4 @@
+import { levels, sparseLayout } from "./sparse.mjs";
 import { seedMixed, cleanupMixed, runMixed } from "./mixed.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -33,14 +34,19 @@ const counts = () => sql(`SELECT (SELECT count(*) FROM users) users,
   (SELECT count(*) FROM event_binder_entries) entries,
   (SELECT group_concat(id) FROM trade_event_catalog WHERE publication_state='published') published`)[0];
 const expected = { users: 201, entries: 16080, published: "2027-03" };
-const mixed = process.argv.includes("--mixed");
+const paced = process.argv.includes("--sparse-paced");
+const sparse = paced || process.argv.includes("--sparse");
+const mixed = sparse || process.argv.includes("--mixed");
 if (mixed) assert.equal(process.argv.length,3);
 const before = counts();
 if (process.argv.includes("--restore-mixed")) {
   assert.equal(process.argv.length, 3);
-  assert.deepEqual(before, { ...expected, users: 209, entries: 16144 });
+  const extra = (16144-before.entries)/72;
+  assert.ok(levels.includes(extra));
+  assert.deepEqual(before, { ...expected, users: 209, entries: 16144-72*extra });
   assert.equal(sql("SELECT count(*) n FROM users WHERE id GLOB 'm[0-7]' AND google_subject='mixed-'||id")[0].n, 8);
   assert.equal(sql("SELECT count(*) n FROM sessions WHERE expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')")[0].n, 0);
+  if (extra) restoreSparse(sparseLayout(extra));
   restoreMixed();
   process.exit(0);
 }
@@ -79,7 +85,7 @@ if (process.argv.includes("--restore-layout")) {
   process.exit(0);
 }
 assert.deepEqual(sql(layoutQuery(false))[0], validLayout);
-console.log("Scenario", mixed ? "mixed" : dense ? "dense" : searchHeavy ? "search-heavy" : "original");
+console.log("Scenario", sparse ? process.argv[2] : mixed ? "mixed" : dense ? "dense" : searchHeavy ? "search-heavy" : "original");
 const sessions = Array.from({ length: sustained ? 8 : 1 }, (_, i) => {
   const token = randomBytes(32).toString("hex");
   return { id: randomUUID(), viewer: (mixed ? "m" : "p") + i, token, hash: createHash("sha256").update(token).digest("hex") };
@@ -96,6 +102,8 @@ async function request(query, signed = true, account = 0, mutation) {
   const body = await response.text();
   return { status: response.status, overload: response.headers.get("X-Staging-D1-Overload") === "1", body, elapsed: Math.round(performance.now()-start),
     rowsRead: Number(response.headers.get("X-Staging-Rows-Read") ?? NaN),
+    rowsWritten: Number(response.headers.get("X-Staging-Rows-Written") ?? NaN),
+    partial: response.headers.get("X-Staging-Partial")==="true",
     sqlMs: Number(response.headers.get("X-Staging-SQL-Ms") ?? NaN),
     server: Number(response.headers.get("server-timing")?.split("dur=")[1]) };
 }
@@ -175,7 +183,27 @@ async function rehearse() {
     await wait(75000);
     await gate(200);
     assert.equal((await request("", false)).status, 404);
-    if (mixed) {
+    if (sparse) {
+      const waves = paced ? 30 : 60;
+      const offers = 2 * (waves/3 - 1);
+      for (const extra of paced ? levels.slice(1) : levels) {
+        console.log("Sparse binders",8+extra);
+        const layout = extra && sparseLayout(extra);
+        if (layout) {
+          assert.deepEqual(sql(layout.check)[0],layout.before);
+          importFixture(layout.seed.join(";\n")+";");
+        }
+        try {
+          if (layout) assert.deepEqual(sql(layout.check)[0],layout.after);
+          await runMixed(request,waves,paced ? 2000 : 1000);
+          assert.deepEqual(sql("SELECT count(*) n, sum(status='cancelled') cancelled, (SELECT count(*) FROM trade_card_reservations) reserved FROM trades")[0],
+            {n:offers,cancelled:offers,reserved:0});
+          sql(cleanupMixed[0]);
+        } finally {
+          if (layout) restoreSparse(layout);
+        }
+      }
+    } else if (mixed) {
       await runMixed(request);
       assert.deepEqual(sql("SELECT count(*) n, sum(status='cancelled') cancelled, (SELECT count(*) FROM trade_card_reservations) reserved FROM trades")[0],
         {n:118,cancelled:118,reserved:0});
@@ -233,4 +261,10 @@ function restoreMixed() {
   assert.deepEqual(sql(layoutQuery(false))[0], validLayout);
   assert.equal(sql("SELECT count(*) n FROM sessions")[0].n, 0);
   console.log("Mixed accounts removed and baseline restored.");
+}
+
+function restoreSparse(layout) {
+  assert.deepEqual(sql(layout.check)[0],layout.after);
+  importFixture(layout.restore.join(";\n")+";");
+  assert.deepEqual(sql(layout.check)[0],layout.before);
 }

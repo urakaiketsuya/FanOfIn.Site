@@ -31,17 +31,17 @@ export const seedMixed = [
    WHERE user_id GLOB 'm[0-7]' AND substr(id,4) GLOB '[0-7]'`,
 ];
 
-export async function runMixed(request) {
+export async function runMixed(request, waves = 180, interval = 1000) {
   const results = [], ids = new Map();
   let races = 0, releases = 0;
   const start = performance.now();
-  for (let wave = 0; wave < 180; wave++) {
+  for (let wave = 0; wave < waves; wave++) {
     const sent = performance.now();
     const batch = await Promise.allSettled(Array.from({ length: 8 }, async (_, account) => {
       const base = account < 4 ? 0 : 4, slot = account-base;
       // Start group two four waves later so accepts overlap cancellations.
       const step = wave - (base ? 4 : 0);
-      const phase = step < 0 || step >= (base ? 174 : 180) ? -1 : step%6;
+      const phase = step < 0 || step >= (base ? waves-6 : waves) ? -1 : step%6;
       let op, path = ["?q=pilot+card+1","?matches=1","?kind=available&q=pilot","?matches=1&page=2"][(wave+account)%4];
       if (slot===0 && (phase===0 || phase===1)) op = "offer";
       if (slot%2 && (phase===2 || phase===4)) op = phase===2 ? "accepted" : "cancelled";
@@ -69,14 +69,17 @@ export async function runMixed(request) {
           else assert.deepEqual([foil.editionUuid,foil.finish,foil.quantity],["edition-card-0","foil",1]);
         }
       }
-      return { route, conflict, ms:r.elapsed, rowsRead:r.rowsRead, sqlMs:r.sqlMs };
+      assert.ok([r.rowsRead,r.rowsWritten,r.sqlMs].every(Number.isFinite));
+      if (op && !conflict) assert.ok(r.rowsWritten>0);
+      else assert.equal(r.rowsWritten,0);
+      return { route: conflict ? "conflict" : route, conflict, written:r.rowsWritten, partial:r.partial, ms:r.elapsed, rowsRead:r.rowsRead, sqlMs:r.sqlMs };
     }));
     const rows = batch.filter(x=>x.status==="fulfilled").map(x=>x.value);
     results.push(...rows);
     const overloads = rows.filter(x=>x.overload).length;
-    if (overloads) throw Error("D1 overloads in wave "+wave+": "+overloads);
+    if (overloads) { report(); throw Error("D1 overloads in wave "+wave+": "+overloads); }
     for (const item of batch) if (item.status==="rejected") throw item.reason;
-    const attempts = rows.filter(r=>r.route==="accepted");
+    const attempts = rows.filter(r=>r.route==="accepted" || r.conflict);
     if (attempts.length) {
       assert.equal(attempts.length,2);
       assert.equal(attempts.filter(r=>r.conflict).length,1);
@@ -84,12 +87,18 @@ export async function runMixed(request) {
     }
     if (rows.some(r=>r.route==="cancelled")) releases++;
     if (wave%15===14) console.log(JSON.stringify({wave,races,releases,requests:results.length}));
-    await wait(Math.max(0,1000-(performance.now()-sent)));
+    await wait(Math.max(0,interval-(performance.now()-sent)));
   }
-  assert.deepEqual([races,releases],[59,59]);
-  const seconds = (performance.now()-start)/1000;
-  for (const route of ["all",...new Set(results.map(r=>r.route))]) {
-    const rows = results.filter(r=>route==="all" || r.route===route);
-    console.log(JSON.stringify({route,stats:summary(rows,seconds),conflicts:rows.filter(r=>r.conflict).length,costs:directoryCosts(rows)}));
+  assert.deepEqual([races,releases],[waves/3-1,waves/3-1]);
+  report();
+  function report() {
+    const seconds = (performance.now()-start)/1000;
+    for (const route of ["all",...new Set(results.map(r=>r.route))]) {
+      const rows = results.filter(r=>route==="all" || r.route===route);
+      const complete = rows.filter(r=>!r.overload && !r.partial);
+      const writes = complete.reduce((sum,r)=>sum+r.written,0);
+      console.log(JSON.stringify({route, stats:summary(rows,seconds), partial:rows.filter(r=>r.partial).length,
+        costs:{...directoryCosts(complete),writes,meanWrites:complete.length ? writes/complete.length : null}}));
+    }
   }
 }

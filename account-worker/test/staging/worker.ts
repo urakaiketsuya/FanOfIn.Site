@@ -1,3 +1,4 @@
+import { meter } from "./meter";
 import { authenticatedUser, type Env } from "../../src/auth";
 import { eventDirectory } from "../../src/eventDirectory";
 
@@ -15,48 +16,34 @@ export default {
     try {
       const viewer = await authenticatedUser(request, env);
       if (!viewer || !/^[pm][0-7]$/.test(viewer.id)) return missing();
+      const costs = meter(env.ACCOUNT_DB);
+      const measured = { ...env, ACCOUNT_DB: costs.database };
       if (request.method === "POST") {
         if (!/^m[0-7]$/.test(viewer.id) || request.headers.get("X-Staging-Mixed") !== "1") return missing();
         const { op, target } = await request.json<{ op:string; target:string }>();
         if (typeof target !== "string") return missing();
         if (op === "offer" && ((viewer.id==="m0" && /^m[13]$/.test(target)) ||
             (viewer.id==="m4" && /^m[57]$/.test(target)))) {
-          return Response.json(await createTrade(env, viewer, {
+          return Response.json(await createTrade(measured, viewer, {
             event: { slug:"ascent-chicago-2027", senderBinder:viewer.id, recipientBinder:target },
             lines: [{ binderItemId:viewer.id+"-0", quantity:1 }],
-          }));
+          }), { headers: costs.headers() });
         }
         if (!/^m[1357]$/.test(viewer.id) || !/^[a-f0-9-]{36}$/.test(target) ||
             (op!=="accepted" && op!=="cancelled")) return missing();
         try {
-          await updateTradeStatus(env, viewer, target, op);
+          await updateTradeStatus(measured, viewer, target, op);
         } catch (error) {
           if (op==="accepted" && ((error instanceof ApiError && error.code==="match_changed") ||
-              /reserved by another trade/.test(String(error)))) return new Response(null,{status:409});
+              /reserved by another trade/.test(String(error)))) return new Response(null,{status:409, headers:costs.headers()});
           throw error;
         }
-        return Response.json({ ok:true });
+        return Response.json({ ok:true }, { headers:costs.headers() });
       }
       const start = performance.now();
-      // Observe the actual directory batch, excluding the session lookup.
-      const db = env.ACCOUNT_DB;
-      let rowsRead = 0, sqlMs = 0;
-      const measured = {
-        prepare: db.prepare.bind(db),
-        async batch<T>(statements: D1PreparedStatement[]) {
-          const results = await db.batch<T>(statements);
-          for (const { meta } of results) {
-            rowsRead += meta.rows_read;
-            sqlMs += meta.duration;
-          }
-          return results;
-        },
-      } as D1Database;
-      const result = await eventDirectory({ ...env, ACCOUNT_DB: measured }, viewer, "ascent-chicago-2027", detail, url.searchParams);
+      const result = await eventDirectory(measured, viewer, "ascent-chicago-2027", detail, url.searchParams);
       return Response.json(result, { headers: {
-        "Cache-Control": "private, no-store",
-        "X-Staging-Rows-Read": String(rowsRead),
-        "X-Staging-SQL-Ms": String(sqlMs),
+        ...costs.headers(),
         "Server-Timing": "directory;dur=" + (performance.now() - start),
       } });
     } catch (error) {

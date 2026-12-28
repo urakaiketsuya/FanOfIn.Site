@@ -481,3 +481,42 @@ The initial attempt stopped when the staging route rejected a detail read. Clean
 Overall median was 494 ms and p95 was 662 ms, close to 666 ms for both prior eight-read workloads. Only directory batches provide D1 cost counters. Across 1,086 reads they averaged 73,245 rows and 50.13 ms of SQL. Search consumed about 30% more rows than the earlier 83,232-row broad search. The additional accounts, loans, private inventory and changing trade state vary together. Only eight of 209 binders had large private inventories. Next test increasing proportions of sparse event selections and measure write costs before scaling beyond a limited pilot.
 
 Disabled deployment `c960ceb1-0cdf-46a8-9b7b-480c2f1eaa9e` returned 404 to the signed probe. Independent D1 verification found 201 users, 16,080 listings and selections each, zero sessions, trades, reservations, printings or tracking records. No production changes.
+
+### Chicago sparse selections and D1 mutation costs · 2026-12-27
+
+From `account-worker`, use `node test/staging/rehearse.mjs --sparse`. Keep 209 public binders and the same eight signed accounts. Run 60 waves per level, eight concurrent requests per wave with one second minimum between wave starts. The 19 races per full window produce 38 offers, 19 accepted trades, 19 expected conflicts, 38 cancellations and 38 detail checks. The other slots search or match. Stop on any overload or assertion failure. Fixture changes, signed gate checks and deployment time are outside the measured windows.
+
+| Sparse owners | Share | Selected listings in event | Private foil offers added beyond baseline |
+| ---: | ---: | ---: | ---: |
+| 8 | 3.8% | 16,144 | 0 |
+| 52 | 24.9% | 12,976 | 42,240 |
+| 104 | 49.8% | 9,232 | 92,160 |
+
+Each additional sparse owner keeps the first four offers and four wants from the original 80 selections and adds 960 private foil offers with matching printing inventory. Each now owns 1,000 offered card types and selects eight of 1,040 listings. Only the eight original writers use tracked loans. The change combines selection size and private inventory size. It does not isolate the effect of either variable.
+
+The staging meter starts after authentication and counts returned D1 statement metadata, including event checks, revision lookups and transition batches. It uses the same single-row SQL through `all()` to retain metadata for lookups that ordinarily use `first()`. Counters exclude fixture imports, session operations, setup and cleanup. A rejected batch can lack counters. Those partial requests are recorded separately and excluded from cost means. Expected conflicts are separate from accepted offers and D1 overloads.
+
+#### Hosted measurements
+
+The eight-request/s run (`c3c8b668-a547-401a-a1d1-f1e4701f0568`) stopped on wave 10 at 52 sparse owners after 9.72 seconds. One search and one detail request returned explicit D1 overloads. The 104-owner level was skipped at this rate. The lower-rate follow-up (`854f499d-1a0f-4cee-aee2-e7ba6bbe0109`) uses `--sparse-paced` and runs the two larger cohorts for 30 waves each at two-second intervals. Each full paced window includes nine races and nine release checks.
+
+| Sparse owners | Target requests/s | Expected responses / attempts | Overloads | Overall p95 ms | Mean search rows | Mean search SQL ms | Mean match rows | Measured rows written |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 8 | 480/480 | 0 | 647 | 108,471 | 74.52 | 23,556 | 589 |
+| 52 | 8 | 78/80 | 2 | 828 | 227,325 | 135.56 | 22,209 | 83 |
+| 52 | 4 | 240/240 | 0 | 991 | 227,417 | 138.99 | 21,914 | 279 |
+| 104 | 4 | 135/136 | 1 | 1,211 | 368,018 | 214.44 | 19,839 | 155 |
+
+The 104-owner window stopped after 32.97 seconds when D1 rejected an offer. The two commands exited nonzero as designed. Expected responses include one conflict per race. Latencies exclude overloads. Shortened windows have different request mixes, so compare per-route costs, not totals.
+
+| Successful mutation | Samples | D1 rows written per success | Range of window mean SQL ms |
+| --- | ---: | ---: | ---: |
+| Offer | 72 | 8 | 4.10–4.56 |
+| Accept | 36 | 5 | 5.64–6.34 |
+| Cancel | 70 | 5 | 1.04–1.20 |
+
+D1 reported 1,106 written rows across successful mutations. Of 36 expected conflicts, 15 reported zero writes and 21 had incomplete counters. Neither incomplete conflicts nor overloaded requests are assigned a zero cost. The earlier three-minute reference measured 108,593 rows per search and 23,508 per match, close to the new eight-owner baseline. Search rose to 3.39 times baseline at 104 owners while match reads decreased. The test identifies search as the largest measured cost but cannot attribute an individual overload to a specific query.
+
+**Hold Chicago.** Drive search from selected event entries and fetch private siblings only for selected offer cards. Retest all three cohorts, including the unmeasured 104-owner window at eight requests/s. The single completed four-request/s window at 52 owners is insufficient to set a safe production limit.
+
+Both runs restored staging. The final disabled deployment `9fd5466f-063c-43f5-8515-c4d7eb2dfe28` returned 404 to the signed probe. Independent D1 checks confirmed 201 users and 16,080 listings, each selected in its original binder at quantity two. No sessions, trades, reservations, printing or tracking records remained. The 192 account-worker tests, local D1 race with mutation counters, both typechecks and targeted lint passed. Production was unchanged.
