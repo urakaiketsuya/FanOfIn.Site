@@ -14,7 +14,7 @@ Keep each change independently reviewable. Separate behavior fixes from structur
 | 5 ✓ | Extract simple metric tiles and responsive grids from Builder calculators. Keep specialized charts independent. | Compare visual hierarchy, labels and keyboard flow on mobile and desktop |
 | 6 ✓ | Split My Decks metadata, publication and history from editing. Keep draft and request ownership stable. | Exercise failed saves, retries, version restore, tab URLs and focus restoration |
 | 7 ✓ | Extract independently managed views in Champion, Archetype and Deck detail. | Verify navigation, lazy loading and result parity |
-| 8 | Review account and API duplication, remove confirmed dead paths and repeat profiling. | Compare production bundle, render timing, IndexedDB sync and mobile memory against pre-change captures |
+| 8 ✓ | Review account and API duplication, remove confirmed dead paths and repeat profiling. | Compare production bundle, render timing, IndexedDB sync and mobile memory against pre-change captures |
 
 Before touching each UI or loading path, capture its browser baseline. Check 360–390 px and desktop layouts,
 empty/loading/error and expanded states, keyboard access, 48 px controls and overflow. Run affected workspace
@@ -177,3 +177,61 @@ disclosure with Enter and check that the URL switches to `?tab=performance`.
 
 Run the focused tests from `app` with
 `TSX_TSCONFIG_PATH=tsconfig.app.json node --import tsx --test test/{archetypeReport,championAccess,championMatchups,deckDetailData,observedBuildVariants,popularityAggregation,popularityWorkerClient}.test.ts`.
+
+## Phase 8 — API cleanup and production comparison
+
+[Account writes](../app/src/lib/accountApi.ts) serialize JSON once. Deck creation, version creation and
+in-place updates snapshot the payload before checking Song support. Only version creation accepts a
+change note. Restore still posts a revision command. Inventory notifications, read invalidation and
+timeouts remain at their original boundaries. The public catalog client keeps separate error handling
+for optional Omnidex resources where a structured 4xx response is valid data.
+
+Removed eight unused client methods after checking direct, multiline and injected callers.
+These covered single-proposal review, two shared-card watch calls, event departure, autocomplete,
+random cards, metadata and changelog. Worker routes remain available. A one-off comparison ran all
+128 remaining account methods with synthetic arguments against mocked fetch before and after.
+URLs, request options, serialized bodies and inventory notifications matched.
+
+### Production measurements
+
+Phase 1 recorded engine timings only. The browser comparison starts at `a85e7ba63`, immediately
+before Phase 8. Run from `app` on each revision with the same local published data and Playwright
+Chromium installed. Use separate fresh output directories.
+
+```sh
+out=$(mktemp -d)
+../node_modules/.bin/vite build --outDir "$out"
+node benchmarks/catalog-browser.mjs "$out"
+npm run bench:refactor
+```
+
+[Browser benchmark](../app/benchmarks/catalog-browser.mjs) provides raw samples. The table gives medians from
+three cold contexts per width. It serves the built files through Playwright, supplies an empty
+incremental search response and blocks external requests. Grid timing runs from navigation to two
+animation frames after the first catalog article appears. Sync measures the combined cards and
+metadata IndexedDB write transaction. Heap is retained JS memory after forced collection one second
+after both milestones. The narrow viewport approximates mobile layout on desktop Chromium.
+These results exclude physical device memory, live API latency and warm sync.
+
+All 359 JavaScript assets together went from 6,821,937 to 6,819,468 bytes, or 1,931,331 to
+1,931,262 bytes compressed individually with gzip. This includes lazy chunks beyond the initial route.
+
+| Metric | 375 px before | 375 px after | 1366 px before | 1366 px after |
+| --- | ---: | ---: | ---: | ---: |
+| Grid ready (ms) | 567 | 542 | 622 | 612 |
+| IndexedDB transaction (ms) | 4,515 | 4,320 | 4,646 | 4,487 |
+| Retained JS heap (decimal MB) | 37.70 | 37.70 | 37.52 | 37.55 |
+
+No horizontal overflow occurred. Three runs per width provide a regression check only.
+The cold write took over four seconds even when the grid appeared in under a second.
+Profile structured cloning, index maintenance and transaction time separately before changing sync.
+
+On the December 23 snapshot (2,792 official cards and 9,230 Lorraine decks), the engine benchmark
+reported median times of 13.70 ms for preview merging, 0.63 ms for name indexing, 63.58 ms for
+decoding and 12.35 / 97.34 ms for suggestions over 100 / 1,000 decks. Four independent catalogs
+took 57.08 ms versus 15.41 ms shared. The earlier snapshot had fewer decks, so use Phase 4 for
+the controlled engine comparison.
+
+Verification from `app` included `npx tsc -b --noEmit`, `npm run lint` (20 existing warnings)
+and 69 passing tests with
+`TSX_TSCONFIG_PATH=tsconfig.app.json node --import tsx --test --test-concurrency=3 test/{apiClient,songSaveCompatibility,ownedDeckActions,spoilerCatalog,collectionBinder,tradeAvailability,builderEngine,recommendationCoverage,suggestedBuildModules}.test.ts`.
