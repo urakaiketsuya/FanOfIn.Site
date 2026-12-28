@@ -1,4 +1,5 @@
 import BulkTags from "../personal-tags/BulkTags";
+import CollectionBinderReview from "./CollectionBinderReview";
 import CollectionPrintingGrid, { PrintingView } from "./CollectionPrintingGrid";
 import { matchingPrintings } from "./collectionPrintings";
 import CollectionQuantityControls from "./CollectionQuantityControls";
@@ -32,6 +33,7 @@ export default function CollectionBrowser({ catalogReady, cards, entries, savedE
   onUpdate?: (lines: CollectionUpdateLine[], source: string) => Promise<void>;
 }) {
   const [view, setView] = useBrowseState<"all" | "owned">('collection/CollectionBrowser.view', "all");
+  const [tradeCard, setTradeCard] = useState<Card>();
   const [editing, setEditing] = useState<string | null>(null);
   const store = usePersonalTags();
   const {filters: cardFilters, update: setCardFilters, filter} = usePersonalFilters(store, quickBuy ? "buy-" : "collection-");
@@ -122,11 +124,15 @@ export default function CollectionBrowser({ catalogReady, cards, entries, savedE
           {!preview && !quickBuy && entries.some(entry => entry.cardUuid === card.uuid && (entry.editionUuid || (entry.finish && entry.finish !== "unspecified")) && entry.ownedQuantity > 0) && <p className="mt-1 text-xs text-ctp-subtext1">{entries.filter(entry => entry.cardUuid === card.uuid && (entry.editionUuid || (entry.finish && entry.finish !== "unspecified")) && entry.ownedQuantity > 0).length} identified pools · {entries.filter(entry => entry.cardUuid === card.uuid && entry.finish === "foil").reduce((sum, entry) => sum + entry.ownedQuantity, 0)} foil</p>}
           {!preview && !quickBuy && renderStatus?.(card.uuid)}
           {!preview && !quickBuy && !shopping.active && onUpdate && <CollectionQuantityControls card={card} entries={entries} busy={busy} onUpdate={onUpdate} onManage={() => setEditing(card.uuid)} />}
+          {!preview && !quickBuy && !shopping.active && onUpdate && <Button className="mt-2 w-full" disabled={busy}
+            onClick={() => setTradeCard(card)}>Add to trade binder</Button>}
         </CardResult>;
       })}</div>}</GroupedCardResults>
       </BulkTags>
     </>}</CollectionPurchase>}
     </div>
+    {tradeCard && <CollectionBinderReview kind="available" cards={[tradeCard]}
+      choices={{ [tradeCard.uuid]: { name: tradeCard.name, quantity: 1 } }} onDismiss={() => setTradeCard(undefined)} />}
     {editing && cards.find(card => card.uuid === editing) && <CollectionCardSheet card={cards.find(card => card.uuid === editing)!} entries={entries} busy={busy} onUpdate={onUpdate} renderTracking={renderTracking} onReviewDraft={onReviewDraft ? () => { setEditing(null); onReviewDraft(); } : undefined} onDismiss={() => setEditing(null)}/>}
   </section></PersonalContext.Provider>;
 }

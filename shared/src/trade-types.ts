@@ -55,6 +55,7 @@ export interface TradeRevision {
 }
 
 export interface Trade {
+  event?: EventContext;
   id: string;
   status: TradeStatus;
   sender: { displayName: string; profileSlug: string };
@@ -62,4 +63,102 @@ export interface Trade {
   currentRevision: TradeRevision;
   createdAt: string;
   updatedAt: string;
+}
+
+export type EventBinderVisibility = "private" | "public" | "archived";
+
+export interface TradeEventSummary {
+  id: string;
+  slug: string;
+  name: string;
+  season: number;
+  region: string;
+  city: string | null;
+  month: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  timezone: string | null;
+  publicationState: "published" | "archived";
+  binderVisibility: EventBinderVisibility | null;
+}
+
+export interface EventBinderSelection {
+  listingId: string;
+  quantity: number;
+}
+
+export interface EventBinderInput {
+  title?: string | null;
+  visibility?: EventBinderVisibility;
+  entries: EventBinderSelection[];
+}
+
+export interface OwnerEventBinder {
+  id: string;
+  eventId: string;
+  title: string | null;
+  visibility: EventBinderVisibility;
+  updatedAt: string;
+  /** Saved caps remain editable even when a reservation temporarily hides a card. */
+  entries: EventBinderSelection[];
+  /** Quantities already exclude reservations. */
+  items: Omit<BinderItem, "reservedQuantity">[];
+}
+
+export type PublicTradeEvent = Omit<TradeEventSummary, "publicationState" | "binderVisibility"> & {
+  binderCount: number;
+};
+
+export type EventCard = Pick<BinderItem, "cardUuid" | "cardName" | "editionUuid" | "kind" | "quantity" |
+  "finish" | "setPrefix" | "collectorNumber" | "condition" | "language" | "acceptsAlternatives">;
+
+export interface EventTrader {
+  match?: EventMatch;
+  id: string;
+  displayName: string;
+  title: string | null;
+  updatedAt: string;
+  available: number;
+  wanted: number;
+  items: EventCard[];
+}
+
+export interface EventDirectory {
+  canRecordMeeting?: boolean;
+  matching?: { binderId: string | null };
+  event: PublicTradeEvent;
+  traders: EventTrader[];
+  page: number;
+  pages: number;
+  total: number;
+  viewer: "visitor" | "create" | "edit";
+}
+
+export type MatchedCard = EventCard & { id: string };
+export interface EventMatch {
+  give: MatchedCard[];
+  receive: MatchedCard[];
+}
+export interface EventContext {
+  slug: string;
+  senderBinder: string;
+  recipientBinder: string;
+}
+
+export type TradeOutcome = "completed" | "partial" | "none" | "cancelled";
+export type OutcomeTarget = { tradeId: string } | { binderId: string; slug: string };
+export interface PrivateOutcome {
+  reference: string;
+  outcome: TradeOutcome;
+  updatedAt: string;
+}
+
+export interface BinderMerge {
+  requestId: string;
+  item: Pick<BinderItem, "kind" | "cardUuid" | "cardName" | "editionUuid" | "finish" | "quantity" | "setPrefix" | "collectorNumber">;
+  listingId: string | null;
+  reserved?: number;
+  previous: number;
+  public: boolean;
+  event?: { id: string; visibility: "private" | "public"; previous: number };
 }

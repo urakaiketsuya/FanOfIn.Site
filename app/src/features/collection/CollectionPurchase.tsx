@@ -47,7 +47,7 @@ export default function CollectionPurchase({ cards, catalog = cards, quantities 
       {active && <button type="button" disabled={!cards.length} onClick={() => setChoices(current => ({ ...current, ...Object.fromEntries(cards.map(card => [card.uuid, current[card.uuid] ?? { name: card.name, quantity: 1 }])) }))} className={control}>Select all results ({cards.length})</button>}
       {active && !quickBuy && <button type="button" onClick={()=>{setChoices(Object.fromEntries(cards.flatMap(card=>{const extra=Math.max(0,(quantities.get(card.uuid)??0)-playsetTarget(card));return extra?[[card.uuid,{name:card.name,quantity:extra}]]:[];})));}} className={control}>Select extra copies</button>}
       {quickBuy && !!lines.length && <Button onClick={() => setChoices({})}>Clear selection</Button>}
-      {!quickBuy && !!lines.length && <><button type="button" onClick={()=>setBinderKind("available")} className={control}>Add to binder</button><button type="button" onClick={()=>setBinderKind("wanted")} className={control}>Add to wants</button></>}
+      {!quickBuy && !!lines.length && <><button type="button" onClick={()=>setBinderKind("available")} className={control}>Add to trade binder</button><button type="button" onClick={()=>setBinderKind("wanted")} className={control}>Add to wants</button></>}
       {!quickBuy && !!lines.length && <button type="button" onClick={() => setReview(true)} className={`${control} border-ctp-blue`}>Review purchase ({lines.length})</button>}
     </div>}
     {active && <p role="status" className="mb-3 text-sm text-ctp-subtext1">{quickBuy ? "Select cards to buy." : "Select cards below, then choose an action."}{hidden > 0 ? ` ${hidden} selected outside these filters.` : ""}</p>}

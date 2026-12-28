@@ -1,0 +1,18 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "fanofin-binder-staging",
+  "main": "test/staging/worker.ts",
+  "compatibility_date": "2026-08-24",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "EVENT_BINDERS_ENABLED": "false",
+    "ALLOWED_ORIGINS": "https://staging.invalid"
+  },
+  "d1_databases": [{
+    "binding": "ACCOUNT_DB",
+    "database_name": "fanofin-binder-staging",
+    "database_id": "240a4eac-43fd-4149-8d0f-240be3285e08",
+    "migrations_dir": "migrations"
+  }]
+}

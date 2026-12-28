@@ -1,6 +1,7 @@
+import CollectionBinderReview from "./CollectionBinderReview";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { collectionTotalsByCard, deckCardRequirements, locationCardKey, type Card, type SavedDeck } from "@gatcg/shared";
+import { CARD_FINISHES, finishLabel, type CardFinish, type BinderItemKind, collectionTotalsByCard, deckCardRequirements, locationCardKey, type Card, type SavedDeck } from "@gatcg/shared";
 import ChampionMessage from "../../components/ChampionMessage";
 import { accountApi } from "../../lib/accountApi";
 import Button from "../../components/ui/Button";
@@ -8,8 +9,13 @@ import { useSavedCollection } from "./useSavedCollection";
 import { OWNERSHIP_COVERAGE_NOTE } from "./CollectionStatus";
 
 /** Saved counts only; quantity editing stays in the collection draft controller. */
-export default function CardCollectionSummary({ card, active }: { card: Card; active: boolean }) {
+export default function CardCollectionSummary({ card, active, printing }: { printing?: string; card: Card; active: boolean }) {
   const { collection, collectionLoaded, collectionError, retryCollection } = useSavedCollection();
+  const [kind, setKind] = useState<BinderItemKind>();
+  const [selection, setSelection] = useState<CardFinish>();
+  const copies = collection.filter(e => e.cardUuid === card.uuid && (e.editionUuid ?? "") === (printing ?? "") && e.ownedQuantity > 0);
+  const finish = selection ?? copies[0]?.finish ?? "unspecified";
+  const hasCopies = copies.some(e => (e.finish ?? "unspecified") === finish);
   const totals = useMemo(() => collectionTotalsByCard(collection).get(locationCardKey(card.name)), [collection, card.name]);
   const [savedDecks, setSavedDecks] = useState<SavedDeck[]>([]);
   useEffect(() => {
@@ -44,6 +50,19 @@ export default function CardCollectionSummary({ card, active }: { card: Card; ac
       </dl>
       <p className="mt-2 text-xs text-ctp-subtext1">Saved quantities across all printings. {OWNERSHIP_COVERAGE_NOTE}</p>
     </> : <p role={collectionError ? "alert" : "status"} className="mt-2 text-sm text-ctp-subtext1">{collectionError ?? "Loading saved quantities…"}</p>}
+    {collectionLoaded && <>
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="text-sm">Trade finish<select value={finish} onChange={e => setSelection(e.target.value as CardFinish)}
+          className="mt-1 block min-h-12 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-base">
+          {CARD_FINISHES.map(f => <option key={f} value={f}>{finishLabel(f)}</option>)}
+        </select></label>
+        <Button disabled={!hasCopies} onClick={() => setKind("available")}>Offer for trade</Button>
+        <Button onClick={() => setKind("wanted")}>Add to wants</Button>
+      </div>
+      {!hasCopies && <p className="mt-1 text-sm text-ctp-subtext1">No saved physical copies of this printing and finish.</p>}
+      {kind && <CollectionBinderReview kind={kind} cards={[card]} printing={printing ?? ""} finish={finish}
+        choices={{ [card.uuid]: { name: card.name, quantity: 1 } }} onDismiss={() => setKind(undefined)} />}
+    </>}
     {shortage && <ChampionMessage speaker="Silvie" className="mt-3" action={{
       label: "Review missing copies",
       to: `/card-locations?${new URLSearchParams({ deck: shortage.deck.id, card: card.uuid })}`,

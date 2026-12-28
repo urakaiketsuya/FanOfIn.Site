@@ -161,6 +161,7 @@ const OfficialProductsIndex = lazy(() => import("./features/official-products/Of
 const MerchandiseIndex = lazy(() => import("./features/merchandise/MerchandiseIndex"));
 const ProductsIndex = lazy(() => import("./features/products/ProductsIndex"));
 const MediaKitIndex = lazy(() => import("./features/products/MediaKitIndex"));
+const TradeEvents = lazy(() => import("./features/looking-for/TradeEvents"));
 const LookingForIndex = lazy(() => import("./features/looking-for/LookingForIndex"));
 const DiaoReviewIndex = lazy(() => import("./features/diao-review/DiaoReviewIndex"));
 const MyDecksIndex = lazy(() => import("./features/account/MyDecksIndex"));
@@ -302,6 +303,9 @@ export default function AppRoutes() {
         <Route path="/products" element={<ProductsIndex />} />
         <Route path="/merchandise" element={<MerchandiseIndex />} />
         <Route path="/media-kit" element={<MediaKitIndex />} />
+        <Route path="/trade/events" element={<TradeEvents />} />
+        <Route path="/trade/events/:slug" element={<TradeEvents />} />
+        <Route path="/trade/events/:slug/binders/:binderId" element={<TradeEvents />} />
         <Route path="/looking-for" element={<LookingForIndex />} />
         <Route path="/simulator" element={<SimulatorIndex />} />
         <Route path="/timelines" element={<TimelinesIndex />} />

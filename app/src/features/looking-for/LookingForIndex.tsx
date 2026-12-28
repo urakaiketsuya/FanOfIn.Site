@@ -151,17 +151,22 @@ export default function LookingForIndex() {
 
   return (
     <PageLayout data-component="LookingForIndex" width="wide">
-      <PageHeader title={shared?.title ?? (publicBinderSlug ? "Public Trading Binder" : "Trading Binder")} description={isSharedView ? `${totalCards} cards across ${visibleEntries.length} requested items.` : publicBinderSlug ? "Cards this player has made public for trading." : undefined} actions={(isSharedView || publicBinderSlug) ? <Button variant="secondary" onClick={startNewList}>Open your binder</Button> : undefined} />
+      <PageHeader
+        title={shared?.title ?? (publicBinderSlug ? "Public Trading Binder" : personalView === "quick" ? "Quick share list" : "Trading Binder")}
+        description={isSharedView ? `${totalCards} cards across ${visibleEntries.length} requested items.` : publicBinderSlug ? "Cards this player has made public for trading." : undefined}
+        actions={isSharedView || publicBinderSlug
+          ? <Button onClick={startNewList}>Open your binder</Button>
+          : <Button onClick={() => setPersonalView(personalView === "binder" ? "quick" : "binder")}>
+              {personalView === "binder" ? "Quick share list" : "Back to trading"}
+            </Button>}
+      />
 
-      {!isSharedView && !publicBinderSlug && <Tabs baseId="trade-workspace" label="Trading workspace" variant="pill" wrap
-        tabs={[{ key: "binder", label: "Trading" }, { key: "quick", label: "Quick share list" }]}
-        active={personalView} onChange={setPersonalView} />}
       {publicBinderSlug && !isSharedView && <TradingBinder publicSlug={publicBinderSlug} />}
-      {!isSharedView && !publicBinderSlug && <TabPanel baseId="trade-workspace" tab="binder" active={personalView} keepMounted>
+      {!isSharedView && !publicBinderSlug && <div hidden={personalView !== "binder"}>
         <TradingBinder />
-      </TabPanel>}
+      </div>}
 
-      {!isSharedView && !publicBinderSlug && <TabPanel baseId="trade-workspace" tab="quick" active={personalView} keepMounted>
+      {!isSharedView && !publicBinderSlug && <div hidden={personalView !== "quick"}>
         <Panel className="mt-4">
           <label className="block text-sm font-medium text-ctp-text">List title <span className="font-normal text-ctp-subtext0">(optional)</span><input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Looking For List" className="mt-1 block min-h-control w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 text-sm text-ctp-text" /></label>
           <label className="mt-4 block text-sm font-medium text-ctp-text">Card list<textarea value={pasteText} onChange={(event) => setPasteText(event.target.value)} rows={6} placeholder={'4 Fireball\n2 Angel Attendant'} className="mt-1 block w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 py-2 font-mono text-sm text-ctp-text" /></label>
@@ -179,7 +184,7 @@ export default function LookingForIndex() {
             {copyState !== "idle" && <span role="status" className="text-sm">{copyState === "copied" ? "Link copied" : "Couldn’t copy link"}</span>}
           </div>
         </section>}
-      </TabPanel>}
+      </div>}
 
       {isSharedView && visibleEntries.length > 0 && <section className="mt-6" aria-label="Requested cards">
         <Tabs baseId="wishlist-view" label="Wishlist view" variant="pill" wrap

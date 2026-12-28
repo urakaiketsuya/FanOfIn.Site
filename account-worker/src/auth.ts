@@ -2,6 +2,7 @@ import { writeUsernameAddress } from "./profile-address";
 import { validUserFacingName } from "./content-policy";
 
 export interface Env {
+  EVENT_BINDERS_ENABLED?: string;
   ACCOUNT_DB: D1Database;
   GOOGLE_CLIENT_ID: string;
   DISCORD_CLIENT_ID: string;
