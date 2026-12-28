@@ -106,7 +106,7 @@ Keep the four Nationals regions separate. Confirm whether a region has multiple 
 
 Record the date, branch and commit, changed files, migrations, tests actually run, screenshots, remaining issues and next task. Keep a recoverable copy outside the working environment. Verify the remote SHA after any authorized push. Keep recovered original commits separate until compared with the rebuild.
 
-**Next task.** Hold the Chicago pilot. Reduce full-event reads for searches and dense matches and rerun the workload comparisons below. Physical screen-reader checks remain open.
+**Next task.** Review the [ten-minute rehearsal](#ten-minute-chicago-rehearsal) and complete the pilot and rollback checklist before enabling Chicago. Physical screen-reader checks remain open.
 ### Phase 1 baseline · 2026-12-27
 
 Branch `codex/community-share-previews` at `f5f7a22dc`, regression tests in `2f432fc75`. No UI, schema or production changes. Local history contained no earlier copy of this plan. The existing collection already has a `CollectionBinderReview` component. Check its merge behavior before Phase 5.
@@ -520,3 +520,11 @@ D1 reported 1,106 written rows across successful mutations. Of 36 expected confl
 **Hold Chicago.** Drive search from selected event entries and fetch private siblings only for selected offer cards. Retest all three cohorts, including the unmeasured 104-owner window at eight requests/s. The single completed four-request/s window at 52 owners is insufficient to set a safe production limit.
 
 Both runs restored staging. The final disabled deployment `9fd5466f-063c-43f5-8515-c4d7eb2dfe28` returned 404 to the signed probe. Independent D1 checks confirmed 201 users and 16,080 listings, each selected in its original binder at quantity two. No sessions, trades, reservations, printing or tracking records remained. The 192 account-worker tests, local D1 race with mutation counters, both typechecks and targeted lint passed. Production was unchanged.
+
+### Ten-minute Chicago rehearsal
+
+[Selected listings](https://github.com/urakaiketsuya/FanOfIn.Site/pull/66#issuecomment-8155921901) removed unrelated inventory scans. [Single-pass search and indexed matching](https://github.com/urakaiketsuya/FanOfIn.Site/pull/67#issuecomment-8157005411) then completed all 1,440 requests across three one-minute cohorts without overload. With 104 sparse owners, the baseline was 8.00 requests/s, 491 ms overall p95, 70,931 mean reads per search and 20,333 per match.
+
+From `account-worker`, run `node test/staging/rehearse.mjs --sparse-soak` alone on the isolated staging fixture. It selects the largest cohort (104 of 209 owners) for 600 waves of eight accounts. Each wave waits for the preceding trade actions to finish. The schedule corrects drift against elapsed time with at least half an interval between waves. Compare actual throughput, dispatch lag, overloads and tail latency with the short run. A delayed wave can lower throughput. Synthetic sessions expire after 20 minutes to allow for setup and rollback, and the runner deletes them on shutdown.
+
+Expect 4,800 responses including 199 competing acceptance conflicts, 398 cancelled offers and zero remaining reservations. Check the signed disabled probe and restored fixture before any other staging run. Follow the [pilot and rollback](#pilot-and-rollback) checklist separately. Staging does not enable production.
