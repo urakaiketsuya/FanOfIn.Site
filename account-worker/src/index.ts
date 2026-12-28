@@ -1,6 +1,9 @@
 import { batchPersonalTags } from "./tag-batches";
 import { listPersonalTags, writePersonalTag } from "./personal-tags";
 import { editDirectory } from "./tag-directory";
+import { privateOutcomes } from "./privateOutcomes";
+import { eventDirectory, publicEvents } from "./eventDirectory";
+import { getEventBinder, hideEventBinder, leaveEventBinder, listBinderEvents, saveEventBinder } from "./eventBinders";
 import { createCollectionLocation, listCollectionLocations } from "./collectionLocations";
 import { listAdminUsers, saveAdminRoles } from './admin-roles';
 import { metricOperation, recordOperation } from './operation-metrics';
@@ -32,7 +35,7 @@ import { listOfficialProductFavorites, parseOfficialProductFavorite, setOfficial
 import { deleteMatchLogRecord, listMatchLog, upsertMatchLog } from "./match-log";
 import { getAnalysisProfile, listAnalysisProfiles, upsertAnalysisProfile } from "./analysis-profiles";
 import { createComment, deleteComment, editComment, getComments, parseCommentTarget, reportComment, setBlock, setThreadLocked } from "./comments";
-import { binderMatches, counterTrade, createBinderItem, createTrade, deleteBinderItem, listTrades, myBinder, publicBinder, saveBinderSettings, updateBinderItem, updateTradeStatus } from "./trading";
+import { mergeBinderItem, binderMatches, counterTrade, createBinderItem, createTrade, deleteBinderItem, listTrades, myBinder, publicBinder, saveBinderSettings, updateBinderItem, updateTradeStatus } from "./trading";
 
 function response(env: Env, request: Request, body: unknown, status = 200, extra: HeadersInit = {}): Response {
   const origin = request.headers.get("Origin");
@@ -247,6 +250,14 @@ const handler = {
         const profile = await getPublicProfile(env, publicProfileMatch[1]);
         return profile ? response(env, request, { profile }) : response(env, request, { error: "Profile not found" }, 404);
       }
+      const directory = url.pathname.match(/^\/v1\/trade\/events(?:\/([a-zA-Z0-9_-]+)(?:\/binders\/([a-zA-Z0-9_-]+))?)?$/);
+      if (directory && request.method === "GET") {
+        if (env.EVENT_BINDERS_ENABLED !== "true") return response(env, request, { error: "Not found" }, 404);
+        const viewer = await authenticatedUser(request, env);
+        return response(env, request, directory[1]
+          ? await eventDirectory(env, viewer, directory[1], directory[2], url.searchParams)
+          : { events: await publicEvents(env, viewer) });
+      }
       const publicBinderMatch = url.pathname.match(/^\/v1\/binders\/([a-zA-Z0-9_-]{1,80})$/);
       if (publicBinderMatch && request.method === "GET") {
         const binder = await publicBinder(env, publicBinderMatch[1]);
@@ -333,6 +344,34 @@ const handler = {
       const blockMatch = url.pathname.match(/^\/v1\/me\/blocks\/([a-zA-Z0-9_-]{1,80})$/);
       if (blockMatch && request.method === "PUT") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); await setBlock(env, user, await resolveProfileAddress(env, blockMatch[1]), (await jsonBody(request) as { blocked?: unknown }).blocked); return response(env, request, { success: true }); }
 
+      const eventBinder = url.pathname.match(/^\/v1\/me\/event-binders(?:\/([a-zA-Z0-9_-]+))?$/);
+      if (eventBinder) {
+        if (env.EVENT_BINDERS_ENABLED !== "true") return response(env, request, { error: "Not found" }, 404);
+        const eventId = eventBinder[1];
+        if (request.method === "GET") {
+          return response(env, request, eventId
+            ? { binder: await getEventBinder(env, user, eventId) }
+            : { events: await listBinderEvents(env, user) });
+        }
+        if (!eventId || !["PUT", "PATCH", "DELETE"].includes(request.method)) {
+          return response(env, request, { error: "Method not allowed" }, 405);
+        }
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        if (request.method === "PUT") await saveEventBinder(env, user, eventId, await jsonBody(request));
+        else if (request.method === "PATCH") await hideEventBinder(env, user, eventId, await jsonBody(request));
+        else await leaveEventBinder(env, user, eventId);
+        return response(env, request, { success: true });
+      }
+      if (url.pathname === "/v1/me/trade-outcomes" && ["GET","PUT"].includes(request.method)) {
+        if (request.method === "PUT" && await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        const outcomes = await privateOutcomes(env, user, url.searchParams, request.method === "PUT" ? await jsonBody(request) : undefined);
+        return response(env, request, { outcomes });
+      }
+      if (url.pathname === "/v1/me/binder/merge" && request.method === "PUT") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        await mergeBinderItem(env, user, await jsonBody(request));
+        return response(env, request, { success: true });
+      }
       if (url.pathname === "/v1/me/binder" && request.method === "GET") return response(env, request, await myBinder(env, user));
       if (url.pathname === "/v1/me/binder/settings" && request.method === "PUT") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); return response(env, request, { settings: await saveBinderSettings(env, user, await jsonBody(request)) }); }
       if (url.pathname === "/v1/me/binder/items" && request.method === "POST") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); return response(env, request, await createBinderItem(env, user, await jsonBody(request)), 201); }

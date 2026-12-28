@@ -55,7 +55,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   },
   {
     kind: "group", label: "Collection",
-    paths: ["/collection", "/card-locations", "/looking-for", "/products", "/merchandise", "/packs"],
+    paths: ["/collection", "/card-locations", "/looking-for", "/trade/events", "/products", "/merchandise", "/packs"],
     links: [
       { to: "/collection", label: "My Collection" },
       { to: "/looking-for", label: "Trading Binder" },

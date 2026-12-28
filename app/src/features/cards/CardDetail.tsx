@@ -380,7 +380,7 @@ export default function CardDetail() {
 
         {showOverview && <ClarentCardEvidence card={card} />}
         <CardTrivia slug={card.slug} />
-        <CardCollectionSummary key={`collection:${card.uuid}`} card={card} active={showOverview} />
+        <CardCollectionSummary key={`collection:${card.uuid}:${edition?.uuid}`} printing={edition?.uuid} card={card} active={showOverview} />
         <CardPersonalTags key={card.uuid} card={card}/>
         <CardCommunityTags key={`tags:${card.uuid}`} cardUuid={card.uuid} editionUuid={edition?.uuid} editions={card.editions} onEditionChange={setEditionIndex} />
       </TabPanel>
