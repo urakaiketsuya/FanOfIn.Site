@@ -85,7 +85,8 @@ async function request(query, signed = true, account = 0) {
     server: Number(response.headers.get("server-timing")?.split("dur=")[1]) };
 }
 async function gate(status) {
-  for (let retry = 0; retry < 10; retry++) {
+  // Allow the same propagation window on shutdown as on startup.
+  for (let retry = 0; retry < 50; retry++) {
     const r = await request("");
     if (r.status === status) return;
     if (![200,404].includes(r.status)) throw Error("Gate returned " + r.status + " " + r.body.slice(0,150));
@@ -130,9 +131,26 @@ async function measure(index, account = 0) {
   assert.equal(digest, baseline.get(key));
   return { index, ms: r.elapsed, directoryMs: r.server, rowsRead: r.rowsRead, sqlMs: r.sqlMs };
 }
+function removeSessions() {
+  const ids = sessions.map(s => `'${s.id}'`).join(",");
+  sql(`DELETE FROM sessions WHERE id IN (${ids})`);
+  assert.equal(sql(`SELECT COUNT(*) n FROM sessions WHERE id IN (${ids})`)[0].n, 0);
+}
+
 sql(`INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at,last_seen_at,authenticated_at)
   VALUES ${sessions.map(({ id, viewer, hash }) =>
     `('${id}','${viewer}','${hash}','${expires}','${now}','${now}','${now}')`).join(",")}`);
+if (process.argv.includes("--verify-disabled")) {
+  // Anonymous requests also return 404 when enabled. Probe with a live session.
+  try {
+    await gate(404);
+  } finally {
+    removeSessions();
+  }
+  assert.deepEqual(counts(), expected);
+  console.log("Authenticated staging request returned 404 and the probe session was removed.");
+  process.exit(0);
+}
 try {
   await gate(404);
   if (dense) setLayout(true);
@@ -168,9 +186,7 @@ try {
     console.log(wrangler("deploy"));
     await gate(404);
   } finally {
-    const ids = sessions.map(s => `'${s.id}'`).join(",");
-    sql(`DELETE FROM sessions WHERE id IN (${ids})`);
-    assert.equal(sql(`SELECT COUNT(*) n FROM sessions WHERE id IN (${ids})`)[0].n, 0);
+    removeSessions();
     if (dense && sql(layoutQuery(false))[0].listings !== validLayout.listings) setLayout(false);
     assert.deepEqual(sql(layoutQuery(false))[0], validLayout);
   }

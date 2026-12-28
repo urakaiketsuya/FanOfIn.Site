@@ -75,6 +75,26 @@ export async function eventBinderChecks(base: Env) {
   assert.equal((await visitor<EventDirectory>(directory + "?kind=wanted")).total, 0);
   assert.equal((await visitor<EventDirectory>(directory + "?q=CARD&kind=available")).total, 1);
   assert.equal((await visitor<EventDirectory>(directory + "?q=event-owner")).total, 1);
+  // An earlier private sibling consumes the same foil pool. Only the
+  // selected listing may appear, even when both copies become available.
+  await db.prepare(`INSERT INTO binder_items(id,user_id,kind,card_uuid,card_name,quantity,finish,updated_at)
+    VALUES('!private-sibling','event-owner','available','card','Hidden foil',1,'foil','now')`).run();
+  assert.equal((await visitor<EventDirectory>(directory + "?q=card")).total, 0);
+  await db.prepare("UPDATE collection_entries SET owned_quantity=2 WHERE user_id='event-owner' AND card_uuid='card'").run();
+  const shared = await visitor<EventDirectory>(direct);
+  assert.deepEqual(shared.traders[0].items, detail.traders[0].items);
+  assert.equal((await visitor<EventDirectory>(directory + "?q=hidden")).total, 0);
+  // Both selected rows carry the same inventory. Count it once before
+  // subtracting a loan so the second listing cannot reuse the loaned copy.
+  await db.prepare(`INSERT INTO event_binder_entries(user_id,binder_id,listing_id,quantity)
+    VALUES('event-owner',?,'!private-sibling',1)`).bind(first.id).run();
+  assert.equal((await visitor<EventDirectory>(direct)).traders[0].available, 2);
+  await db.prepare(`INSERT INTO collection_card_tracking(user_id,card_uuid,card_name,loans_json,updated_at)
+    VALUES('event-owner','card','Card','[{"quantity":1,"borrower":"Private borrower"}]','now')`).run();
+  assert.equal((await visitor<EventDirectory>(direct)).traders[0].available, 1);
+  await db.prepare("DELETE FROM collection_card_tracking WHERE user_id='event-owner' AND card_uuid='card'").run();
+  await db.prepare("DELETE FROM binder_items WHERE id='!private-sibling'").run();
+  await db.prepare("UPDATE collection_entries SET owned_quantity=1 WHERE user_id='event-owner' AND card_uuid='card'").run();
   // A private loan consumes capacity without exposing its details in directory results.
   await db.prepare(`INSERT INTO collection_card_tracking(user_id,card_uuid,card_name,loans_json,updated_at)
     VALUES('event-owner','card','Card',?,'now')`).bind(JSON.stringify([{ quantity: 1, borrower: "Private borrower" }])).run();

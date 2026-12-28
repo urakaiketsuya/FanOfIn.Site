@@ -435,3 +435,22 @@ The lower-rate windows completed. Search-heavy reads averaged 2.09 times the pre
 **Hold Chicago.** Search still reads 235,385 rows per success. A dense match page reads 214,030, even on the one-result last page. Prioritize reducing full-event listing and inventory retrieval for both workloads while keeping availability, blocks and visibility current. Repeat both windows before considering a pilot. A single passing minute at four reads/s does not establish a safe production limit.
 
 All 190 account-worker tests, staging typecheck and targeted lint passed. The SQLite regression checks exact restoration of the synthetic listings, collection and selections. Final disabled version `ad76e9e6-835f-409a-adc1-7b85cc46a6ce` returned 404. The runner verified the original layout. A separate D1 read confirmed 201 users, 16,080 entries, zero sessions, zero trades and the original single offer for card-0. No production changes.
+
+### Chicago inventory read optimization · 2026-12-27
+
+The directory now looks up canonical ownership by owner and card on selected offers, with up to three finishes per lookup. It counts each pool once across sibling listings. Only owners with printings or tracking need the additional distinct offer list. Listing chunks now span 256 row IDs to reduce fragmentation. The four-statement D1 snapshot still applies visibility, blocks, reservations and event caps on every read. No migration or cache is required.
+
+The same eight accounts repeated the two workloads above. One broad search fell from 235,385 to 83,232 D1 rows (−65%). A dense match page fell from 214,030 to 113,154 (−47%). Means and latency below cover successful reads only. The earlier eight-read windows stopped early, so their samples are shorter and exclude overloads.
+
+| Workload | Target reads/s | Successes before → after | Overloads | Mean rows | Mean SQL ms | Median ms | p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Search-heavy | 4 | 240/240 → 240/240 | 0 → 0 | 190,974 → 73,581 | 85.56 → 48.75 | 781 → 504 | 972 → 643 |
+| Search-heavy | 8 | 76/88 → 480/480 | 12 → 0 | 192,873 → 73,750 | 87.43 → 48.12 | 826 → 516 | 1,002 → 666 |
+| Dense | 4 | 240/240 → 240/240 | 0 → 0 | 169,689 → 79,176 | 81.16 → 49.36 | 773 → 534 | 977 → 775 |
+| Dense | 8 | 62/80 → 480/480 | 18 → 0 | 171,463 → 79,176 | 79.12 → 47.57 | 662 → 521 | 1,012 → 666 |
+
+Search version `cedaef93-dfb2-40dd-a81f-a352c1bc7380` and dense version `c793abff-0de1-4cf3-99b1-cdf257e32a8b` completed all four minutes and checked all 32 account/query pairs per scenario. The dense command exited nonzero after measurement because the disabled deployment took longer than the original 15-second gate check. The runner restored the original layout. Independent checks confirmed 201 users, 16,080 entries, zero trades and zero sessions. A fresh signed probe against disabled version `6ec353db-5957-47f4-b77e-4bf2ef000267` returned 404 and removed its session. Use `node test/staging/rehearse.mjs --verify-disabled` from account-worker to repeat that check. Shutdown now allows 50 polling attempts at 1.5-second intervals.
+
+**Pilot assessment.** The two read workloads cleared the previous overload threshold. Before expanding to live users, repeat with a longer mixed workload including reservations, releases, tracked printings and small event selections from large binders. The current fixture selects every listing. The new query still examines general binder listings for scoped owners, so sparse selections may cost more than before. The one-minute windows establish no sustained production ceiling.
+
+All 190 account-worker tests, local D1 integration, account and staging typechecks and targeted lint passed. Regression coverage includes hidden siblings and shared ownership under a loan.

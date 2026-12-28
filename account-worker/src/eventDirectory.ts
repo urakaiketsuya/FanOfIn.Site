@@ -41,7 +41,7 @@ const scoped = (paged: boolean, matching: boolean) => `${visible}, scoped AS (
   ${paged ? `LIMIT ${pageSize} OFFSET (
     SELECT MIN(?4, MAX(0, COUNT(*)-1) / ${pageSize}) * ${pageSize} FROM visible
   )` : ""}
-), ${matching ? `viewer_cards AS MATERIALIZED (
+)${matching ? `, viewer_cards AS MATERIALIZED (
   SELECT DISTINCT m.card_uuid, CASE m.kind WHEN 'wanted' THEN 'available' ELSE 'wanted' END opposite
   FROM scoped v CROSS JOIN event_binder_entries e ON e.binder_id=v.id
   CROSS JOIN binder_items m ON m.id=e.listing_id WHERE v.user_id=?2
@@ -50,13 +50,7 @@ const scoped = (paged: boolean, matching: boolean) => `${visible}, scoped AS (
     SELECT 1 FROM event_binder_entries e CROSS JOIN binder_items b ON b.id=e.listing_id
     WHERE e.binder_id=s.id AND (b.card_uuid,b.kind) IN (SELECT card_uuid,opposite FROM viewer_cards)
   )
-),` : ""}
-cards AS MATERIALIZED (
-  SELECT DISTINCT s.user_id, s.id binder_id, l.kind, l.card_uuid
-  FROM ${matching ? "candidates" : "scoped"} s CROSS JOIN event_binder_entries x ON x.binder_id=s.id AND x.user_id=s.user_id
-  CROSS JOIN binder_items l ON l.id=x.listing_id AND l.user_id=s.user_id
-  ${matching ? "WHERE l.card_uuid IN (SELECT card_uuid FROM viewer_cards)" : ""}
-)`;
+)` : ""}`;
 
 type Pool = {
   inventory: CollectionEntry[];
@@ -145,6 +139,24 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
   const db = env.ACCOUNT_DB;
 
   const scope = (sql: string) => db.prepare(scoped(paged, matching) + sql).bind(slug, viewerId, id ?? null, ...(paged ? [page - 1] : []));
+  const source = matching ? "candidates" : "scoped";
+  const sharedCard = matching ? "AND l.card_uuid IN (SELECT card_uuid FROM viewer_cards)" : "";
+  // Only enumerate extra pools for owners with printings or tracking. Drive
+  // those lookups from event offers, independent of private collection size.
+  const extraCards = `, extra AS MATERIALIZED (
+    SELECT DISTINCT s.user_id, l.card_uuid FROM ${source} s
+    CROSS JOIN event_binder_entries x ON x.binder_id=s.id
+    CROSS JOIN binder_items l ON l.id=x.listing_id AND l.user_id=s.user_id
+    WHERE (EXISTS (SELECT 1 FROM collection_printing_entries p WHERE p.user_id=s.user_id)
+        OR EXISTS (SELECT 1 FROM collection_card_tracking t WHERE t.user_id=s.user_id))
+      AND l.kind='available' ${sharedCard}
+  )`;
+  // At most three canonical finishes. Read them with the selected offer;
+  // printing and tracking records have no such bound.
+  const owned = `CASE WHEN l.kind='available' AND x.quantity IS NOT NULL THEN (
+    SELECT json_group_array(json_array(i.owned_quantity,i.finish)) FROM collection_entries i
+    WHERE i.user_id=l.user_id AND i.card_uuid=l.card_uuid
+  ) END`;
   // One D1 snapshot. Include sibling listings for the same card only for allocation.
   // Unfiltered pages fetch just their owners. With filters, compute availability
   // before matching and pagination so a reserved card cannot produce a hit.
@@ -153,36 +165,34 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
     db.prepare("SELECT 1 FROM event_binders b JOIN trade_event_catalog e ON b.event_id=e.id WHERE e.slug=? AND b.user_id=?")
       .bind(slug, viewerId),
     scope(" SELECT id,user_id,title,display_name,updated_at FROM scoped ORDER BY id"),
-    // Share the card selection across branches. Group at most 64 listings or
-    // inventory rows per JSON value. Tracking can be large, so keep it separate.
-    scope(`
-    SELECT c.user_id, 'listing' source, json_group_array(
+    // Bound each JSON chunk by rowid range. Keep large tracking records separate.
+    scope(`${extraCards}
+    SELECT s.user_id, 'listing' source, json_group_array(
       CASE WHEN l.edition_uuid IS NULL AND l.finish='unspecified' AND l.set_prefix IS NULL
         AND l.collector_number IS NULL AND l.condition='Any' AND l.language='Any' AND l.accepts_alternatives=1
-      THEN json_array(l.id,l.kind='available',l.card_uuid,l.card_name,l.quantity,x.quantity,COALESCE(r.reserved,0))
-      ELSE json_array(l.id,l.kind='available',l.card_uuid,l.card_name,l.quantity,x.quantity,COALESCE(r.reserved,0),
+      THEN json_array(l.id,l.kind='available',l.card_uuid,l.card_name,l.quantity,x.quantity,COALESCE(r.reserved,0),${owned})
+      ELSE json_array(l.id,l.kind='available',l.card_uuid,l.card_name,l.quantity,x.quantity,COALESCE(r.reserved,0),${owned},
         l.edition_uuid,l.finish,l.set_prefix,l.collector_number,l.condition,l.language,l.accepts_alternatives)
       END
     ) payload
-    FROM cards c CROSS JOIN binder_items l USING(user_id,card_uuid,kind)
-    LEFT JOIN event_binder_entries x ON x.binder_id=c.binder_id AND x.listing_id=l.id
+    FROM ${source} s CROSS JOIN binder_items l ON l.user_id=s.user_id
+    LEFT JOIN event_binder_entries x ON x.binder_id=s.id AND x.listing_id=l.id
     LEFT JOIN (
       SELECT user_id,binder_item_id,SUM(quantity) reserved FROM trade_card_reservations
       WHERE user_id IN (SELECT user_id FROM scoped) GROUP BY user_id,binder_item_id
     ) r ON r.binder_item_id=l.id AND r.user_id=l.user_id
-    WHERE x.quantity IS NOT NULL OR l.kind='available'
-    GROUP BY c.user_id, l.rowid / 64
+    WHERE (x.quantity IS NOT NULL OR (l.kind='available' AND EXISTS (
+      SELECT 1 FROM binder_items b CROSS JOIN event_binder_entries e ON e.binder_id=s.id AND e.listing_id=b.id
+      WHERE b.user_id=s.user_id AND b.card_uuid=l.card_uuid AND b.kind='available'
+    ))) ${sharedCard}
+    GROUP BY s.user_id, l.rowid / 256
     UNION ALL
-    SELECT c.user_id,'inventory',json_group_array(json_array(c.card_uuid,i.owned_quantity,NULLIF(i.finish,'unspecified')))
-      FROM cards c CROSS JOIN collection_entries i USING(user_id,card_uuid)
-      WHERE c.kind='available' GROUP BY c.user_id, i.rowid / 64
+    SELECT s.user_id,'inventory',json_group_array(json_array(i.card_uuid,i.owned_quantity,i.finish,i.edition_uuid))
+      FROM extra s CROSS JOIN collection_printing_entries i USING(user_id,card_uuid)
+      GROUP BY s.user_id, i.rowid / 64
     UNION ALL
-    SELECT c.user_id,'inventory',json_group_array(json_array(c.card_uuid,i.owned_quantity,i.finish,i.edition_uuid))
-      FROM cards c CROSS JOIN collection_printing_entries i USING(user_id,card_uuid)
-      WHERE c.kind='available' GROUP BY c.user_id, i.rowid / 64
-    UNION ALL
-    SELECT c.user_id,'tracking',json_array(c.card_uuid,json(assignments_json),json(loans_json))
-      FROM cards c CROSS JOIN collection_card_tracking USING(user_id,card_uuid) WHERE c.kind='available'`),
+    SELECT s.user_id,'tracking',json_array(i.card_uuid,json(assignments_json),json(loans_json))
+      FROM extra s CROSS JOIN collection_card_tracking i USING(user_id,card_uuid)`),
   ]);
   const event = catalog.results[0] as unknown as PublicTradeEvent;
   if (!event || (id && !owners.results.length)) throw missing();
@@ -198,6 +208,7 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
 
   function itemsFor(userId: unknown) {
     const pool: Pool = { inventory: [], tracking: [], listings: [], caps: [] };
+    const canonical = new Set<string>();
     for (const { source, payload } of packed.get(userId) ?? []) {
       const data = JSON.parse(String(payload));
       if (source === "inventory") {
@@ -211,8 +222,15 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
           cardName: "", mightOwn: false, updatedAt: "", revision: 0 });
       } else {
         // The compact form omits only default printing and preference fields.
-        for (const [id, available, card_uuid, card_name, quantity, cap, reserved,
+        for (const [id, available, card_uuid, card_name, quantity, cap, reserved, entries,
           edition_uuid, finish, set_prefix, collector_number, condition = "Any", language = "Any", accepts_alternatives = 1] of data) {
+          if (entries && !canonical.has(card_uuid)) {
+            canonical.add(card_uuid);
+            for (const [ownedQuantity, poolFinish] of entries) {
+              pool.inventory.push({ cardUuid: card_uuid, finish: poolFinish, ownedQuantity,
+                cardName: "", updatedAt: "", proxyQuantity: 0 });
+            }
+          }
           pool.listings.push(mapItem({ id, kind: available ? "available" : "wanted", card_uuid, card_name,
             edition_uuid, finish, set_prefix, collector_number, quantity, condition, language,
             accepts_alternatives, updated_at: "" }, reserved));
