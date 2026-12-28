@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { artworkCache } from "./src/lib/artworkCache.ts";
 import type { Plugin } from "vite";
 
 // These lazy modules are reached from the shell, homepage and catalog.
@@ -10,6 +11,7 @@ const roots = [
   "src/lib/sync/cards.ts",
   "src/features/cards/CardsBrowse.tsx",
   "src/features/cards/CardDetail.tsx",
+  "src/features/settings/SettingsIndex.tsx",
   "src/pages/HomeReturnDeck.tsx",
   "src/pages/HomeTournamentHighlights.tsx",
   "src/pages/HomeDamageForecast.tsx",
@@ -46,12 +48,13 @@ export function offlineShell(): Plugin {
         // references this build's chunks, even during a rolling deployment.
         const shell = Buffer.from(html.source).toString().replace("<html ", "<html data-offline-shell ");
         const assets = [...paths].sort().map(file => "/" + file);
-        const worker = readFileSync(new URL("./offline-worker.js", import.meta.url), "utf8");
-        const version = createHash("sha256").update(JSON.stringify([shell, assets, worker])).digest("hex").slice(0, 20);
+        const worker = ["./artwork-worker.js", "./offline-worker.js"]
+          .map(file => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n");
+        const version = createHash("sha256").update(JSON.stringify([shell, assets, artworkCache, worker])).digest("hex").slice(0, 20);
         this.emitFile({
           type: "asset",
           fileName: "sw.js",
-          source: `const config = ${JSON.stringify({ version, shell, assets })};\n${worker}`,
+          source: `const config = ${JSON.stringify({ version, shell, assets, artworkCache })};\n${worker}`,
         });
       },
     },

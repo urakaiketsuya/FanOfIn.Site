@@ -580,10 +580,8 @@ offline navigation after a successful production visit.
 3. **Updates and privacy (implemented).** Let the browser activate the next worker
    once all older clients close. Keep account operations outside the service worker
    cache and isolate collection drafts and in-memory data when the session changes.
-4. **Artwork budget.** Start with browser-managed image caching. The deployment copies
-   roughly 1.4 GB of data and public images occupy another 51 MB locally. Exclude both
-   directories from bulk precaching. Consider bounded, on-demand artwork storage only
-   after measuring repeat visits, storage pressure and response cacheability.
+4. **Artwork budget.** Implemented on-demand caching for public card images.
+   Keep bulk datasets and public image directories out of the installation.
 
 Release checks should exercise a real service worker over localhost or HTTPS, including
 offline cold launch after a successful visit, an unvisited deep link, reconnect with a
@@ -623,7 +621,7 @@ a Cards link and a reload action.
 Card records remain in IndexedDB. An offline launch defers catalog refresh until the
 browser signals it is online. Reload after reconnecting if the browser misses the
 event or to retry a route module that failed to load. No account requests, writes,
-published datasets or artwork are added to the service worker cache. Clearing site
+published datasets or artwork are added to the shell cache. Clearing site
 storage removes offline access until the next successful visit.
 
 From `app`, run `node benchmarks/check-offline.mjs` after a production build. The
@@ -668,3 +666,27 @@ draft restoration, explicit saving, unrelated cache preservation, eviction and o
 recovery. Run `node --import tsx --test test/collectionUpdates.test.ts` in
 `account-worker` for owner conflicts, retry IDs and atomic writes. Physical device,
 live identity-provider and production deployment checks remain outstanding.
+
+### Phase 4 implementation and verification
+
+The worker caches only requested card JPEGs from the Grand Archive API and local
+spoiler images. It fetches anonymously and skips opaque, private, non-cacheable,
+redirected and oversized responses. Browser-managed caching still applies. The
+separate artwork cache survives shell updates and account changes. Its public
+image URLs can indicate which cards were viewed on a shared device. Settings →
+Offline artwork shows payload usage and clears only this cache, even offline.
+
+The initial limits in `app/src/lib/artworkCache.ts` are 160 images, 24 MiB total
+and 1 MiB per image. These measure body bytes, excluding browser overhead.
+Serialized writes evict the oldest entries first and skip admission when the
+storage estimate would leave less than 32 MiB free. Fresh hits avoid a network
+request for up to four hours. On network failure the worker can reuse an image
+for up to 30 days after expiry. Card names remain available without artwork.
+
+After a production build run `node benchmarks/check-artwork.mjs` and
+`node benchmarks/check-offline.mjs` from `app`. The artwork check uses local
+image fixtures, a real Chromium worker and a simulated low storage estimate.
+It covers repeat visits, exclusions, eviction by count and bytes, offline display,
+keyboard clearing, failed deletion and retry, and clearing during a download at
+375 and 1366 px. The pressure and eviction cases run at 375 px only. Validate
+quota behavior and repeat visits on physical phones before tuning these limits.

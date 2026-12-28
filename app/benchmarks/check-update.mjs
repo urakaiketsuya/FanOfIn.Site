@@ -5,7 +5,10 @@ export async function checkUpdate(browser, origin, width, stageRelease) {
   const context = await browser.newContext({ viewport: { width, height: 820 }, isMobile: width === 375, hasTouch: width === 375 });
   let owner = "a";
   const writes = [];
+  let offline = false;
   await context.route("**/*", route => {
+    // Routed worker fetches can bypass browser network emulation.
+    if (offline) return route.abort();
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === origin) return route.continue();
@@ -93,18 +96,21 @@ export async function checkUpdate(browser, origin, width, stageRelease) {
     await cache.delete(requests[0]);
     return requests.length;
   });
+  offline = true;
   await context.setOffline(true);
   await next.reload();
   await next.getByRole("heading", { name: "Offline files unavailable" }).waitFor();
   const reload = next.getByRole("button", { name: "Reload page" });
   assert.ok((await reload.boundingBox()).height >= 48);
   assert.equal(await next.evaluate(() => document.documentElement.scrollWidth), width);
+  offline = false;
   await context.setOffline(false);
   await reload.press("Enter");
   await next.waitForFunction(async expected => {
     const name = (await caches.keys()).find(key => /^fanofin-shell-[0-9a-f]{20}$/.test(key));
     return (await (await caches.open(name)).keys()).length === expected;
   }, count);
+  offline = true;
   await context.setOffline(true);
   await next.reload();
   await next.getByLabel("Search cards and filters", { exact: true }).waitFor();

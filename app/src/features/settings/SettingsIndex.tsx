@@ -1,3 +1,4 @@
+import OfflineArtwork from "./OfflineArtwork";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import PageHeader from "../../components/ui/PageHeader";
 import { useDecklistDisplayPrefs, type VisualCardSize } from "../../lib/decklistDisplayPrefs";
@@ -97,6 +98,7 @@ export default function SettingsIndex() {
           />
         </div>
       </Section>
+      {import.meta.env.PROD && "caches" in window && <OfflineArtwork />}
     </PageLayout>
   );
 }
