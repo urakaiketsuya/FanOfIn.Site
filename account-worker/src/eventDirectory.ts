@@ -140,23 +140,21 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
 
   const scope = (sql: string) => db.prepare(scoped(paged, matching) + sql).bind(slug, viewerId, id ?? null, ...(paged ? [page - 1] : []));
   const source = matching ? "candidates" : "scoped";
-  const sharedCard = matching ? "AND l.card_uuid IN (SELECT card_uuid FROM viewer_cards)" : "";
-  // Start with event selections. Probe the owner/card index for a second
-  // offer, regardless of printing. A private sibling can consume shared stock.
-  const selected = `FROM ${source} s
+  // For matches, probe the owner/card index for the viewer's cards and
+  // verify consent by listing ID. Search walks each binder's selections once.
+  const selected = matching ? `FROM ${source} s
+    CROSS JOIN binder_items l ON l.user_id=s.user_id AND l.card_uuid IN (SELECT card_uuid FROM viewer_cards)
+    CROSS JOIN event_binder_entries x ON x.binder_id=s.id AND x.listing_id=l.id`
+    : `FROM ${source} s
     CROSS JOIN event_binder_entries x ON x.binder_id=s.id
     CROSS JOIN binder_items l ON l.id=x.listing_id AND l.user_id=s.user_id`;
-  const extraCards = `, reservations AS (
-    SELECT user_id,binder_item_id,SUM(quantity) reserved FROM trade_card_reservations
-    WHERE user_id IN (SELECT user_id FROM scoped) GROUP BY user_id,binder_item_id
-  ), extra AS MATERIALIZED (
-    SELECT DISTINCT s.id, s.user_id, l.card_uuid ${selected}
-    WHERE l.kind='available' ${sharedCard}
-      AND (EXISTS (SELECT 1 FROM collection_printing_entries p WHERE p.user_id=s.user_id)
-        OR EXISTS (SELECT 1 FROM collection_card_tracking t WHERE t.user_id=s.user_id)
-        OR EXISTS (SELECT 1 FROM binder_items b WHERE b.user_id=s.user_id
-          AND b.card_uuid=l.card_uuid AND b.kind='available' LIMIT 1 OFFSET 1))
-  )`;
+  // Collect only keys needing extra allocation data while packing each chunk.
+  // The second offer may be private and consume the same stock.
+  const needsExtra = `l.kind='available' AND (
+    EXISTS (SELECT 1 FROM collection_printing_entries p WHERE p.user_id=s.user_id)
+    OR EXISTS (SELECT 1 FROM collection_card_tracking t WHERE t.user_id=s.user_id)
+    OR EXISTS (SELECT 1 FROM binder_items b WHERE b.user_id=s.user_id
+      AND b.card_uuid=l.card_uuid AND b.kind='available' LIMIT 1 OFFSET 1))`;
   // At most three canonical finishes. Read them with the selected offer;
   // printing and tracking records have no such bound.
   const owned = `CASE WHEN l.kind='available' THEN (
@@ -172,8 +170,12 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
       .bind(slug, viewerId),
     scope(" SELECT id,user_id,title,display_name,updated_at FROM scoped ORDER BY id"),
     // Bound each JSON chunk by rowid range. Keep large tracking records separate.
-    scope(`${extraCards}
-    SELECT s.user_id, 'listing' source, json_group_array(
+    scope(`, reservations AS (
+      SELECT user_id,binder_item_id,SUM(quantity) reserved FROM trade_card_reservations
+      WHERE user_id IN (SELECT user_id FROM scoped) GROUP BY user_id,binder_item_id
+    ), packed AS MATERIALIZED (
+    SELECT s.id,s.user_id,json_group_array(l.card_uuid) FILTER (WHERE ${needsExtra}) keys_json,
+    json_group_array(
       CASE WHEN l.edition_uuid IS NULL AND l.finish='unspecified' AND l.set_prefix IS NULL
         AND l.collector_number IS NULL AND l.condition='Any' AND l.language='Any' AND l.accepts_alternatives=1
       THEN json_array(l.id,l.kind='available',l.card_uuid,l.card_name,l.quantity,x.quantity,COALESCE(r.reserved,0),${owned})
@@ -183,8 +185,12 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
     ) payload
     ${selected}
     LEFT JOIN reservations r ON r.binder_item_id=l.id AND r.user_id=l.user_id
-    WHERE 1=1 ${sharedCard}
     GROUP BY s.user_id, l.rowid / 256
+    ), extra AS MATERIALIZED (
+      SELECT DISTINCT p.id,p.user_id,k.value card_uuid
+      FROM packed p CROSS JOIN json_each(p.keys_json) k
+    )
+    SELECT user_id,'listing' source,payload FROM packed
     UNION ALL
     SELECT s.user_id,'listing',json_group_array(json_array(
       l.id,1,l.card_uuid,'',l.quantity,NULL,COALESCE(r.reserved,0),NULL,l.edition_uuid,l.finish))
