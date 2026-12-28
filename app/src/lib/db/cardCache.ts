@@ -10,8 +10,7 @@ let committed: { generatedAt: string; rows: WeakRef<Card[]> } | undefined;
 
 // The original UUID store holds legacy data and incremental API writes. Its
 // records supersede the snapshot until the next published refresh.
-async function currentCards() {
-  const [pages, changes] = await Promise.all([db.cardPages.toArray(), db.cards.toArray()]);
+function mergeCards(pages: CardPage[], changes: Card[]) {
   const cards = new Map<string, Card>();
   for (const page of pages) for (const card of page.cards) cards.set(card.uuid, card);
   for (const card of changes) cards.set(card.uuid, card);
@@ -31,7 +30,13 @@ export function readCachedCards(): Promise<Card[]> {
       const rows = committed.rows.deref();
       if (rows && await db.cards.count() === 0) return rows;
     }
-    return [...(await currentCards()).values()].sort(byUuid);
+    // A single getAll deserializes the entire snapshot in one main-thread
+    // task. Request individual pages in key order within this read transaction.
+    const [keys, changes] = await Promise.all([db.cardPages.toCollection().primaryKeys(), db.cards.toArray()]);
+    const pages = await db.cardPages.bulkGet(keys);
+    const present = pages.filter((page): page is CardPage => page !== undefined);
+    if (!changes.length) return present.flatMap(page => page.cards);
+    return [...mergeCards(present, changes).values()].sort(byUuid);
   });
 }
 
@@ -51,7 +56,7 @@ export function findCachedCard(field: "slug" | "name", value: string): Promise<C
   });
 }
 
-export async function installCatalog({ generatedAt, cards }: { generatedAt: string; cards: Card[] }) {
+export async function installCatalog({ generatedAt, cards }: { generatedAt: string; cards: Card[] }, execution: "page" | "worker" = "page") {
   const snapshot = await db.syncMeta.get("cards-published");
   if (snapshot && snapshot.lastSyncedAt >= generatedAt) return;
 
@@ -60,7 +65,8 @@ export async function installCatalog({ generatedAt, cards }: { generatedAt: stri
     const latest = await db.syncMeta.get("cards-published");
     if (latest && latest.lastSyncedAt >= generatedAt) return;
     const meta = await db.syncMeta.get("cards");
-    const merged = await currentCards();
+    const [previous, changes] = await Promise.all([db.cardPages.toArray(), db.cards.toArray()]);
+    const merged = mergeCards(previous, changes);
     const updates = publishedCardUpdates(cards, cards.map(card => merged.get(card.uuid)));
     for (const card of updates) merged.set(card.uuid, card);
 
@@ -71,10 +77,11 @@ export async function installCatalog({ generatedAt, cards }: { generatedAt: stri
       pages.push({ page: pages.length, cards: rows, names: rows.map(c => c.name), slugs: rows.map(c => c.slug) });
     }
     await db.cardPages.clear();
-    // Await small groups of IDB requests to let the browser handle input
-    // between structured clones. A timer here would close the transaction.
-    for (let i = 0; i < pages.length; i += 3) {
-      await db.cardPages.bulkPut(pages.slice(i, i + 3));
+    // The worker can queue the entire snapshot. Keep smaller write batches
+    // for the page fallback so it can process input between structured clones.
+    const batchSize = execution === "worker" ? pages.length : 3;
+    for (let i = 0; i < pages.length; i += batchSize) {
+      await db.cardPages.bulkPut(pages.slice(i, i + batchSize));
     }
     await db.cards.clear();
     const cursor = cards.reduce((max, card) => card.last_update > max ? card.last_update : max, meta?.cursor ?? "");

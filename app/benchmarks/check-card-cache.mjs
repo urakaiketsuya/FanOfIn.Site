@@ -1,6 +1,8 @@
 // Run from app with node benchmarks/check-card-cache.mjs. No server or live data required.
 import { chromium } from "playwright";
 import { build } from "esbuild";
+import assert from "node:assert/strict";
+import { gzipSync } from "node:zlib";
 
 const bundle = await build({
   stdin: {
@@ -13,13 +15,33 @@ const bundle = await build({
     `,
     resolveDir: process.cwd(),
   },
-  define: { "import.meta.env": JSON.stringify({ PROD: true }) },
+  define: { "import.meta.env": JSON.stringify({ PROD: true }), "import.meta.url": JSON.stringify("https://cache.test/client.js") },
   bundle: true, write: false, format: "iife", globalName: "cache",
+});
+const workerBundle = await build({
+  entryPoints: ["src/lib/sync/catalog.worker.ts"], bundle: true, write: false,
+  format: "esm", define: { "import.meta.env": JSON.stringify({ PROD: true }) },
 });
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
-  await page.route("**/*", route => route.fulfill({ contentType: "text/html", body: "<main></main>" }));
+  let workers = 0;
+  let snapshots = 0;
+  await page.context().route("**/*", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/catalog.worker.ts") {
+      // A blocked worker must fall back to the cooperative page implementation.
+      if (++workers === 1) return route.abort();
+      return route.fulfill({ contentType: "text/javascript", body: workerBundle.outputFiles[0].text });
+    }
+    if (path === "/catalog/cards-v2.bin") {
+      snapshots++;
+      const header = { version: 2, sets: [], generatedAt: "2026-02-07", count: 1 };
+      const rows = [{ uuid: "10", name: "worker", slug: "worker10", editions: [], last_update: "2026-01-01" }];
+      return route.fulfill({ body: gzipSync(JSON.stringify(header) + "\n" + JSON.stringify(rows)) });
+    }
+    return route.fulfill({ contentType: "text/html", body: "<main></main>" });
+  });
   await page.goto("https://cache.test/");
   await page.evaluate(() => {
     window.fetch = async () => Response.json(window.manifest ?? {});
@@ -119,6 +141,8 @@ try {
     await window.cache.loadManifest(true);
     await syncCards();
     check(packedRequests === 1 && downloads === 1 && (await readCachedCards()).some(c => c.name === "replacement"), "changed publication");
+    const WorkerClass = window.Worker;
+    window.Worker = undefined;
     const decompress = window.DecompressionStream;
     window.DecompressionStream = undefined;
     window.manifest = {};
@@ -140,6 +164,32 @@ try {
     compressed = await payload(6);
     await syncCards();
     check(downloads === 3 && (await findCachedCard("name", "compact")).uuid === "10", "compact refresh");
+
+    window.Worker = WorkerClass;
+    window.manifest = { "card-catalog": "2026-02-07" };
+    await window.cache.loadManifest(true);
+    let publication;
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("worker did not notify live query")), 10000);
+      const subscription = window.cache.liveQuery(readCachedCards).subscribe({
+        next(cards) {
+          if (!publication) {
+            publication = syncCards();
+            publication.catch(reject);
+          } else if (cards.some(c => c.name === "worker")) {
+            clearTimeout(timer);
+            subscription.unsubscribe();
+            resolve();
+          }
+        },
+        error: reject,
+      });
+    });
+    await publication;
+    check((await findCachedCard("slug", "worker10")).uuid === "10", "worker slug lookup");
+    check((await readCachedCards()).length === 206, "worker lost cached cards");
+    await syncCards();
+    check(downloads === 3 && packedRequests === 3, "unexpected main thread download");
 
     let interrupted = true;
     window.fetch = async url => {
@@ -164,7 +214,9 @@ try {
     check((await readCachedCards()).find(c => c.uuid === "10").name === "incremental", "API fallback");
     check((await db.syncMeta.get("cards")).cursor === "2026-03-02", "incremental cursor");
   });
-  console.log("IndexedDB upgrade, overlay, rollback, retry, competing snapshots and API fallback passed.");
+  assert.equal(workers, 2, "one blocked startup and one real worker");
+  assert.equal(snapshots, 1, "unchanged reloads skip the worker");
+  console.log("Worker publication, notification, fallback, offline upgrade, rollback and retry passed.");
 } finally {
   await browser.close();
 }

@@ -433,3 +433,42 @@ The local benchmark blocks external resources, including artwork. It does not me
 physical phone performance or field INP. These samples are from `/cards`. A separate
 homepage check caught a delay when the entire route was lazy, so the final build keeps
 its headline and start links in the initial render.
+
+## Catalog worker
+
+The page checks the manifest before starting a dedicated worker. On a cold or changed
+catalog the worker fetches, decompresses, validates and merges the published cards, then
+commits pages and cursors in one IndexedDB transaction. Dexie broadcasts the change to
+live queries. The worker sends only completion status and terminates. Its production
+bundle costs about 32 KiB gzipped. Incremental API updates remain on the page.
+
+Browsers without workers or BroadcastChannel and failed workers use the existing page
+path with cooperative decoding and small write batches. Both paths recheck the installed
+version inside the transaction. Readers request individual pages in primary key order
+to spread deserialization across requests. Pages already contain UUID-sorted rows.
+Only an incremental overlay requires merging and sorting again.
+
+### Production comparison with d5f33009f
+
+Same local Chromium protocol as above, alternating builds for three runs each per width
+with the same 2,792-card snapshot. Times are medians in milliseconds. Page instrumentation
+cannot measure worker transactions, so compare navigation through full results.
+
+| Median | 375 px before | 375 px after | 1366 px before | 1366 px after |
+| --- | ---: | ---: | ---: | ---: |
+| First contentful paint | 584 | 712 | 404 | 388 |
+| First card grid | 3,011 | 1,876 | 549 | 587 |
+| Longest task | 565 | 394 | 112 | 78 |
+| Estimated blocking | 1,613 | 1,522 | 113 | 64 |
+| Full catalog | 4,676 | 3,527 | 1,320 | 1,323 |
+| Full catalog on reload | 2,774 | 2,465 | 772 | 793 |
+
+Every revised cold run started one catalog worker and fetched the compact asset once.
+Reloads skipped both. Mobile full results arrived about 25% sooner. Desktop throughput
+was nearly unchanged. Mobile first paint was slower in this sample, with substantial
+variation (536–780 ms before and 708–912 ms after). Page CPU throttling may leave worker
+execution at native speed. Check first paint and remaining long tasks on a physical
+phone with artwork enabled before extrapolating these results.
+
+Run `node benchmarks/check-card-cache.mjs` from `app` to exercise worker publication,
+live query notification, blocked and unsupported workers, offline recovery and rollback.

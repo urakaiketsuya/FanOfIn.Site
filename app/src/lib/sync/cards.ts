@@ -1,6 +1,5 @@
-import { CATALOG_ASSET, decodeCatalog, type Catalog } from "./catalogPayload";
 import { gatcgApi } from "../api/client";
-import { installCatalog } from "../db/cardCache";
+import { refreshCatalog } from "./catalogWorkerClient";
 import { loadManifest } from "./publishedManifest";
 import { db } from "../db";
 
@@ -12,37 +11,11 @@ export interface SyncProgress {
 
 const PAGE_SIZE = 50;
 
-function validateCatalog(published: Catalog) {
-  if (!Number.isFinite(Date.parse(published.generatedAt)) || !published.cards?.length ||
-      published.cards.some(card => !card.uuid || !card.last_update || !Array.isArray(card.editions))) {
-    throw new Error("Incomplete published catalog");
-  }
-  return published;
-}
-
-async function fetchPublishedCards(expected?: string): Promise<Catalog | undefined> {
-  if (import.meta.env?.PROD && typeof DecompressionStream !== "undefined") {
-    try {
-      const response = await fetch(`/${CATALOG_ASSET}`, { cache: "no-cache" });
-      if (response.ok && response.body) {
-        const json = new Response(response.body.pipeThrough(new DecompressionStream("gzip")));
-        const catalog = validateCatalog(await decodeCatalog(await json.text()));
-        if (!expected || catalog.generatedAt === expected) return catalog;
-      }
-    } catch {
-      // A missing or damaged build asset must not block the canonical snapshot.
-    }
-  }
-  const response = await fetch("/data/card-catalog.json", { cache: "no-cache" });
-  return response.ok ? validateCatalog(await response.json()) : undefined;
-}
-
 async function refreshPublishedCards() {
   const installed = await db.syncMeta.get("cards-published");
   const expected = installed ? (await loadManifest())["card-catalog"] : undefined;
   if (installed && expected === installed.lastSyncedAt) return;
-  const published = await fetchPublishedCards(expected);
-  if (published) await installCatalog(published);
+  await refreshCatalog(expected);
 }
 
 /**

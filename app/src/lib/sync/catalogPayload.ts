@@ -65,7 +65,7 @@ function yieldForInput() {
 }
 
 /** Yield between pages, before opening any IndexedDB transaction. */
-export async function decodeCatalog(text: string): Promise<Catalog> {
+export async function decodeCatalog(text: string, execution: "page" | "worker" = "page"): Promise<Catalog> {
   const lines = text.split("\n");
   const header = JSON.parse(lines[0]);
   const cards: Card[] = [];
@@ -73,7 +73,7 @@ export async function decodeCatalog(text: string): Promise<Catalog> {
   for (let i = 1; i < lines.length; i++) {
     const page = unpackCatalog({ ...header, cards: JSON.parse(lines[i]) });
     cards.push(...page.cards);
-    if (performance.now() - start >= 12) {
+    if (execution === "page" && performance.now() - start >= 12) {
       await yieldForInput();
       start = performance.now();
     }

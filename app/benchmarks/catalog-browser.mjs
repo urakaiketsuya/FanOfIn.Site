@@ -40,7 +40,11 @@ try {
       const cpuRate = width === 375 ? Number(process.env.MOBILE_CPU_RATE ?? 1) : 1;
       await session.send("Emulation.setCPUThrottlingRate", { rate: cpuRate });
       const downloads = [];
-      await page.route("**/*", route => {
+      let catalogWorkers = 0;
+      page.on("worker", worker => {
+        if (worker.url().includes("catalog.worker")) catalogWorkers++;
+      });
+      await page.context().route("**/*", route => {
         const { origin, pathname } = new URL(route.request().url());
         if (pathname === "/data/card-catalog.json" || pathname === catalogPath) {
           if (origin !== local) return route.abort();
@@ -61,7 +65,7 @@ try {
         for (const method of ["get", "getAll", "put", "add"]) {
           const original = IDBObjectStore.prototype[method];
           IDBObjectStore.prototype[method] = function (...args) {
-            if (method === "getAll" && this.name === "cardPages" && this.transaction.mode === "readonly") window.pageReads++;
+            if ((method === "getAll" || method === "get") && this.name === "cardPages" && this.transaction.mode === "readonly") window.pageReadRequests++;
             if (!["cards", "cardPages"].includes(this.name) || this.transaction.mode !== "readwrite") return original.apply(this, args);
             const stage = stages[method] ??= { count: 0, start: performance.now() };
             stage.count++;
@@ -71,7 +75,7 @@ try {
             return request;
           };
         }
-        window.pageReads = 0;
+        window.pageReadRequests = 0;
         const transaction = IDBDatabase.prototype.transaction;
         IDBDatabase.prototype.transaction = function (...args) {
           const tx = transaction.apply(this, args);
@@ -97,7 +101,7 @@ try {
         }).observe(document, { subtree: true, childList: true, characterData: true });
       }, publishedCount);
       await page.goto(local + "/cards", { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(() => window.syncMs && window.gridMs && window.catalogMs);
+      await page.waitForFunction(() => window.gridMs && window.catalogMs);
       await page.waitForTimeout(1000);
       const paint = await page.evaluate(() => {
         const fcpMs = performance.getEntriesByName("first-contentful-paint")[0]?.startTime;
@@ -114,16 +118,18 @@ try {
           timings[method] = { count, offsetsMs: [start, queued, done].map(t => Math.round(t - window.syncStart)) };
         }
         const { gridMs, syncMs, catalogMs } = window;
-        return { gridMs, syncMs, catalogMs, pageReads: window.pageReads, scrollWidth: document.documentElement.scrollWidth, timings };
+        return { gridMs, syncMs, catalogMs, pageReadRequests: window.pageReadRequests, scrollWidth: document.documentElement.scrollWidth, timings };
       });
       // Wait for the incremental request too. Cached results can paint before
       // the refresh decides whether it needs another snapshot.
       const coldDownloads = downloads.splice(0);
+      const coldWorkers = catalogWorkers;
+      catalogWorkers = 0;
       const incremental = page.waitForRequest(request => new URL(request.url()).pathname === "/cards/search");
       await page.reload({ waitUntil: "domcontentloaded" });
       await Promise.all([incremental, page.waitForFunction(() => window.catalogMs)]);
       const warmMs = await page.evaluate(() => window.catalogMs);
-      console.log(JSON.stringify({ width, cpuRate, ...paint, ...result, heapBytes: heap.usedSize, coldDownloads, warmMs, warmDownloads: downloads.length }));
+      console.log(JSON.stringify({ width, cpuRate, ...paint, ...result, heapBytes: heap.usedSize, coldWorkers, coldDownloads, warmWorkers: catalogWorkers, warmMs, warmDownloads: downloads.length }));
       await page.close();
     }
   }
