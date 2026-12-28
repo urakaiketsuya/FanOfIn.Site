@@ -3,7 +3,8 @@ import { useCollectionSaveQueue } from "./useCollectionSaveQueue";
 import { sendCollectionBatch } from "./collectionSaveQueue";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CollectionEntry, CollectionUpdateLine, CollectionUpdateMode } from "@gatcg/shared";
-import { accountApi } from "../../lib/accountApi";
+import { accountRevision } from "../../lib/accountSession";
+import { accountApi, AccountApiError } from "../../lib/accountApi";
 import type { CollectionSaveReceipt } from "./CollectionGoalPanel";
 import { stageCollectionQuantities } from "./collectionQuantityDrafts";
 
@@ -43,7 +44,8 @@ export function useCollectionEditor(userId: string | undefined) {
   }, [stageQuantities]);
 
   async function saveQuantities(refresh: () => Promise<void>) {
-    if(savingRef.current) return;
+    if(!userId || savingRef.current) return;
+    const revision = accountRevision();
     savingRef.current=true;
     setBusy(true); setNotice(null);
     let saved=0;
@@ -54,7 +56,11 @@ export function useCollectionEditor(userId: string | undefined) {
         const batch=saveQueue.prepare();
         if(!batch) break;
         setSaveProgress(`Saving ${saved + 1}–${saved + Object.keys(batch.lines).length} of ${pendingCount} changes…`);
-        await sendCollectionBatch(()=>accountApi.updateCollection({requestId:batch.requestId, mode:"set",source:"Collection quantity edits",lines:Object.values(batch.lines)}));
+        await sendCollectionBatch(() => {
+          if (revision !== accountRevision()) throw new AccountApiError(401, "Account changed. Sign back in to continue.");
+          return accountApi.updateCollection({ expectedUserId: userId, requestId: batch.requestId,
+            mode: "set", source: "Collection quantity edits", lines: Object.values(batch.lines) });
+        });
         const applyBatch = (current: CollectionEntry[]) => {
           const merged = new Map(current.map(entry => [collectionEntryKey(entry), entry]));
           for (const [key,line] of Object.entries(batch.lines)) merged.set(key, {...line,ownedQuantity:line.quantity,proxyQuantity:line.proxyQuantity ?? 0,updatedAt:new Date().toISOString()});

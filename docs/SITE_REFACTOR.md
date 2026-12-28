@@ -577,12 +577,9 @@ offline navigation after a successful production visit.
    and catalog to finish loading. Home, Cards, local search, filters and saved card
    details then work offline. New data, account operations and uncached features
    still require a connection. Artwork may be unavailable. Card names remain visible.
-3. **Updates and privacy.** Keep session, account, analytics, challenges, arbitrary
-   cross-origin requests and all mutations out of Cache Storage. Preserve the existing
-   draft owner checks and retry IDs. Avoid forced reloads and background replay. Activate
-   updates after old clients close, then remove only obsolete app-owned caches. Verify
-   two tabs, interrupted installs, storage eviction, sign-out and account switching
-   with an unsaved draft before release.
+3. **Updates and privacy (implemented).** Let the browser activate the next worker
+   once all older clients close. Keep account operations outside the service worker
+   cache and isolate collection drafts and in-memory data when the session changes.
 4. **Artwork budget.** Start with browser-managed image caching. The deployment copies
    roughly 1.4 GB of data and public images occupy another 51 MB locally. Exclude both
    directories from bulk precaching. Consider bounded, on-demand artwork storage only
@@ -635,5 +632,39 @@ It disconnects the origin and browser, then checks the installing tab, cold laun
 filter and empty states, keyboard navigation, deep links, reloads, history and an
 uncached route at 375 and 1366 px. It verifies a failed install and retry, isolation
 from unrelated caches, API bypass, online 404 handling and a synthetic publication
-after reconnect. Physical device checks and the Phase 3 multi-tab update and account
-isolation scenarios remain outstanding.
+after reconnect.
+
+### Phase 3 implementation and verification
+
+Long-lived windows check for a new worker when returning to the foreground after at
+least an hour. Update checks bypass the browser HTTP cache. A waiting release never
+forces a reload or sends queued writes. Close all tabs and standalone windows using
+the previous version to let the browser activate the update. Activation removes
+only obsolete caches matching the app's versioned shell naming scheme.
+
+On successful online navigation the worker checks for missing shell files and repairs
+them from the build allowlist without credentials. If an installed worker finds an
+incomplete offline shell during a network failure, a self-contained recovery page
+offers a reload after reconnection. Clearing all site data also removes the worker
+and drafts, so this recovery path only covers shell cache loss.
+
+Account fetches specify `no-store`. A successful sign-out or account switch clears
+in-memory collection reads, replaces the account view and query client, and rejects
+late responses from older sessions. A random local storage revision signals other
+tabs without transmitting account details. Focus, restored history pages and reconnect
+trigger a session check for known owners. Network failures alone preserve local state.
+
+Collection drafts and unconfirmed request IDs remain in owner-specific browser storage
+for recovery after signing back in. This is UI isolation, not encryption or erasure of
+local drafts on a shared device. Retried saves check the session revision. The account
+worker validates the supplied `expectedUserId` against the authenticated user before
+looking up request IDs or touching inventory. Deploy the account worker first. Older
+clients can omit the field and do not receive this additional owner check.
+
+Run `node benchmarks/check-offline.mjs` in `app` after building. The two-tab check uses
+real Chromium workers with two version IDs, the same asset bundle, and mock account
+responses at 375 and 1366 px. It verifies waiting activation, sign-out, account switching,
+draft restoration, explicit saving, unrelated cache preservation, eviction and offline
+recovery. Run `node --import tsx --test test/collectionUpdates.test.ts` in
+`account-worker` for owner conflicts, retry IDs and atomic writes. Physical device,
+live identity-provider and production deployment checks remain outstanding.

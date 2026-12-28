@@ -1,4 +1,5 @@
 // Run from app after a production build: node benchmarks/check-offline.mjs [dist]
+import { checkUpdate } from "./check-update.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -13,6 +14,7 @@ const header = JSON.parse(lines[0]);
 const nextDate = new Date(Date.parse(header.generatedAt) + 86400000).toISOString();
 const extra = { ...JSON.parse(lines[1])[0], uuid: "offline-reconnect", slug: "offline-reconnect", name: "Offline Reconnect" };
 const update = gzipSync(JSON.stringify({ ...header, generatedAt: nextDate, count: 1 }) + "\n" + JSON.stringify([extra]));
+let secondRelease = false;
 let offline = false, changed = false, downloads = 0, failInstall = false;
 
 // A disconnected server in addition to browser offline mode ensures that no
@@ -36,10 +38,13 @@ const server = createServer((req, res) => {
     try {
       const body = readFileSync(resolve(dist, "." + path));
       res.setHeader("Content-Type", path.endsWith(".css") ? "text/css" : "text/javascript");
+      if (secondRelease && path === "/sw.js") {
+        return res.end(body.toString().replace(/"version":"[0-9a-f]{20}"/, '"version":"0123456789abcdef0123"'));
+      }
       return res.end(body);
     } catch { return res.writeHead(404).end(); }
   }
-  if (path === "/" || path === "/cards/") {
+  if (path === "/" || path === "/cards/" || path === "/account") {
     res.setHeader("Content-Type", "text/html");
     return res.end(readFileSync(resolve(dist, "index.html")));
   }
@@ -188,6 +193,11 @@ try {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const origin = "http://127.0.0.1:" + server.address().port;
   await checkInterruptedInstall(browser, origin);
+  for (const width of [375, 1366]) {
+    secondRelease = false;
+    await checkUpdate(browser, origin, width, () => { secondRelease = true; });
+  }
+  secondRelease = false;
   for (const width of [375, 1366]) await exercise(browser, width, origin);
 } finally {
   await browser.close();

@@ -3,18 +3,29 @@ const prefix = "fanofin-shell-";
 const cacheName = prefix + config.version;
 const assets = new Set(config.assets);
 
+function populate(cache, paths) {
+  return cache.addAll(paths.map(path => new Request(path, { credentials: "omit", redirect: "error" })));
+}
+
+// Storage can be evicted independently of the worker and IndexedDB.
+async function checkShell(online) {
+  const cache = await caches.open(cacheName);
+  const present = new Set((await cache.keys()).map(request => new URL(request.url).pathname));
+  const missing = config.assets.filter(path => !present.has(path));
+  if (missing.length && online) await populate(cache, missing);
+  return !missing.length;
+}
+
 self.addEventListener("install", event => {
   // addAll commits atomically. Keep the previous worker active if any file fails.
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(
-    config.assets.map(path => new Request(path, { credentials: "omit", redirect: "error" })),
-  )));
+  event.waitUntil(caches.open(cacheName).then(cache => populate(cache, config.assets)));
 });
 
 self.addEventListener("activate", event => {
   // Let the browser wait for older tabs to close before retiring their chunks.
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== cacheName).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => /^fanofin-shell-[0-9a-f]{20}$/.test(key) && key !== cacheName).map(key => caches.delete(key)));
     // Make the first online tab usable offline without requiring a reload.
     await self.clients.claim();
   })());
@@ -32,9 +43,25 @@ self.addEventListener("fetch", event => {
     if (url.pathname !== "/index.html" && /\.[^/]+$/.test(url.pathname)) return;
     // Preserve online status codes, redirects and per-route HTML. On transport
     // failure React Router reads the original path, search and hash.
-    event.respondWith(fetch(request).catch(() => new Response(config.shell, {
-      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
-    })));
+    const network = fetch(request);
+    event.waitUntil(network.then(response => response.ok && checkShell(true)).catch(() => {}));
+    event.respondWith(network.catch(async () => {
+      const ready = await checkShell(false).catch(() => false);
+      const recovery = `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Offline files unavailable · Fan of Insight</title>
+        <style>
+          body{background:#17191b;color:#f2f3f4;font:1rem/1.5 system-ui;margin:0}
+          main{max-width:32rem;margin:8vh auto;padding:1.5rem}
+          h1{font-size:1.5rem}button{background:#a4c8e1;color:#17191b;font:inherit;font-weight:600;
+          min-height:48px;border:0;border-radius:.5rem;padding:0 1rem}
+          button:focus-visible{outline:3px solid white;outline-offset:4px}
+        </style><main><h1>Offline files unavailable</h1>
+        <p>Reconnect and reload to restore offline browsing.</p>
+        <button onclick="location.reload()">Reload page</button></main></html>`;
+      return new Response(ready ? config.shell : recovery, {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }));
   } else if (!url.search && assets.has(url.pathname)) {
     event.respondWith(caches.match(request, { cacheName }).catch(() => undefined).then(hit => hit ?? fetch(request)));
   }

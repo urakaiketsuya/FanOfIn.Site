@@ -62,7 +62,11 @@ export async function listCollection(env: Env, user: AuthUser): Promise<{ entrie
 
 export async function updateCollection(env: Env, user: AuthUser, value: unknown): Promise<{ transactionId: string; changed: number }> {
   if (!value || typeof value !== "object") throw badRequest("Invalid collection update");
-  const input = value as { mode?: unknown; source?: unknown; lines?: unknown; requestId?: unknown };
+  const input = value as { mode?: unknown; source?: unknown; lines?: unknown; requestId?: unknown; expectedUserId?: unknown };
+  // Older clients omit the owner. Never apply a retained draft to a new session.
+  if (input.expectedUserId !== undefined && input.expectedUserId !== user.id) {
+    throw new ApiError("Account changed. Sign back in to save this draft.", 403, "collection_owner_changed");
+  }
   const mode = input.mode as CollectionUpdateMode;
   if (mode !== "add" && mode !== "at-least" && mode !== "set") throw badRequest("Invalid collection update mode");
   const source = typeof input.source === "string" ? input.source.trim().replace(/\s+/g, " ") : "";

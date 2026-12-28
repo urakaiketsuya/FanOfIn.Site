@@ -1,4 +1,5 @@
 import { chicagoAttribution } from "./chicagoFunnel";
+import { accountOwner, accountRevision, observeAccount, subscribeAccount } from "./accountSession";
 import type { OutcomeTarget, PrivateOutcome, BinderMerge, EventContext, PublicTradeEvent, EventDirectory, TradeEventSummary, EventBinderInput, OwnerEventBinder } from "@gatcg/shared";
 import type { SignatureSlots } from "@gatcg/shared";
 import type { PersonalTagBatch, PersonalTagLibrary, PersonalTagInput } from "@gatcg/shared";
@@ -23,6 +24,7 @@ class AccountApiError extends Error {
 }
 
 const collectionReads = new Map<string, {promise: Promise<unknown>; expires: number}>();
+subscribeAccount(() => collectionReads.clear());
 // Only bridge closely spaced consumers; never persist account data across sessions.
 if (typeof window !== "undefined") {
   window.addEventListener("focus",()=>collectionReads.clear());
@@ -65,14 +67,29 @@ async function accountRequest<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function performAccountRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const revision = accountRevision();
   const response = await fetch(`${ACCOUNT_API_URL}${path}`, {
     ...init,
     credentials: "include",
+    cache: "no-store",
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
   if (init?.method && init.method !== "GET") collectionReads.clear();
-  const body = await response.json() as T & { error?: string };
+  const body = await response.json() as T & { error?: string; user?: AccountSession["user"]; userId?: string };
+  if (revision !== accountRevision()) throw new AccountApiError(401, "Account changed. Reopen this page to continue.");
+  if (response.status === 401 && path.startsWith("/v1/me/")) observeAccount(null);
   if (!response.ok) throw new AccountApiError(response.status, body.error ?? `Account request failed (${response.status})`);
+  if (path === "/v1/auth/session") {
+    observeAccount(body.user?.id ?? null);
+  } else if (path === "/v1/me/collection" && body.userId) {
+    observeAccount(body.userId);
+    if (revision !== accountRevision()) throw new AccountApiError(401, "Collection owner changed.");
+  } else if (path === "/v1/auth/logout" || path === "/v1/auth/logout-all" ||
+      (path === "/v1/me" && init?.method === "DELETE")) {
+    observeAccount(null, true);
+  } else if (path.startsWith("/v1/auth/") && body.user) {
+    observeAccount(body.user.id, true);
+  }
   if (init?.method && init.method !== "GET" && /^\/v1\/me(?:$|\/(?:blocks|event-binders|binder|trades)(?:\/|$))/.test(path)) {
     try { localStorage.setItem("trade-directory-change", String(Date.now())); } catch { /* Storage can be disabled. */ }
   }
@@ -173,7 +190,7 @@ export const accountApi = {
   collectionTracking: () => accountRequest<{cards: CollectionCardTracking[]}>("/v1/me/collection/tracking"),
   saveCollectionTracking: (cardUuid: string, input: CollectionCardTrackingUpdate) => inventoryRequest<{card: CollectionCardTracking}>(`/v1/me/collection/tracking/${encodeURIComponent(cardUuid)}`, jsonWrite("PATCH", input)),
   collection: () => accountRequest<{ entries: CollectionEntry[]; transactions: CollectionTransaction[] }>("/v1/me/collection"),
-  updateCollection: (input: { mode: CollectionUpdateMode; source: string; lines: CollectionUpdateLine[]; requestId?: string }) => inventoryRequest<{ transactionId: string; changed: number }>("/v1/me/collection", jsonWrite("POST", input, AbortSignal.timeout(30_000))),
+  updateCollection: (input: { expectedUserId?: string; mode: CollectionUpdateMode; source: string; lines: CollectionUpdateLine[]; requestId?: string }) => inventoryRequest<{ transactionId: string; changed: number }>("/v1/me/collection", jsonWrite("POST", { expectedUserId: accountOwner(), ...input }, AbortSignal.timeout(30_000))),
   undoCollectionTransaction: (id: string) => inventoryRequest<{ success: true }>(`/v1/me/collection/transactions/${encodeURIComponent(id)}/undo`, jsonWrite("POST", {})),
   deckComments: (target: DeckCommentTarget, sort: "oldest" | "newest" = "oldest") => accountRequest<DeckCommentThread>(`/v1/deck-comments/${target.kind}/${encodeURIComponent(target.id)}?sort=${sort}`),
   addDeckComment: (target: DeckCommentTarget, body: string, parentId?: string) => accountRequest<{ id: string }>(`/v1/deck-comments/${target.kind}/${encodeURIComponent(target.id)}`, jsonWrite("POST", { body, parentId })),
