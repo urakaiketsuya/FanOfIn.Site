@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createSessionForUser, type Env } from "../../src/auth";
 import { withLocalD1 } from "./local-d1";
 import { seedMixed, cleanupMixed } from "../staging/mixed.mjs";
+import { chicagoFixture } from "./chicago-fixture.mjs";
 import worker from "../staging/worker";
 
 await withLocalD1(async db => {
@@ -56,4 +57,18 @@ await withLocalD1(async db => {
   assert.equal(await available(),4);
   await db.batch(cleanupMixed.map((sql:string)=>db.prepare(sql)));
   assert.equal(await db.prepare("SELECT count(*) FROM trades").first("count(*)"),0);
+
+  // Guard both inventory paths against rereading every event selection.
+  // The eight mixed owners select eight cards each alongside 201 full binders.
+  await db.batch([...chicagoFixture(),...seedMixed].map(sql=>db.prepare(sql)));
+  cookies[2] = (await createSessionForUser(env,"m2")).cookie.split(";")[0];
+  for (const [query,budget] of [["?q=pilot",140000],["?matches=1",50000]] as const) {
+    const response = await call(2,query);
+    assert.equal(response.status,200);
+    const data = await response.json() as {total:number};
+    assert.ok(data.total>=200);
+    const count = Number(response.headers.get("X-Staging-Rows-Read"));
+    console.log(query,count);
+    assert.ok(count < budget, `${query} read ${count} rows`);
+  }
 });

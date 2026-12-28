@@ -33,10 +33,17 @@ export const seedMixed = [
 
 export async function runMixed(request, waves = 180, interval = 1000) {
   const results = [], ids = new Map();
-  let races = 0, releases = 0;
-  const start = performance.now();
+  let races = 0, releases = 0, maxLagMs = 0, lateWaves = 0;
+  // Anchor waves to the start, with a barrier for dependent trade actions.
+  // Never build a backlog of bursts after a slow response.
+  let next = performance.now();
+  const start = next;
   for (let wave = 0; wave < waves; wave++) {
     const sent = performance.now();
+    const lag = sent - (start + wave * interval);
+    maxLagMs = Math.max(maxLagMs,lag);
+    if (lag >= interval) lateWaves++;
+    next = Math.max(next + interval, sent + interval / 2);
     const batch = await Promise.allSettled(Array.from({ length: 8 }, async (_, account) => {
       const base = account < 4 ? 0 : 4, slot = account-base;
       // Start group two four waves later so accepts overlap cancellations.
@@ -87,7 +94,11 @@ export async function runMixed(request, waves = 180, interval = 1000) {
     }
     if (rows.some(r=>r.route==="cancelled")) releases++;
     if (wave%15===14) console.log(JSON.stringify({wave,races,releases,requests:results.length}));
-    await wait(Math.max(0,interval-(performance.now()-sent)));
+    if (wave === waves-1) console.log(JSON.stringify({
+      lastDispatchMs:Math.round(sent-start), maxLagMs:Math.round(maxLagMs), lateWaves,
+      dispatchRps:8*waves*1000/(sent-start+interval)
+    }));
+    await wait(Math.max(0,next-performance.now()));
   }
   assert.deepEqual([races,releases],[waves/3-1,waves/3-1]);
   report();
