@@ -81,6 +81,23 @@ try {
     check((await readCachedCards()).length === 206, "preserve missing legacy card");
     check((await findCachedCard("name", "newer")).uuid === "1", "newer API data");
     check((await findCachedCard("name", "common")).uuid === "10", "UUID ordering");
+    // Keep the publication date fixed. Missing pages must bypass both date
+    // guards, including the one inside the install transaction.
+    for (const key of [1, 4]) {
+      const lost = (await db.cardPages.get(key)).cards;
+      await db.cardPages.delete(key);
+      check((await readCachedCards()).length === 206 - lost.length, "partial snapshot masked by memory");
+      await installCatalog(snapshot(1, rows));
+      const recovered = await readCachedCards();
+      check(new Set(recovered.map(c => c.uuid)).size === 206, "incomplete same-date repair");
+      check((await findCachedCard("slug", lost[0].slug))?.uuid === lost[0].uuid, "slug index not restored");
+    }
+    const legacyMarker = { key: "cards-published", lastSyncedAt: "2026-02-01", cursor: null };
+    await db.syncMeta.put(legacyMarker);
+    check((await readCachedCards()).length === 206, "unverified legacy pages unavailable offline");
+    await installCatalog(snapshot(1, rows));
+    check((await db.syncMeta.get("cards-published")).pageCount === 5, "legacy marker not upgraded");
+    check((await findCachedCard("name", "newer")).uuid === "1", "repair lost newer API data");
     // Start on the committed in-memory rows. An incremental write must still
     // invalidate the active catalog even when no page scan was needed.
     await new Promise((resolve, reject) => {

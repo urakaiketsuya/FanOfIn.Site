@@ -1,5 +1,5 @@
 import type { Card } from "@gatcg/shared";
-import { db, type CardPage } from "./index";
+import { db, type CardPage, type SyncMetaRow } from "./index";
 import { publishedCardUpdates } from "../sync/publishedCards";
 
 const PAGE_SIZE = 50;
@@ -21,25 +21,41 @@ function byUuid(a: Card, b: Card) {
   return a.uuid < b.uuid ? -1 : a.uuid > b.uuid ? 1 : 0;
 }
 
+// Check only keys on warm starts. A missing last page cannot be detected
+// from contiguous keys alone, so persist the actual merged page count.
+function completePages(snapshot: SyncMetaRow, keys: number[]) {
+  return keys.length > 0 && keys.length === snapshot.pageCount && keys.every((key, index) => key === index);
+}
+
+export async function catalogIsCurrent(generatedAt: string, snapshot: SyncMetaRow | undefined) {
+  if (!snapshot) return false;
+  // Never replace a newer publication with an older response, even during repair.
+  if (snapshot.lastSyncedAt !== generatedAt) return snapshot.lastSyncedAt > generatedAt;
+  return completePages(snapshot, await db.cardPages.toCollection().primaryKeys());
+}
+
 export function readCachedCards(): Promise<Card[]> {
   return db.transaction("r", db.cards, db.cardPages, db.syncMeta, async () => {
     // Dexie may start the live query before the writer's promise resolves.
     // Read the marker first so the committed rows are available when checked.
-    const snapshot = await db.syncMeta.get("cards-published");
-    if (committed && committed.generatedAt === snapshot?.lastSyncedAt) {
+    const [snapshot, keys] = await Promise.all([
+      db.syncMeta.get("cards-published"), db.cardPages.toCollection().primaryKeys(),
+    ]);
+    const complete = snapshot && completePages(snapshot, keys);
+    if (!complete) committed = undefined;
+    if (complete && committed && committed.generatedAt === snapshot.lastSyncedAt) {
       const rows = committed.rows.deref();
       if (rows && await db.cards.count() === 0) return rows;
     }
     // A single getAll deserializes the entire snapshot in one main-thread
     // task. Request individual pages in key order within this read transaction.
-    const [keys, changes] = await Promise.all([db.cardPages.toCollection().primaryKeys(), db.cards.toArray()]);
-    const pages = await db.cardPages.bulkGet(keys);
+    const [changes, pages] = await Promise.all([db.cards.toArray(), db.cardPages.bulkGet(keys)]);
     const present = pages.filter((page): page is CardPage => page !== undefined);
     if (!changes.length) {
       const rows = present.flatMap(page => page.cards);
       // Worker publication can invalidate a read already in flight. Reuse
       // its rows only for the same publication with no incremental writes.
-      if (snapshot) committed = { generatedAt: snapshot.lastSyncedAt, rows: new WeakRef(rows) };
+      if (complete) committed = { generatedAt: snapshot.lastSyncedAt, rows: new WeakRef(rows) };
       return rows;
     }
     return [...mergeCards(present, changes).values()].sort(byUuid);
@@ -63,13 +79,10 @@ export function findCachedCard(field: "slug" | "name", value: string): Promise<C
 }
 
 export async function installCatalog({ generatedAt, cards }: { generatedAt: string; cards: Card[] }, execution: "page" | "worker" = "page") {
-  const snapshot = await db.syncMeta.get("cards-published");
-  if (snapshot && snapshot.lastSyncedAt >= generatedAt) return;
-
   const rows = await db.transaction("rw", db.cards, db.cardPages, db.syncMeta, async () => {
     // Another tab may have installed a newer snapshot while this one waited.
     const latest = await db.syncMeta.get("cards-published");
-    if (latest && latest.lastSyncedAt >= generatedAt) return;
+    if (await catalogIsCurrent(generatedAt, latest)) return;
     const meta = await db.syncMeta.get("cards");
     const [previous, changes] = await Promise.all([db.cardPages.toArray(), db.cards.toArray()]);
     const merged = mergeCards(previous, changes);
@@ -91,7 +104,7 @@ export async function installCatalog({ generatedAt, cards }: { generatedAt: stri
     }
     await db.cards.clear();
     const cursor = cards.reduce((max, card) => card.last_update > max ? card.last_update : max, meta?.cursor ?? "");
-    await db.syncMeta.put({ key: "cards-published", lastSyncedAt: generatedAt, cursor: null });
+    await db.syncMeta.put({ key: "cards-published", lastSyncedAt: generatedAt, cursor: null, pageCount: pages.length });
     await db.syncMeta.put({ key: "cards", lastSyncedAt: generatedAt, cursor });
     return ordered;
   });

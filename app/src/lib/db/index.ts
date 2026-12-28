@@ -24,6 +24,8 @@ export interface SyncMetaRow {
   lastSyncedAt: string;
   /** Latest `last_update` timestamp seen among synced rows, used for incremental refresh. */
   cursor: string | null;
+  /** Only set for packed card snapshots. Older markers are refreshed once online. */
+  pageCount?: number;
 }
 
 export interface PriceRow extends CardPriceEntry {

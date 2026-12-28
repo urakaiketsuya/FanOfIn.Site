@@ -19,7 +19,8 @@ let offline = false, changed = false, downloads = 0, failInstall = false;
 
 // A disconnected server in addition to browser offline mode ensures that no
 // worker or HTTP-cache fallback can silently depend on a working origin.
-const server = createServer((req, res) => {
+let catalogGate;
+const server = createServer(async (req, res) => {
   if (offline) return req.socket.destroy();
   const path = new URL(req.url, "http://localhost").pathname;
   res.setHeader("Cache-Control", "no-store");
@@ -27,6 +28,7 @@ const server = createServer((req, res) => {
   if (failInstall && path.startsWith("/assets/CardDetail-")) return res.writeHead(503).end();
   if (path === "/catalog/cards-v2.bin") {
     downloads++;
+    await catalogGate;
     return res.end(changed ? update : packed);
   }
   if (path === "/data/manifest.json") {
@@ -44,12 +46,64 @@ const server = createServer((req, res) => {
       return res.end(body);
     } catch { return res.writeHead(404).end(); }
   }
-  if (path === "/" || path === "/cards/" || path === "/account") {
+  if (path === "/" || path === "/cards/" || path === "/account" || path === "/cards/abiding-figures") {
     res.setHeader("Content-Type", "text/html");
     return res.end(readFileSync(resolve(dist, "index.html")));
   }
   res.writeHead(404).end();
 });
+
+async function checkCatalogRecovery(browser, origin, width) {
+  downloads = 0;
+  const context = await browser.newContext({ viewport: { width, height: 820 }, isMobile: width === 375 });
+  await context.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin === origin) return route.continue();
+    if (url.pathname === "/cards/search") return route.fulfill({ json: { data: [], total_cards: 0, has_more: false } });
+    return route.abort();
+  });
+  const page = await context.newPage();
+  let release;
+  catalogGate = new Promise(resolve => { release = resolve; });
+  try {
+    // Force the individual card request to fail before publishing any cards.
+    await page.goto(origin + "/cards/abiding-figures", { waitUntil: "domcontentloaded" });
+    await page.getByText("Card data unavailable", { exact: true }).waitFor();
+    await page.evaluate(() => { window.coldStart = true; });
+  } finally {
+    release();
+    catalogGate = undefined;
+  }
+  await page.getByRole("heading", { name: "Abiding Figures", exact: true }).first().waitFor();
+  assert.ok(await page.evaluate(() => window.coldStart), "detail recovery reloaded the document");
+  assert.equal(downloads, 1);
+
+  // Drop a page without changing the sync marker, then start a new document.
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gatcg-explorer");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction("cardPages", "readwrite");
+        const store = tx.objectStore("cardPages");
+        store.delete(1);
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  });
+  await page.close();
+  const browse = await context.newPage();
+  await browse.goto(origin + "/cards/", { waitUntil: "domcontentloaded" });
+  await browse.waitForFunction(count => [...document.querySelectorAll('[role="status"]')].some(el =>
+    parseInt(el.textContent.replaceAll(",", "")) >= count), header.count);
+  assert.equal(downloads, 2, "missing page did not trigger a same-date download");
+  await context.close();
+  console.log(width, "Cold detail recovery and same-publication catalog repair passed");
+}
 
 async function checkInterruptedInstall(browser, origin) {
   const page = await browser.newPage();
@@ -204,6 +258,7 @@ async function regression(origin) {
   const browser = await chromium.launch();
   try {
     await checkInterruptedInstall(browser, origin);
+    for (const width of [375, 1366]) await checkCatalogRecovery(browser, origin, width);
     for (const width of [375, 1366]) {
       secondRelease = false;
       await checkUpdate(browser, origin, width, () => { secondRelease = true; });

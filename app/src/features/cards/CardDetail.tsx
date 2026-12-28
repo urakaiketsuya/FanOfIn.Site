@@ -79,7 +79,11 @@ const TAB_KEYS: CardTab[] = [...OVERVIEW_TABS, "decks", ...MORE_TABS.map((tab) =
 
 export default function CardDetail() {
   const { slug = "" } = useParams<{ slug: string }>();
-  const { card, loading, error } = useCard(slug);
+  const cardCatalog = useCardCatalog();
+  const catalogBySlug = useMemo(() => new Map(cardCatalog.map((c) => [c.slug, c])), [cardCatalog]);
+  // A cold detail request can fail before the catalog worker publishes its first snapshot.
+  const { card: detail, loading, error } = useCard(slug);
+  const card = detail ?? catalogBySlug.get(slug);
   const seo = card ? cardPageMetadata(card) : undefined;
   const social = card ? cardSocialImage(card) : undefined;
   useDocumentTitle(seo?.title, seo?.description, undefined, social && { ...social, portrait: true });
@@ -130,12 +134,10 @@ export default function CardDetail() {
   const cardQuantityStat = cardQuantityStatsData?.cards.find((c) => c.name === card?.name);
   const quantityBuckets = cardQuantityStat?.quantities ?? [];
 
-  const cardCatalog = useCardCatalog();
   const catalogByName = useMemo(() => new Map(cardCatalog.map(card => [card.name, card])), [cardCatalog]);
   // Same slug-first, name-fallback resolution DecklistView.tsx's own Tokens section already uses –
   // a CardReference only carries {kind, name, slug, direction}, no image, so References/Referenced
   // by need this to show a thumbnail/hover-preview instead of plain text links.
-  const catalogBySlug = useMemo(() => new Map(cardCatalog.map((c) => [c.slug, c])), [cardCatalog]);
   function resolveReference(ref: { slug: string; name: string }) {
     return catalogBySlug.get(ref.slug) ?? cardCatalog.find((c) => c.name === ref.name);
   }
@@ -323,7 +325,7 @@ export default function CardDetail() {
       .slice(0, MAX_CHAMPIONS_SHOWN);
   }, [archetypeTaxonomyData, card]);
 
-  if (loading) {
+  if (!card && loading) {
     return (
       <PageLayout data-component="CardDetail" width="standard">
         <CardDetailSkeleton />
@@ -331,7 +333,7 @@ export default function CardDetail() {
     );
   }
 
-  if (error) {
+  if (!card && error) {
     return (
       <PageLayout data-component="CardDetail" width="standard">
         <EmptyState
