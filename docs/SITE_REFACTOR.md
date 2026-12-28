@@ -514,3 +514,83 @@ Throttled mobile transition time fell 34% and transition blocking fell 45%. Desk
 transition time was essentially flat and the full catalog appeared 47 ms later.
 The timing of live query invalidation can vary across devices. Next, trace remaining
 long tasks on a physical phone with artwork and a populated collection.
+
+## Artwork and populated collection
+
+From `app`, run `node benchmarks/catalog-collection.mjs /path/to/before /path/to/after`
+against production builds with the same data. Each disposable Chromium context opens
+Cards and enables Collection as soon as the button appears. The fixture has one owned
+printing for each of 2,792 cards and cycles quantities from one to four. It intercepts
+all account calls locally and sends no writes. The test adjusts a quantity, undoes it
+by keyboard, opens Manage copies, checks focus restoration and scrolls to the final
+tile to confirm that its image decodes.
+
+The grid reserves art space and keeps the name and links available. A shared
+IntersectionObserver mounts art within 400 px above or below the viewport. Browsers
+without that API fall back to native image loading. Quantity changes reuse unchanged
+art and collection controls. The editor keeps ownership of draft and save behavior.
+
+The benchmark maps image URLs to local card WebPs, including for remote printings.
+Bytes sum requested fixture sizes through 500 ms after visible images load. Image
+completion checks visible tiles after bringing the first full result into view.
+Blocking sums time beyond 50 ms per main-thread long task before the first quantity
+click. Edit time runs from click dispatch through two animation frames after the draft
+appears. These are lab measurements with local assets, not CDN transfer, physical
+phone timings or field INP.
+
+### Production comparison with 2d1bf3a0e
+
+Medians of three fresh contexts per build and width, alternating build order. The
+375 px profile uses touch, 2× pixel density and 4× CPU throttling. Desktop uses
+1366 px at native CPU speed. Both have an 820 px viewport height.
+
+| Metric | Mobile before | Mobile after | Desktop before | Desktop after |
+| --- | ---: | ---: | ---: | ---: |
+| Artwork requests | 45 | 9 | 121 | 41 |
+| Requested artwork (decimal MB) | 3.93 | 0.83 | 10.75 | 3.61 |
+| Full count and collection controls (ms) | 3,537 | 3,036 | 1,657 | 1,408 |
+| Visible images loaded (ms) | 3,631 | 3,182 | 1,726 | 1,550 |
+| Estimated blocking before edit (ms) | 1,228 | 1,012 | 48 | 57 |
+| Quantity edit (ms) | 86 | 50 | 39 | 49 |
+
+The narrower preload window reduced requested image bytes on both layouts. Mobile
+blocking fell 18%, but more than a second remained. Desktop blocking and edit medians
+increased by 9 and 10 ms respectively. Recheck on physical phones with representative
+network and CDN caching before tuning the margin further.
+
+## Progressive web app plan (proposed)
+
+Start with installation and offline browsing of previously loaded cards. Keep account
+writes online and explicit. The site already has a root deployment on GitHub Pages,
+React Router, an IndexedDB catalog, and a per-user collection draft and retry queue.
+The catalog Web Worker handles publication only. A separate service worker would handle
+offline navigation. No service worker or web app manifest ships in this phase.
+
+1. **Installable shell.** Emit a web app manifest with a stable root ID, scope and start
+   URL, standalone display, short name, theme colors and a Cards shortcut. Add dedicated
+   192 and 512 px icons and a maskable variant. Use the existing Vite HTML transform
+   path to link the manifest in built pages. Preserve the Apple touch icon, deep link
+   restoration, and social previews. Check standalone navigation and sign-in return
+   paths on Android and iOS.
+2. **Offline catalog.** Register a root-scoped worker in production after initial load.
+   Generate a versioned allowlist from the build for the shell and Cards route dependencies.
+   Test lazy imports offline. Prefer the network for navigations and fall back to the
+   matching cached shell on connectivity failure. Preserve route queries and online
+   GitHub Pages redirects. Provide an offline state for uncached routes. Never return
+   HTML for missing scripts, images or JSON. Keep the publication manifest and snapshots
+   on the existing sync path. Use IndexedDB for card records and show names if art fails.
+3. **Updates and privacy.** Keep session, account, analytics, challenges, arbitrary
+   cross-origin requests and all mutations out of Cache Storage. Preserve the existing
+   draft owner checks and retry IDs. Avoid forced reloads and background replay. Activate
+   updates after old clients close, then remove only obsolete app-owned caches. Verify
+   two tabs, interrupted installs, storage eviction, sign-out and account switching
+   with an unsaved draft before release.
+4. **Artwork budget.** Start with browser-managed image caching. The deployment copies
+   roughly 1.4 GB of data and public images occupy another 51 MB locally. Exclude both
+   directories from bulk precaching. Consider bounded, on-demand artwork storage only
+   after measuring repeat visits, storage pressure and response cacheability.
+
+Release checks should exercise a real service worker over localhost or HTTPS, including
+offline cold launch after a successful visit, an unvisited deep link, reconnect with a
+new publication, and deployment of a new shell while editing. The isolated performance
+benchmarks block service workers and cannot validate these scenarios.

@@ -1,7 +1,7 @@
 import { collectionEntryKey } from "@gatcg/shared";
 import { useCollectionSaveQueue } from "./useCollectionSaveQueue";
 import { sendCollectionBatch } from "./collectionSaveQueue";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CollectionEntry, CollectionUpdateLine, CollectionUpdateMode } from "@gatcg/shared";
 import { accountApi } from "../../lib/accountApi";
 import type { CollectionSaveReceipt } from "./CollectionGoalPanel";
@@ -29,18 +29,18 @@ export function useCollectionEditor(userId: string | undefined) {
   const [saveReceipt, setSaveReceipt] = useState<CollectionSaveReceipt | null>(null);
   const [notice, setNotice] = useState<string | null>(null); const [busy, setBusy] = useState(false);
 
-  function stageQuantities(lines: CollectionUpdateLine[], updateMode: CollectionUpdateMode) {
+  const stageQuantities = useCallback((lines: CollectionUpdateLine[], updateMode: CollectionUpdateMode) => {
     if (saveQueue.pending) { setNotice("Retry the unconfirmed save before editing quantities."); return false; }
     setDrafts(current => {
       return stageCollectionQuantities(current, savedEntries, lines, updateMode);
     });
     setNotice(null);
     return true;
-  }
+  }, [saveQueue.pending, setDrafts, savedEntries]);
 
-  async function update(lines: CollectionUpdateLine[], _source: string, updateMode: CollectionUpdateMode = "set") {
+  const update = useCallback(async (lines: CollectionUpdateLine[], _source: string, updateMode: CollectionUpdateMode = "set") => {
     stageQuantities(lines, updateMode);
-  }
+  }, [stageQuantities]);
 
   async function saveQuantities(refresh: () => Promise<void>) {
     if(savingRef.current) return;

@@ -9,7 +9,7 @@ import DisclosureChevron from "../../components/DisclosureChevron";
 import type { CardGridSize } from "../../lib/cardGridSize";
 import "./CardGrid.css";
 import { formatUsd } from "../../lib/format";
-import { useEffect, useId, useState, type ReactNode, type CSSProperties } from "react";
+import { memo, useEffect, useId, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import type { Card, CardEdition } from "@gatcg/shared";
 import CardArtTile from "../../components/CardArtTile";
@@ -58,6 +58,38 @@ export default function CardGrid({ renderTags, renderControls, cards, pickEditio
   </div>;
 }
 
+// Native lazy loading can request several screens of transient preview art.
+// Keep links and their aspect ratio mounted while waiting for the viewport.
+const waiting = new WeakMap<Element, () => void>();
+let observer: IntersectionObserver | undefined;
+
+const GridArt = memo(function GridArt({ card, edition, name, to }: {
+  card: Card; edition?: CardEdition; name: string; to: string;
+}) {
+  const link = useRef<HTMLAnchorElement>(null);
+  const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    const node = link.current;
+    if (near || !node) return;
+    observer ??= new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) waiting.get(entry.target)?.();
+      }
+    }, { rootMargin: "400px 0px" });
+    waiting.set(node, () => setNear(true));
+    observer.observe(node);
+    return () => {
+      observer?.unobserve(node);
+      waiting.delete(node);
+    };
+  }, [near]);
+
+  return <Link ref={link} to={to} aria-label={`Open ${name}`} className="block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/50">
+    {near ? <CardArtTile card={edition ? { ...card, editions: [edition] } : card} name={name} />
+      : <div className="aspect-[5/7] rounded bg-ctp-surface0" />}
+  </Link>;
+});
+
 function CardGridItem({ renderTags, renderControls, card, edition, prices, winRates, layout }: { renderTags?: CardGridProps["renderTags"]; renderControls?: CardGridProps["renderControls"]; layout: "Grid" | "Rows" | "List"; card: Card; edition: CardEdition | undefined; prices?: ReadonlyMap<string, number>; winRates?: ReadonlyMap<string, number> }) {
   const compact = layout !== "Grid";
   const [showBack, setShowBack] = useState(false);
@@ -71,9 +103,7 @@ function CardGridItem({ renderTags, renderControls, card, edition, prices, winRa
   return (
     <article className={`group relative min-w-0 rounded-xl border border-ctp-surface1 bg-ctp-mantle p-2 transition-colors hover:border-ctp-blue ${compact ? "flex flex-wrap items-center gap-3" : ""}`}>
       <div className={compact ? `relative shrink-0 ${layout === "List" ? "w-12" : "w-24"}` : "relative"}>
-        <Link to={detailUrl} aria-label={`Open ${faceName}`} className="block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/50">
-          <CardArtTile card={faceEdition ? { ...card, editions: [faceEdition] } : card} name={faceName} />
-        </Link>
+        <GridArt card={card} edition={faceEdition} name={faceName} to={detailUrl} />
         {reverseFace && (
           <button
             type="button"

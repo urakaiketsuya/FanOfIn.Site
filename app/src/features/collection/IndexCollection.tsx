@@ -7,9 +7,8 @@ import { accountApi } from "../../lib/accountApi";
 import { subscribeCollectionChanges } from "../../lib/collectionEvents";
 import { isPreviewCard } from "../../lib/previewCards";
 import CollectionCardSheet from "./CollectionCardSheet";
-import CollectionQuantityControls from "./CollectionQuantityControls";
+import IndexCollectionControls from "./IndexCollectionControls";
 import { useCollectionEditor } from "./useCollectionEditor";
-import { playsetTarget } from "./collectionPlaysets";
 
 function byCard(entries: CollectionEntry[]) {
   const groups = new Map<string, CollectionEntry[]>();
@@ -84,16 +83,8 @@ export function useIndexCollection(cards: Card[]) {
 
   function renderControls(card: Card, edition?: CardEdition) {
     if (isPreviewCard(card)) return null;
-    const entries = groups.get(card.uuid) ?? [];
-    const total = entries.reduce((sum, entry) => sum + entry.ownedQuantity, 0);
-    const inPrinting = entries.reduce((sum, entry) => entry.editionUuid === edition?.uuid ? sum + entry.ownedQuantity : sum, 0);
-    const manage = () => setEditing(card);
-    return <div className="w-full min-w-0 text-sm">
-      <p className="tabular-nums">{total} / {playsetTarget(card)} owned{changed.has(card.uuid) && <span className="text-ctp-yellow"> · Draft</span>}</p>
-      <p className="text-xs text-ctp-subtext1">{edition ? `${edition.set.prefix} #${edition.collector_number} · ${inPrinting} owned` : "Unspecified printing"}</p>
-      <CollectionQuantityControls card={card} edition={edition} entries={entries} busy={locked} onUpdate={update} onManage={manage} />
-      <Button size="sm" variant="ghost" className="w-full" disabled={locked} onClick={manage}>Manage copies</Button>
-    </div>;
+    return <IndexCollectionControls card={card} edition={edition} entries={groups.get(card.uuid) ?? []}
+      changed={changed.has(card.uuid)} locked={locked} update={update} onManage={setEditing} />;
   }
   return { toggle, panel, renderControls: ready ? renderControls : undefined };
 }
