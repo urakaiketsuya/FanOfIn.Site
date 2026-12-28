@@ -4,7 +4,7 @@ import { SECRET_CHAMPIONS, secretChampionFromSlug } from "@gatcg/shared";
 import { indexDeckCards } from "../../lib/deckCardLookup";
 import { loadActiveDeckWorkspace, saveActiveDeckWorkspace } from "../deckbuilder/persistence/deckWorkspace";
 import { newDeckWorkspace, restoreReviewedDraft } from "./newDeckWorkspace";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { printingCardLine, type DeckFormat } from "@gatcg/shared";
 import PageLayout from "../../components/layout/PageLayout";
@@ -29,20 +29,36 @@ import { parseDecklist } from "../compare/parseDecklist";
 import { buildEditableDeckText } from "../events/DecklistView";
 import UserDeckHeader from "./UserDeckHeader";
 import { useDeckEditSession } from "./useDeckEditSession";
-import { NEW_DECK_DRAFT_KEY, readNewDeckDraft, newDeckTitleError, type NewDeckDraft } from "./newDeckDraft";
+import { useQuery } from "@tanstack/react-query";
+import { accountRevision, subscribeAccount } from "../../lib/accountSession";
+import { resolveDraftOwner } from "./draftOwner";
+import { newDeckDraftKey, readNewDeckDraft, newDeckTitleError, type NewDeckDraft } from "./newDeckDraft";
 import { ExistingDeckError, saveNewDeck } from "./saveNewDeck";
 
 const TABS: { key: "deck" | "stats"; label: string }[] = [{ key: "deck", label: "Deck" }, { key: "stats", label: "Report" }];
 
 export default function NewDeck() {
   useDocumentTitle("New deck", "Build a deck from an empty card list.");
+  const revision = useSyncExternalStore(subscribeAccount, accountRevision);
+  const owner = useQuery({
+    queryKey: ["new-deck-owner", revision], queryFn: resolveDraftOwner,
+    retry: false, gcTime: 0, networkMode: "always",
+  });
+  if (owner.data === undefined) return <PageLayout width="standard">
+    {owner.isError ? <div role="alert">Could not check your account. <Button onClick={() => void owner.refetch()}>Retry</Button></div>
+      : <p role="status">Loading deck…</p>}
+  </PageLayout>;
+  return <NewDeckEditor key={newDeckDraftKey(owner.data)} owner={owner.data} />;
+}
+
+function NewDeckEditor({ owner }: { owner: string | null }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedChampion = searchParams.get("build")?.trim() ?? "";
   const secret = secretChampionFromSlug(requestedChampion.replaceAll(" ", "-"));
   const [initial] = useState<NewDeckDraft>(() => {
     try {
-      const saved = readNewDeckDraft(localStorage);
+      const saved = readNewDeckDraft(localStorage, owner);
       if (saved) {
         try { return restoreReviewedDraft(saved, loadActiveDeckWorkspace(sessionStorage), searchParams.get("workspace")); }
         catch { return saved; }
@@ -84,9 +100,9 @@ export default function NewDeck() {
 
   useEffect(() => {
     if (completed.current) return;
-    try { localStorage.setItem(NEW_DECK_DRAFT_KEY, JSON.stringify(snapshot)); setStorageError(false); }
+    try { localStorage.setItem(newDeckDraftKey(owner), JSON.stringify(snapshot)); setStorageError(false); }
     catch { setStorageError(true); }
-  }, [snapshot]);
+  }, [snapshot, owner]);
   useEffect(() => {
     if (!storageError) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -106,7 +122,7 @@ export default function NewDeck() {
     try {
       const id = await saveNewDeck(accountApi, snapshot, champion);
       completed.current = true;
-      try { localStorage.removeItem(NEW_DECK_DRAFT_KEY); } catch { /* Saved deck is already durable. */ }
+      try { localStorage.removeItem(newDeckDraftKey(owner)); } catch { /* Saved deck is already durable. */ }
       trackEvent("deck_created", { source: "empty-editor" });
       navigate(`/decks/${id}`, { replace: true, state: { edit: true } });
     } catch (reason) {

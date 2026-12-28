@@ -1,3 +1,4 @@
+import { useDraftAction } from "../account/draftOwner";
 import { useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { decodePackage } from "@gatcg/shared";
@@ -20,14 +21,17 @@ export default function SharedPackagePage() {
   const names = useMemo(() => pkg?.cards.map(card => card.name) ?? [], [pkg]);
   const art = useCardsByNames(names);
   const [error, setError] = useState("");
+  const draftAction = useDraftAction(setError);
   if (!pkg) return <PageLayout><PageHeader title="Shared package" description="This link does not hold a valid package." />
     <InlineState className="text-sm">The link is broken or too long. Ask the sender for a new link. <Link to="/cards/staples" className="text-ctp-blue hover:underline">Browse card staples</Link></InlineState></PageLayout>;
   // Catalog availability must never change the contents of a shared draft.
   const usable = pkg.cards;
   const total = usable.reduce((sum, card) => sum + card.quantity, 0);
   function add() {
-    if (!addPackageToNewDeckDraft(usable, pkg!.name)) { setError("Could not save the draft on this device. Check that site storage is allowed."); return; }
-    navigate("/decks/new");
+    draftAction.run(owner => {
+      if (!addPackageToNewDeckDraft(usable, pkg!.name, owner)) { setError("Could not save the draft on this device. Check that site storage is allowed."); return; }
+      navigate("/decks/new");
+    });
   }
   return <PageLayout>
     <PageHeader title={pkg.name} description={`${pkg.champion ? `${pkg.champion} · ` : ""}${pkg.cards.length} cards · ${total} copies. A card list shared by link. It holds no win-rate data.`} />
@@ -40,7 +44,7 @@ export default function SharedPackagePage() {
           </CardResult>)}</div></section> : null;
     })}
     <div className="mt-5 flex flex-wrap items-center gap-3">
-      <Button variant="primary" disabled={!usable.length} onClick={add}>Add to new deck</Button>
+      <Button variant="primary" disabled={draftAction.pending || !usable.length} onClick={add}>Add to new deck</Button>
       <span className="text-xs text-ctp-subtext0">Opens the deck editor with these cards. A deck you are already drafting keeps its cards.</span>
     </div>
     {error && <p role="alert" className="mt-2 text-sm text-ctp-red">{error}</p>}

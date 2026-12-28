@@ -1,3 +1,4 @@
+import { useDraftAction } from "../account/draftOwner";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { ChampionPackageCard, ChampionPackagesData } from "@gatcg/shared";
@@ -47,6 +48,7 @@ function ChampionPackageSelection({ championName, scoped }: { championName: stri
   const setVariantIndex = (variant: number) => setSelections(values => ({ ...values, [element]: { ...selection, variant } }));
   const toggleOption = (id: string) => setSelections(values => ({ ...values, [element]: { ...selection, picked: { ...picked, [id]: !picked[id] } } }));
   const [error, setError] = useState("");
+  const draftAction = useDraftAction(setError);
   const { notify } = useToast();
   const names = useMemo(() => pack ? [...pack.core, ...pack.options].map(card => card.name) : [], [pack]);
   const art = useCardsByNames(names);
@@ -70,8 +72,10 @@ function ChampionPackageSelection({ championName, scoped }: { championName: stri
   function add() {
     if (!pack || !variant) return;
     const lines = chosenLines();
-    if (!addPackageToNewDeckDraft(lines, packageName)) { setError("Could not save the draft on this device. Check that site storage is allowed."); return; }
-    navigate("/decks/new");
+    draftAction.run(owner => {
+      if (!addPackageToNewDeckDraft(lines, packageName, owner)) { setError("Could not save the draft on this device. Check that site storage is allowed."); return; }
+      navigate("/decks/new");
+    });
   }
   const tile = (card: ChampionPackageCard, copies: number, extra?: { selected: boolean; toggle: () => void }) => {
     const resolved = art.get(card.name);
@@ -101,7 +105,7 @@ function ChampionPackageSelection({ championName, scoped }: { championName: stri
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{pack.options.map(card => tile(card, card.usualCopies, { selected: !!picked[key(card)], toggle: () => toggleOption(key(card)) }))}</div>
       </>}
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Button variant="primary" onClick={add}>Add to new deck</Button>
+        <Button variant="primary" disabled={draftAction.pending} onClick={add}>Add to new deck</Button>
         <Button onClick={() => void copyLink()}>Copy package link</Button>
         <span className="text-xs text-ctp-subtext0">Opens the deck editor with these cards. A deck you are already drafting keeps its cards.</span>
       </div>

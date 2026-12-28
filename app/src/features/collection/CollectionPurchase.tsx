@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Card } from "@gatcg/shared";
 import Button from "../../components/ui/Button";
-import { readShoppingDraft, SHOPPING_DRAFT_KEY } from "./shoppingDraft";
+import { readShoppingDraft, shoppingDraftKey } from "./shoppingDraft";
 import CardArtTile from "../../components/CardArtTile";
 import { playsetTarget, supportsPlayset } from "./collectionPlaysets";
 import CollectionBinderReview from "./CollectionBinderReview";
@@ -17,20 +17,21 @@ export interface CollectionPurchaseMode {
 }
 
 /** Shopping changes the shared grid's interaction; it never renders a second card grid. */
-export default function CollectionPurchase({ cards, catalog = cards, quantities = new Map(), preview, quickBuy = false, ownershipReady = false, children }: {
-  catalog?: Card[]; quantities?: ReadonlyMap<string, number>; cards: Card[]; preview?: boolean; quickBuy?: boolean; ownershipReady?: boolean; children: (mode: CollectionPurchaseMode) => ReactNode;
+export default function CollectionPurchase({ cards, catalog = cards, quantities = new Map(), preview, quickBuyOwner, ownershipReady = false, children }: {
+  catalog?: Card[]; quantities?: ReadonlyMap<string, number>; cards: Card[]; preview?: boolean; quickBuyOwner?: string | null; ownershipReady?: boolean; children: (mode: CollectionPurchaseMode) => ReactNode;
 }) {
   const [binderKind,setBinderKind]=useState<"available"|"wanted"|null>(null);
   const [selecting, setActive] = useState(false);
+  const quickBuy = quickBuyOwner !== undefined;
   const active = quickBuy || selecting;
   const [review, setReview] = useState(false);
-  const [choices, setChoices] = useState<Record<string, ShoppingChoice>>(() => quickBuy ? readShoppingDraft() : {});
+  const [choices, setChoices] = useState<Record<string, ShoppingChoice>>(() => quickBuy ? readShoppingDraft(quickBuyOwner) : {});
   const [storageError, setStorageError] = useState(false);
   useEffect(() => {
     if (!quickBuy) return;
-    try { localStorage.setItem(SHOPPING_DRAFT_KEY, JSON.stringify(choices)); setStorageError(false); }
+    try { localStorage.setItem(shoppingDraftKey(quickBuyOwner), JSON.stringify(choices)); setStorageError(false); }
     catch { setStorageError(true); }
-  }, [choices, quickBuy]);
+  }, [choices, quickBuy, quickBuyOwner]);
   const [message, setMessage] = useState("");
   const lines = shoppingLines(choices);
   const batches = shoppingBatches(lines);

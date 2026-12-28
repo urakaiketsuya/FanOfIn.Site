@@ -659,6 +659,12 @@ worker validates the supplied `expectedUserId` against the authenticated user be
 looking up request IDs or touching inventory. Deploy the account worker first. Older
 clients can omit the field and do not receive this additional owner check.
 
+New Deck and Quick Buy keep separate drafts for each account and a shared guest
+draft for signed-out use. The app leaves the old unscoped keys untouched because
+their owner is unknown. A failed initial session check requires a retry before
+opening either draft. Run `node benchmarks/check-draft-isolation.mjs` in `app`
+after building to exercise two accounts and a guest in the same browser.
+
 Run `node benchmarks/check-offline.mjs` in `app` after building. The two-tab check uses
 real Chromium workers with two version IDs, the same asset bundle, and mock account
 responses at 375 and 1366 px. It verifies waiting activation, sign-out, account switching,
