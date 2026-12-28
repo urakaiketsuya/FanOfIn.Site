@@ -107,7 +107,11 @@ try {
         const fcpMs = performance.getEntriesByName("first-contentful-paint")[0]?.startTime;
         const tasks = window.longTasks.filter(([start]) => start < window.catalogMs + 500);
         const blockingMs = tasks.reduce((total, [, duration]) => total + duration - 50, 0);
-        return { fcpMs, tasks, blockingMs, longestMs: Math.max(0, ...tasks.map(([, ms]) => ms)) };
+        // Count only the part of each blocking interval after previews paint.
+        const transitionBlockingMs = tasks.reduce((total, [start, duration]) =>
+          total + Math.max(0, Math.min(start + duration, window.catalogMs) - Math.max(start + 50, window.gridMs)), 0);
+        const transitionMs = window.catalogMs - window.gridMs;
+        return { fcpMs, tasks, blockingMs, transitionMs, transitionBlockingMs, longestMs: Math.max(0, ...tasks.map(([, ms]) => ms)) };
       });
       await session.send("HeapProfiler.collectGarbage");
       const heap = await session.send("Runtime.getHeapUsage");

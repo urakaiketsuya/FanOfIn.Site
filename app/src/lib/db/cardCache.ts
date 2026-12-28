@@ -35,7 +35,13 @@ export function readCachedCards(): Promise<Card[]> {
     const [keys, changes] = await Promise.all([db.cardPages.toCollection().primaryKeys(), db.cards.toArray()]);
     const pages = await db.cardPages.bulkGet(keys);
     const present = pages.filter((page): page is CardPage => page !== undefined);
-    if (!changes.length) return present.flatMap(page => page.cards);
+    if (!changes.length) {
+      const rows = present.flatMap(page => page.cards);
+      // Worker publication can invalidate a read already in flight. Reuse
+      // its rows only for the same publication with no incremental writes.
+      if (snapshot) committed = { generatedAt: snapshot.lastSyncedAt, rows: new WeakRef(rows) };
+      return rows;
+    }
     return [...mergeCards(present, changes).values()].sort(byUuid);
   });
 }

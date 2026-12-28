@@ -472,3 +472,45 @@ phone with artwork enabled before extrapolating these results.
 
 Run `node benchmarks/check-card-cache.mjs` from `app` to exercise worker publication,
 live query notification, blocked and unsupported workers, offline recovery and rollback.
+
+## Preview-to-full catalog rendering
+
+A temporary instrumented production build counted calls to CardsBrowse and CardGridItem
+and timed filterCards and sorting on the default mobile route. Across one cold load
+per build, the browse page rendered nine times in both. Grid items rendered 540 times
+before and 120 after (60 preview and 60 full results). The full filter pass went from
+16 ms to 1 ms and filtering plus name sorting went from 40 ms to 31 ms. These individual
+traces diagnose repeated work. Use the uninstrumented comparison below for timings.
+
+- Memoize the browse grid with a stable tag renderer. Changes to personal tags still
+  reach the tag controls through context. Community tag data affects matching when
+  there is a query or a tag filter.
+- Empty filters return a shallow copy so callers can sort without changing the shared
+  catalog. Only text clauses need reverse-face text during card matching.
+- Reuse the weak reference to a page read when a live query retries the same publication.
+  Read the publication marker and incremental store count inside the same transaction.
+  A changed publication, overlay or collected reference takes the disk path.
+
+### Production comparison with 25c22e6a8
+
+Run `MOBILE_CPU_RATE=4 node benchmarks/catalog-browser.mjs "$out"` in `app` with each
+production build. The same local Chromium setup used three alternating cold loads and
+reloads per build and width, with external artwork blocked. Transition time runs from
+the first grid to the full count. Transition blocking sums the part of each long task
+beyond its first 50 ms that overlaps this interval. Each row is a separate median in
+milliseconds except the read request count.
+
+| Median | 375 px before | 375 px after | 1366 px before | 1366 px after |
+| --- | ---: | ---: | ---: | ---: |
+| First contentful paint | 836 | 740 | 352 | 392 |
+| First card grid | 2,013 | 1,792 | 476 | 522 |
+| Preview to full | 1,812 | 1,195 | 630 | 631 |
+| Transition blocking | 927 | 507 | 18 | 9 |
+| Full catalog | 3,685 | 3,007 | 1,105 | 1,152 |
+| Full catalog on reload | 2,477 | 2,421 | 756 | 752 |
+| Cold page read requests | 112 | 56 | 56 | 56 |
+
+Throttled mobile transition time fell 34% and transition blocking fell 45%. Desktop
+transition time was essentially flat and the full catalog appeared 47 ms later.
+The timing of live query invalidation can vary across devices. Next, trace remaining
+long tasks on a physical phone with artwork and a populated collection.

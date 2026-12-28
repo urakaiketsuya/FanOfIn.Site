@@ -33,6 +33,12 @@ export interface CardFilterState {
   personalLookup?: ReadonlyMap<string, readonly string[]>;
 }
 
+export function countCardFilters(filters: CardFilterState): number {
+  return (filters.myTags?.size ?? 0) + (filters.tagStatus?.size ?? 0) + (filters.name.trim() ? 1 : 0) + (filters.artist.trim() ? 1 : 0)
+    + filters.classes.size + filters.types.size + filters.subtypes.size + filters.elements.size + filters.sets.size + (filters.speed === "any" ? 0 : 1)
+    + (filters.printingSets?.size ?? 0) + (filters.rarities?.size ?? 0) + (filters.tags?.size ?? 0);
+}
+
 export function emptyFilterState(): CardFilterState {
   return {
     name: "",
@@ -79,6 +85,8 @@ export function editionWithTag(card: Card, filters: CardFilterState, tagLookup: 
 }
 
 export function filterCards(cards: Card[], filters: CardFilterState, tagLookup?: CardTagLookup): Card[] {
+  // Callers sort the results in place. Keep the shared snapshot immutable.
+  if (!countCardFilters(filters)) return cards.slice();
   return filterParsedCards(cards, filters, parseFilterQuery(filters.name), tagLookup);
 }
 
@@ -185,11 +193,13 @@ function filterParsedCards(cards: Card[], filters: CardFilterState, parsed: Pars
       if (filters.tagStatus?.size && !matchesFilterValues([personal.length ? 'tagged' : 'untagged'], filters.tagStatus, true)) return false;
     }
     if (!matchesNumericSearch(card, parsed.numeric ?? [])) return false;
-    const faces = card.editions.flatMap(edition => edition.other_orientations ?? []);
-    if (!matchesSearchClauses({
-      name: [card.name, ...faces.map(face => face.name)].filter((value): value is string => Boolean(value)),
-      effect: [card.effect, ...faces.map(face => face.effect)].filter((value): value is string => Boolean(value)),
-    }, textClauses)) return false;
+    if (textClauses.length) {
+      const faces = card.editions.flatMap(edition => edition.other_orientations ?? []);
+      if (!matchesSearchClauses({
+        name: [card.name, ...faces.map(face => face.name)].filter((value): value is string => Boolean(value)),
+        effect: [card.effect, ...faces.map(face => face.effect)].filter((value): value is string => Boolean(value)),
+      }, textClauses)) return false;
+    }
 
     if (filters.classes.size && !matchesFilterValues(card.classes, filters.classes)) return false;
     if (filters.types.size && !matchesFilterValues(card.types, filters.types)) return false;

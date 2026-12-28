@@ -64,3 +64,17 @@ test('promo search selects either promo rarity on the matching printing', () => 
  assert.deepEqual(results('-promo'), [1, 7, 3]);
  assert.deepEqual(results('"promo"'), []);
 });
+
+test('empty filters allow sorting without mutating the shared snapshot', () => {
+  const cards = [card, { ...card, name: 'Alpha' }];
+  const results = filterCards(cards, emptyFilterState());
+  results.sort((a, b) => a.name.localeCompare(b.name));
+  assert.deepEqual(results.map(row => row.name), ['Alpha', 'Test']);
+  assert.equal(cards[0], card);
+});
+
+test('speed alone still restricts results without searching reverse faces', () => {
+  const fast = { ...card, speed: true };
+  const normal = { ...card, speed: false };
+  assert.deepEqual(filterCards([fast, normal], { ...emptyFilterState(), speed: 'normal' }), [normal]);
+});

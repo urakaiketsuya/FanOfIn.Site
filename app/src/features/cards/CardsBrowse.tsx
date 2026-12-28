@@ -11,12 +11,12 @@ import TagEditor from "../personal-tags/TagEditor";
 import { TagAction, PersonalFilter } from "../personal-tags/TagControls";
 import PersonalGallery from "../personal-tags/PersonalGallery";
 import FilterQuery from "../../components/filters/FilterQuery";
-import { includeFilterValue, filterValue } from "@gatcg/shared";
+import { type Card, includeFilterValue, filterValue } from "@gatcg/shared";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import PriceSortStatus from "../../components/PriceSortStatus";
 import { useDeckPriceByNameState } from "../pricing/useDeckPriceByName";
 import { compareCardPrices } from "../../lib/cardPriceSort";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { memo, useEffect, useMemo, useState, useTransition } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CARD_TAG_CATEGORIES, cardTagCategory, parseFilterQuery, setFamily, setFamilyPrefix, type OptionValue } from "@gatcg/shared";
@@ -28,7 +28,7 @@ import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import Button from "../../components/ui/Button";
 import PageHeader from "../../components/ui/PageHeader";
 import { useCardCatalog } from "./useCardCatalog";
-import { editionWithTag, eligibleCardEditions, eligibleRarities, emptyFilterState, filterCards, matchesEdition } from "./filters";
+import { editionWithTag, eligibleCardEditions, eligibleRarities, countCardFilters, emptyFilterState, filterCards, matchesEdition } from "./filters";
 import { useCardTags } from "./cardTags";
 import DialogSheet from "../../components/ui/DialogSheet";
 import MultiSelectFilter from "../../components/filters/MultiSelectFilter";
@@ -47,6 +47,9 @@ import { InlineState } from "../../components/ui/ContentState";
 type TabMode = "browse" | "sets" | "my-tags";
 const TABS: readonly TabMode[] = ["browse", "sets", "my-tags"];
 const TAB_LABELS: Record<TabMode, string> = { browse: "Browse", sets: "By Set", "my-tags": "My Tags" };
+
+const BrowseGrid = memo(CardGrid);
+const renderTags = (card: Card) => <TagAction card={card} hideEditor />;
 
 export default function CardsBrowse() {
   useDocumentTitle("Cards", "Browse and search the full Grand Archive TCG card database. Filter by class, element, type, and set.");
@@ -85,19 +88,21 @@ export default function CardsBrowse() {
   const winRateState = useCardWinRates(sort === "win-rate");
   const winRates = winRateState.rates;
   const prices = priceState.priceByName;
+  // Tag downloads should not invalidate an unrelated search or the default grid.
+  const lookup = filters.tags?.size || filters.name.trim() ? cardTags.lookup : undefined;
+  const activeFilterCount = countCardFilters(filters);
   const filtered = useMemo(() => {
-    const matches = filterCards(cards, filters, cardTags.lookup);
+    const matches = filterCards(cards, filters, lookup);
     if (isRaritySort(sort)) {
       const parsed = parseFilterQuery(filters.name);
-      return applyRarity(matches.sort((a, b) => a.name.localeCompare(b.name)), card => eligibleRarities(card, filters, cardTags.lookup, parsed), { rarity: "", sort });
+      return applyRarity(matches.sort((a, b) => a.name.localeCompare(b.name)), card => eligibleRarities(card, filters, lookup, parsed), { rarity: "", sort });
     }
     return matches.sort((a, b) => sort === "win-rate" ? compareCardWinRates(a.name, b.name, winRates) : sort === "name" ? a.name.localeCompare(b.name) : compareCardPrices(a.name, b.name, prices, sort === "price-desc"));
-  }, [cards, filters, cardTags.lookup, sort, prices, winRates]);
+  }, [cards, filters, lookup, sort, prices, winRates]);
   const setRecoveryCount = useMemo(() => {
     if (tab !== "browse" || !cards.length || filtered.length || !filters.sets.size || (filters.tags?.size && !cardTags.data)) return 0;
-    return filterCards(cards, { ...filters, sets: new Set() }, cardTags.lookup).length;
-  }, [tab, cards, filtered.length, filters, cardTags.data, cardTags.lookup]);
-  const activeFilterCount = (filters.myTags?.size ?? 0) + (filters.tagStatus?.size ?? 0) + (filters.name.trim() ? 1 : 0) + (filters.artist.trim() ? 1 : 0) + filters.classes.size + filters.types.size + filters.subtypes.size + filters.elements.size + filters.sets.size + (filters.speed === "any" ? 0 : 1) + (filters.printingSets?.size ?? 0) + (filters.rarities?.size ?? 0) + (filters.tags?.size ?? 0);
+    return filterCards(cards, { ...filters, sets: new Set() }, lookup).length;
+  }, [tab, cards, filtered.length, filters, cardTags.data, lookup]);
 
   const tagOptions = useMemo<OptionValue[]>(
     () => (cardTags.data?.tags ?? []).map((tag) => ({ value: includeFilterValue(tag.name), text: `${tag.name} (${tag.cardCount})` })),
@@ -111,16 +116,16 @@ export default function CardsBrowse() {
   // of always defaulting to a card's first-ever printing.
   const pickEdition = useMemo(() => {
     if (isRaritySort(sort)) return (card: (typeof cards)[number]) => {
-      const eligible = eligibleCardEditions(card, filters, cardTags.lookup).filter(edition => Number.isFinite(edition.rarity) && edition.rarity > 0);
+      const eligible = eligibleCardEditions(card, filters, lookup).filter(edition => Number.isFinite(edition.rarity) && edition.rarity > 0);
       return eligible.sort((a, b) => a.rarity - b.rarity)[0] ?? card.editions[0];
     };
     if (filters.name.trim()) {
       const parsed = parseFilterQuery(filters.name);
-      return (card: (typeof cards)[number]) => eligibleCardEditions(card, filters, cardTags.lookup, parsed)[0];
+      return (card: (typeof cards)[number]) => eligibleCardEditions(card, filters, lookup, parsed)[0];
     }
     if (!filters.sets.size && !filters.printingSets?.size && !filters.rarities?.size && !filters.artist.trim() && !filters.tags?.size) return undefined;
-    return (card: (typeof cards)[number]) => editionWithTag(card, filters, cardTags.lookup) ?? card.editions.find(ed => matchesEdition(ed, filters)) ?? card.editions[0];
-  }, [filters, cardTags.lookup, sort]);
+    return (card: (typeof cards)[number]) => editionWithTag(card, filters, lookup) ?? card.editions.find(ed => matchesEdition(ed, filters)) ?? card.editions[0];
+  }, [filters, lookup, sort]);
 
   function browseSet(prefix: string) {
     setSearchParams(previous => {
@@ -299,7 +304,7 @@ export default function CardsBrowse() {
           )}
 
           <BulkTags cards={filtered}>
-          {filtered.length > 0 && (!filters.tags?.size || !!cardTags.data) && <CardGrid renderControls={collection.renderControls} renderTags={card => <TagAction card={card} hideEditor/>} cards={filtered} pickEdition={pickEdition} prices={priceSort ? prices : undefined} winRates={sort === "win-rate" ? winRates : undefined} />}
+          {filtered.length > 0 && (!filters.tags?.size || !!cardTags.data) && <BrowseGrid renderControls={collection.renderControls} renderTags={renderTags} cards={filtered} pickEdition={pickEdition} prices={priceSort ? prices : undefined} winRates={sort === "win-rate" ? winRates : undefined} />}
           </BulkTags>
 
         </>

@@ -187,7 +187,9 @@ try {
     });
     await publication;
     check((await findCachedCard("slug", "worker10")).uuid === "10", "worker slug lookup");
-    check((await readCachedCards()).length === 206, "worker lost cached cards");
+    const published = await readCachedCards();
+    check(published.length === 206, "worker lost cached cards");
+    check(await readCachedCards() === published, "unchanged worker snapshot read twice");
     await syncCards();
     check(downloads === 3 && packedRequests === 3, "unexpected main thread download");
 
