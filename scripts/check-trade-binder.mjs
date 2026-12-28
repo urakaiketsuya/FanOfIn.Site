@@ -284,7 +284,9 @@ async function shortcuts(env, players) {
       await button(sheet, 'Done').click();
       await page.goto(origin + '/collection?collection-q=' + encodeURIComponent(card.name), { timeout: 60000 });
       const add = page.locator('article').filter({ hasText: card.name }).getByRole('button', { name: 'Add to trade binder' }).first();
-      await add.scrollIntoViewIfNeeded();
+      // Collection loading can replace the initial row. Resolve the actionable
+      // button before recording scroll position, then activate by keyboard.
+      await add.click({ trial: true });
       const position = await page.evaluate(() => [location.href, scrollY]);
       await add.press('Enter');
       await see(sheet, 'Already listed');
