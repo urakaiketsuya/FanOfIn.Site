@@ -1,3 +1,4 @@
+import { chicagoAttribution } from "./chicagoFunnel";
 import type { OutcomeTarget, PrivateOutcome, BinderMerge, EventContext, PublicTradeEvent, EventDirectory, TradeEventSummary, EventBinderInput, OwnerEventBinder } from "@gatcg/shared";
 import type { SignatureSlots } from "@gatcg/shared";
 import type { PersonalTagBatch, PersonalTagLibrary, PersonalTagInput } from "@gatcg/shared";
@@ -170,6 +171,8 @@ export const accountApi = {
   reportComment: (id: string, reason: CommentReportReason, details = "") => accountRequest<{ reported: true }>(`/v1/me/comments/${encodeURIComponent(id)}/report`, { method: "POST", body: JSON.stringify({ reason, details }) }),
   lockDeckComments: (target: DeckCommentTarget, locked: boolean) => accountRequest<{ success: true }>(`/v1/deck-comments/${target.kind}/${encodeURIComponent(target.id)}`, { method: "PATCH", body: JSON.stringify({ locked }) }),
   setBlock: (profileSlug: string, blocked: boolean) => accountRequest<{ success: true }>(`/v1/me/blocks/${encodeURIComponent(profileSlug)}`, { method: "PUT", body: JSON.stringify({ blocked }) }),
+  chicagoInteraction: (stage: "visit" | "start", chicagoVisit: string) =>
+    accountRequest("/v1/trade/chicago-interaction", { method: "POST", body: JSON.stringify({ stage, chicagoVisit }) }),
   tradeEvents: () => accountRequest<{ events: PublicTradeEvent[] }>("/v1/trade/events"),
   tradeDirectory: (slug: string, query: string, binderId?: string) => accountRequest<EventDirectory>(
     `/v1/trade/events/${encodeURIComponent(slug)}${binderId ? "/binders/" + encodeURIComponent(binderId) : query}`),
@@ -180,7 +183,7 @@ export const accountApi = {
   binderEvents: () => accountRequest<{ events: TradeEventSummary[] }>("/v1/me/event-binders"),
   eventBinder: (eventId: string) => accountRequest<{ binder: OwnerEventBinder }>(`/v1/me/event-binders/${encodeURIComponent(eventId)}`),
   saveEventBinder: (eventId: string, input: EventBinderInput) => accountRequest<{ success: true }>(
-    `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "PUT", body: JSON.stringify(input) }),
+    `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "PUT", body: JSON.stringify(eventId === "2027-03" ? { ...input, ...chicagoAttribution() } : input) }),
   hideEventBinder: (eventId: string, visibility: "private" | "archived") => accountRequest<{ success: true }>(
     `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "PATCH", body: JSON.stringify({ visibility }) }),
   leaveEventBinder: (eventId: string) => accountRequest<{ success: true }>(
@@ -193,7 +196,7 @@ export const accountApi = {
   deleteBinderItem: (id: string) => accountRequest<{ success: true }>(`/v1/me/binder/items/${encodeURIComponent(id)}`, { method: "DELETE" }),
   binderMatches: () => accountRequest<{ binders: PublicBinder[] }>("/v1/me/binder/matches"),
   trades: () => accountRequest<{ trades: Trade[] }>("/v1/me/trades"),
-  createTrade: (partner: string | EventContext, lines: Pick<TradeLine, "binderItemId" | "quantity">[], message = "") => accountRequest<{ id: string }>("/v1/me/trades", { method: "POST", body: JSON.stringify({ ...(typeof partner === "string" ? { recipientProfileSlug: partner } : { event: partner }), lines, message }) }),
+  createTrade: (partner: string | EventContext, lines: Pick<TradeLine, "binderItemId" | "quantity">[], message = "") => accountRequest<{ id: string }>("/v1/me/trades", { method: "POST", body: JSON.stringify({ ...(typeof partner === "string" ? { recipientProfileSlug: partner } : { event: partner, ...(partner.slug === "ascent-chicago-2027" ? chicagoAttribution() : {}) }), lines, message }) }),
   counterTrade: (id: string, lines: Pick<TradeLine, "binderItemId" | "quantity">[], message = "") => accountRequest<{ success: true }>(`/v1/me/trades/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ lines, message }) }),
   updateTradeStatus: (id: string, status: TradeStatus | "sent" | "received") => inventoryRequest<{ success: true }>(`/v1/me/trades/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) }),
   deckVersion: (id: string, versionId: string) => accountRequest<{ version: SavedDeckVersion }>(`/v1/me/decks/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`),

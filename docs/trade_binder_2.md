@@ -528,3 +528,19 @@ Both runs restored staging. The final disabled deployment `9fd5466f-063c-43f5-85
 From `account-worker`, run `node test/staging/rehearse.mjs --sparse-soak` alone on the isolated staging fixture. It selects the largest cohort (104 of 209 owners) for 600 waves of eight accounts. Each wave waits for the preceding trade actions to finish. The schedule corrects drift against elapsed time with at least half an interval between waves. Compare actual throughput, dispatch lag, overloads and tail latency with the short run. A delayed wave can lower throughput. Synthetic sessions expire after 20 minutes to allow for setup and rollback, and the runner deletes them on shutdown.
 
 Expect 4,800 responses including 199 competing acceptance conflicts, 398 cancelled offers and zero remaining reservations. Check the signed disabled probe and restored fixture before any other staging run. Follow the [pilot and rollback](#pilot-and-rollback) checklist separately. Staging does not enable production.
+
+### Chicago conversion reporting
+
+Run the read-only report from the repository root with the production Wrangler login.
+
+```sh
+cd account-worker
+../node_modules/.bin/wrangler d1 execute fanofin-accounts-production --remote --env production --json --command "$(cat ../scripts/chicago-funnel.sql)" | jq '.[0].results'
+```
+
+The reporting window ends 24 hours after the Chicago switch went live at 2026-12-28 17:56:06 UTC. Measurement begins with the instrumented site deployment. Earlier visits cannot be recovered. The rate is the percentage of engaged browser windows that created a Chicago binder after a measured visit. Show N/A with no visits. Last-hour visits and creations are independent counts, since the associated visit may have occurred earlier.
+
+- A visible Chicago directory with a trusted pointer, keyboard, wheel or click interaction establishes a random browser key for 24 hours. Refreshes reuse the key. The index, individual binder links, API health checks and passive views do not register visits. Use API probes or a separate WebDriver context for monitoring. WebDriver, known automation agents, monitor query parameters, Do Not Track, Global Privacy Control and unavailable storage are excluded. Automation impersonating an ordinary browser may still count.
+- A signed-in interaction or attributed authenticated action marks that browser signed in. Opening the new Chicago binder editor records a start. Successful private or public inserts count once, including retry races. An edit alone never earns creation credit. Publication counts creators who subsequently publish or start public. Proposals count engaged browsers sending an event trade, including existing traders.
+- Stages may be skipped. Multiple devices can count separately and shared browsers can merge visitors. Attribution is best effort and a failed measurement never invalidates a trade. Report actual current binder and trader totals separately.
+- The funnel table holds only the random key and first stage timestamps. New visits prune rows older than 48 hours. Do not output raw keys. No funnel data goes to third-party analytics.

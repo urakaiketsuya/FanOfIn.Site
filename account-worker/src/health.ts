@@ -1,7 +1,7 @@
 import { databaseBatch } from "./database";
 import type { Env } from "./auth";
 
-export const REQUIRED_SCHEMA_VERSION = "0047";
+export const REQUIRED_SCHEMA_VERSION = "0048";
 
 export interface ServiceHealth {
   success: boolean;
@@ -54,6 +54,7 @@ export async function serviceHealth(env: Env): Promise<ServiceHealth> {
       env.ACCOUNT_DB.prepare("SELECT id, event_id, user_id, visibility FROM event_binders LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id,reference,trade_id,binder_id,outcome,updated_at FROM private_trade_outcomes LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id,request_id,payload,applied FROM binder_merge_receipts LIMIT 0"),
+      env.ACCOUNT_DB.prepare("SELECT visit, visited, signed_in, started, created, published, proposed FROM chicago_funnel LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT event_context FROM trades LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT binder_id, listing_id, user_id, quantity FROM event_binder_entries LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT id, status, current_revision, sender_received, recipient_received FROM trades LIMIT 0"),

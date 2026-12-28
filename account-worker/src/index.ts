@@ -1,3 +1,4 @@
+import { chicagoInteraction } from "./chicagoFunnel";
 import { batchPersonalTags } from "./tag-batches";
 import { listPersonalTags, writePersonalTag } from "./personal-tags";
 import { editDirectory } from "./tag-directory";
@@ -249,6 +250,13 @@ const handler = {
       if (publicProfileMatch && request.method === "GET") {
         const profile = await getPublicProfile(env, publicProfileMatch[1]);
         return profile ? response(env, request, { profile }) : response(env, request, { error: "Profile not found" }, 404);
+      }
+      if (url.pathname === "/v1/trade/chicago-interaction" && request.method === "POST") {
+        if (env.EVENT_BINDERS_ENABLED !== "true") return response(env, request, { error: "Not found" }, 404);
+        const ip = request.headers.get("X-Fanofin-Client-IP") ?? "unknown";
+        if (await rateLimited(env.WRITE_RATE_LIMITER, "chicago:" + ip)) return tooManyRequests(env, request);
+        await chicagoInteraction(env, await jsonBody(request), !!await authenticatedUser(request, env));
+        return response(env, request, { success: true });
       }
       const directory = url.pathname.match(/^\/v1\/trade\/events(?:\/([a-zA-Z0-9_-]+)(?:\/binders\/([a-zA-Z0-9_-]+))?)?$/);
       if (directory && request.method === "GET") {
