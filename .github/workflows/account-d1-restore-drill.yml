@@ -5,6 +5,10 @@ on:
     - cron: "41 7 15 1,4,7,10 *"
   workflow_dispatch:
     inputs:
+      rehearse_trade_binder:
+        description: Verify a pre-pilot backup and rehearse the three binder migrations on the disposable copy
+        type: boolean
+        default: false
       release_tag:
         description: Backup release tag; leave blank to use the newest recovery point
         required: false
@@ -72,6 +76,8 @@ jobs:
 
       - name: Restore into a disposable D1 database and verify it
         working-directory: account-worker
+        env:
+          REHEARSE: ${{ inputs.rehearse_trade_binder }}
         run: |
           set -euo pipefail
           restore_db="fanofin-restore-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
@@ -86,17 +92,27 @@ jobs:
           npx wrangler d1 create "$restore_db"
           created=true
           npx wrangler d1 execute "$restore_db" --remote --yes --file ../recovery/unpacked/account-backup.sql
-          node ../scripts/account-restore-check.mjs > ../recovery/verify.sql
-          # Generated queries expose only empty schema results and orphan counts.
-          # Preserve diagnostics on failure instead of losing them with the runner.
-          if ! npx wrangler d1 execute "$restore_db" --remote --json --command "$(cat ../recovery/verify.sql)" > ../recovery/verification.json; then
-            cat ../recovery/verification.json
-            exit 1
+          verify() {
+            node ../scripts/account-restore-check.mjs "$@" > ../recovery/verify.sql
+            # Generated queries expose only empty schema results and orphan counts.
+            # Preserve diagnostics on failure instead of losing them with the runner.
+            if ! npx wrangler d1 execute "$restore_db" --remote --json --command "$(cat ../recovery/verify.sql)" > ../recovery/verification.json; then
+              cat ../recovery/verification.json
+              exit 1
+            fi
+            if ! jq --argjson expected "$(wc -l < ../recovery/verify.sql)" -e 'length == $expected and all(.[]; .success == true) and ([.[].results[] | select(has("orphan_count"))] | length > 0 and all(.[]; .orphan_count == 0))' ../recovery/verification.json; then
+              cat ../recovery/verification.json
+              exit 1
+            fi
+          }
+          if [ "$REHEARSE" = true ]; then
+            verify --before-pilot
+            node ../scripts/account-restore-check.mjs --pilot-files > ../recovery/pilot-files
+            while read -r migration; do
+              npx wrangler d1 execute "$restore_db" --remote --yes --file "migrations/$migration" </dev/null
+            done < ../recovery/pilot-files
           fi
-          if ! jq --argjson expected "$(wc -l < ../recovery/verify.sql)" -e 'length == $expected and all(.[]; .success == true) and ([.[].results[] | select(has("orphan_count"))] | length > 0 and all(.[]; .orphan_count == 0))' ../recovery/verification.json; then
-            cat ../recovery/verification.json
-            exit 1
-          fi
+          verify
 
       - name: Confirm disposable database cleanup
         if: always()

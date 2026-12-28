@@ -7,10 +7,13 @@ const quote = value => `"${value.replaceAll('"', '""')}"`;
 
 // Derive the recovery contract from all migrations, so new features cannot be
 // silently omitted from the drill. Queries return counts, never account data.
-export function restoreChecks() {
+const pilotFiles = ['0045_event_binders.sql', '0046_trade_event_context.sql', '0047_binder_shortcuts.sql'];
+
+export function restoreChecks(beforePilot = false) {
   const db = new DatabaseSync(':memory:');
   try {
     for (const file of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) {
+      if (beforePilot && pilotFiles.includes(file)) continue;
       db.exec(readFileSync(new URL(file, migrations), 'utf8'));
     }
     const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
@@ -41,5 +44,6 @@ export function restoreChecks() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  console.log(restoreChecks().join('\n'));
+  if (process.argv[2] === '--pilot-files') console.log(pilotFiles.join('\n'));
+  else console.log(restoreChecks(process.argv[2] === '--before-pilot').join('\n'));
 }

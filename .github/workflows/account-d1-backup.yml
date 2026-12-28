@@ -92,16 +92,17 @@ jobs:
             --notes "Encrypted production D1 recovery point. Retention: 90 days."
 
       - name: Remove recovery points older than 90 days
+        env:
+          CURRENT_TAG: ${{ steps.backup.outputs.tag }}
         run: |
           set -euo pipefail
-          cutoff="$(date -u -d '90 days ago' +%s)"
-          gh api --paginate "repos/$BACKUP_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | select(.tag_name | startswith("account-d1-")) | [.tag_name, .created_at] | @tsv' |
-          while IFS=$'\t' read -r tag created_at; do
-            if [ "$(date -u -d "$created_at" +%s)" -lt "$cutoff" ]; then
+          gh api --paginate --slurp "repos/$BACKUP_REPOSITORY/releases?per_page=100" |
+            node scripts/account-backup-retention.mjs "$CURRENT_TAG" |
+            while read -r tag; do
               gh release delete "$tag" --repo "$BACKUP_REPOSITORY" --cleanup-tag --yes
-            fi
-          done
+            done
+          gh api "repos/$BACKUP_REPOSITORY/releases/tags/$CURRENT_TAG" |
+            jq '[.]' | node scripts/account-backup-retention.mjs "$CURRENT_TAG"
 
       - name: Record recovery point
         run: |
