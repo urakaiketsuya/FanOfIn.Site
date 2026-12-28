@@ -7,13 +7,14 @@ import AuroraBackground from "./components/AuroraBackground";
 import ConnectivityNotice from "./components/ui/toast/ConnectivityNotice";
 import ToastViewport from "./components/ui/toast/ToastViewport";
 import DisclosureChevron from "./components/DisclosureChevron";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import AppRoutes from "./routes";
-import RandomFlavorFooter from "./components/RandomFlavorFooter";
 import LoadingBar from "./components/LoadingBar";
 import FeatureBanner from "./components/FeatureBanner";
 import { initAnalytics, trackPageview } from "./lib/analytics";
+
+const RandomFlavorFooter = lazy(() => import("./components/RandomFlavorFooter"));
 
 function linkClass(active: boolean) {
   return `flex min-h-control items-center rounded px-3 py-2 text-sm font-medium ${active ? "bg-forest-surface text-ctp-blue ring-1 ring-inset ring-ctp-blue/40" : "text-ctp-subtext1 hover:bg-ctp-base hover:text-ctp-text"}`;
@@ -123,6 +124,6 @@ export default function App() {
       <ToastViewport />
     </header>
     <main id="main-content" tabIndex={-1}><RouteBreadcrumbs /><AppRoutes /></main>
-    <RandomFlavorFooter />
+    <Suspense fallback={null}><RandomFlavorFooter /></Suspense>
   </div>;
 }

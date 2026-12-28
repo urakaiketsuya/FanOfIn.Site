@@ -16,13 +16,15 @@ console.log({ chunks: chunks.length, bytes: sizes.reduce((n,b) => n+b.length, 0)
 const original = readFileSync(resolve(dist, "data/card-catalog.json"));
 const publishedCount = JSON.parse(original.toString()).cards.length;
 const compressed = gzipSync(original, { level: 9 });
-const asset = resolve(dist, "catalog/cards-v1.bin");
+const catalogPath = statSync(resolve(dist, "catalog/cards-v2.bin"), { throwIfNoEntry: false })
+  ? "/catalog/cards-v2.bin" : "/catalog/cards-v1.bin";
+const asset = resolve(dist, "." + catalogPath);
 const packed = statSync(asset, { throwIfNoEntry: false })?.isFile() ? readFileSync(asset) : null;
 const server = createServer((request, response) => {
   if (request.url === "/data/card-catalog.json") {
     response.writeHead(200, { "Content-Type": "application/json", "Content-Encoding": "gzip" });
     response.end(compressed);
-  } else if (request.url === "/catalog/cards-v1.bin" && packed) {
+  } else if (request.url === catalogPath && packed) {
     response.writeHead(200, { "Content-Type": "application/octet-stream" });
     response.end(packed);
   } else response.writeHead(404).end();
@@ -35,10 +37,12 @@ try {
     for (let run = 0; run < Number(process.env.RUNS ?? 3); run++) {
       const page = await browser.newPage({ viewport: { width, height: 820 }, serviceWorkers: "block" });
       const session = await page.context().newCDPSession(page);
+      const cpuRate = width === 375 ? Number(process.env.MOBILE_CPU_RATE ?? 1) : 1;
+      await session.send("Emulation.setCPUThrottlingRate", { rate: cpuRate });
       const downloads = [];
       await page.route("**/*", route => {
         const { origin, pathname } = new URL(route.request().url());
-        if (pathname === "/data/card-catalog.json" || pathname === "/catalog/cards-v1.bin") {
+        if (pathname === "/data/card-catalog.json" || pathname === catalogPath) {
           if (origin !== local) return route.abort();
           downloads.push(pathname);
           return route.continue();
@@ -49,6 +53,10 @@ try {
         return statSync(path, { throwIfNoEntry: false })?.isFile() ? route.fulfill({ path }) : route.abort();
       });
       await page.addInitScript(count => {
+        window.longTasks = [];
+        new PerformanceObserver(list => {
+          for (const task of list.getEntries()) window.longTasks.push([Math.round(task.startTime), Math.round(task.duration)]);
+        }).observe({ type: "longtask", buffered: true });
         const stages = window.stages = {};
         for (const method of ["get", "getAll", "put", "add"]) {
           const original = IDBObjectStore.prototype[method];
@@ -91,6 +99,12 @@ try {
       await page.goto(local + "/cards", { waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => window.syncMs && window.gridMs && window.catalogMs);
       await page.waitForTimeout(1000);
+      const paint = await page.evaluate(() => {
+        const fcpMs = performance.getEntriesByName("first-contentful-paint")[0]?.startTime;
+        const tasks = window.longTasks.filter(([start]) => start < window.catalogMs + 500);
+        const blockingMs = tasks.reduce((total, [, duration]) => total + duration - 50, 0);
+        return { fcpMs, tasks, blockingMs, longestMs: Math.max(0, ...tasks.map(([, ms]) => ms)) };
+      });
       await session.send("HeapProfiler.collectGarbage");
       const heap = await session.send("Runtime.getHeapUsage");
       const result = await page.evaluate(() => {
@@ -109,7 +123,7 @@ try {
       await page.reload({ waitUntil: "domcontentloaded" });
       await Promise.all([incremental, page.waitForFunction(() => window.catalogMs)]);
       const warmMs = await page.evaluate(() => window.catalogMs);
-      console.log(JSON.stringify({ width, ...result, heapBytes: heap.usedSize, coldDownloads, warmMs, warmDownloads: downloads.length }));
+      console.log(JSON.stringify({ width, cpuRate, ...paint, ...result, heapBytes: heap.usedSize, coldDownloads, warmMs, warmDownloads: downloads.length }));
       await page.close();
     }
   }

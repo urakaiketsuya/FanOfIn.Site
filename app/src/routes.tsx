@@ -1,12 +1,13 @@
 import { CALCULATORS_ENABLED } from "./lib/archivedCalculators";
 import LegacyDeckEditorRedirect from "./features/deckbuilder/LegacyDeckEditorRedirect";
-const SearchReference = lazy(() => import("./features/cards/SearchReference"));
-const AdminDashboard = lazy(() => import("./features/packages/AdminDashboard"));
 import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
-import NotFound from "./pages/NotFound";
-import About from "./pages/About";
 import { beginLoading, endLoading } from "./lib/useGlobalLoading";
+
+import About from "./pages/About";
+const NotFound = lazy(() => import("./pages/NotFound"));
+const SearchReference = lazy(() => import("./features/cards/SearchReference"));
+const AdminDashboard = lazy(() => import("./features/packages/AdminDashboard"));
 
 function ArchivedCalculatorRedirect() {
   const [params] = useSearchParams();

@@ -383,3 +383,53 @@ The built file decoded to the same 2,792 cards, including all 5,529 editions.
 Full cold results arrived 12% sooner at mobile width and 18% sooner at desktop width.
 The first mobile grid took 118 ms longer and desktop reload took 21 ms longer in this sample.
 These local timings do not measure deployed CDN compression or physical device performance.
+
+## First paint and main-thread responsiveness
+
+The initial shell includes the homepage headline and primary links. It loads homepage
+panels, other routes, the footer and the sync implementation on demand. Vite includes the secret champion portraits in the existing wordmark map so navigation
+does not require the full analysis library. The production entry script and its module preloads
+went from 44 files (1,120,627 uncompressed bytes) to 7 (349,457 bytes). This measures the
+initial dependency graph only. Route and footer code still loads during the visit.
+
+The production catalog now uses `catalog/cards-v2.bin`. Inside gzip, the first JSON line holds
+the version, timestamp, set dictionary and total card count. Each subsequent line holds up to
+50 cards. The decoder checks elapsed time between pages and yields after 12 ms of work using
+`scheduler.yield()` or a timer. This is a scheduling target, not a deadline. Incomplete and
+malformed files fall back to canonical JSON. Publication still waits for the entire file.
+
+During installation, each group of three page writes awaits IndexedDB before queuing the
+next group. This gives the browser opportunities to handle other tasks without a timer
+inside the transaction. The cache test forces failure after multiple batches and checks that
+both the early and late changes roll back.
+
+### Production comparison with 9ef903c6a
+
+Run `MOBILE_CPU_RATE=4 node benchmarks/catalog-browser.mjs "$out"` from `app` on each Vite build.
+The benchmark supports both asset versions. Timings below are medians in milliseconds across
+three fresh Chromium contexts per width and build, alternating builds. CPU slowdown applies only at 375 px. First contentful
+paint is the first visible content in the shell. Grid timing measures the first cards, including
+previews. The blocking estimate sums the portion of each main-thread long task beyond 50 ms,
+from navigation through 500 ms after full catalog rendering. It is specific to this benchmark.
+
+| Median | 375 px before | 375 px after | 1366 px before | 1366 px after |
+| --- | ---: | ---: | ---: | ---: |
+| First contentful paint | 856 | 616 | 444 | 364 |
+| First card grid | 3,559 | 2,800 | 818 | 487 |
+| Longest task | 821 | 503 | 235 | 83 |
+| Estimated blocking | 2,127 | 1,448 | 354 | 75 |
+| Cold IndexedDB transaction | 914 | 1,694 | 278 | 319 |
+| Full catalog | 3,559 | 4,438 | 1,268 | 1,279 |
+| Full catalog on reload | 1,939 | 2,445 | 685 | 784 |
+
+On throttled mobile the first grid showed previews 759 ms sooner and the longest task fell
+by 318 ms. Smaller write batches allowed input between requests but increased transaction
+duration. Full results took 879 ms longer on mobile and 11 ms longer on desktop. Reloads
+were slower at both widths. The next profiling target is the complete catalog's time to
+display, including IndexedDB and the change from preview cards to full results. Preserve
+the shorter blocking intervals when tuning throughput.
+
+The local benchmark blocks external resources, including artwork. It does not measure
+physical phone performance or field INP. These samples are from `/cards`. A separate
+homepage check caught a delay when the entire route was lazy, so the final build keeps
+its headline and start links in the initial render.

@@ -1,4 +1,4 @@
-import { CATALOG_ASSET, unpackCatalog, type Catalog } from "./catalogPayload";
+import { CATALOG_ASSET, decodeCatalog, type Catalog } from "./catalogPayload";
 import { gatcgApi } from "../api/client";
 import { installCatalog } from "../db/cardCache";
 import { loadManifest } from "./publishedManifest";
@@ -26,7 +26,7 @@ async function fetchPublishedCards(expected?: string): Promise<Catalog | undefin
       const response = await fetch(`/${CATALOG_ASSET}`, { cache: "no-cache" });
       if (response.ok && response.body) {
         const json = new Response(response.body.pipeThrough(new DecompressionStream("gzip")));
-        const catalog = validateCatalog(unpackCatalog(await json.json()));
+        const catalog = validateCatalog(await decodeCatalog(await json.text()));
         if (!expected || catalog.generatedAt === expected) return catalog;
       }
     } catch {

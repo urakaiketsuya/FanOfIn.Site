@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { syncCards, type SyncProgress } from "./cards";
+import type { SyncProgress } from "./cards";
 
 const initialProgress: SyncProgress = { phase: "idle", fetched: 0, total: null };
 
@@ -12,7 +12,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    syncCards(setProgress).catch((err: unknown) => {
+    void import("./cards").then(({ syncCards }) => syncCards(setProgress)).catch((err: unknown) => {
       console.error("card sync failed", err);
       setProgress((p) => ({ ...p, phase: "error" }));
     });

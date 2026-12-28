@@ -53,10 +53,10 @@ try {
       request.onerror = () => reject(request.error);
     });
     check((await findCachedCard("slug", "legacy0")).uuid === "0", "offline upgrade");
-    const rows = Array.from({ length: 105 }, (_, i) => card(String(i + 1), "common"));
+    const rows = Array.from({ length: 205 }, (_, i) => card(String(i + 1), "common"));
     await installCatalog(snapshot(1, rows));
-    check(await db.cardPages.count() === 3 && await db.cards.count() === 0, "page packing");
-    check((await readCachedCards()).length === 106, "preserve missing legacy card");
+    check(await db.cardPages.count() === 5 && await db.cards.count() === 0, "page packing");
+    check((await readCachedCards()).length === 206, "preserve missing legacy card");
     check((await findCachedCard("name", "newer")).uuid === "1", "newer API data");
     check((await findCachedCard("name", "common")).uuid === "10", "UUID ordering");
     // Start on the committed in-memory rows. An incremental write must still
@@ -83,13 +83,14 @@ try {
     const original = db.syncMeta.put;
     db.syncMeta.put = () => { throw new Error("forced rollback"); };
     try {
-      await installCatalog(snapshot(2, rows));
+      await installCatalog(snapshot(2, [card("2", "early"), card("99", "late")]));
       throw new Error("missing rollback");
     } catch (error) {
       check(error.message === "forced rollback", error.message);
     } finally {
       db.syncMeta.put = original;
     }
+    check(!await findCachedCard("name", "early") && !await findCachedCard("name", "late"), "rollback across page batches");
     check((await findCachedCard("name", "renamed")).uuid === "10", "rollback changes");
     check((await db.syncMeta.get("cards-published")).lastSyncedAt === "2026-02-01", "rollback marker");
     await installCatalog(snapshot(2, rows));
@@ -105,7 +106,7 @@ try {
     let compressed;
     window.fetch = async url => {
       if (typeof url !== "string") return Response.json({ data: [], has_more: false, total_cards: 0 });
-      if (url === "/catalog/cards-v1.bin") {
+      if (url === "/catalog/cards-v2.bin") {
         packedRequests++;
         return new Response(compressed ?? "broken gzip");
       }
@@ -127,7 +128,8 @@ try {
     window.DecompressionStream = decompress;
 
     const payload = async day => {
-      const json = JSON.stringify({ version: 1, sets: [], ...snapshot(day, [card("10", "compact")]) });
+      const { generatedAt, cards } = snapshot(day, [card("10", "compact")]);
+      const json = JSON.stringify({ version: 2, sets: [], generatedAt, count: cards.length }) + "\n" + JSON.stringify(cards);
       return new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
     };
     window.manifest = { "card-catalog": "2026-02-06" };
@@ -158,7 +160,7 @@ try {
     check((await db.syncMeta.get("cards")).cursor === "2026-01-31", "cursor advanced before last page");
     interrupted = false;
     await syncCards();
-    check((await readCachedCards()).length === 106, "incremental retry duplicated a card");
+    check((await readCachedCards()).length === 206, "incremental retry duplicated a card");
     check((await readCachedCards()).find(c => c.uuid === "10").name === "incremental", "API fallback");
     check((await db.syncMeta.get("cards")).cursor === "2026-03-02", "incremental cursor");
   });

@@ -71,7 +71,11 @@ export async function installCatalog({ generatedAt, cards }: { generatedAt: stri
       pages.push({ page: pages.length, cards: rows, names: rows.map(c => c.name), slugs: rows.map(c => c.slug) });
     }
     await db.cardPages.clear();
-    await db.cardPages.bulkPut(pages);
+    // Await small groups of IDB requests to let the browser handle input
+    // between structured clones. A timer here would close the transaction.
+    for (let i = 0; i < pages.length; i += 3) {
+      await db.cardPages.bulkPut(pages.slice(i, i + 3));
+    }
     await db.cards.clear();
     const cursor = cards.reduce((max, card) => card.last_update > max ? card.last_update : max, meta?.cursor ?? "");
     await db.syncMeta.put({ key: "cards-published", lastSyncedAt: generatedAt, cursor: null });

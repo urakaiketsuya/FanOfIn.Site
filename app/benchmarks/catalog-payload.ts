@@ -1,21 +1,21 @@
 // Run from app with node --import tsx benchmarks/catalog-payload.ts.
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { packCatalog, unpackCatalog } from "../src/lib/sync/catalogPayload";
+import { encodeCatalog, decodeCatalog } from "../src/lib/sync/catalogPayload";
 
 const original = readFileSync(new URL("../../data/card-catalog.json", import.meta.url), "utf8");
-const packed = JSON.stringify(packCatalog(JSON.parse(original)));
+const packed = encodeCatalog(JSON.parse(original));
 const samples: number[][] = [[], []];
 const inputs = [
   { name: "original", json: original, decode: () => JSON.parse(original) },
-  { name: "packed", json: packed, decode: () => unpackCatalog(JSON.parse(packed)) },
+  { name: "packed", json: packed, decode: () => decodeCatalog(packed) },
 ];
 
-// Alternate order, discarding two warmups per format. Exclude I/O and compression.
+// Alternate order, discarding two warmups per format. Includes cooperative yields, excludes I/O and compression.
 for (let run = 0; run < 11; run++) {
   for (const index of run % 2 ? [1, 0] : [0, 1]) {
     const start = performance.now();
-    const catalog = inputs[index].decode();
+    const catalog = await inputs[index].decode();
     const elapsed = performance.now() - start;
     if (!catalog.cards.length) throw new Error("Empty catalog");
     if (run >= 2) samples[index].push(elapsed);

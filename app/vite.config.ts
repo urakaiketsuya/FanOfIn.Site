@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import { CATALOG_ASSET, packCatalog, type Catalog } from './src/lib/sync/catalogPayload.ts'
+import { CATALOG_ASSET, encodeCatalog, type Catalog } from './src/lib/sync/catalogPayload.ts'
+import { SECRET_CHAMPION_SOCIAL } from '../shared/src/secretChampions.ts'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -19,6 +20,8 @@ function championPortraits({ cards }: Catalog) {
       ?? card.editions.find(edition => edition.image)?.image;
     portraits[name] ||= image ?? '';
   }
+  // Keep the shared analysis bundle out of the navigation's startup path.
+  for (const [name, card] of Object.entries(SECRET_CHAMPION_SOCIAL)) portraits[name] = card.path;
   return portraits;
 }
 
@@ -36,7 +39,7 @@ export default defineConfig({
     name: 'compact-card-catalog',
     apply: 'build',
     generateBundle() {
-      const source = gzipSync(JSON.stringify(packCatalog(catalog)), { level: 9 });
+      const source = gzipSync(encodeCatalog(catalog), { level: 9 });
       this.emitFile({ type: 'asset', fileName: CATALOG_ASSET, source });
     },
   }, {
