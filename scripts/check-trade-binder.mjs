@@ -110,6 +110,8 @@ async function eventJourney({ page, call }) {
   await see(sheet, 'Publishing reveals');
   await checkLayout();
   assert.equal(await sheet.locator('article').count(), 1);
+  const previewName = await sheet.locator('article a span.font-medium').innerText();
+  assert.equal(await sheet.getByRole('link', { name: previewName + ' Open card details in a new tab', exact: true }).count(), 1);
   await see(sheet, '2 available');
   await button(sheet, 'Back').click();
   const dropped = page.waitForEvent('requestfailed', request =>

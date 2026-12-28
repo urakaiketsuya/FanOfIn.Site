@@ -6,7 +6,7 @@ import CardArtTile from "./CardArtTile";
 
 /** Non-interactive content for listbox options and card result actions. */
 export function CardResultContent({ card, name, editionUuid }: { card?: Card; name: string; editionUuid?: string }) {
-  return <><CardArtTile card={card} editionUuid={editionUuid} name={name} /><span className="flex min-h-12 items-center break-words text-sm font-medium">{name}</span></>;
+  return <><div aria-hidden="true" className="contents"><CardArtTile card={card} editionUuid={editionUuid} name={name} /></div><span className="flex min-h-12 items-center break-words text-sm font-medium">{name}</span></>;
 }
 
 /** Shared card-first surface. Feature controllers own selection, quantities and persistence. */
