@@ -26,6 +26,13 @@ await withLocalD1(async db => {
       return response;
     });
   }
+  // Only 64 of 8,032 listings are selected. Even one scan of the private
+  // inventory exceeds this budget, with room for many probes per selection.
+  const search = await call(2,"?q=private-");
+  assert.equal(search.status,200);
+  assert.equal((await search.json() as {total:number}).total,0);
+  const reads = Number(search.headers.get("X-Staging-Rows-Read"));
+  assert.ok(reads < 4000, `Sparse search read ${reads} rows`);
   async function available() {
     const response = await call(2,"/binders/m0");
     assert.equal(response.status,200);

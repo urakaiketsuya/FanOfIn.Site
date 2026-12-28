@@ -141,19 +141,25 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
   const scope = (sql: string) => db.prepare(scoped(paged, matching) + sql).bind(slug, viewerId, id ?? null, ...(paged ? [page - 1] : []));
   const source = matching ? "candidates" : "scoped";
   const sharedCard = matching ? "AND l.card_uuid IN (SELECT card_uuid FROM viewer_cards)" : "";
-  // Only enumerate extra pools for owners with printings or tracking. Drive
-  // those lookups from event offers, independent of private collection size.
-  const extraCards = `, extra AS MATERIALIZED (
-    SELECT DISTINCT s.user_id, l.card_uuid FROM ${source} s
+  // Start with event selections. Probe the owner/card index for a second
+  // offer, regardless of printing. A private sibling can consume shared stock.
+  const selected = `FROM ${source} s
     CROSS JOIN event_binder_entries x ON x.binder_id=s.id
-    CROSS JOIN binder_items l ON l.id=x.listing_id AND l.user_id=s.user_id
-    WHERE (EXISTS (SELECT 1 FROM collection_printing_entries p WHERE p.user_id=s.user_id)
-        OR EXISTS (SELECT 1 FROM collection_card_tracking t WHERE t.user_id=s.user_id))
-      AND l.kind='available' ${sharedCard}
+    CROSS JOIN binder_items l ON l.id=x.listing_id AND l.user_id=s.user_id`;
+  const extraCards = `, reservations AS (
+    SELECT user_id,binder_item_id,SUM(quantity) reserved FROM trade_card_reservations
+    WHERE user_id IN (SELECT user_id FROM scoped) GROUP BY user_id,binder_item_id
+  ), extra AS MATERIALIZED (
+    SELECT DISTINCT s.id, s.user_id, l.card_uuid ${selected}
+    WHERE l.kind='available' ${sharedCard}
+      AND (EXISTS (SELECT 1 FROM collection_printing_entries p WHERE p.user_id=s.user_id)
+        OR EXISTS (SELECT 1 FROM collection_card_tracking t WHERE t.user_id=s.user_id)
+        OR EXISTS (SELECT 1 FROM binder_items b WHERE b.user_id=s.user_id
+          AND b.card_uuid=l.card_uuid AND b.kind='available' LIMIT 1 OFFSET 1))
   )`;
   // At most three canonical finishes. Read them with the selected offer;
   // printing and tracking records have no such bound.
-  const owned = `CASE WHEN l.kind='available' AND x.quantity IS NOT NULL THEN (
+  const owned = `CASE WHEN l.kind='available' THEN (
     SELECT json_group_array(json_array(i.owned_quantity,i.finish)) FROM collection_entries i
     WHERE i.user_id=l.user_id AND i.card_uuid=l.card_uuid
   ) END`;
@@ -175,16 +181,16 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
         l.edition_uuid,l.finish,l.set_prefix,l.collector_number,l.condition,l.language,l.accepts_alternatives)
       END
     ) payload
-    FROM ${source} s CROSS JOIN binder_items l ON l.user_id=s.user_id
-    LEFT JOIN event_binder_entries x ON x.binder_id=s.id AND x.listing_id=l.id
-    LEFT JOIN (
-      SELECT user_id,binder_item_id,SUM(quantity) reserved FROM trade_card_reservations
-      WHERE user_id IN (SELECT user_id FROM scoped) GROUP BY user_id,binder_item_id
-    ) r ON r.binder_item_id=l.id AND r.user_id=l.user_id
-    WHERE (x.quantity IS NOT NULL OR (l.kind='available' AND EXISTS (
-      SELECT 1 FROM binder_items b CROSS JOIN event_binder_entries e ON e.binder_id=s.id AND e.listing_id=b.id
-      WHERE b.user_id=s.user_id AND b.card_uuid=l.card_uuid AND b.kind='available'
-    ))) ${sharedCard}
+    ${selected}
+    LEFT JOIN reservations r ON r.binder_item_id=l.id AND r.user_id=l.user_id
+    WHERE 1=1 ${sharedCard}
+    GROUP BY s.user_id, l.rowid / 256
+    UNION ALL
+    SELECT s.user_id,'listing',json_group_array(json_array(
+      l.id,1,l.card_uuid,'',l.quantity,NULL,COALESCE(r.reserved,0),NULL,l.edition_uuid,l.finish))
+    FROM extra s CROSS JOIN binder_items l ON l.user_id=s.user_id AND l.card_uuid=s.card_uuid AND l.kind='available'
+    LEFT JOIN reservations r ON r.binder_item_id=l.id AND r.user_id=l.user_id
+    WHERE NOT EXISTS (SELECT 1 FROM event_binder_entries x WHERE x.binder_id=s.id AND x.listing_id=l.id)
     GROUP BY s.user_id, l.rowid / 256
     UNION ALL
     SELECT s.user_id,'inventory',json_group_array(json_array(i.card_uuid,i.owned_quantity,i.finish,i.edition_uuid))
