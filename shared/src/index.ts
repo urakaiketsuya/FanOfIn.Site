@@ -216,3 +216,4 @@ export * from "./resourceCalibration.js";
 export * from "./upcomingEvents.js";
 export * from "./probability.js";
 export * from "./deckTags.js";
+export { publishedAssetPath } from "./publishedAsset.js";

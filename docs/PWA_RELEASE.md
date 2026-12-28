@@ -88,3 +88,23 @@ publication marker atomically. The next PWA install repacks those rows even
 for the same publication date. Leave site data intact. The next worker
 activation prunes obsolete shells. Keep the separately deployed account API
 compatible with both clients throughout the rollout.
+
+## Pages artifact budget
+
+Run `npm run build` from the repository root, then `node scripts/check-pages-size.mjs`.
+The release check measures the published files after static generation and release
+metadata. It rejects a site at or above 1,000,000,000 bytes. This measures file
+contents, excluding filesystem allocation and archive headers. Upload `app/dist`
+as built. Copying the source `data` tree over the output breaks the packed URLs.
+
+The Vite build writes gzip bytes at `.json.bin` paths for analysis, Omnidex and
+ShoutAtYourDecks datasets selected by `shared/src/publishedAsset.ts`. Keep the
+binary files opaque on the host. The browser decodes them with
+`DecompressionStream`. Development uses the original JSON. The release smoke
+check compares the decoded homepage timestamp with the manifest. Catalog
+bootstrap, the manifest and the three legacy smoke probes remain plain JSON.
+
+Deploy the compatible account Worker first. It accepts both formats during
+rollout and rollback. Leave it in place if reverting Pages. Reload older open
+tabs to pick up the new asset paths. Direct consumers of the affected static
+JSON files must switch to the packed URLs and gzip decoding.

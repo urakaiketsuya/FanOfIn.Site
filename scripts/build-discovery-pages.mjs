@@ -10,8 +10,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const readJson = async file => JSON.parse(await readFile(file, 'utf8'));
 const link = (url, label) => `<a href="${escape(url)}">${escape(label)}</a>`;
 const list = items => `<ul>${items.map(item => `<li>${item}</li>`).join('')}</ul>`;
-const styles = `<style>.discovery-entry{max-width:64rem;margin:auto;padding:20px;font-family:system-ui;color:#cdd6f4;background:#1e1e2e;overflow-wrap:anywhere}.discovery-entry *{box-sizing:border-box}.discovery-entry h1{font-size:clamp(24px,4vw,40px)}.discovery-entry a{display:inline-flex;align-items:center;min-height:48px;min-width:48px;color:#89b4fa}.discovery-entry a:focus-visible{outline:3px solid #cba6f7;outline-offset:2px}.discovery-entry p{line-height:1.6}.discovery-entry ul{padding-left:20px}.discovery-entry .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:16px;max-width:700px}.discovery-entry .cards a{display:flex;flex-direction:column;align-items:stretch;gap:8px}.discovery-entry img{width:100%;height:auto;border-radius:12px}.discovery-entry section{margin-block:24px}.discovery-entry .result{padding:16px;border:1px solid #45475a;border-radius:12px;background:#181825}</style>`;
-export function renderDiscoveryPage(shell, meta, body) {
+export const discoveryCss = `.discovery-entry{max-width:64rem;margin:auto;padding:20px;font-family:system-ui;color:#cdd6f4;background:#1e1e2e;overflow-wrap:anywhere}.discovery-entry *{box-sizing:border-box}.discovery-entry h1{font-size:clamp(24px,4vw,40px)}.discovery-entry a{display:inline-flex;align-items:center;min-height:48px;min-width:48px;color:#89b4fa}.discovery-entry a:focus-visible{outline:3px solid #cba6f7;outline-offset:2px}.discovery-entry p{line-height:1.6}.discovery-entry ul{padding-left:20px}.discovery-entry .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:16px;max-width:700px}.discovery-entry .cards a{display:flex;flex-direction:column;align-items:stretch;gap:8px}.discovery-entry img{width:100%;height:auto;border-radius:12px}.discovery-entry section{margin-block:24px}.discovery-entry .result{padding:16px;border:1px solid #45475a;border-radius:12px;background:#181825}`;
+export function renderDiscoveryPage(shell, meta, body, { noindex = false, stylesheet } = {}) {
   let html = shell.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escape(meta.title)} · Fan of Insight</title>`);
   const fields = [
     ['name', 'description', meta.description], ['property', 'og:title', meta.title], ['property', 'og:description', meta.description],
@@ -31,7 +31,12 @@ export function renderDiscoveryPage(shell, meta, body) {
   if (meta.portrait) html = html.replace(/<meta\b[^>]*\bproperty=["']og:image:(width|height|type)["'][^>]*>/gi, '');
   html = html.replace(/<link\b[^>]*\brel=["']canonical["'][^>]*>/gi, '').replace(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, '');
   const structured = { '@context': 'https://schema.org', '@type': 'WebPage', name: meta.title, description: meta.description, url: meta.url, image: meta.image };
-  html = html.replace('</head>', () => `<link rel="canonical" href="${escape(meta.url)}"><script type="application/ld+json" data-canonical="${escape(meta.url)}">${JSON.stringify(structured).replace(/</g, '\\u003c')}</script></head>`);
+  const extra = noindex
+    ? '<meta name="robots" content="noindex">'
+    : `<script type="application/ld+json" data-canonical="${escape(meta.url)}">${JSON.stringify(structured).replace(/</g, '\\u003c')}</script>`;
+  const styles = stylesheet ? '' : `<style>${discoveryCss}</style>`;
+  const css = stylesheet ? `<link rel="stylesheet" href="${escape(stylesheet)}">` : '';
+  html = html.replace('</head>', () => `<link rel="canonical" href="${escape(meta.url)}">${extra}${css}</head>`);
   if (!html.includes('<div id="root"></div>')) throw new Error('Build shell is missing empty root');
   return html.replace('<div id="root"></div>', () => `<div id="root">${styles}<main class="discovery-entry">${link('/', 'Fan of Insight')}<h1>${escape(meta.title)}</h1>${body}</main></div>`);
 }

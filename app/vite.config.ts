@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { copyPagesAssets } from './pagesAssets.ts'
 import { gzipSync } from 'node:zlib'
 import { CATALOG_ASSET, encodeCatalog, type Catalog } from './src/lib/sync/catalogPayload.ts'
 import { SECRET_CHAMPION_SOCIAL } from '../shared/src/secretChampions.ts'
@@ -33,11 +34,18 @@ export default defineConfig({
   // project subpath — '/' is Vite's default, set explicitly so it doesn't silently change if
   // someone later assumes a subpath deploy.
   base: '/',
+  build: { copyPublicDir: false },
   define: {
     __ARTIST_SOCIAL_IMAGES__: JSON.stringify(artistSocialManifest()),
     __WORDMARK_CHAMPIONS__: JSON.stringify(championPortraits(catalog)),
   },
   plugins: [react(), tailwindcss(), offlineShell(), {
+    name: 'pages-assets',
+    apply: 'build',
+    writeBundle({ dir }) {
+      if (dir) copyPagesAssets(import.meta.dirname, dir);
+    },
+  }, {
     name: 'compact-card-catalog',
     apply: 'build',
     generateBundle() {

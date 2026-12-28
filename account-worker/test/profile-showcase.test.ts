@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
@@ -67,7 +68,12 @@ test("showcases save atomically, survive failed writes, retry safely and respect
     assert.equal((await getPublicProfile(env, "a".repeat(24)))!.featuredDecks!.length, 0);
     await assert.rejects(saveShowcase(env, user, { ...saved, cardIds: [] }), /no longer public/);
     assert.deepEqual(await getShowcase(env, user.id), saved);
-    globalThis.fetch = async () => Response.json({ cards: { cardNames: ["Trusted champion"], decks: [{ deckId: "1:2", material: [[0, 1]] }] }, popularity: { entries: [{ deckHash: "abc", deckId: "1:2", championName: "Trusted champion" }] } });
+    const packed = (data: unknown) => new Response(gzipSync(JSON.stringify(data)));
+    const tournamentDecks = async () => packed({
+      cards: { cardNames: ["Trusted champion"], decks: [{ deckId: "1:2", material: [[0, 1]] }] },
+      popularity: { entries: [{ deckHash: "abc", deckId: "1:2", championName: "Trusted champion" }] },
+    });
+    globalThis.fetch = tournamentDecks;
     db.prepare("UPDATE user_decks SET visibility = 'public' WHERE public_slug = ?").run(slug);
     const tournamentInput = { cardIds: [], deckSlugs: [slug], tournamentHashes: ["abc"], deckOrder: ["abc", slug], revision: saved.revision };
     const tournamentSaved = await saveShowcase(env, user, tournamentInput);
@@ -89,9 +95,9 @@ test("showcases save atomically, survive failed writes, retry safely and respect
     globalThis.fetch = async () => { throw new Error("offline"); };
     await assert.rejects(saveShowcase(env, user, { ...tournamentSaved, tournamentHashes: ["def"], deckOrder: [slug, "def"] }), /offline/);
     assert.deepEqual(await getShowcase(env, user.id), tournamentSaved);
-    globalThis.fetch = async () => Response.json({ cards: { cardNames: [], decks: [] }, popularity: { entries: [] } });
+    globalThis.fetch = async () => packed({ cards: { cardNames: [], decks: [] }, popularity: { entries: [] } });
     assert.deepEqual((await getPublicProfile(env, "a".repeat(24)))!.featuredTournamentDecks, []);
-    globalThis.fetch = async () => Response.json({ cards: { cardNames: ["Trusted champion"], decks: [{ deckId: "1:2", material: [[0, 1]] }] }, popularity: { entries: [{ deckHash: "abc", deckId: "1:2", championName: "Trusted champion" }] } });
+    globalThis.fetch = tournamentDecks;
     const reorderInput = { ...tournamentSaved, deckOrder: [slug, "abc"] };
     const reordered = await saveShowcase(env, user, reorderInput);
     assert.equal(reordered.revision, tournamentSaved.revision + 1);

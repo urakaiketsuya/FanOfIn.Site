@@ -36,4 +36,5 @@ run('published artifacts', process.execPath, ['--import', 'tsx', 'scripts/check-
 run('production build and app typecheck', 'npm', ['run', 'build']);
 run('Rewind seasons and share previews', process.execPath, ['--test', 'scripts/test/rewind.test.mjs', 'scripts/test/rewind-pages.test.mjs']);
 run('release identity', process.execPath, ['scripts/write-release-metadata.mjs']);
+run('Pages size', process.execPath, ['scripts/check-pages-size.mjs']);
 console.log('\nAutomated release checks passed. Complete the manual launch checklist before release.');

@@ -30,6 +30,9 @@ export async function smokeRelease({ origin = 'https://fanofin.site', expectedRe
     assert.ok(typeof artifact.generatedAt === 'string' && Number.isFinite(Date.parse(artifact.generatedAt)), `Invalid artifact timestamp: ${name}`);
     assert.equal(artifact.generatedAt, manifest[`analysis-${name}`], `Stale manifest: ${name}`);
   }
+  const packed = await get('/data/analysis/homepage.json.bin');
+  const homepage = await new Response(packed.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  assert.ok(homepage.generatedAt && homepage.generatedAt === manifest['analysis-homepage'], 'Stale packed homepage');
   const health = await fetchImpl('https://accounts.fanofin.site/api/health', { headers: { Origin: 'https://fanofin.site' }, signal: AbortSignal.timeout(30000) });
   assert.ok(health.ok, `Account health: HTTP ${health.status}`);
   const payload = await health.json();

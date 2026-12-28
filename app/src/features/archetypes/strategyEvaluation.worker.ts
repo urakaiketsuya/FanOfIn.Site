@@ -1,3 +1,4 @@
+import { fetchPublished } from "../../lib/sync/fetchPublished";
 import { compareStrategyMembership, ruleDecks, type DeckCardIndexData, type RuleDeck } from '@gatcg/shared';
 import { db } from '../../lib/db';
 import { loadEvaluationDecks } from './evaluationDeckCache';
@@ -8,7 +9,7 @@ port.onmessage = async ({ data }) => {
     try {
         if (data.type === 'initialize') {
             const { index, cached } = await loadEvaluationDecks(async () => {
-                const response = await fetch('/data/analysis/deck-card-index.json', { signal: AbortSignal.timeout(60_000), cache: 'no-cache' });
+                const response = await fetchPublished('/data/analysis/deck-card-index.json', { signal: AbortSignal.timeout(60_000), cache: 'no-cache' });
                 if (!response.ok) throw new Error(`Decklists could not be loaded (${response.status}).`);
                 return await response.json() as DeckCardIndexData;
             }, {

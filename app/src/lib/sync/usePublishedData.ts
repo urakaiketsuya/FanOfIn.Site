@@ -1,3 +1,4 @@
+import { fetchPublished } from "./fetchPublished";
 import { watchPublishedUpdates } from './watchPublishedUpdates';
 import { loadManifest } from './publishedManifest';
 import { useCallback, useEffect, useSyncExternalStore } from "react";
@@ -35,7 +36,7 @@ async function doRefresh(key: string, url: string, revalidate: boolean): Promise
   // changed since the last visit – deck-card-index.json alone is 93MB.
   if (manifest[key] && existing?.generatedAt === manifest[key]) return existing.generatedAt;
 
-  const res = await fetch(url, { cache: "no-cache" });
+  const res = await fetchPublished(url, { cache: "no-cache" });
   if (!res.ok) throw new Error(res.status === 404 ? "This dataset has not been published yet." : `Request failed (${res.status}).`);
 
   const data = (await res.json()) as Generated;

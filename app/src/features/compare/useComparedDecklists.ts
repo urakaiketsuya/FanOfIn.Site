@@ -1,3 +1,4 @@
+import { fetchPublished } from "../../lib/sync/fetchPublished";
 import { useEffect, useState } from "react";
 import type { OmnidexDecklist, OmnidexDecklistEntry } from "@gatcg/shared";
 import { gatcgApi, isApiErrorBody } from "../../lib/api/client";
@@ -17,7 +18,7 @@ export async function resolveComparedDeck(deck: ComparedDeck): Promise<OmnidexDe
   // Prefer the static published bundle (matches useSightingDecklist) – falls back to the live
   // API for events a player has that the pipeline hasn't deep-fetched (see usePlayerDecklist).
   try {
-    const res = await fetch(`/data/omnidex/events/${eventId}.json`);
+    const res = await fetchPublished(`/data/omnidex/events/${eventId}.json`);
     if (res.ok) {
       const bundle = (await res.json()) as PublishedEventBundle;
       if (Array.isArray(bundle.decklists)) {

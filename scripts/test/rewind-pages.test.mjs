@@ -6,6 +6,7 @@ import { escapeHtml } from "../discovery-social-image.mjs";
 
 const root = new URL("../../app/dist/", import.meta.url);
 const read = file => readFileSync(new URL(file, root), "utf8");
+assert.match(read("rewind.css"), /\.discovery-entry/);
 const { names, years } = JSON.parse(read("rewind-data/index.json"));
 
 for (const [year, ids] of Object.entries(years)) {
@@ -35,12 +36,14 @@ for (const [year, ids] of Object.entries(years)) {
         assert.ok(judge.includes(`${url}judge/preview.jpg`));
         assert.ok(judge.includes(`${r.judging.events} judged`));
         const info = await sharp(readFileSync(new URL(path + "judge/preview.jpg",root))).metadata();
-        assert.deepEqual([info.width,info.height], [600,315]);
+        assert.deepEqual([info.width,info.height], [400,210]);
       }
       assert.ok(html.includes('name="robots" content="noindex"'), path);
       assert.ok(html.includes('type="module"'), path);
+      assert.ok(html.includes('href="/rewind.css"'), path);
+      assert.ok(!html.includes('application/ld+json'), path);
       const image = await sharp(readFileSync(new URL(path + "preview.jpg", root))).metadata();
-      assert.deepEqual([image.format, image.width, image.height], ["jpeg", 600, 315]);
+      assert.deepEqual([image.format, image.width, image.height], ["jpeg", 400, 210]);
     }
   });
 }

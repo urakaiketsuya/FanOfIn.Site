@@ -1,3 +1,4 @@
+import { fetchPublished } from "../../lib/sync/fetchPublished";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { Link } from 'react-router-dom';
@@ -30,7 +31,7 @@ export default function AdminResearchQueue({ packages, onReview, onDismiss, read
     const controller = new AbortController();
     setLoading(true); setErrors([]);
     void Promise.allSettled((Object.keys(researchSources) as ResearchKind[]).map(async source => {
-      const response = await fetch(researchSources[source].url, { signal: controller.signal });
+      const response = await fetchPublished(researchSources[source].url, { signal: controller.signal });
       if (!response.ok) throw new Error(`${researchSources[source].label} unavailable`);
       try { return await researchFindings(source, await response.json()); }
       catch { throw new Error(`${researchSources[source].label} could not be read`); }

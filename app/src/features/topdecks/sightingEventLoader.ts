@@ -1,3 +1,4 @@
+import { fetchPublished } from "../../lib/sync/fetchPublished";
 import type { OmnidexDecklistEntry } from "@gatcg/shared";
 
 export interface PublishedEventBundle {
@@ -6,7 +7,7 @@ export interface PublishedEventBundle {
 }
 
 /** Share in-flight event loads without letting an older failure evict a retry. */
-export function createSightingEventLoader(fetchBundle: typeof fetch = fetch) {
+export function createSightingEventLoader(fetchBundle: (path: string) => Promise<Response> = fetchPublished) {
   const eventBundleRequests = new Map<number, Promise<PublishedEventBundle>>();
 
   function load(eventId: number): Promise<PublishedEventBundle> {

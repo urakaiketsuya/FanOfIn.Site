@@ -1,3 +1,4 @@
+import { fetchPublished } from "../../lib/sync/fetchPublished";
 import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { useBrowseState } from "../../lib/useBrowseState";
 import PublishedSourceStatus from "../../components/PublishedSourceStatus";
@@ -65,7 +66,7 @@ function PantheonDeckRow({ deck, cardsByName }: { deck: ShoutAtYourDecksDeckSumm
   const [expanded, setExpanded] = useState(false);
   const [detail, setDetail] = useState<{ materialDeck: { name: string; quantity: number }[]; pantheonDeck?: { name: string; quantity: number }[]; mainDeck: { name: string; quantity: number }[]; sideDeck?: { name: string; quantity: number }[] } | null>(null);
   const [detailStatus, setDetailStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
-  useEffect(() => { if (expanded && detailStatus === "idle") { setDetailStatus("loading"); void fetch(`/data/shoutatyourdecks/decks/${deck.id}.json`).then((response) => { if (!response.ok) throw new Error(`Deck request failed: ${response.status}`); return response.json(); }).then((value) => { setDetail(value); setDetailStatus("loaded"); }).catch(() => setDetailStatus("error")); } }, [expanded, detailStatus, deck.id]);
+  useEffect(() => { if (expanded && detailStatus === "idle") { setDetailStatus("loading"); void fetchPublished(`/data/shoutatyourdecks/decks/${deck.id}.json`).then((response) => { if (!response.ok) throw new Error(`Deck request failed: ${response.status}`); return response.json(); }).then((value) => { setDetail(value); setDetailStatus("loaded"); }).catch(() => setDetailStatus("error")); } }, [expanded, detailStatus, deck.id]);
   const legacyBoons = detail?.materialDeck.filter((line) => cardsByName.get(line.name)?.types.includes("BOON")) ?? [];
   const boons = detail?.pantheonDeck ?? legacyBoons;
   const material = detail?.materialDeck.filter((line) => !legacyBoons.includes(line)) ?? [];

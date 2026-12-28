@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { smokeRelease, expectedAccountSchemaVersion } from '../smoke-release.mjs';
@@ -9,7 +10,8 @@ function fixture() {
     ['/', { body: '<div id="root"></div><script src="/assets/app.js"></script>', type: 'text/html' }],
     ['/assets/app.js', { body: 'console.log("loaded")', type: 'text/javascript' }],
     ['/release.json', { body: { revision, dirty: false, builtAt: timestamp } }],
-    ['/data/manifest.json', { body: {} }],
+    ['/data/manifest.json', { body: { 'analysis-homepage': timestamp } }],
+    ['/data/analysis/homepage.json.bin', { body: gzipSync(JSON.stringify({ generatedAt: timestamp })) }],
     ['/api/health', { body: { success: true, schema: { ready: true, requiredVersion: expectedAccountSchemaVersion } } }],
   ]);
   for (const name of ['archetype-taxonomy', 'reference-archetypes', 'curated-strategies']) {
@@ -24,7 +26,7 @@ function fixture() {
     }
     const value = responses.get(parsed.pathname);
     assert.ok(value, `Unexpected request: ${url}`);
-    return new Response(typeof value.body === 'string' ? value.body : JSON.stringify(value.body), {
+    return new Response(typeof value.body === 'string' || Buffer.isBuffer(value.body) ? value.body : JSON.stringify(value.body), {
       status: value.status ?? 200, headers: { 'Content-Type': value.type ?? 'application/json' },
     });
   };
@@ -35,6 +37,7 @@ test('accepts a clean matching release and ready public account service', async 
   assert.equal(await fixture().run(), revision);
 });
 for (const [name, mutate, error] of [
+  ['stale packed homepage', r => { r.get('/data/manifest.json').body['analysis-homepage'] = 'old'; }, /Stale packed homepage/],
   ['dirty build', r => { r.get('/release.json').body.dirty = true; }, /uncommitted/],
   ['wrong revision', r => { r.get('/release.json').body.revision = 'b'.repeat(40); }, /differs/],
   ['missing build timestamp', r => { delete r.get('/release.json').body.builtAt; }, /build timestamp/],
