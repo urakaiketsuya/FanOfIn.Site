@@ -9,6 +9,36 @@ node benchmarks/check-artwork.mjs dist
 node benchmarks/check-offline.mjs dist
 ```
 
+## Browser regression checks in CI
+
+The release-check workflow on pull requests and manual runs, and the Pages
+build before upload, run the same local action in
+`.github/actions/browser-regressions/action.yml`. A failure stops the job.
+Both reuse the candidate built by `npm run release:check`. The action installs
+Chromium and WebKit from the locked Playwright version. It checks New Deck and
+Quick Buy isolation, offline startup, cache repair, worker updates, draft
+recovery and the rollback cycle. Account and card API calls use test responses.
+
+To reproduce from the repository root with dependencies and the production
+build already present, run the following. The temporary baseline must be inside
+the workspace so it can use the installed dependencies. Move it outside the
+checkout after testing. Keep the pre-PWA revision pinned when main advances.
+
+```sh
+./node_modules/.bin/playwright install chromium webkit
+baseline=$(mktemp -d .browser-test.XXXXXX)
+git archive 6108343034b534c34bad6503e3e7422748732905 app shared scripts package.json | tar -xf - -C "$baseline"
+bash scripts/build-browser-baseline.sh "$baseline"
+(
+  set -e
+  cd app
+  node benchmarks/check-draft-isolation.mjs
+  node benchmarks/check-offline.mjs dist
+  node benchmarks/check-offline.mjs dist --mobile
+  node benchmarks/check-rollback.mjs "../$baseline/app/dist" dist
+)
+```
+
 ## Physical release gates
 
 Both platforms are pending. Record the OS, browser, device, build IDs, available

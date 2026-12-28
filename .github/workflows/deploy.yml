@@ -17,6 +17,7 @@ on:
       - "package-lock.json"
       - "data/**"
       - ".github/workflows/deploy.yml"
+      - ".github/actions/browser-regressions/**"
   workflow_dispatch:
 
 permissions:
@@ -54,6 +55,10 @@ jobs:
           # Not secret — GA4 measurement IDs are visible in every page's outgoing requests. See
           # app/src/lib/analytics.ts (loads only in production builds, no-ops without this).
           VITE_GA_MEASUREMENT_ID: "G-R6Q0DXG947"
+
+      - name: Run browser regressions against the release build
+        uses: ./.github/actions/browser-regressions
+        timeout-minutes: 15
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 

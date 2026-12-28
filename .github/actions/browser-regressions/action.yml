@@ -1,0 +1,37 @@
+name: Browser regressions
+description: Test the built Pages candidate and a pinned pre-PWA client on loopback
+runs:
+  using: composite
+  steps:
+    - name: Install locked Playwright browsers and Linux dependencies
+      shell: bash
+      run: ./node_modules/.bin/playwright install --with-deps chromium webkit
+    - name: Check out the pre-PWA client
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: 6108343034b534c34bad6503e3e7422748732905
+        path: .browser-baseline
+        persist-credentials: false
+        sparse-checkout: |
+          app
+          scripts
+          shared
+    - name: Build the pre-PWA client against the same catalog
+      shell: bash
+      run: bash scripts/build-browser-baseline.sh .browser-baseline
+    - name: Verify account isolation across users, guest sessions and tabs
+      shell: bash
+      working-directory: app
+      run: node benchmarks/check-draft-isolation.mjs
+    - name: Verify offline startup, recovery, updates and private drafts
+      shell: bash
+      working-directory: app
+      run: node benchmarks/check-offline.mjs dist
+    - name: Verify mobile offline startup on WebKit and Chromium
+      shell: bash
+      working-directory: app
+      run: node benchmarks/check-offline.mjs dist --mobile
+    - name: Verify upgrade, rollback, re-upgrade and offline restart
+      shell: bash
+      working-directory: app
+      run: node benchmarks/check-rollback.mjs ../.browser-baseline/app/dist dist

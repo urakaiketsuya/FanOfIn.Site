@@ -17,7 +17,8 @@ try {
       const url = new URL(route.request().url());
       if (url.origin === origin) return route.continue();
       const reply = json => route.fulfill({ json });
-      switch (url.pathname) {
+      // Production uses /api/v1 while local account builds use /v1.
+      switch (url.pathname.replace(/^\/api(?=\/v1\/)/, "")) {
         case "/v1/auth/session": return failed ? route.abort() : reply({ user: owner && { id: owner, displayName: owner } });
         case "/v1/me/collection": return reply({ userId: owner, entries: [], transactions: [] });
         case "/v1/me/decks": return reply({ decks: [] });
