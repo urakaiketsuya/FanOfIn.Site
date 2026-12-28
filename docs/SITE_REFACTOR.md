@@ -558,20 +558,21 @@ blocking fell 18%, but more than a second remained. Desktop blocking and edit me
 increased by 9 and 10 ms respectively. Recheck on physical phones with representative
 network and CDN caching before tuning the margin further.
 
-## Progressive web app plan (proposed)
+## Progressive web app plan
 
 Start with installation and offline browsing of previously loaded cards. Keep account
 writes online and explicit. The site already has a root deployment on GitHub Pages,
 React Router, an IndexedDB catalog, and a per-user collection draft and retry queue.
 The catalog Web Worker handles publication only. A separate service worker would handle
-offline navigation. No service worker or web app manifest ships in this phase.
+offline navigation. Phase 1 ships the manifest and install icons. Offline startup remains in Phase 2.
 
-1. **Installable shell.** Emit a web app manifest with a stable root ID, scope and start
-   URL, standalone display, short name, theme colors and a Cards shortcut. Add dedicated
-   192 and 512 px icons and a maskable variant. Use the existing Vite HTML transform
-   path to link the manifest in built pages. Preserve the Apple touch icon, deep link
-   restoration, and social previews. Check standalone navigation and sign-in return
-   paths on Android and iOS.
+1. **Installable shell (implemented).** The [manifest](../app/public/manifest.webmanifest)
+   uses the site root for identity, launch and scope. It requests standalone display
+   and includes a shortcut to `/cards/`. Vite adds the manifest and theme color to the
+   shared HTML shell inherited by generated routes. The existing Apple touch icon,
+   GitHub Pages deep link restoration and social preview metadata remain in place.
+   Installation uses the browser's own controls. No install prompt, request interception
+   or offline cache is added.
 2. **Offline catalog.** Register a root-scoped worker in production after initial load.
    Generate a versioned allowlist from the build for the shell and Cards route dependencies.
    Test lazy imports offline. Prefer the network for navigations and fall back to the
@@ -594,3 +595,17 @@ Release checks should exercise a real service worker over localhost or HTTPS, in
 offline cold launch after a successful visit, an unvisited deep link, reconnect with a
 new publication, and deployment of a new shell while editing. The isolated performance
 benchmarks block service workers and cannot validate these scenarios.
+
+### Phase 1 verification
+
+Run `node scripts/build-app-icons.mjs` from the repository root to regenerate the
+192 and 512 px PNGs and separate maskable 512 px PNG from the site's SVG logo.
+From `app`, run `npm run build` followed by `node benchmarks/check-installability.mjs`
+with Playwright Chromium installed. The check uses a local preview and disposable
+browser contexts. It checks icon dimensions, opaque backgrounds, mask safety, the
+manifest link and Chromium diagnostics for home, Cards and a generated card detail page.
+
+On Android and iOS, install from the browser, launch from the home screen, follow a
+card link and return from sign-in. Confirm the app stays in scope and the OS renders
+the correct icon. Where supported, launch the Cards shortcut directly. These device
+checks require a phone and a reachable HTTPS build.

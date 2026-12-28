@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { artistSocialManifest } from '../scripts/artist-social-manifest.mjs'
 
+const manifest = JSON.parse(readFileSync(new URL('./public/manifest.webmanifest', import.meta.url), 'utf8'));
 const catalog: Catalog = JSON.parse(readFileSync(new URL('../data/card-catalog.json', import.meta.url), 'utf8'));
 
 function championPortraits({ cards }: Catalog) {
@@ -41,6 +42,14 @@ export default defineConfig({
     generateBundle() {
       const source = gzipSync(encodeCatalog(catalog), { level: 9 });
       this.emitFile({ type: 'asset', fileName: CATALOG_ASSET, source });
+    },
+  }, {
+    name: 'web-app-manifest',
+    transformIndexHtml() {
+      return [
+        { tag: 'link', attrs: { rel: 'manifest', href: '/manifest.webmanifest' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: manifest.theme_color } },
+      ]
     },
   }, {
     name: 'version-social-image',
