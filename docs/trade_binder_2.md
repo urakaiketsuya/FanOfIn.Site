@@ -535,7 +535,7 @@ Run the read-only report from the repository root with the production Wrangler l
 
 ```sh
 cd account-worker
-../node_modules/.bin/wrangler d1 execute fanofin-accounts-production --remote --env production --json --command "$(cat ../scripts/chicago-funnel.sql)" | jq '.[0].results'
+../node_modules/.bin/wrangler d1 execute fanofin-accounts-production --remote --env production --json --command="$(cat ../scripts/chicago-funnel.sql)" | jq '.[0].results'
 ```
 
 The reporting window ends 24 hours after the Chicago switch went live at 2026-12-28 17:56:06 UTC. Measurement begins with the instrumented site deployment. Earlier visits cannot be recovered. The rate is the percentage of engaged browser windows that created a Chicago binder after a measured visit. Show N/A with no visits. Last-hour visits and creations are independent counts, since the associated visit may have occurred earlier.
