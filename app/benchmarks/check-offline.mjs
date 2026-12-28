@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 
 const dist = resolve(process.argv[2] ?? "dist");
 const packed = readFileSync(resolve(dist, "catalog/cards-v2.bin"));
@@ -39,7 +39,7 @@ const server = createServer((req, res) => {
       const body = readFileSync(resolve(dist, "." + path));
       res.setHeader("Content-Type", path.endsWith(".css") ? "text/css" : "text/javascript");
       if (secondRelease && path === "/sw.js") {
-        return res.end(body.toString().replace(/"version":"[0-9a-f]{20}"/, '"version":"0123456789abcdef0123"'));
+        return res.end(body.toString().replace("data-offline-shell", "data-offline-shell data-release-b").replace(/"version":"[0-9a-f]{20}"/, '"version":"0123456789abcdef0123"'));
       }
       return res.end(body);
     } catch { return res.writeHead(404).end(); }
@@ -188,18 +188,41 @@ async function exercise(browser, width, origin) {
   console.log(width, paths.length, "shell assets, offline search, detail, recovery, network bypass and reconnect passed");
 }
 
-const browser = await chromium.launch();
+async function mobile(engine, profile) {
+  const { checkMobile } = await import("./check-mobile.mjs");
+  const browser = await engine.launch();
+  try {
+    offline = secondRelease = false;
+    await checkMobile(browser, profile, "http://127.0.0.1:" + server.address().port, header.count,
+      value => { offline = value; }, () => { secondRelease = true; });
+  } finally {
+    await browser.close();
+  }
+}
+
+async function regression(origin) {
+  const browser = await chromium.launch();
+  try {
+    await checkInterruptedInstall(browser, origin);
+    for (const width of [375, 1366]) {
+      secondRelease = false;
+      await checkUpdate(browser, origin, width, () => { secondRelease = true; });
+    }
+    secondRelease = false;
+    for (const width of [375, 1366]) await exercise(browser, width, origin);
+  } finally {
+    await browser.close();
+  }
+}
+
 try {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  const origin = "http://127.0.0.1:" + server.address().port;
-  await checkInterruptedInstall(browser, origin);
-  for (const width of [375, 1366]) {
-    secondRelease = false;
-    await checkUpdate(browser, origin, width, () => { secondRelease = true; });
+  if (process.argv.includes("--mobile")) {
+    await mobile(webkit, "iPhone 13");
+    await mobile(chromium, "Pixel 7");
+  } else {
+    await regression("http://127.0.0.1:" + server.address().port);
   }
-  secondRelease = false;
-  for (const width of [375, 1366]) await exercise(browser, width, origin);
 } finally {
-  await browser.close();
   server.close();
 }

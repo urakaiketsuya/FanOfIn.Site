@@ -690,3 +690,5 @@ It covers repeat visits, exclusions, eviction by count and bytes, offline displa
 keyboard clearing, failed deletion and retry, and clearing during a download at
 375 and 1366 px. The pressure and eviction cases run at 375 px only. Validate
 quota behavior and repeat visits on physical phones before tuning these limits.
+
+See [PWA release validation](PWA_RELEASE.md) for mobile browser results and the outstanding device checks.

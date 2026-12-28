@@ -1,0 +1,61 @@
+# PWA release validation
+
+Run from `app` against a production build with the catalog and generated detail pages.
+
+```sh
+node benchmarks/check-installability.mjs
+node benchmarks/check-offline.mjs dist --mobile
+node benchmarks/check-artwork.mjs dist
+node benchmarks/check-offline.mjs dist
+```
+
+## Physical release gates
+
+Both platforms are pending. Record the OS, browser, device, build IDs, available
+storage, observed result and any screenshots for each run. Use disposable test
+accounts and a trusted HTTPS staging origin with two successive builds. Keep the
+origin and manifest ID stable. Avoid deleting personal data or filling a phone.
+
+| Scenario | iPhone / Safari | Android / Chrome |
+| --- | --- | --- |
+| Install and launch from Home Screen | Pending | Pending |
+| Offline launch after process termination | Pending | Pending |
+| Low storage and recovery | Pending | Pending |
+| Waiting update and draft recovery | Pending | Pending |
+
+1. In Safari use Share → Add to Home Screen and open as a web app. In Chrome
+   use Install app. Launch from the icon. Check the icon crop, standalone window,
+   home route, safe areas, keyboard and navigation. Record any shortcut-only result.
+2. In the installed app, load the full catalog online, open a card and note its
+   name and artwork. Close the app, enable airplane mode and disable Wi-Fi.
+   Launch from the icon, browse, search, open the card and return home. Confirm
+   names remain readable when art is missing. Repeat after restarting the phone.
+3. On a dedicated low-space device, browse several hundred images. Check Settings
+   → Offline artwork stays within 24 MiB. When reported free quota is below
+   32 MiB, check that new images display without growing the cache. Clear artwork,
+   then repeat offline launch and verify the catalog and a local draft remain.
+   If only the shell is evicted, verify the recovery screen and online retry.
+   If the OS removes all site storage, record it separately and test online reinstall.
+4. On build A leave a quantity draft unsaved. Publish B to staging while A is
+   open. Trigger an update check by returning after an hour or using the remote
+   inspector. Verify A remains usable and the draft is intact. Close all clients,
+   reopen, confirm B's build ID, restore the draft and save explicitly. Repeat
+   offline launch. Test an interrupted update on staging and verify A still opens.
+
+## Local evidence for 9967ddcb0
+
+- Chromium reported no installability errors for home, catalog and a generated
+  detail page at 375 and 1366 px. Manifest, icons and shortcut checks used the
+  existing generated site in `dist`. The worker tests used a separate production
+  Vite build of this revision with local catalog data.
+- WebKit 26.5 (iPhone 13 profile) and Chromium 151 (Pixel 7 profile) reopened the
+  full catalog after all pages closed, recovered after deliberate shell deletion,
+  and opened the updated shell offline. The server drops connections during
+  outages. Chromium also uses browser offline mode. WebKit's offline switch
+  produced an internal navigation error, so only the server outage is used there.
+  The second worker has a distinct version and HTML marker with the same assets.
+- Chromium exercised interrupted installation, account switching, draft recovery,
+  simulated low quota, concurrent artwork eviction and clearing during downloads.
+  Both engines used disposable sessions. Closing pages keeps the browser process
+  alive. Device installation, OS eviction, real storage pressure and rollout with
+  different production chunks still need the physical checks above.
