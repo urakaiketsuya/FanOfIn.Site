@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { isOffline } from "../connectivity";
 import type { SyncProgress } from "./cards";
 
 const initialProgress: SyncProgress = { phase: "idle", fetched: 0, total: null };
@@ -10,12 +11,20 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const started = useRef(false);
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    void import("./cards").then(({ syncCards }) => syncCards(setProgress)).catch((err: unknown) => {
-      console.error("card sync failed", err);
-      setProgress((p) => ({ ...p, phase: "error" }));
-    });
+    function start() {
+      if (started.current) return;
+      started.current = true;
+      void import("./cards").then(({ syncCards }) => syncCards(setProgress)).catch((err: unknown) => {
+        console.error("card sync failed", err);
+        setProgress((p) => ({ ...p, phase: "error" }));
+      });
+    }
+    // IndexedDB remains readable immediately. Defer only the network refresh.
+    if (!isOffline()) start();
+    else {
+      window.addEventListener("online", start, { once: true });
+      return () => window.removeEventListener("online", start);
+    }
   }, []);
 
   return <SyncContext.Provider value={progress}>{children}</SyncContext.Provider>;

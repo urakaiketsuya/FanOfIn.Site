@@ -563,8 +563,8 @@ network and CDN caching before tuning the margin further.
 Start with installation and offline browsing of previously loaded cards. Keep account
 writes online and explicit. The site already has a root deployment on GitHub Pages,
 React Router, an IndexedDB catalog, and a per-user collection draft and retry queue.
-The catalog Web Worker handles publication only. A separate service worker would handle
-offline navigation. Phase 1 ships the manifest and install icons. Offline startup remains in Phase 2.
+The catalog Web Worker handles publication only. A separate service worker handles
+offline navigation after a successful production visit.
 
 1. **Installable shell (implemented).** The [manifest](../app/public/manifest.webmanifest)
    uses the site root for identity, launch and scope. It requests standalone display
@@ -573,13 +573,10 @@ offline navigation. Phase 1 ships the manifest and install icons. Offline startu
    GitHub Pages deep link restoration and social preview metadata remain in place.
    Installation uses the browser's own controls. No install prompt, request interception
    or offline cache is added.
-2. **Offline catalog.** Register a root-scoped worker in production after initial load.
-   Generate a versioned allowlist from the build for the shell and Cards route dependencies.
-   Test lazy imports offline. Prefer the network for navigations and fall back to the
-   matching cached shell on connectivity failure. Preserve route queries and online
-   GitHub Pages redirects. Provide an offline state for uncached routes. Never return
-   HTML for missing scripts, images or JSON. Keep the publication manifest and snapshots
-   on the existing sync path. Use IndexedDB for card records and show names if art fails.
+2. **Offline catalog (implemented).** Open the site online once and allow the shell
+   and catalog to finish loading. Home, Cards, local search, filters and saved card
+   details then work offline. New data, account operations and uncached features
+   still require a connection. Artwork may be unavailable. Card names remain visible.
 3. **Updates and privacy.** Keep session, account, analytics, challenges, arbitrary
    cross-origin requests and all mutations out of Cache Storage. Preserve the existing
    draft owner checks and retry IDs. Avoid forced reloads and background replay. Activate
@@ -609,3 +606,34 @@ On Android and iOS, install from the browser, launch from the home screen, follo
 card link and return from sign-in. Confirm the app stays in scope and the OS renders
 the correct icon. Where supported, launch the Cards shortcut directly. These device
 checks require a phone and a reachable HTTPS build.
+
+### Phase 2 implementation and verification
+
+The production entry registers `/sw.js` after window load. The Vite plugin in
+`app/offlineShell.ts` embeds the empty HTML shell and walks static imports and CSS
+from a small set of explicit entry points, including lazy card routes and home panels.
+The tested build selected 135 JS and CSS files (1.69 MB uncompressed). Add new required
+lazy imports to the roots list. The build fails if an existing root disappears.
+
+The worker installs the versioned asset list atomically. It claims the installing tab
+on activation without forcing an update on open clients. Only hashed shell assets use
+Cache Storage. Navigation requests go to the network first, preserving HTTP errors
+and redirects. On transport failure the shell retains the original route, query and
+fragment. An offline marker covers browsers reporting a connection during an outage.
+The homepage links to Cards and unavailable lazy routes retain the header, history,
+a Cards link and a reload action.
+
+Card records remain in IndexedDB. An offline launch defers catalog refresh until the
+browser signals it is online. Reload after reconnecting if the browser misses the
+event or to retry a route module that failed to load. No account requests, writes,
+published datasets or artwork are added to the service worker cache. Clearing site
+storage removes offline access until the next successful visit.
+
+From `app`, run `node benchmarks/check-offline.mjs` after a production build. The
+test uses disposable Chromium contexts on localhost with HTTP caching disabled.
+It disconnects the origin and browser, then checks the installing tab, cold launches,
+filter and empty states, keyboard navigation, deep links, reloads, history and an
+uncached route at 375 and 1366 px. It verifies a failed install and retry, isolation
+from unrelated caches, API bypass, online 404 handling and a synthetic publication
+after reconnect. Physical device checks and the Phase 3 multi-tab update and account
+isolation scenarios remain outstanding.

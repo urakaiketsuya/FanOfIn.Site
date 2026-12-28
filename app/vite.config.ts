@@ -3,6 +3,7 @@ import { gzipSync } from 'node:zlib'
 import { CATALOG_ASSET, encodeCatalog, type Catalog } from './src/lib/sync/catalogPayload.ts'
 import { SECRET_CHAMPION_SOCIAL } from '../shared/src/secretChampions.ts'
 import { defineConfig } from 'vite'
+import { offlineShell } from './offlineShell.ts'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { artistSocialManifest } from '../scripts/artist-social-manifest.mjs'
@@ -36,7 +37,7 @@ export default defineConfig({
     __ARTIST_SOCIAL_IMAGES__: JSON.stringify(artistSocialManifest()),
     __WORDMARK_CHAMPIONS__: JSON.stringify(championPortraits(catalog)),
   },
-  plugins: [react(), tailwindcss(), {
+  plugins: [react(), tailwindcss(), offlineShell(), {
     name: 'compact-card-catalog',
     apply: 'build',
     generateBundle() {
