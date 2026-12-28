@@ -33,3 +33,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 export function useSyncProgress(): SyncProgress {
   return useContext(SyncContext);
 }
+
+export function CatalogUpdateNotice() {
+  const { usingSnapshot } = useSyncProgress();
+  return usingSnapshot ? <p role="status" className="my-3 text-sm text-ctp-subtext1">Showing saved card data. Updates unavailable.</p> : null;
+}

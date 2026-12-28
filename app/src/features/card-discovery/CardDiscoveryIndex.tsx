@@ -18,7 +18,7 @@ import { InlineState } from "../../components/ui/ContentState";
 import Button from "../../components/ui/Button";
 import DeckWorkspacePicker from "../deckbuilder/components/DeckWorkspacePicker";
 import { loadActiveDeckWorkspace, type DeckWorkspace } from "../deckbuilder/persistence/deckWorkspace";
-import { useSyncProgress } from "../../lib/sync/SyncProvider";
+import { CatalogUpdateNotice, useSyncProgress } from "../../lib/sync/SyncProvider";
 import ReferenceSwapSheet from "./ReferenceSwapSheet";
 
 function identityName(card: Card): string {
@@ -70,6 +70,7 @@ export default function CardDiscoveryIndex() {
   return <PageLayout data-component="CardDiscoveryIndex">
     <PageHeader title="Find new cards" />
 
+    <CatalogUpdateNotice />
     {sync.phase === "error" && <div role="alert" className="mb-4 flex flex-wrap items-center gap-3"><span>Card catalog refresh failed.</span><Button onClick={() => window.location.reload()}>Retry card data</Button></div>}
     <Panel as="section" aria-labelledby="discovery-context">
       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -23,6 +23,10 @@ runs:
       shell: bash
       working-directory: app
       run: node benchmarks/check-draft-isolation.mjs
+    - name: Verify catalog, set and event recovery without external services
+      shell: bash
+      working-directory: app
+      run: node benchmarks/check-degraded-data.mjs
     - name: Verify offline startup, recovery, updates and private drafts
       shell: bash
       working-directory: app

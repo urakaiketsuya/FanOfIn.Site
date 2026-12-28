@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type OmnidexEventBundle } from "../../lib/db";
+import { publishedEvent } from "./publishedEvent";
 import { gatcgApi, ApiError } from "../../lib/api/client";
 
 interface EventBundleState {
@@ -13,12 +14,15 @@ interface EventBundleState {
 export function useEventBundle(eventId: number): EventBundleState {
   const cached = useLiveQuery(() => db.omnidexEvents.get(eventId), [eventId]);
   const [error, setError] = useState<string | null>(null);
-  const [refreshed, setRefreshed] = useState(false);
+  const [finishedId, setFinishedId] = useState<number>();
+  const [snapshot, setSnapshot] = useState<OmnidexEventBundle>();
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    setRefreshed(false);
+    setFinishedId(undefined);
+    setSnapshot(undefined);
+    const controller = new AbortController();
 
     (async () => {
       try {
@@ -45,17 +49,29 @@ export function useEventBundle(eventId: number): EventBundleState {
         });
       } catch (err) {
         if (cancelled) return;
+        try {
+          const published = await publishedEvent(eventId, controller.signal);
+          if (!cancelled) setSnapshot(published);
+          return;
+        } catch {
+          if (cancelled) return;
+        }
         setError(err instanceof ApiError && err.status === 404 ? `Event ${eventId} not found.` : "Failed to load event.");
         console.error(`failed to load omnidex event ${eventId}`, err);
       } finally {
-        if (!cancelled) setRefreshed(true);
+        if (!cancelled) setFinishedId(eventId);
       }
     })();
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [eventId]);
 
-  return { bundle: cached, loading: cached === undefined && !refreshed, error };
+  // Dexie can retain the previous query result while the route changes.
+  const saved = cached?.id === eventId ? cached : undefined;
+  const published = snapshot?.id === eventId ? snapshot : undefined;
+  const bundle = published && (!saved || published.fetchedAt > saved.fetchedAt) ? published : saved;
+  return { bundle, loading: !bundle && finishedId !== eventId, error };
 }

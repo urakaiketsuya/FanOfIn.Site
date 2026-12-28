@@ -6,7 +6,7 @@ import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
 import { EmptyState, InlineState } from "../../../components/ui/ContentState";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
-import { useSyncProgress } from "../../../lib/sync/SyncProvider";
+import { CatalogUpdateNotice, useSyncProgress } from "../../../lib/sync/SyncProvider";
 import { useCardCatalog } from "../useCardCatalog";
 import { promoPrintings } from "./distributionLookup";
 
@@ -37,6 +37,7 @@ export default function PromoCatalog() {
         {sets.map(set => <option key={set}>{set}</option>)}
       </select>
     </div>
+    <CatalogUpdateNotice />
     {phase === "error" && <InlineState tone="danger" className="mt-4">Card sync failed. Reload to retry.</InlineState>}
     <p role="status" className="my-4 text-sm text-ctp-subtext1">{phase === "idle" || phase === "syncing" ? "Loading promo cards…" : results.length + (results.length === 1 ? " printing" : " printings")}</p>
     {!results.length && phase === "done" && <EmptyState title="No matching promo cards" action={<Button onClick={() => setParams({})}>Clear filters</Button>} />}

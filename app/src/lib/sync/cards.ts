@@ -2,12 +2,13 @@ import { gatcgApi } from "../api/client";
 import { refreshCatalog } from "./catalogWorkerClient";
 import { loadManifest } from "./publishedManifest";
 import { db } from "../db";
-import { catalogIsCurrent, LEGACY_CATALOG, PAGED_CATALOG } from "../db/cardCache";
+import { catalogIsCurrent, hasCompleteSnapshot, LEGACY_CATALOG, PAGED_CATALOG } from "../db/cardCache";
 
 export interface SyncProgress {
   phase: "idle" | "syncing" | "done" | "error";
   fetched: number;
   total: number | null;
+  usingSnapshot?: boolean;
 }
 
 const PAGE_SIZE = 50;
@@ -49,7 +50,16 @@ export async function syncCards(onProgress?: (progress: SyncProgress) => void): 
       sort: "name",
       order: "ASC",
       last_update: since,
+    }).catch(async (error: unknown) => {
+      // A failed incremental request must not advance the cursor or block a
+      // complete published catalog. Keep storage and cold-start failures visible.
+      if (!await hasCompleteSnapshot()) throw error;
+      return null;
     });
+    if (!res) {
+      onProgress?.({ phase: "done", fetched, total, usingSnapshot: true });
+      return;
+    }
 
     if (res.data.length) {
       await db.cards.bulkPut(res.data);

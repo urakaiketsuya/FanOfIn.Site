@@ -73,7 +73,7 @@ export default function CardsBrowse() {
   }, [location, navigate, store.status, store.tags, filter]);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const featuredSets = useFeaturedSets(tab === "sets");
+  const { groups: featuredSets, failed, retry } = useFeaturedSets(tab === "sets");
   const options = useQuery({
     queryKey: ["option-definitions"],
     queryFn: gatcgApi.getOptionDefinitions,
@@ -158,8 +158,11 @@ export default function CardsBrowse() {
         <div className="mt-6 space-y-8">
           <p className="text-sm text-ctp-subtext1">Browse expansions and the cards printed in each one.</p>
           {cards.some(card => previewCardSet(card)) && <Button onClick={() => browseSet(PREVIEW_SET.prefix)}>{PREVIEW_SET.name} · {PREVIEW_SET.prefix} · Previews</Button>}
-          {!featuredSets && <InlineState className="mt-6">Loading…</InlineState>}
-          {featuredSets && featuredSets.length === 0 && <InlineState className="mt-6">No sets found.</InlineState>}
+          {failed ? <div role="status" className="flex flex-wrap items-center gap-3">
+            <span>{featuredSets?.length ? "Showing saved sets. Updates unavailable." : "Sets could not load."}</span>
+            <Button onClick={retry}>Retry sets</Button>
+          </div> : !featuredSets ? <InlineState className="mt-6">Loading…</InlineState>
+            : !featuredSets.length && <InlineState className="mt-6">No sets found.</InlineState>}
           {(featuredSets ?? []).map((group) => (
             <div key={group.uuid}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

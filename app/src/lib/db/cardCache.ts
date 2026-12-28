@@ -31,6 +31,13 @@ function completePages(snapshot: SyncMetaRow, keys: number[]) {
   return keys.length > 0 && keys.length === snapshot.pageCount && keys.every((key, index) => key === index);
 }
 
+export function hasCompleteSnapshot() {
+  return db.transaction("r", db.syncMeta, db.cardPages, async () => {
+    const snapshot = await db.syncMeta.get(PAGED_CATALOG);
+    return !!snapshot && completePages(snapshot, await db.cardPages.toCollection().primaryKeys());
+  });
+}
+
 export async function catalogIsCurrent(generatedAt: string, snapshot: SyncMetaRow | undefined, legacy: SyncMetaRow | undefined) {
   if (legacy) return legacy.lastSyncedAt > generatedAt || !!snapshot && snapshot.lastSyncedAt > generatedAt;
   if (!snapshot) return false;
