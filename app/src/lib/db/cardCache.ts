@@ -4,6 +4,10 @@ import { publishedCardUpdates } from "../sync/publishedCards";
 
 const PAGE_SIZE = 50;
 
+// Hand the committed rows to the live query without keeping a second catalog
+// alive. Another tab, a reload or garbage collection simply takes the disk path.
+let committed: { generatedAt: string; rows: WeakRef<Card[]> } | undefined;
+
 // The original UUID store holds legacy data and incremental API writes. Its
 // records supersede the snapshot until the next published refresh.
 async function currentCards() {
@@ -19,8 +23,16 @@ function byUuid(a: Card, b: Card) {
 }
 
 export function readCachedCards(): Promise<Card[]> {
-  return db.transaction("r", db.cards, db.cardPages, async () =>
-    [...(await currentCards()).values()].sort(byUuid));
+  return db.transaction("r", db.cards, db.cardPages, db.syncMeta, async () => {
+    // Dexie may start the live query before the writer's promise resolves.
+    // Read the marker first so the committed rows are available when checked.
+    const snapshot = await db.syncMeta.get("cards-published");
+    if (committed && committed.generatedAt === snapshot?.lastSyncedAt) {
+      const rows = committed.rows.deref();
+      if (rows && await db.cards.count() === 0) return rows;
+    }
+    return [...(await currentCards()).values()].sort(byUuid);
+  });
 }
 
 export function findCachedCard(field: "slug" | "name", value: string): Promise<Card | undefined> {
@@ -43,7 +55,7 @@ export async function installCatalog({ generatedAt, cards }: { generatedAt: stri
   const snapshot = await db.syncMeta.get("cards-published");
   if (snapshot && snapshot.lastSyncedAt >= generatedAt) return;
 
-  await db.transaction("rw", db.cards, db.cardPages, db.syncMeta, async () => {
+  const rows = await db.transaction("rw", db.cards, db.cardPages, db.syncMeta, async () => {
     // Another tab may have installed a newer snapshot while this one waited.
     const latest = await db.syncMeta.get("cards-published");
     if (latest && latest.lastSyncedAt >= generatedAt) return;
@@ -64,5 +76,7 @@ export async function installCatalog({ generatedAt, cards }: { generatedAt: stri
     const cursor = cards.reduce((max, card) => card.last_update > max ? card.last_update : max, meta?.cursor ?? "");
     await db.syncMeta.put({ key: "cards-published", lastSyncedAt: generatedAt, cursor: null });
     await db.syncMeta.put({ key: "cards", lastSyncedAt: generatedAt, cursor });
+    return ordered;
   });
+  if (rows) committed = { generatedAt, rows: new WeakRef(rows) };
 }

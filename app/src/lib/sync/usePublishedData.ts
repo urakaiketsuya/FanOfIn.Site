@@ -1,5 +1,5 @@
 import { watchPublishedUpdates } from './watchPublishedUpdates';
-import { createManifestLoader } from './publishedManifest';
+import { loadManifest } from './publishedManifest';
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { createSharedLiveQuery } from "../sharedLiveQuery";
 import { db, type PublishedDataRow } from "../db";
@@ -12,7 +12,7 @@ interface Generated {
 /** Sentinel for `useLiveQuery`'s `defaultResult` – the value it returns until the first IndexedDB read resolves. */
 const PENDING = Symbol("published-data-pending");
 
-export const loadManifest = createManifestLoader();
+export { loadManifest };
 
 const inFlightRefreshes = new Map<string, Promise<string>>();
 type RefreshStatus = { phase: "idle" | "loading" | "ready" | "error"; error: string | null };

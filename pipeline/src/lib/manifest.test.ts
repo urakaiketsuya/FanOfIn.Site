@@ -35,7 +35,7 @@ test('publisher includes empty known champions and preserves observed population
     await mkdir(path.join(directory, 'analysis'), { recursive: true });
     await mkdir(path.join(directory, 'reference'), { recursive: true });
     const save = (file: string, data: unknown) => writeFile(path.join(directory, file), JSON.stringify(data));
-    await save('card-catalog.json', { cards: [{ name: 'Recorded champion', types: ['CHAMPION'], subtypes: [] }] });
+    await save('card-catalog.json', { generatedAt: stamp, cards: [{ name: 'Recorded champion', types: ['CHAMPION'], subtypes: [] }] });
     await save('reference/card-spoilers-2026-11-01.json', { cards: [
       { name: champion, types: ['CHAMPION'], subtypes: [] },
       { name: 'Casella, Volant Songstress', types: ['CHAMPION'], subtypes: [] },
@@ -50,6 +50,7 @@ test('publisher includes empty known champions and preserves observed population
     await writeManifest(directory);
     const read = async (file: string) => JSON.parse(await readFile(path.join(directory, file), 'utf8'));
     const manifest = await read('manifest.json');
+    assert.equal(manifest['card-catalog'], stamp);
     const key = shortHash('Casella');
     for (const name of ['Casella', 'Lu Bu', 'Triskit']) {
       const partition = shortHash(name);

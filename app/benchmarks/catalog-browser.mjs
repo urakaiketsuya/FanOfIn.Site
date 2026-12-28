@@ -17,8 +17,10 @@ try {
     for (let run = 0; run < Number(process.env.RUNS ?? 3); run++) {
       const page = await browser.newPage({ viewport: { width, height: 820 }, serviceWorkers: "block" });
       const session = await page.context().newCDPSession(page);
+      let downloads = 0;
       await page.route("**/*", route => {
         const { origin, pathname } = new URL(route.request().url());
+        if (pathname === "/data/card-catalog.json") downloads++;
         if (pathname === "/cards/search") return route.fulfill({ json: { data: [], total_cards: 0, has_more: false } });
         if (origin !== "https://catalog.test") return route.abort();
         const path = resolve(dist, "." + (pathname === "/cards" ? "/index.html" : pathname));
@@ -29,6 +31,7 @@ try {
         for (const method of ["get", "getAll", "put", "add"]) {
           const original = IDBObjectStore.prototype[method];
           IDBObjectStore.prototype[method] = function (...args) {
+            if (method === "getAll" && this.name === "cardPages" && this.transaction.mode === "readonly") window.pageReads++;
             if (!["cards", "cardPages"].includes(this.name) || this.transaction.mode !== "readwrite") return original.apply(this, args);
             const stage = stages[method] ??= { count: 0, start: performance.now() };
             stage.count++;
@@ -38,6 +41,7 @@ try {
             return request;
           };
         }
+        window.pageReads = 0;
         const transaction = IDBDatabase.prototype.transaction;
         IDBDatabase.prototype.transaction = function (...args) {
           const tx = transaction.apply(this, args);
@@ -74,9 +78,16 @@ try {
           timings[method] = { count, offsetsMs: [start, queued, done].map(t => Math.round(t - window.syncStart)) };
         }
         const { gridMs, syncMs, catalogMs } = window;
-        return { gridMs, syncMs, catalogMs, scrollWidth: document.documentElement.scrollWidth, timings };
+        return { gridMs, syncMs, catalogMs, pageReads: window.pageReads, scrollWidth: document.documentElement.scrollWidth, timings };
       });
-      console.log(JSON.stringify({ width, ...result, heapBytes: heap.usedSize }));
+      // Wait for the incremental request too. Cached results can paint before
+      // the refresh decides whether it needs another snapshot.
+      downloads = 0;
+      const incremental = page.waitForRequest(request => new URL(request.url()).pathname === "/cards/search");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await Promise.all([incremental, page.waitForFunction(() => window.catalogMs)]);
+      const warmMs = await page.evaluate(() => window.catalogMs);
+      console.log(JSON.stringify({ width, ...result, heapBytes: heap.usedSize, warmMs, warmDownloads: downloads }));
       await page.close();
     }
   }

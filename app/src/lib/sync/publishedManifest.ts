@@ -20,3 +20,5 @@ export function createManifestLoader(fetcher: typeof fetch = fetch, now = Date.n
     return pending;
   };
 }
+
+export const loadManifest = createManifestLoader();

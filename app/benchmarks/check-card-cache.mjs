@@ -5,8 +5,10 @@ import { build } from "esbuild";
 const bundle = await build({
   stdin: {
     contents: `
+      export { liveQuery } from "dexie";
       export { db } from "./src/lib/db";
       export * from "./src/lib/db/cardCache";
+      export { loadManifest } from "./src/lib/sync/publishedManifest";
       export { syncCards } from "./src/lib/sync/cards";
     `,
     resolveDir: process.cwd(),
@@ -18,6 +20,9 @@ try {
   const page = await browser.newPage();
   await page.route("**/*", route => route.fulfill({ contentType: "text/html", body: "<main></main>" }));
   await page.goto("https://cache.test/");
+  await page.evaluate(() => {
+    window.fetch = async () => Response.json(window.manifest ?? {});
+  });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   await page.evaluate(async () => {
     const { db, readCachedCards, findCachedCard, installCatalog, syncCards } = window.cache;
@@ -53,7 +58,25 @@ try {
     check((await readCachedCards()).length === 106, "preserve missing legacy card");
     check((await findCachedCard("name", "newer")).uuid === "1", "newer API data");
     check((await findCachedCard("name", "common")).uuid === "10", "UUID ordering");
-    await db.cards.put(card("10", "renamed"));
+    // Start on the committed in-memory rows. An incremental write must still
+    // invalidate the active catalog even when no page scan was needed.
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("live catalog did not refresh")), 5000);
+      let updating = false;
+      const subscription = window.cache.liveQuery(readCachedCards).subscribe({
+        next(cards) {
+          if (!updating) {
+            updating = true;
+            db.cards.put(card("10", "renamed")).catch(reject);
+          } else if (cards.some(c => c.uuid === "10" && c.name === "renamed")) {
+            clearTimeout(timer);
+            subscription.unsubscribe();
+            resolve();
+          }
+        },
+        error: reject,
+      });
+    });
     check(!await findCachedCard("slug", "common10"), "shadow stale slug");
     check((await findCachedCard("name", "common")).uuid === "100", "shadow stale name");
     const original = db.syncMeta.put;
@@ -74,6 +97,25 @@ try {
     await installCatalog(snapshot(4, rows));
     check((await findCachedCard("name", "latest")).uuid === "10", "snapshot race and repeat");
     check((await db.syncMeta.get("cards")).cursor === "2026-01-31", "cursor preserved");
+    window.manifest = { "card-catalog": "2026-02-04" };
+    await window.cache.loadManifest(true);
+    let downloads = 0;
+    window.fetch = async url => {
+      if (typeof url !== "string") return Response.json({ data: [], has_more: false, total_cards: 0 });
+      downloads++;
+      return Response.json(snapshot(5, [card("10", "replacement")]));
+    };
+    await syncCards();
+    check(downloads === 0, "unchanged publication was downloaded");
+    window.manifest = { "card-catalog": "2026-02-05" };
+    await window.cache.loadManifest(true);
+    await syncCards();
+    check(downloads === 1 && (await readCachedCards()).some(c => c.name === "replacement"), "changed publication");
+    window.manifest = {};
+    await window.cache.loadManifest(true);
+    await syncCards();
+    check(downloads === 2, "missing manifest key skipped fallback");
+
     let interrupted = true;
     window.fetch = async url => {
       if (typeof url === "string") throw new Error("offline snapshot");

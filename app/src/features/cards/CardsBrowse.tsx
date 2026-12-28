@@ -19,7 +19,7 @@ import { compareCardPrices } from "../../lib/cardPriceSort";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CARD_TAG_CATEGORIES, cardTagCategory, parseFilterQuery, searchSetFamily, searchSetFilterPrefix, setFamily, setFamilyPrefix, type OptionValue } from "@gatcg/shared";
+import { CARD_TAG_CATEGORIES, cardTagCategory, parseFilterQuery, setFamily, setFamilyPrefix, type OptionValue } from "@gatcg/shared";
 import { gatcgApi } from "../../lib/api/client";
 import { useSyncProgress } from "../../lib/sync/SyncProvider";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -35,8 +35,9 @@ import MultiSelectFilter from "../../components/filters/MultiSelectFilter";
 import SearchSelectFilter from "../../components/filters/SearchSelectFilter";
 import SegmentedFilter from "../../components/filters/SegmentedFilter";
 import { toggleSetValue } from "../../components/filters/filterUtils";
-import { applyRarity, isRaritySort, rarityOptions } from "./rarities";
+import { applyRarity, isRaritySort } from "./rarities";
 import ChampionMessage from "../../components/ChampionMessage";
+import { browseFilterOptions } from "./browseFilterOptions";
 import CardGrid from "./CardGrid";
 import { useFeaturedSets } from "../sets/useFeaturedSets";
 import { isBoosterSet } from "../packs/boosterSets";
@@ -52,8 +53,6 @@ export default function CardsBrowse() {
   const cards = useCardCatalog();
   const collection = useIndexCollection(cards);
   const syncProgress = useSyncProgress();
-  const options = useQuery({ queryKey: ["option-definitions"], queryFn: gatcgApi.getOptionDefinitions });
-  const featuredSets = useFeaturedSets();
   const cardTags = useCardTags();
   const [, setSearchParams] = useSearchParams();
   const [tab, setTab] = useTabParam<TabMode>("tab", TABS, "browse");
@@ -71,6 +70,13 @@ export default function CardsBrowse() {
   }, [location, navigate, store.status, store.tags, filter]);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const featuredSets = useFeaturedSets(tab === "sets");
+  const options = useQuery({
+    queryKey: ["option-definitions"],
+    queryFn: gatcgApi.getOptionDefinitions,
+    enabled: filtersOpen,
+    staleTime: 60_000,
+  });
   const [exploreOpen, setExploreOpen] = useState(false);
   const [sortPending, startSortTransition] = useTransition();
   const [sort, setSort] = useBrowseState('cards/CardsBrowse.sort', "name");
@@ -93,38 +99,12 @@ export default function CardsBrowse() {
   }, [tab, cards, filtered.length, filters, cardTags.data, cardTags.lookup]);
   const activeFilterCount = (filters.myTags?.size ?? 0) + (filters.tagStatus?.size ?? 0) + (filters.name.trim() ? 1 : 0) + (filters.artist.trim() ? 1 : 0) + filters.classes.size + filters.types.size + filters.subtypes.size + filters.elements.size + filters.sets.size + (filters.speed === "any" ? 0 : 1) + (filters.printingSets?.size ?? 0) + (filters.rarities?.size ?? 0) + (filters.tags?.size ?? 0);
 
-  const artistOptions = useMemo(() => {
-    const set = new Set<string>();
-    for (const card of cards) {
-      for (const ed of card.editions) {
-        if (ed.illustrator) set.add(ed.illustrator);
-      }
-    }
-    return Array.from(set).sort();
-  }, [cards]);
-
   const tagOptions = useMemo<OptionValue[]>(
     () => (cardTags.data?.tags ?? []).map((tag) => ({ value: includeFilterValue(tag.name), text: `${tag.name} (${tag.cardCount})` })),
     [cardTags.data],
   );
 
-  const printingOptions = useMemo(() => [...new Map(cards.flatMap(card => card.editions.map(ed => [ed.set.prefix, ed.set.name] as const)))].map(([value, text]) => ({ value, text })), [cards]);
-
-  const setOptions = useMemo<OptionValue[]>(() => {
-    const byPrefix = new Map<string, { name: string; releaseDate: string }>();
-    for (const card of cards) {
-      for (const ed of card.editions) {
-        const family = searchSetFamily(ed.set);
-        if (!byPrefix.has(family.prefix)) byPrefix.set(family.prefix, { name: family.name, releaseDate: ed.set.release_date });
-        const product = searchSetFilterPrefix(ed.set.prefix);
-        if (product !== family.prefix && !byPrefix.has(product)) byPrefix.set(product, { name: ed.set.name, releaseDate: ed.set.release_date });
-      }
-    }
-    if (cards.some(card => previewCardSet(card))) byPrefix.set(PREVIEW_SET.prefix, { name: PREVIEW_SET.name, releaseDate: "9999" });
-    return Array.from(byPrefix.entries())
-      .sort((a, b) => b[1].releaseDate.localeCompare(a[1].releaseDate))
-      .map(([prefix, s]) => ({ value: prefix, text: `${s.name} (${prefix})` }));
-  }, [cards]);
+  const optionsForFilters = useMemo(() => filtersOpen ? browseFilterOptions(cards) : null, [filtersOpen, cards]);
 
   // A card can have printings across multiple sets – when the Set filter narrows to exactly one,
   // show that set's specific art (same behavior the old dedicated /sets/:prefix page had) instead
@@ -229,7 +209,7 @@ export default function CardsBrowse() {
           {sortPending && <p role="status" className="text-sm text-ctp-subtext1">Recalculating…</p>}
           {sort === "win-rate" && <WinRateSortStatus state={winRateState} />}
           {priceSort && <PriceSortStatus state={priceState} />}
-          {filtersOpen && <DialogSheet title="Filters" onDismiss={() => setFiltersOpen(false)} footer={<Button variant="primary" className="w-full" onClick={() => setFiltersOpen(false)}>{!cards.length || (!!filters.tags?.size && !cardTags.data) ? "Show results" : `Show ${filtered.length} ${filtered.length === 1 ? "card" : "cards"}`}</Button>}>
+          {optionsForFilters && <DialogSheet title="Filters" onDismiss={() => setFiltersOpen(false)} footer={<Button variant="primary" className="w-full" onClick={() => setFiltersOpen(false)}>{!cards.length || (!!filters.tags?.size && !cardTags.data) ? "Show results" : `Show ${filtered.length} ${filtered.length === 1 ? "card" : "cards"}`}</Button>}>
             <div className="space-y-3 [&_button]:min-h-12 [&_button]:min-w-12">
             {activeFilterCount > 0 && <Button variant="ghost" onClick={() => setFilters(emptyFilterState())}>Clear filters</Button>}
             <label htmlFor="browse-artist" className="block text-sm">Artist</label>
@@ -244,7 +224,7 @@ export default function CardsBrowse() {
               className="min-h-12 w-full max-w-sm rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-1.5 text-base text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none"
             />
             <datalist id="artist-options">
-              {artistOptions.map((a) => (
+              {optionsForFilters.artists.map((a) => (
                 <option key={a} value={a} />
               ))}
             </datalist>
@@ -279,12 +259,12 @@ export default function CardsBrowse() {
               />
               <SearchSelectFilter
                 label="Set"
-                options={setOptions}
+                options={optionsForFilters.sets}
                 selected={filters.sets}
                 onToggle={(v) => setFilters((f) => ({ ...f, sets: toggleSetValue(f.sets, v) }))}
               />
-              <MultiSelectFilter label="Rarity" options={rarityOptions(cards)} selected={filters.rarities ?? new Set()} onToggle={value => setFilters(f => ({...f, rarities: toggleSetValue(f.rarities ?? new Set(), value)}))} />
-              <SearchSelectFilter label="Printing edition (optional)" options={printingOptions} selected={filters.printingSets ?? new Set()} onToggle={value => setFilters(f => ({ ...f, printingSets: toggleSetValue(f.printingSets ?? new Set(), value) }))} />
+              <MultiSelectFilter label="Rarity" options={optionsForFilters.rarities} selected={filters.rarities ?? new Set()} onToggle={value => setFilters(f => ({...f, rarities: toggleSetValue(f.rarities ?? new Set(), value)}))} />
+              <SearchSelectFilter label="Printing edition (optional)" options={optionsForFilters.printings} selected={filters.printingSets ?? new Set()} onToggle={value => setFilters(f => ({ ...f, printingSets: toggleSetValue(f.printingSets ?? new Set(), value) }))} />
               {tagOptions.length > 0 && (
                 <div className="space-y-3">
                   <p className="text-sm font-semibold">Community tags</p>

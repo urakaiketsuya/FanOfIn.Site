@@ -6,8 +6,9 @@ import path from "node:path";
 
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../data");
 
-/** Every published dataset the app fetches via `usePublishedData` — key must match the `key` argument used at each call site (see app/src/features/.../data.ts), or the app won't recognize a change. */
+/** Every published dataset the app checks for freshness — key must match the `key` argument used at each call site (see app/src/features/.../data.ts), or the app won't recognize a change. */
 export const MANIFEST_ENTRIES: { key: string; file: string }[] = [
+  { key: "card-catalog", file: "card-catalog.json" },
   { key: "analysis-deck-forecast", file: "analysis/deck-forecast.json" },
   { key: "player-comparison", file: "analysis/player-comparison.json" },
   { key: "regional-strength", file: "analysis/regional-strength.json" },

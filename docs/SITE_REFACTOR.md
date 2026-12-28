@@ -291,3 +291,50 @@ Both widths showed 2,792 cards after the catalog and API requests were blocked o
 The first 60 links retained their order. Enter opened a cached card, its detail survived
 reload, and neither route overflowed. The isolated database check covers a version 5 upgrade,
 name and slug changes, ordering, rollback, retry, competing publications and API interruption.
+
+## Catalog initialization and rendering
+
+The pipeline records the catalog's `generatedAt` in `data/manifest.json`. An empty database
+still loads the catalog directly. Returning visitors share the existing manifest check with
+other published datasets. Only an exact match with the installed publication skips the catalog
+request. Missing or invalid manifests fall back to fetching the file. The incremental API check
+runs in either case. Publish the manifest alongside the catalog when updating the data.
+
+After the IndexedDB transaction commits, the live query can reuse the sorted cards through a
+weak reference. It checks the stored publication and the individual card store first. If a
+different publication is installed, incremental changes exist, or the reference was collected,
+the query reads IndexedDB normally. This keeps the existing offline and cross-tab read paths.
+
+The Browse tab requests option definitions when Filters opens and loads featured sets when
+By Set opens. The filter sheet builds the artist, printing and family lists in one edition pass
+and reuses them while editing. Products still requests its featured sets immediately.
+
+To reproduce, run the IndexedDB commands above with the updated browser benchmark against
+both builds. Each cold visit is followed by a reload in the same browser context. The benchmark
+waits for the incremental search request before counting repeat downloads. The warm timer
+measures when the cached catalog renders independently of that background request.
+
+### Production comparison with 0b9212dfd
+
+Three paired local Chromium trials per viewport with fresh contexts, the same 2,792 cards,
+and alternating build order. Timings are medians in milliseconds. Compare within this run,
+since machine load and Playwright file transfer costs vary across benchmark sessions.
+
+| Metric | 375 px before | 375 px after | 1366 px before | 1366 px after |
+| --- | ---: | ---: | ---: | ---: |
+| First grid | 555 | 538 | 573 | 585 |
+| Cold IndexedDB transaction | 302 | 306 | 327 | 389 |
+| Full catalog, cold | 1,928 | 1,595 | 2,562 | 1,949 |
+| Full catalog, reload | 587 | 600 | 1,025 | 754 |
+| Snapshot requests per reload | 1 | 0 | 1 | 0 |
+| Read-only page scans, cold | 3 | 2 | 3 | 2 |
+
+Cold full results arrived 17% sooner at mobile width and 24% sooner at desktop width.
+The first grid and mobile reload showed little change. Each unchanged reload avoided processing
+22,417,475 bytes of local JSON. Browser caching and compression affect actual network savings.
+Filter definitions and featured sets now incur their first request when used.
+
+Both viewports passed keyboard opening, focus return, expanded set search, zero results,
+clear filters, empty By Set, offline reload, failed option requests and overflow checks.
+The isolated database test also verifies live updates after an incremental write, changed
+and unchanged publication timestamps, and fallback without a manifest entry.
