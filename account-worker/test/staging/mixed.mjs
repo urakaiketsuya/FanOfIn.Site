@@ -43,7 +43,7 @@ export async function runMixed(request, waves = 180, interval = 1000) {
     const lag = sent - (start + wave * interval);
     maxLagMs = Math.max(maxLagMs,lag);
     if (lag >= interval) lateWaves++;
-    next = Math.max(next + interval, sent + interval / 2);
+    next = Math.max(start + (wave + 1) * interval, sent + interval / 2);
     const batch = await Promise.allSettled(Array.from({ length: 8 }, async (_, account) => {
       const base = account < 4 ? 0 : 4, slot = account-base;
       // Start group two four waves later so accepts overlap cancellations.

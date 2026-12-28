@@ -35,7 +35,8 @@ const counts = () => sql(`SELECT (SELECT count(*) FROM users) users,
   (SELECT group_concat(id) FROM trade_event_catalog WHERE publication_state='published') published`)[0];
 const expected = { users: 201, entries: 16080, published: "2027-03" };
 const paced = process.argv.includes("--sparse-paced");
-const sparse = paced || process.argv.includes("--sparse");
+const soak = process.argv.includes("--sparse-soak");
+const sparse = soak || paced || process.argv.includes("--sparse");
 const mixed = sparse || process.argv.includes("--mixed");
 if (mixed) assert.equal(process.argv.length,3);
 const before = counts();
@@ -90,7 +91,9 @@ const sessions = Array.from({ length: sustained ? 8 : 1 }, (_, i) => {
   const token = randomBytes(32).toString("hex");
   return { id: randomUUID(), viewer: (mixed ? "m" : "p") + i, token, hash: createHash("sha256").update(token).digest("hex") };
 });
-const now = new Date().toISOString(), expires = new Date(Date.now() + 600000).toISOString();
+// Allow setup, edge propagation and the signed rollback probe outside the timed window.
+const sessionMinutes = soak ? 20 : 10;
+const now = new Date().toISOString(), expires = new Date(Date.now() + sessionMinutes * 60000).toISOString();
 const queries = searchHeavy
   ? ["?q=pilot+card+1", "?kind=available&q=pilot+card", "?matches=1", "?kind=wanted&q=pilot+card"]
   : ["", "?kind=available&q=pilot+card", "?matches=1", "?matches=1&page=17"];
@@ -184,9 +187,10 @@ async function rehearse() {
     await gate(200);
     assert.equal((await request("", false)).status, 404);
     if (sparse) {
-      const waves = paced ? 30 : 60;
+      const waves = soak ? 600 : paced ? 30 : 60;
       const offers = 2 * (waves/3 - 1);
-      for (const extra of paced ? levels.slice(1) : levels) {
+      const cohorts = soak ? levels.slice(-1) : paced ? levels.slice(1) : levels;
+      for (const extra of cohorts) {
         console.log("Sparse binders",8+extra);
         const layout = extra && sparseLayout(extra);
         if (layout) {
