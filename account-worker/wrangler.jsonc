@@ -31,7 +31,7 @@
       "name": "fanofin-accounts-production",
       "workers_dev": true,
       "vars": {
-        "EVENT_BINDERS_ENABLED": "false",
+        "EVENT_BINDERS_ENABLED": "true",
         "ASSET_BASE_URL": "https://fanofin.site",
         "ALLOWED_ORIGINS": "https://fanofin.site",
         "GOOGLE_CLIENT_ID": "33283325780-takrrvtrs2qb8pshdkukog52le87b76k.apps.googleusercontent.com",
