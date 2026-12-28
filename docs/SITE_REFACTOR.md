@@ -338,3 +338,48 @@ Both viewports passed keyboard opening, focus return, expanded set search, zero 
 clear filters, empty By Set, offline reload, failed option requests and overflow checks.
 The isolated database test also verifies live updates after an incremental write, changed
 and unchanged publication timestamps, and fallback without a manifest entry.
+
+## Initial catalog payload and parsing
+
+The Vite production build writes `catalog/cards-v1.bin` outside the deployment's replaceable
+`data/` directory. The [codec](../app/src/lib/sync/catalogPayload.ts) stores each distinct set
+record once and encodes matching result editions as indexes into the card's editions. It preserves
+result order, including the 203 cards whose result order differs on this snapshot. Nonmatching
+result editions stay inline. Decoded editions and sets can share object references. Treat them as
+immutable. Change the version and asset path together for incompatible format changes.
+
+Production streams the gzip file through DecompressionStream. Development and unsupported browsers
+use the canonical JSON. Missing or damaged assets, unknown versions, broken references and a
+mismatch with the expected refresh timestamp fall back to that JSON before writing to IndexedDB.
+The existing manifest check skips both payloads on unchanged reloads. No database migration is needed.
+
+From `app`, run `node --import tsx benchmarks/catalog-payload.ts` to compare parsing, and
+`node --import tsx --test test/catalogPayload.test.ts` to check full round-trip equality.
+On the December 23 catalog, Node v25.9.0 alternated nine timed calls after two warmups per format.
+Parsing includes reference reconstruction and excludes I/O and decompression.
+
+| Metric | Original | Compact |
+| --- | ---: | ---: |
+| JSON bytes | 22,417,475 | 12,112,419 |
+| Gzip bytes at level 9 | 1,794,993 | 1,428,310 |
+| Median parse time (ms) | 151.6 | 100.9 |
+
+The [browser benchmark](../app/benchmarks/catalog-browser.mjs) now serves both catalog formats
+over loopback HTTP. It applies gzip content encoding to the original JSON and serves the binary
+asset as built. Use this script for both builds. Earlier runs used Playwright file interception
+for the entire JSON body and have different transfer costs.
+
+Three cold contexts per width in desktop Chromium compared the build at `433be5ad8` with this
+change. All six new runs requested only the compact catalog, then skipped both files on reload.
+The built file decoded to the same 2,792 cards, including all 5,529 editions.
+
+| Median | 375 px before | 375 px after | 1366 px before | 1366 px after |
+| --- | ---: | ---: | ---: | ---: |
+| First grid (ms) | 908 | 1,026 | 964 | 803 |
+| Full catalog (ms) | 1,304 | 1,153 | 1,388 | 1,145 |
+| Retained JS heap (decimal MB) | 27.93 | 19.15 | 27.77 | 18.92 |
+| Full catalog on reload (ms) | 771 | 635 | 897 | 918 |
+
+Full cold results arrived 12% sooner at mobile width and 18% sooner at desktop width.
+The first mobile grid took 118 ms longer and desktop reload took 21 ms longer in this sample.
+These local timings do not measure deployed CDN compression or physical device performance.

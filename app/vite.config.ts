@@ -1,20 +1,21 @@
 import { readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
+import { CATALOG_ASSET, packCatalog, type Catalog } from './src/lib/sync/catalogPayload.ts'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { artistSocialManifest } from '../scripts/artist-social-manifest.mjs'
 
-function championPortraits() {
-  const { cards } = JSON.parse(readFileSync(new URL('../data/card-catalog.json', import.meta.url), 'utf8')) as {
-    cards: { name: string; types: string[]; subtypes: string[]; editions: { image?: string; is_default?: boolean }[] }[];
-  };
+const catalog: Catalog = JSON.parse(readFileSync(new URL('../data/card-catalog.json', import.meta.url), 'utf8'));
+
+function championPortraits({ cards }: Catalog) {
   const portraits: Record<string, string> = {};
   for (const card of cards) {
     if (!card.types.includes('CHAMPION')) continue;
     // Named spirits have a personal name before the comma, e.g. Kaze, Spirit of Wind.
     if (card.subtypes.includes('SPIRIT') && !card.name.includes(',')) continue;
     const name = card.name.split(',')[0].trim();
-    const image = card.editions.find(edition => edition.is_default && edition.image)?.image
+    const image = card.editions.find(edition => "is_default" in edition && edition.is_default && edition.image)?.image
       ?? card.editions.find(edition => edition.image)?.image;
     portraits[name] ||= image ?? '';
   }
@@ -29,9 +30,16 @@ export default defineConfig({
   base: '/',
   define: {
     __ARTIST_SOCIAL_IMAGES__: JSON.stringify(artistSocialManifest()),
-    __WORDMARK_CHAMPIONS__: JSON.stringify(championPortraits()),
+    __WORDMARK_CHAMPIONS__: JSON.stringify(championPortraits(catalog)),
   },
   plugins: [react(), tailwindcss(), {
+    name: 'compact-card-catalog',
+    apply: 'build',
+    generateBundle() {
+      const source = gzipSync(JSON.stringify(packCatalog(catalog)), { level: 9 });
+      this.emitFile({ type: 'asset', fileName: CATALOG_ASSET, source });
+    },
+  }, {
     name: 'version-social-image',
     transformIndexHtml(html) {
       return html.replaceAll('fan-of-insight-v1.jpg', 'fan-of-insight-v1.jpg?v=2')

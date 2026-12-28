@@ -13,6 +13,7 @@ const bundle = await build({
     `,
     resolveDir: process.cwd(),
   },
+  define: { "import.meta.env": JSON.stringify({ PROD: true }) },
   bundle: true, write: false, format: "iife", globalName: "cache",
 });
 const browser = await chromium.launch();
@@ -100,21 +101,43 @@ try {
     window.manifest = { "card-catalog": "2026-02-04" };
     await window.cache.loadManifest(true);
     let downloads = 0;
+    let packedRequests = 0;
+    let compressed;
     window.fetch = async url => {
       if (typeof url !== "string") return Response.json({ data: [], has_more: false, total_cards: 0 });
+      if (url === "/catalog/cards-v1.bin") {
+        packedRequests++;
+        return new Response(compressed ?? "broken gzip");
+      }
       downloads++;
       return Response.json(snapshot(5, [card("10", "replacement")]));
     };
     await syncCards();
-    check(downloads === 0, "unchanged publication was downloaded");
+    check(downloads === 0 && packedRequests === 0, "unchanged publication was downloaded");
     window.manifest = { "card-catalog": "2026-02-05" };
     await window.cache.loadManifest(true);
     await syncCards();
-    check(downloads === 1 && (await readCachedCards()).some(c => c.name === "replacement"), "changed publication");
+    check(packedRequests === 1 && downloads === 1 && (await readCachedCards()).some(c => c.name === "replacement"), "changed publication");
+    const decompress = window.DecompressionStream;
+    window.DecompressionStream = undefined;
     window.manifest = {};
     await window.cache.loadManifest(true);
     await syncCards();
-    check(downloads === 2, "missing manifest key skipped fallback");
+    check(packedRequests === 1 && downloads === 2, "unsupported decompression skipped fallback");
+    window.DecompressionStream = decompress;
+
+    const payload = async day => {
+      const json = JSON.stringify({ version: 1, sets: [], ...snapshot(day, [card("10", "compact")]) });
+      return new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+    };
+    window.manifest = { "card-catalog": "2026-02-06" };
+    await window.cache.loadManifest(true);
+    compressed = await payload(4);
+    await syncCards();
+    check(downloads === 3, "a stale build asset bypassed the canonical catalog");
+    compressed = await payload(6);
+    await syncCards();
+    check(downloads === 3 && (await findCachedCard("name", "compact")).uuid === "10", "compact refresh");
 
     let interrupted = true;
     window.fetch = async url => {

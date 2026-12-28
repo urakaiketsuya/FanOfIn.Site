@@ -1,4 +1,4 @@
-import type { Card } from "@gatcg/shared";
+import { CATALOG_ASSET, unpackCatalog, type Catalog } from "./catalogPayload";
 import { gatcgApi } from "../api/client";
 import { installCatalog } from "../db/cardCache";
 import { loadManifest } from "./publishedManifest";
@@ -12,19 +12,37 @@ export interface SyncProgress {
 
 const PAGE_SIZE = 50;
 
-async function refreshPublishedCards() {
-  const installed = await db.syncMeta.get("cards-published");
-  // A cold start needs the file regardless of the manifest. Older publishers
-  // and unavailable manifests fall back to validating the catalog itself.
-  if (installed && (await loadManifest())["card-catalog"] === installed.lastSyncedAt) return;
-  const response = await fetch("/data/card-catalog.json", { cache: "no-cache" });
-  if (!response.ok) return;
-  const published = await response.json() as { generatedAt: string; cards: Card[] };
+function validateCatalog(published: Catalog) {
   if (!Number.isFinite(Date.parse(published.generatedAt)) || !published.cards?.length ||
       published.cards.some(card => !card.uuid || !card.last_update || !Array.isArray(card.editions))) {
     throw new Error("Incomplete published catalog");
   }
-  await installCatalog(published);
+  return published;
+}
+
+async function fetchPublishedCards(expected?: string): Promise<Catalog | undefined> {
+  if (import.meta.env?.PROD && typeof DecompressionStream !== "undefined") {
+    try {
+      const response = await fetch(`/${CATALOG_ASSET}`, { cache: "no-cache" });
+      if (response.ok && response.body) {
+        const json = new Response(response.body.pipeThrough(new DecompressionStream("gzip")));
+        const catalog = validateCatalog(unpackCatalog(await json.json()));
+        if (!expected || catalog.generatedAt === expected) return catalog;
+      }
+    } catch {
+      // A missing or damaged build asset must not block the canonical snapshot.
+    }
+  }
+  const response = await fetch("/data/card-catalog.json", { cache: "no-cache" });
+  return response.ok ? validateCatalog(await response.json()) : undefined;
+}
+
+async function refreshPublishedCards() {
+  const installed = await db.syncMeta.get("cards-published");
+  const expected = installed ? (await loadManifest())["card-catalog"] : undefined;
+  if (installed && expected === installed.lastSyncedAt) return;
+  const published = await fetchPublishedCards(expected);
+  if (published) await installCatalog(published);
 }
 
 /**
