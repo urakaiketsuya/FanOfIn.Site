@@ -14,6 +14,10 @@
     "api-worker"
   ],
   "scripts": {
+    "staging:check": "node scripts/check-staging.mjs",
+    "staging": "npm run staging:build && npm run staging:serve",
+    "staging:build": "cd app && VITE_ACCOUNT_API_URL=/api VITE_GOOGLE_CLIENT_ID='' VITE_TURNSTILE_SITE_KEY='' VITE_GA_MEASUREMENT_ID='' vite build --outDir ../node_modules/.cache/fanofin-stage --emptyOutDir",
+    "staging:serve": "node --import tsx scripts/staging.mjs",
     "dev": "npm run dev --workspace=app",
     "build": "npm run pipeline:broadcast-events && npm run build --workspace=app",
     "pipeline:ari:harvest": "GATCG_ARI_MODE=harvest npm run start --workspace=pipeline",
@@ -52,6 +56,7 @@
   },
   "overrides": {
     "ws": "8.23.0",
+    "esbuild": "0.28.2",
     "sharp": "0.35.5",
     "undici": "7.30.1",
     "zod": "4.6.7"
