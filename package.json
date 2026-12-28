@@ -14,6 +14,8 @@
     "api-worker"
   ],
   "scripts": {
+    "staging:https": "node scripts/staging-https.mjs",
+    "staging:https:check": "node scripts/check-staging-https.mjs",
     "staging:check": "node scripts/check-staging.mjs",
     "staging": "npm run staging:build && npm run staging:serve",
     "staging:build": "cd app && VITE_ACCOUNT_API_URL=/api VITE_GOOGLE_CLIENT_ID='' VITE_TURNSTILE_SITE_KEY='' VITE_GA_MEASUREMENT_ID='' vite build --outDir ../node_modules/.cache/fanofin-stage --emptyOutDir",
