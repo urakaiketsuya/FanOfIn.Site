@@ -1,9 +1,9 @@
 import { createSharedLiveQuery } from "../../lib/sharedLiveQuery";
 import { displayCatalog } from "../../lib/catalogSelectors";
-import { db } from "../../lib/db";
+import { readCachedCards } from "../../lib/db/cardCache";
 import type { Card } from "@gatcg/shared";
 
-const useCatalog = createSharedLiveQuery<Card[]>(() => db.cards.toArray(), []);
+const useCatalog = createSharedLiveQuery<Card[]>(readCachedCards, []);
 
 /** All locally-cached cards, reactive to the sync writing more in as it runs. */
 export function useCardCatalog(enabled = true): Card[] {

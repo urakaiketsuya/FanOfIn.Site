@@ -10,10 +10,11 @@ const sizes = chunks.map(name => readFileSync(resolve(assets, name)));
 console.log({ chunks: chunks.length, bytes: sizes.reduce((n,b) => n+b.length, 0),
   gzip: sizes.reduce((n,b) => n+gzipSync(b).length, 0) });
 
+const publishedCount = JSON.parse(readFileSync(resolve(dist, "data/card-catalog.json"), "utf8")).cards.length;
 const browser = await chromium.launch();
 try {
   for (const width of [375, 1366]) {
-    for (let run = 0; run < 3; run++) {
+    for (let run = 0; run < Number(process.env.RUNS ?? 3); run++) {
       const page = await browser.newPage({ viewport: { width, height: 820 }, serviceWorkers: "block" });
       const session = await page.context().newCDPSession(page);
       await page.route("**/*", route => {
@@ -23,12 +24,25 @@ try {
         const path = resolve(dist, "." + (pathname === "/cards" ? "/index.html" : pathname));
         return statSync(path, { throwIfNoEntry: false })?.isFile() ? route.fulfill({ path }) : route.abort();
       });
-      await page.addInitScript(() => {
+      await page.addInitScript(count => {
+        const stages = window.stages = {};
+        for (const method of ["get", "getAll", "put", "add"]) {
+          const original = IDBObjectStore.prototype[method];
+          IDBObjectStore.prototype[method] = function (...args) {
+            if (!["cards", "cardPages"].includes(this.name) || this.transaction.mode !== "readwrite") return original.apply(this, args);
+            const stage = stages[method] ??= { count: 0, start: performance.now() };
+            stage.count++;
+            const request = original.apply(this, args);
+            stage.queued = performance.now();
+            request.addEventListener("success", () => { stage.done = performance.now(); });
+            return request;
+          };
+        }
         const transaction = IDBDatabase.prototype.transaction;
         IDBDatabase.prototype.transaction = function (...args) {
           const tx = transaction.apply(this, args);
           if (tx.mode === "readwrite" && tx.objectStoreNames.contains("cards") && tx.objectStoreNames.contains("syncMeta")) {
-            const start = performance.now();
+            const start = window.syncStart = performance.now();
             tx.addEventListener("complete", () => { window.syncMs = performance.now() - start; });
           }
           return tx;
@@ -38,13 +52,31 @@ try {
           observer.disconnect();
           requestAnimationFrame(() => requestAnimationFrame(() => { window.gridMs = performance.now(); }));
         }).observe(document, { subtree: true, childList: true });
-      });
+        new MutationObserver((_, observer) => {
+          const ready = [...document.querySelectorAll('[role="status"]')].some(node => {
+            const match = node.textContent.match(/^([\d,]+) cards$/);
+            return match && Number(match[1].replaceAll(",", "")) >= count;
+          });
+          if (!ready) return;
+          observer.disconnect();
+          requestAnimationFrame(() => requestAnimationFrame(() => { window.catalogMs = performance.now(); }));
+        }).observe(document, { subtree: true, childList: true, characterData: true });
+      }, publishedCount);
       await page.goto("https://catalog.test/cards", { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(() => window.syncMs && window.gridMs);
+      await page.waitForFunction(() => window.syncMs && window.gridMs && window.catalogMs);
       await page.waitForTimeout(1000);
       await session.send("HeapProfiler.collectGarbage");
       const heap = await session.send("Runtime.getHeapUsage");
-      console.log(width, await page.evaluate(() => [window.gridMs, window.syncMs, document.documentElement.scrollWidth]), heap.usedSize);
+      const result = await page.evaluate(() => {
+        const timings = {};
+        for (const [method, stage] of Object.entries(window.stages)) {
+          const { count, start, queued, done } = stage;
+          timings[method] = { count, offsetsMs: [start, queued, done].map(t => Math.round(t - window.syncStart)) };
+        }
+        const { gridMs, syncMs, catalogMs } = window;
+        return { gridMs, syncMs, catalogMs, scrollWidth: document.documentElement.scrollWidth, timings };
+      });
+      console.log(JSON.stringify({ width, ...result, heapBytes: heap.usedSize }));
       await page.close();
     }
   }

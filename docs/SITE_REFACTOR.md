@@ -235,3 +235,59 @@ the controlled engine comparison.
 Verification from `app` included `npx tsc -b --noEmit`, `npm run lint` (20 existing warnings)
 and 69 passing tests with
 `TSX_TSCONFIG_PATH=tsconfig.app.json node --import tsx --test --test-concurrency=3 test/{apiClient,songSaveCompatibility,ownedDeckActions,spoilerCatalog,collectionBinder,tradeAvailability,builderEngine,recommendationCoverage,suggestedBuildModules}.test.ts`.
+
+## IndexedDB follow-up — published card storage
+
+[Card cache](../app/src/lib/db/cardCache.ts) stores the published snapshot in UUID order in
+pages of 50 cards. The December 23 catalog needs 56 puts instead of 2,792. A local Chromium
+experiment with the same card data still took about five seconds for individual records with
+secondary indexes removed. Grouping reduced the cost without dropping slug or name lookup.
+
+Database version 6 adds a store with multi-entry indexes for names and slugs. The existing
+`cards` store keeps version 5 data readable offline and receives individual incremental API
+writes. Always use `readCachedCards` or `findCachedCard` for reads. A UUID in the individual
+store overrides its published copy, including when a name or slug changes. Both read paths
+preserve IndexedDB's UUID ordering.
+
+On a newer publication the installer checks freshness again inside the write transaction,
+merges both stores, retains absent cards and newer API revisions, and replaces equal timestamps
+for legality corrections. It writes pages, clears the individual store and records both sync
+markers atomically. A failed installation leaves the previous cache available. An interrupted
+API refresh retries from the previous cursor.
+
+Run from `app` with Playwright Chromium installed.
+
+```sh
+node benchmarks/check-card-cache.mjs
+out=$(mktemp -d)
+../node_modules/.bin/vite build --outDir "$out"
+node benchmarks/catalog-browser.mjs "$out"
+```
+
+The browser benchmark records the first grid (which can contain only preview cards) and the
+first rendered count reaching the published catalog size separately. Both use two animation
+frames. Each IndexedDB operation reports the number of requests and millisecond offsets for
+first request, last request queued and last success relative to transaction start. The transaction
+timer includes commit. Use the same benchmark script against both output directories.
+
+### Cold production results
+
+Medians of three fresh Chromium contexts per width against the same 2,792 cards. Baseline
+`6e79b3363` and the new build used the same instrumented script, empty incremental response
+and local data. The JS heap sample follows forced collection one second after readiness.
+
+| Metric | 375 px before | 375 px after | 1366 px before | 1366 px after |
+| --- | ---: | ---: | ---: | ---: |
+| IndexedDB transaction (ms) | 3,950 | 257 | 4,053 | 264 |
+| First grid (ms) | 522 | 550 | 504 | 526 |
+| Full catalog (ms) | 5,677 | 1,608 | 5,855 | 1,919 |
+| Retained JS heap (decimal MB) | 37.70 | 28.87 | 37.73 | 28.90 |
+
+The transaction took about 94% less time. Full results appeared 72% sooner at 375 px and
+67% sooner at 1366 px. The first preview grid was 22–28 ms later in this sample. These are
+desktop Chromium measurements with viewport emulation. Device storage and network costs vary.
+
+Both widths showed 2,792 cards after the catalog and API requests were blocked on reload.
+The first 60 links retained their order. Enter opened a cached card, its detail survived
+reload, and neither route overflowed. The isolated database check covers a version 5 upgrade,
+name and slug changes, ordering, rollback, retry, competing publications and API interruption.

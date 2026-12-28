@@ -1,6 +1,6 @@
 import type { Card } from "@gatcg/shared";
 import { gatcgApi } from "../api/client";
-import { publishedCardUpdates } from "./publishedCards";
+import { installCatalog } from "../db/cardCache";
 import { db } from "../db";
 
 export interface SyncProgress {
@@ -26,17 +26,8 @@ export async function syncCards(onProgress?: (progress: SyncProgress) => void): 
       if (response.ok) {
         const published = await response.json() as {generatedAt:string;cards:Card[]};
         if (!Number.isFinite(Date.parse(published.generatedAt)) || !published.cards?.length || published.cards.some(card=>!card.uuid || !card.last_update || !Array.isArray(card.editions))) throw new Error("Incomplete published catalog");
-        const snapshot = await db.syncMeta.get("cards-published");
-        if (!snapshot || published.generatedAt > snapshot.lastSyncedAt) {
-          const cursor = published.cards.reduce((latest,card)=>card.last_update > latest ? card.last_update : latest, "");
-          await db.transaction("rw",db.cards,db.syncMeta,async()=>{
-            const existing = await db.cards.bulkGet(published.cards.map(card => card.uuid));
-            await db.cards.bulkPut(publishedCardUpdates(published.cards, existing));
-            await db.syncMeta.put({key:"cards-published",lastSyncedAt:published.generatedAt,cursor:null});
-            await db.syncMeta.put({key:"cards",lastSyncedAt:published.generatedAt,cursor: meta?.cursor && meta.cursor > cursor ? meta.cursor : cursor});
-          });
-          meta = await db.syncMeta.get("cards");
-        }
+        await installCatalog(published);
+        meta = await db.syncMeta.get("cards");
       }
     } catch {
       // A missing/offline bootstrap falls back to the existing paginated API sync.

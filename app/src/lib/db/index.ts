@@ -12,6 +12,13 @@ import type {
   OmnidexTeamsResponse,
 } from "@gatcg/shared";
 
+export interface CardPage {
+  page: number;
+  cards: Card[];
+  names: string[];
+  slugs: string[];
+}
+
 export interface SyncMetaRow {
   key: string;
   lastSyncedAt: string;
@@ -49,6 +56,7 @@ export interface PublishedDataRow {
  * as later phases need them.
  */
 export class GatcgDB extends Dexie {
+  cardPages!: EntityTable<CardPage, "page">;
   cards!: EntityTable<Card, "uuid">;
   featuredSets!: EntityTable<FeaturedSetGroup, "uuid">;
   prices!: EntityTable<PriceRow, "key">;
@@ -73,6 +81,10 @@ export class GatcgDB extends Dexie {
     });
     this.version(5).stores({
       published: "key",
+    });
+    // Existing cards remain readable offline until the next published refresh.
+    this.version(6).stores({
+      cardPages: "page, *names, *slugs",
     });
   }
 }
