@@ -36,7 +36,7 @@ export default function RandomFlavorFooter() {
         {flavor && card && (
           <>
             <p className="text-sm italic text-ctp-subtext0">"{flavor}"</p>
-            <Link to={`/cards/${card.slug}`} className="mt-1 inline-block text-xs text-ctp-subtext0 hover:text-ctp-blue">
+            <Link to={`/cards/${card.slug}`} className="mt-1 inline-flex min-h-control min-w-control items-center justify-center text-xs text-ctp-subtext0 hover:text-ctp-blue">
               – {card.name}
             </Link>
           </>

@@ -77,7 +77,7 @@ export default function App() {
     <AuroraBackground />
     <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ctp-base focus:p-4 focus:text-ctp-blue">Skip to content</a>
     {!["/deck-builder", "/decks/draft", "/decks/new"].includes(location.pathname) && <FeatureBanner />}
-    <header className="sticky top-0 z-40 flex max-h-dvh flex-col border-b border-ctp-surface0 bg-ctp-base/95 backdrop-blur">
+    <header onKeyDown={(event) => { if (menuOpen && event.key === "Escape") closeMobileMenu(); }} className="sticky top-0 z-40 flex max-h-dvh flex-col border-b border-ctp-surface0 bg-ctp-base/95 backdrop-blur">
       <div className="relative">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3">
           <WordmarkHomeLink />
@@ -100,7 +100,7 @@ export default function App() {
         </div>
         <LoadingBar />
       </div>
-      {menuOpen && <nav id="mobile-nav" onKeyDown={(event) => { if (event.key === "Escape") closeMobileMenu(); }} className="min-h-0 overflow-y-auto overscroll-contain border-t border-ctp-surface0 bg-ctp-mantle px-4 py-3 xl:hidden" aria-label="Mobile navigation">
+      {menuOpen && <nav id="mobile-nav" className="min-h-0 overflow-y-auto overscroll-contain border-t border-ctp-surface0 bg-ctp-mantle px-4 py-3 xl:hidden" aria-label="Mobile navigation">
         <div className="space-y-1">{MOBILE_NAV_ENTRIES.map((entry) => {
           if (entry.kind === "link") {
             return (
