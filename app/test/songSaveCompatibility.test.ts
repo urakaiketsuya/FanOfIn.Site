@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 import ts from "typescript";
+import * as accountSession from "../src/lib/accountSession";
+import * as chicagoFunnel from "../src/lib/chicagoFunnel";
 
 test("Song saves fail before writing to an old service, and pass through intact to a compatible service", async () => {
   let compatible = false;
@@ -12,7 +14,13 @@ test("Song saves fail before writing to an old service, and pass through intact 
     .replaceAll("import.meta.env.VITE_ACCOUNT_API_URL", '"http://accounts.test"')
     .replaceAll("import.meta.env.PROD", "false");
   runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-    exports, require: () => ({ publishCollectionChange() {} }),
+    exports,
+    require(id: string) {
+      if (id === "./accountSession") return accountSession;
+      if (id === "./chicagoFunnel") return chicagoFunnel;
+      if (id === "./collectionEvents") return { publishCollectionChange() {} };
+      throw new Error("Unexpected account API dependency: " + id);
+    },
     fetch: async (url: string, init: RequestInit) => {
       calls.push({ url, method: init.method, body: init.body as string });
       return { ok: true, json: async () => url.endsWith("/health") ? { capabilities: compatible ? { songDeck: true } : undefined } : { id: "saved" } };
