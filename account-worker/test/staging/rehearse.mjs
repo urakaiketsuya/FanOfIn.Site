@@ -1,3 +1,4 @@
+import { seedMixed, cleanupMixed, runMixed } from "./mixed.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -32,7 +33,17 @@ const counts = () => sql(`SELECT (SELECT count(*) FROM users) users,
   (SELECT count(*) FROM event_binder_entries) entries,
   (SELECT group_concat(id) FROM trade_event_catalog WHERE publication_state='published') published`)[0];
 const expected = { users: 201, entries: 16080, published: "2027-03" };
+const mixed = process.argv.includes("--mixed");
+if (mixed) assert.equal(process.argv.length,3);
 const before = counts();
+if (process.argv.includes("--restore-mixed")) {
+  assert.equal(process.argv.length, 3);
+  assert.deepEqual(before, { ...expected, users: 209, entries: 16144 });
+  assert.equal(sql("SELECT count(*) n FROM users WHERE id GLOB 'm[0-7]' AND google_subject='mixed-'||id")[0].n, 8);
+  assert.equal(sql("SELECT count(*) n FROM sessions WHERE expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')")[0].n, 0);
+  restoreMixed();
+  process.exit(0);
+}
 if (!before.users) {
   assert.deepEqual(before, { users: 0, entries: 0, published: null });
   sql(chicagoFixture().join(";\n"));
@@ -44,19 +55,22 @@ console.log("Verified staging fixture", expected);
 const searchHeavy = process.argv.includes("--search-heavy");
 const dense = process.argv.includes("--dense");
 assert.ok(!(dense && searchHeavy), "Run one scenario at a time");
-const sustained = dense || searchHeavy || process.argv.includes("--sustained");
-function setLayout(target) {
+const sustained = mixed || dense || searchHeavy || process.argv.includes("--sustained");
+function importFixture(command) {
   const dir = mkdtempSync(join(tmpdir(), "chicago-staging-"));
   try {
     const file = join(dir, "layout.sql");
-    writeFileSync(file, layoutChange(target));
-    // A single remote import keeps both fixture changes together.
+    writeFileSync(file, command);
+    // One atomic remote import per layout change.
     wrangler("d1", "execute", name, "--remote", "--file", file, "--yes");
-    assert.deepEqual(sql(layoutQuery(target))[0], validLayout);
-    console.log("Verified fixture layout", target ? "dense" : "original");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+function setLayout(target) {
+  importFixture(layoutChange(target));
+  assert.deepEqual(sql(layoutQuery(target))[0], validLayout);
+  console.log("Verified fixture layout", target ? "dense" : "original");
 }
 assert.equal(sql("SELECT count(*) n FROM sessions")[0].n, 0, "Staging sessions already exist");
 if (process.argv.includes("--restore-layout")) {
@@ -65,19 +79,20 @@ if (process.argv.includes("--restore-layout")) {
   process.exit(0);
 }
 assert.deepEqual(sql(layoutQuery(false))[0], validLayout);
-console.log("Scenario", dense ? "dense" : searchHeavy ? "search-heavy" : "original");
+console.log("Scenario", mixed ? "mixed" : dense ? "dense" : searchHeavy ? "search-heavy" : "original");
 const sessions = Array.from({ length: sustained ? 8 : 1 }, (_, i) => {
   const token = randomBytes(32).toString("hex");
-  return { id: randomUUID(), viewer: "p" + i, token, hash: createHash("sha256").update(token).digest("hex") };
+  return { id: randomUUID(), viewer: (mixed ? "m" : "p") + i, token, hash: createHash("sha256").update(token).digest("hex") };
 });
 const now = new Date().toISOString(), expires = new Date(Date.now() + 600000).toISOString();
 const queries = searchHeavy
   ? ["?q=pilot+card+1", "?kind=available&q=pilot+card", "?matches=1", "?kind=wanted&q=pilot+card"]
   : ["", "?kind=available&q=pilot+card", "?matches=1", "?matches=1&page=17"];
-async function request(query, signed = true, account = 0) {
+async function request(query, signed = true, account = 0, mutation) {
   const start = performance.now();
   const response = await fetch(url + query, { redirect: "error", signal: AbortSignal.timeout(30000),
-    headers: signed ? { Cookie: "fanofin_session=" + sessions[account].token } : {} });
+    ...(mutation && {method:"POST", body:JSON.stringify(mutation)}),
+    headers: signed ? { ...(mutation && {"X-Staging-Mixed":"1"}), Cookie: "fanofin_session=" + sessions[account].token } : {} });
   const body = await response.text();
   return { status: response.status, overload: response.headers.get("X-Staging-D1-Overload") === "1", body, elapsed: Math.round(performance.now()-start),
     rowsRead: Number(response.headers.get("X-Staging-Rows-Read") ?? NaN),
@@ -137,59 +152,85 @@ function removeSessions() {
   assert.equal(sql(`SELECT COUNT(*) n FROM sessions WHERE id IN (${ids})`)[0].n, 0);
 }
 
-sql(`INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at,last_seen_at,authenticated_at)
-  VALUES ${sessions.map(({ id, viewer, hash }) =>
-    `('${id}','${viewer}','${hash}','${expires}','${now}','${now}','${now}')`).join(",")}`);
-if (process.argv.includes("--verify-disabled")) {
-  // Anonymous requests also return 404 when enabled. Probe with a live session.
-  try {
-    await gate(404);
-  } finally {
-    removeSessions();
-  }
-  assert.deepEqual(counts(), expected);
-  console.log("Authenticated staging request returned 404 and the probe session was removed.");
-  process.exit(0);
-}
-try {
-  await gate(404);
-  if (dense) setLayout(true);
-  console.log(wrangler("deploy", "--var", "EVENT_BINDERS_ENABLED:true"));
-  // Wait for edge propagation outside the timed waves. Do not retry measured reads.
-  await wait(75000);
-  await gate(200);
-  assert.equal((await request("", false)).status, 404);
-  if (sustained) {
-    await sustainedReads(measure);
-    assert.equal(baseline.size, 32);
-  } else {
-    const failures = [];
-    for (const concurrency of [1,2,4,8]) {
-      const results = [];
-      const started = Date.now();
-      const start = performance.now();
-      for (let offset = 0; offset < 16; offset += concurrency) {
-        const wave = await Promise.allSettled(Array.from({ length: concurrency }, (_, i) => measure((offset+i)%4)));
-        for (const result of wave) {
-          if (result.status === "rejected") failures.push(result.reason);
-          else if (result.value.overload) failures.push(new Error("D1 overloaded"));
-          else results.push(result.value);
-        }
-      }
-      console.log(JSON.stringify({ concurrency, started, seconds: (performance.now()-start)/1000, results }));
+async function rehearse() {
+  sql(`INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at,last_seen_at,authenticated_at)
+    VALUES ${sessions.map(({ id, viewer, hash }) =>
+      `('${id}','${viewer}','${hash}','${expires}','${now}','${now}','${now}')`).join(",")}`);
+  if (process.argv.includes("--verify-disabled")) {
+    // Anonymous requests also return 404 when enabled. Probe with a live session.
+    try {
+      await gate(404);
+    } finally {
+      removeSessions();
     }
-    console.log("Response hashes", Object.fromEntries(baseline));
-    if (failures.length) throw new AggregateError(failures, "Chicago requests failed");
+    assert.deepEqual(counts(), expected);
+    console.log("Authenticated staging request returned 404 and the probe session was removed.");
+    return;
   }
-} finally {
   try {
-    console.log(wrangler("deploy"));
     await gate(404);
+    if (dense) setLayout(true);
+    console.log(wrangler("deploy", "--var", "EVENT_BINDERS_ENABLED:true"));
+    // Wait for edge propagation outside the timed waves. Do not retry measured reads.
+    await wait(75000);
+    await gate(200);
+    assert.equal((await request("", false)).status, 404);
+    if (mixed) {
+      await runMixed(request);
+      assert.deepEqual(sql("SELECT count(*) n, sum(status='cancelled') cancelled, (SELECT count(*) FROM trade_card_reservations) reserved FROM trades")[0],
+        {n:118,cancelled:118,reserved:0});
+    } else if (sustained) {
+      await sustainedReads(measure);
+      assert.equal(baseline.size, 32);
+    } else {
+      const failures = [];
+      for (const concurrency of [1,2,4,8]) {
+        const results = [];
+        const started = Date.now();
+        const start = performance.now();
+        for (let offset = 0; offset < 16; offset += concurrency) {
+          const wave = await Promise.allSettled(Array.from({ length: concurrency }, (_, i) => measure((offset+i)%4)));
+          for (const result of wave) {
+            if (result.status === "rejected") failures.push(result.reason);
+            else if (result.value.overload) failures.push(new Error("D1 overloaded"));
+            else results.push(result.value);
+          }
+        }
+        console.log(JSON.stringify({ concurrency, started, seconds: (performance.now()-start)/1000, results }));
+      }
+      console.log("Response hashes", Object.fromEntries(baseline));
+      if (failures.length) throw new AggregateError(failures, "Chicago requests failed");
+    }
   } finally {
-    removeSessions();
-    if (dense && sql(layoutQuery(false))[0].listings !== validLayout.listings) setLayout(false);
-    assert.deepEqual(sql(layoutQuery(false))[0], validLayout);
+    try {
+      console.log(wrangler("deploy"));
+      await gate(404);
+    } finally {
+      removeSessions();
+      if (dense && sql(layoutQuery(false))[0].listings !== validLayout.listings) setLayout(false);
+      if (!mixed) assert.deepEqual(sql(layoutQuery(false))[0], validLayout);
+    }
+    if (!mixed) assert.deepEqual(counts(), expected);
+    console.log("Staging disabled, test session removed and entries preserved.");
   }
+}
+
+if (mixed) {
+  assert.equal(sql("SELECT COUNT(*) n FROM users WHERE id GLOB 'm[0-7]'")[0].n, 0);
+  try {
+    importFixture(seedMixed.join(";\n")+";");
+    await rehearse();
+  } finally {
+    restoreMixed();
+  }
+} else {
+  await rehearse();
+}
+
+function restoreMixed() {
+  importFixture(cleanupMixed.join(";\n")+";");
   assert.deepEqual(counts(), expected);
-  console.log("Staging disabled, test session removed and entries preserved.");
+  assert.deepEqual(sql(layoutQuery(false))[0], validLayout);
+  assert.equal(sql("SELECT count(*) n FROM sessions")[0].n, 0);
+  console.log("Mixed accounts removed and baseline restored.");
 }

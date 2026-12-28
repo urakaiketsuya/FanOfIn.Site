@@ -454,3 +454,30 @@ Search version `cedaef93-dfb2-40dd-a81f-a352c1bc7380` and dense version `c793abf
 **Pilot assessment.** The two read workloads cleared the previous overload threshold. Before expanding to live users, repeat with a longer mixed workload including reservations, releases, tracked printings and small event selections from large binders. The current fixture selects every listing. The new query still examines general binder listings for scoped owners, so sparse selections may cost more than before. The one-minute windows establish no sustained production ceiling.
 
 All 190 account-worker tests, local D1 integration, account and staging typechecks and targeted lint passed. Regression coverage includes hidden siblings and shared ownership under a loan.
+
+### Chicago mixed reads and competing reservations · 2026-12-27
+
+Run `node --import tsx test/integration/mixed.d1.ts` from `account-worker` for the local D1 race. Use `node test/staging/rehearse.mjs --mixed` for the hosted rehearsal. The runner pins the synthetic staging database and Worker, requires the original fixture with no sessions or trades, and restores the disabled gate and fixture after the run. If interrupted, disable the staging deployment first. Once its temporary sessions expire, `node test/staging/rehearse.mjs --restore-mixed` checks the eight fixture identities and counts before removing them. Verify with `node test/staging/rehearse.mjs --verify-disabled`.
+
+The staging Worker accepts signed requests for eight temporary accounts in addition to the original eight readers. Only the temporary accounts can write. The harness restricts offers to two senders, their designated recipients and one specified listing per sender. It uses the existing event trade creation and status functions. It bypasses production routing and rate limiting. The only direct binder reads allowed are for the two synthetic senders.
+
+Each temporary binder selects four offers and four wants from 1,004 listings. Its 1,000 foil printings each have two owned copies. A loan on the contested printing leaves one copy free. Across the event this adds 8,000 printing records, eight loans and 64 selections to the original 201 binders. The runner checks that directory responses exclude private cards and loan details.
+
+Each of 180 waves sends one concurrent request per account with a minimum one-second interval and no measurement retries. Two groups stagger six-wave cycles so one group's cancellations overlap the other's acceptances. Each sender proposes the last copy to two recipients. Exactly one acceptance must succeed and one must conflict. Another viewer checks that the listing disappears, both recipients cancel their trades, then the viewer checks that the exact foil returns with quantity one. Other slots run search and match pages. The run stops on the first overloaded wave or failed assertion.
+
+#### Hosted result
+
+The initial attempt stopped when the staging route rejected a detail read. Cleanup restored the fixture. After adding the two restricted detail routes, version `a649f5f8-3c07-4b5d-a9ad-503e49a7af16` completed 1,440 requests in 181.45 seconds (7.94 requests/s). There were 1,381 HTTP 200 responses, 59 expected HTTP 409 conflicts and zero D1 overloads. All 59 races and releases passed. D1 confirmed 118 cancelled trades and zero remaining reservations before fixture removal.
+
+| Operation | Requests | Median ms | p95 ms | Max ms | Mean D1 rows read | Mean SQL ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Search | 661 | 518 | 694 | 1,603 | 108,593 | 74.62 |
+| Match | 307 | 413 | 602 | 1,491 | 23,508 | 14.86 |
+| Detail | 118 | 299.5 | 575 | 2,281 | 4,632 | 4.72 |
+| Offer | 118 | 487 | 641 | 951 | — | — |
+| Accept including conflicts | 118 | 581 | 696 | 734 | — | — |
+| Cancel | 118 | 494.5 | 641 | 721 | — | — |
+
+Overall median was 494 ms and p95 was 662 ms, close to 666 ms for both prior eight-read workloads. Only directory batches provide D1 cost counters. Across 1,086 reads they averaged 73,245 rows and 50.13 ms of SQL. Search consumed about 30% more rows than the earlier 83,232-row broad search. The additional accounts, loans, private inventory and changing trade state vary together. Only eight of 209 binders had large private inventories. Next test increasing proportions of sparse event selections and measure write costs before scaling beyond a limited pilot.
+
+Disabled deployment `c960ceb1-0cdf-46a8-9b7b-480c2f1eaa9e` returned 404 to the signed probe. Independent D1 verification found 201 users, 16,080 listings and selections each, zero sessions, trades, reservations, printings or tracking records. No production changes.

@@ -1,16 +1,42 @@
 import { authenticatedUser, type Env } from "../../src/auth";
 import { eventDirectory } from "../../src/eventDirectory";
 
-// Dedicated synthetic staging entry point. No login, mutation or public routes.
+import { createTrade, updateTradeStatus } from "../../src/trading";
+import { ApiError } from "../../src/errors";
+
+// No public routes. Only temporary mixed fixture sessions can change trades.
 export default {
   async fetch(request: Request, env: Env) {
     const url = new URL(request.url);
     const missing = () => new Response(null, { status: 404 });
-    if (env.EVENT_BINDERS_ENABLED !== "true" || request.method !== "GET" ||
-        url.pathname !== "/v1/trade/events/ascent-chicago-2027") return missing();
+    const detail = url.pathname.match(/^\/v1\/trade\/events\/ascent-chicago-2027\/binders\/(m[04])$/)?.[1];
+    if (env.EVENT_BINDERS_ENABLED !== "true" || !["GET","POST"].includes(request.method) ||
+        (url.pathname !== "/v1/trade/events/ascent-chicago-2027" && !(detail && request.method==="GET"))) return missing();
     try {
       const viewer = await authenticatedUser(request, env);
-      if (!viewer || !/^p[0-7]$/.test(viewer.id)) return missing();
+      if (!viewer || !/^[pm][0-7]$/.test(viewer.id)) return missing();
+      if (request.method === "POST") {
+        if (!/^m[0-7]$/.test(viewer.id) || request.headers.get("X-Staging-Mixed") !== "1") return missing();
+        const { op, target } = await request.json<{ op:string; target:string }>();
+        if (typeof target !== "string") return missing();
+        if (op === "offer" && ((viewer.id==="m0" && /^m[13]$/.test(target)) ||
+            (viewer.id==="m4" && /^m[57]$/.test(target)))) {
+          return Response.json(await createTrade(env, viewer, {
+            event: { slug:"ascent-chicago-2027", senderBinder:viewer.id, recipientBinder:target },
+            lines: [{ binderItemId:viewer.id+"-0", quantity:1 }],
+          }));
+        }
+        if (!/^m[1357]$/.test(viewer.id) || !/^[a-f0-9-]{36}$/.test(target) ||
+            (op!=="accepted" && op!=="cancelled")) return missing();
+        try {
+          await updateTradeStatus(env, viewer, target, op);
+        } catch (error) {
+          if (op==="accepted" && ((error instanceof ApiError && error.code==="match_changed") ||
+              /reserved by another trade/.test(String(error)))) return new Response(null,{status:409});
+          throw error;
+        }
+        return Response.json({ ok:true });
+      }
       const start = performance.now();
       // Observe the actual directory batch, excluding the session lookup.
       const db = env.ACCOUNT_DB;
@@ -26,7 +52,7 @@ export default {
           return results;
         },
       } as D1Database;
-      const result = await eventDirectory({ ...env, ACCOUNT_DB: measured }, viewer, "ascent-chicago-2027", undefined, url.searchParams);
+      const result = await eventDirectory({ ...env, ACCOUNT_DB: measured }, viewer, "ascent-chicago-2027", detail, url.searchParams);
       return Response.json(result, { headers: {
         "Cache-Control": "private, no-store",
         "X-Staging-Rows-Read": String(rowsRead),
