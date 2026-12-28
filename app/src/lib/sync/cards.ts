@@ -2,7 +2,7 @@ import { gatcgApi } from "../api/client";
 import { refreshCatalog } from "./catalogWorkerClient";
 import { loadManifest } from "./publishedManifest";
 import { db } from "../db";
-import { catalogIsCurrent } from "../db/cardCache";
+import { catalogIsCurrent, LEGACY_CATALOG, PAGED_CATALOG } from "../db/cardCache";
 
 export interface SyncProgress {
   phase: "idle" | "syncing" | "done" | "error";
@@ -13,9 +13,9 @@ export interface SyncProgress {
 const PAGE_SIZE = 50;
 
 async function refreshPublishedCards() {
-  const installed = await db.syncMeta.get("cards-published");
+  const [installed, legacy] = await db.syncMeta.bulkGet([PAGED_CATALOG, LEGACY_CATALOG]);
   const expected = installed ? (await loadManifest())["card-catalog"] : undefined;
-  if (expected && await catalogIsCurrent(expected, installed)) return;
+  if (expected && await catalogIsCurrent(expected, installed, legacy)) return;
   await refreshCatalog(expected);
 }
 

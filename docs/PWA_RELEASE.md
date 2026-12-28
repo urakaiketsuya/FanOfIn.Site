@@ -59,3 +59,32 @@ origin and manifest ID stable. Avoid deleting personal data or filling a phone.
   Both engines used disposable sessions. Closing pages keeps the browser process
   alive. Device installation, OS eviction, real storage pressure and rollout with
   different production chunks still need the physical checks above.
+
+## Rollback to the pre-PWA site
+
+Keep a pre-PWA build (tested with `610834303`) and its matching assets.
+From `app`, run the following with Playwright Chromium installed.
+
+```sh
+node benchmarks/check-rollback.mjs /path/to/pre-pwa/app/dist dist
+```
+
+The test switches builds on one local origin without clearing browser storage.
+It serves the candidate's JSON catalog to both builds so a changed publication
+date cannot hide a stale marker. It checks the rendered total, IndexedDB layout,
+worker control and local storage across upgrade, rollback, legacy restart,
+re-upgrade and offline restart. A simulated 503 must keep the worker registered.
+
+For rollback, restore the legacy HTML, assets and `/data/card-catalog.json`
+together. Ensure `/sw.js` returns 404 or 410 without an SPA fallback. The
+compatibility worker retires on a successful online navigation to the legacy
+shell after confirming the missing script. Close existing tabs after saving
+drafts and reopen online. Verify the full catalog and absence of a controller.
+An offline device needs to reconnect to receive the rollback. Older workers
+without this compatibility code cannot retire themselves this way.
+
+The legacy app rebuilds its UUID store because packing cards removes its
+publication marker atomically. The next PWA install repacks those rows even
+for the same publication date. Leave site data intact. The next worker
+activation prunes obsolete shells. Keep the separately deployed account API
+compatible with both clients throughout the rollout.

@@ -93,10 +93,12 @@ try {
       check((await findCachedCard("slug", lost[0].slug))?.uuid === lost[0].uuid, "slug index not restored");
     }
     const legacyMarker = { key: "cards-published", lastSyncedAt: "2026-02-01", cursor: null };
+    await db.syncMeta.delete("cards-paged");
     await db.syncMeta.put(legacyMarker);
     check((await readCachedCards()).length === 206, "unverified legacy pages unavailable offline");
     await installCatalog(snapshot(1, rows));
-    check((await db.syncMeta.get("cards-published")).pageCount === 5, "legacy marker not upgraded");
+    check(!await db.syncMeta.get("cards-published"), "legacy client would skip bootstrap");
+    check((await db.syncMeta.get("cards-paged")).pageCount === 5, "legacy marker not upgraded");
     check((await findCachedCard("name", "newer")).uuid === "1", "repair lost newer API data");
     // Start on the committed in-memory rows. An incremental write must still
     // invalidate the active catalog even when no page scan was needed.
@@ -119,6 +121,7 @@ try {
     });
     check(!await findCachedCard("slug", "common10"), "shadow stale slug");
     check((await findCachedCard("name", "common")).uuid === "100", "shadow stale name");
+    await db.syncMeta.put(legacyMarker);
     const original = db.syncMeta.put;
     db.syncMeta.put = () => { throw new Error("forced rollback"); };
     try {
@@ -129,9 +132,10 @@ try {
     } finally {
       db.syncMeta.put = original;
     }
+    check((await db.syncMeta.get("cards-published"))?.lastSyncedAt === legacyMarker.lastSyncedAt, "lost legacy marker on abort");
     check(!await findCachedCard("name", "early") && !await findCachedCard("name", "late"), "rollback across page batches");
     check((await findCachedCard("name", "renamed")).uuid === "10", "rollback changes");
-    check((await db.syncMeta.get("cards-published")).lastSyncedAt === "2026-02-01", "rollback marker");
+    check((await db.syncMeta.get("cards-paged")).lastSyncedAt === "2026-02-01", "rollback marker");
     await installCatalog(snapshot(2, rows));
     check((await findCachedCard("slug", "common10")).name === "common", "equal timestamp repair on retry");
     await Promise.all([installCatalog(snapshot(4, [card("10", "latest")])), installCatalog(snapshot(3, rows))]);

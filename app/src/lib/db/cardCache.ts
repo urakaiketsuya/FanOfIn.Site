@@ -3,6 +3,10 @@ import { db, type CardPage, type SyncMetaRow } from "./index";
 import { publishedCardUpdates } from "../sync/publishedCards";
 
 const PAGE_SIZE = 50;
+// Pre-PWA clients read only db.cards and skip bootstrap when cards-published
+// matches. That marker must never describe rows packed into cardPages.
+export const PAGED_CATALOG = "cards-paged";
+export const LEGACY_CATALOG = "cards-published";
 
 // Hand the committed rows to the live query without keeping a second catalog
 // alive. Another tab, a reload or garbage collection simply takes the disk path.
@@ -27,7 +31,8 @@ function completePages(snapshot: SyncMetaRow, keys: number[]) {
   return keys.length > 0 && keys.length === snapshot.pageCount && keys.every((key, index) => key === index);
 }
 
-export async function catalogIsCurrent(generatedAt: string, snapshot: SyncMetaRow | undefined) {
+export async function catalogIsCurrent(generatedAt: string, snapshot: SyncMetaRow | undefined, legacy: SyncMetaRow | undefined) {
+  if (legacy) return legacy.lastSyncedAt > generatedAt || !!snapshot && snapshot.lastSyncedAt > generatedAt;
   if (!snapshot) return false;
   // Never replace a newer publication with an older response, even during repair.
   if (snapshot.lastSyncedAt !== generatedAt) return snapshot.lastSyncedAt > generatedAt;
@@ -39,7 +44,7 @@ export function readCachedCards(): Promise<Card[]> {
     // Dexie may start the live query before the writer's promise resolves.
     // Read the marker first so the committed rows are available when checked.
     const [snapshot, keys] = await Promise.all([
-      db.syncMeta.get("cards-published"), db.cardPages.toCollection().primaryKeys(),
+      db.syncMeta.get(PAGED_CATALOG), db.cardPages.toCollection().primaryKeys(),
     ]);
     const complete = snapshot && completePages(snapshot, keys);
     if (!complete) committed = undefined;
@@ -81,8 +86,8 @@ export function findCachedCard(field: "slug" | "name", value: string): Promise<C
 export async function installCatalog({ generatedAt, cards }: { generatedAt: string; cards: Card[] }, execution: "page" | "worker" = "page") {
   const rows = await db.transaction("rw", db.cards, db.cardPages, db.syncMeta, async () => {
     // Another tab may have installed a newer snapshot while this one waited.
-    const latest = await db.syncMeta.get("cards-published");
-    if (await catalogIsCurrent(generatedAt, latest)) return;
+    const [latest, legacy] = await db.syncMeta.bulkGet([PAGED_CATALOG, LEGACY_CATALOG]);
+    if (await catalogIsCurrent(generatedAt, latest, legacy)) return;
     const meta = await db.syncMeta.get("cards");
     const [previous, changes] = await Promise.all([db.cardPages.toArray(), db.cards.toArray()]);
     const merged = mergeCards(previous, changes);
@@ -103,8 +108,9 @@ export async function installCatalog({ generatedAt, cards }: { generatedAt: stri
       await db.cardPages.bulkPut(pages.slice(i, i + batchSize));
     }
     await db.cards.clear();
+    await db.syncMeta.delete(LEGACY_CATALOG);
     const cursor = cards.reduce((max, card) => card.last_update > max ? card.last_update : max, meta?.cursor ?? "");
-    await db.syncMeta.put({ key: "cards-published", lastSyncedAt: generatedAt, cursor: null, pageCount: pages.length });
+    await db.syncMeta.put({ key: PAGED_CATALOG, lastSyncedAt: generatedAt, cursor: null, pageCount: pages.length });
     await db.syncMeta.put({ key: "cards", lastSyncedAt: generatedAt, cursor });
     return ordered;
   });

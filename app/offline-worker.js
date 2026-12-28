@@ -16,6 +16,26 @@ async function checkShell(online) {
   return !missing.length;
 }
 
+// A pre-PWA release has no registration code to retire this worker. Confirm
+// both the old app shell and a removed script before giving up offline startup.
+async function maintainShell(response) {
+  if (!response.ok) return;
+  if (response.status === 200 && !response.redirected &&
+      response.headers.get("content-type")?.startsWith("text/html")) {
+    const html = await response.clone().text();
+    if (html.includes('<div id="root">') && html.includes('src="/assets/index-') &&
+        !html.includes('rel="manifest"') && !html.includes("/manifest.webmanifest")) {
+      const script = await fetch("/sw.js", { cache: "no-store", credentials: "omit", redirect: "error" });
+      if ([404, 410].includes(script.status) && !self.registration.installing && !self.registration.waiting) {
+        // Existing tabs can still need their chunks. Next activation prunes old shells.
+        await self.registration.unregister();
+        return;
+      }
+    }
+  }
+  await checkShell(true);
+}
+
 self.addEventListener("install", event => {
   // addAll commits atomically. Keep the previous worker active if any file fails.
   event.waitUntil(caches.open(cacheName).then(cache => populate(cache, config.assets)));
@@ -44,7 +64,7 @@ self.addEventListener("fetch", event => {
     // Preserve online status codes, redirects and per-route HTML. On transport
     // failure React Router reads the original path, search and hash.
     const network = fetch(request);
-    event.waitUntil(network.then(response => response.ok && checkShell(true)).catch(() => {}));
+    event.waitUntil(network.then(maintainShell).catch(() => {}));
     event.respondWith(network.catch(async () => {
       const ready = await checkShell(false).catch(() => false);
       const recovery = `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
