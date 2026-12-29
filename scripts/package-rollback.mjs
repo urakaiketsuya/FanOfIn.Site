@@ -21,9 +21,9 @@ assert.equal(JSON.parse(read("data/card-catalog.json")).generatedAt, manifest["c
 assert.equal(JSON.parse(gunzipSync(read("data/omnidex/browse.json.bin"))).generatedAt, manifest["omnidex-browse"]);
 const output = resolve("dist/rollback");
 mkdirSync(output, { recursive: true });
-const name = "pages-" + pinned + ".tar";
+const name = "pages-" + pinned + ".tar.gz";
 const archive = resolve(output, name);
-execFileSync("tar", ["-cf", archive, "-C", site, "."], {
+execFileSync("tar", ["-czf", archive, "-C", site, "."], {
   env: { ...process.env, COPYFILE_DISABLE: "1" },
 });
 const bytes = statSync(archive).size;

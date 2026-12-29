@@ -107,7 +107,7 @@ can still need a reload to obtain new JavaScript chunks.
 
 The rollback action checks out the full pinned revision independently, runs
 the Pages build and size check, tests it against the candidate and retains
-a separate tar and SHA-256 checksum for 30 days. The PR artifact is for
+a separate gzip-compressed tar and SHA-256 checksum for 30 days. The PR artifact is for
 rehearsal. For a release, preserve the archive, checksum and run ID from the
 corresponding trusted deployment run in restricted release storage before
 expiry. Keep a verified copy available for the entire support window.
@@ -116,7 +116,7 @@ client or account contract changes. The archive restores its own data snapshot.
 
 1. Download the rollback artifact for the verified release. Check its origin
    and revision against the trusted workflow run. In a fresh folder run
-   `shasum -a 256 -c pages-*.tar.sha256` and extract the matching tar to an
+   `shasum -a 256 -c pages-*.tar.gz.sha256` and extract the matching tar to an
    empty staging directory. Reject an unexpected pin, dirty build, expired
    or missing archive, checksum mismatch or failed rehearsal.
 2. Rehearse on private HTTPS with the same host across transitions. Verify

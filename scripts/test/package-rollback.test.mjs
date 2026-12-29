@@ -29,9 +29,9 @@ test("rollback packaging accepts only the clean workflow pin and seals a readabl
   }
   write("release.json", JSON.stringify(metadata));
   pack();
-  const name = "pages-" + revision + ".tar";
+  const name = "pages-" + revision + ".tar.gz";
   const archive = join(cwd, "dist/rollback", name);
   const hash = createHash("sha256").update(readFileSync(archive)).digest("hex");
   assert.equal(readFileSync(archive + ".sha256", "utf8"), hash + "  " + name + "\n");
-  assert.deepEqual(JSON.parse(execFileSync("tar", ["-xOf", archive, "./release.json"])), metadata);
+  assert.deepEqual(JSON.parse(execFileSync("tar", ["-xzOf", archive, "./release.json"])), metadata);
 });
