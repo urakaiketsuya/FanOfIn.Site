@@ -44,3 +44,7 @@ npm-debug.log*
 /app/test/weissWorkshop.test.ts
 tts/dist/
 /app/public/rewind-data/
+
+# Disposable release rehearsal checkouts and verified Pages archives
+/.rollback-build/
+/.browser-baseline/

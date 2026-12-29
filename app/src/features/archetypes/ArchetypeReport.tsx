@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import ObservedBuildVariants from "./ObservedBuildVariants";
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -45,7 +46,7 @@ export default function ArchetypeReport({ cluster }: { cluster: ArchetypeCluster
 
 function ComparisonReport({ context }: { context: NonNullable<ReturnType<typeof readBuildComparisonState>> }) {
   const catalog = useCardCatalog();
-  const cards = useMemo(() => new Map(catalog.map(card => [card.name, card])), [catalog]);
+  const cards = catalogByExactName(catalog);
   return <DeckQuantityEvidence decklist={context.decklist} championName={context.championName} format="STANDARD" cardsByName={cards} expectedBuildId={context.buildId} />;
 }
 
@@ -54,7 +55,7 @@ function RecordedReport({ cluster }: { cluster: ArchetypeCluster }) {
   const [partitions, setPartitions] = useState<Map<string, DeckDetailData>>(new Map());
   const onData = useCallback((name: string, data: DeckDetailData) => setPartitions(previous => previous.get(name) === data ? previous : new Map(previous).set(name, data)), []);
   const catalog = useCardCatalog();
-  const cards = useMemo(() => new Map(catalog.map(card => [card.name, card])), [catalog]);
+  const cards = catalogByExactName(catalog);
   const [report, setReport] = useState<Report | null>(null);
   const [observed, setObserved] = useState<ReturnType<typeof observedBuildVariants> | null>(null);
   const [pending, startTransition] = useTransition();

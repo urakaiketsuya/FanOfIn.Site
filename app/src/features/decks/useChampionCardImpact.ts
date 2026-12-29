@@ -1,6 +1,8 @@
+import { decodeDeckSections, sectionPresence } from "../../lib/deckSections";
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import {useChampionDeckData} from "./useChampionDeckData";
 import { useMemo } from "react";
-import { computeCardImpactEntries, decodeCardLines, isAvailableDeckRecommendation, type CardImpactEntry, type CardSectionRow, type DeckSections } from "@gatcg/shared";
+import { computeCardImpactEntries, isAvailableDeckRecommendation, type CardImpactEntry, type CardSectionRow } from "@gatcg/shared";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import { computeDeckIdentity } from "../../lib/deckIdentity";
 
@@ -39,7 +41,7 @@ export function useChampionCardImpact(
   const {cards:rawCardIndexData,popularity:popularityIndexData} = useChampionDeckData(championName);
   const cardIndexData = rawCardIndexData?.cardNames ? rawCardIndexData : undefined;
   const cardCatalog = useCardCatalog();
-  const cardsByName = useMemo(() => new Map(cardCatalog.map((c) => [c.name, c])), [cardCatalog]);
+  const cardsByName = catalogByExactName(cardCatalog);
 
   const result = useMemo((): ChampionCardImpactResult => {
     if (!championName || !cardIndexData || !popularityIndexData)
@@ -59,20 +61,14 @@ export function useChampionCardImpact(
       const winRate = winRateByDeckId.get(entry.deckId);
       if (winRate === undefined) continue;
 
-      const main = decodeCardLines(entry.main, cardIndexData.cardNames);
-      const material = decodeCardLines(entry.material, cardIndexData.cardNames);
-      const sideboard = decodeCardLines(entry.sideboard, cardIndexData.cardNames);
+      const lines = decodeDeckSections(entry, cardIndexData.cardNames);
 
       if (selectedElements.length > 0) {
-        const identity = computeDeckIdentity([...main, ...material], cardsByName);
+        const identity = computeDeckIdentity([...lines.main, ...lines.material], cardsByName);
         if (!identity.elements.some((e) => selectedElements.includes(e))) continue;
       }
 
-      const sections: DeckSections = {
-        main: new Set(main.map((l) => l.name)),
-        material: new Set(material.map((l) => l.name)),
-        sideboard: new Set(sideboard.map((l) => l.name)),
-      };
+      const sections = sectionPresence(lines);
       rows.push({ sections, outcome: winRate });
     }
 

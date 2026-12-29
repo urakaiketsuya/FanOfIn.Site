@@ -1,5 +1,6 @@
+import { decodeDeckSections } from "../../lib/deckSections";
 import { useMemo } from "react";
-import { decodeCardLines, type DeckCardIndexLine } from "@gatcg/shared";
+import { type DeckCardIndexLine } from "@gatcg/shared";
 import { useDeckCardIndexData } from "../archetypes/data";
 
 export interface RegionDeckLines {
@@ -39,9 +40,7 @@ export function useRegionDecodedDecks(regionByDeckId: Map<string, string> | unde
       if (regionByDeckId.get(entry.deckId) !== regionKey) continue;
       decks.push({
         deckId: entry.deckId,
-        main: decodeCardLines(entry.main, cardIndexData.cardNames),
-        material: decodeCardLines(entry.material, cardIndexData.cardNames),
-        sideboard: decodeCardLines(entry.sideboard, cardIndexData.cardNames),
+        ...decodeDeckSections(entry, cardIndexData.cardNames),
       });
     }
 

@@ -48,3 +48,34 @@ test('community sitemap uses fixed live endpoint and never forwards query or coo
   assert.equal(response.headers.get('Content-Type'), 'application/xml; charset=utf-8');
   assert.equal(await response.text(), '<urlset/>');
 });
+
+test("old tabs read packed Pages data without forwarding credentials or queries", async () => {
+  const { gzipSync } = await import("node:zlib");
+  for (const path of ["omnidex/browse", "analysis/homepage", "shoutatyourdecks/decks/1"]) {
+    const raw = "https://local.invalid/data/" + path + ".json";
+    for (const method of ["GET", "HEAD"]) {
+      const response = await routeDeckRequest(new Request(raw + "?v=1", { method, headers: { Cookie: "private" } }), async (target, init) => {
+        assert.equal(String(target), raw + ".bin");
+        assert.equal(init.method, method);
+        assert.equal(new Headers(init.headers).has("Cookie"), false);
+        return new Response(method === "GET" ? gzipSync('{"ok":true}') : null);
+      });
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("content-type"), /application\/json/);
+      assert.equal(await response.text(), method === "GET" ? '{"ok":true}' : "");
+    }
+  }
+});
+
+test("legacy data hosts work before cutover and failures do not trigger a second download", async () => {
+  const request = new Request("https://local.invalid/data/analysis/homepage.json");
+  for (const status of [404, 410, 503]) {
+    const calls = [];
+    const result = await routeDeckRequest(request, async target => {
+      calls.push(String(target.url ?? target));
+      return target === request ? Response.json({ ok: true }) : new Response(null, { status });
+    });
+    assert.equal(result.status, status === 503 ? 502 : 200);
+    assert.deepEqual(calls, status === 503 ? [request.url + ".bin"] : [request.url + ".bin", request.url]);
+  }
+});

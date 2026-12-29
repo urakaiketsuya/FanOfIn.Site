@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { Card, OmnidexDecklist } from "@gatcg/shared";
+import { isSpiritCard, type Card, type OmnidexDecklist } from "@gatcg/shared";
 import type { RatingPillar } from "../../lib/deckIdentity";
 import { useComparisonData } from "./useComparisonData";
 import type { ComparedDeck } from "./types";
@@ -44,7 +44,7 @@ function findSpiritName(decklist: OmnidexDecklist | null | undefined, cardsByNam
   if (!decklist) return null;
   for (const line of decklist.material) {
     const card = cardsByName.get(line.card);
-    if (card?.types.includes("CHAMPION") && card.subtypes.includes("SPIRIT")) return card.name;
+    if (card && isSpiritCard(card)) return card.name;
   }
   return null;
 }

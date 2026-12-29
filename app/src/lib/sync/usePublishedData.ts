@@ -1,5 +1,6 @@
+import { fetchPublished } from "./fetchPublished";
 import { watchPublishedUpdates } from './watchPublishedUpdates';
-import { createManifestLoader } from './publishedManifest';
+import { loadManifest } from './publishedManifest';
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { createSharedLiveQuery } from "../sharedLiveQuery";
 import { db, type PublishedDataRow } from "../db";
@@ -12,7 +13,7 @@ interface Generated {
 /** Sentinel for `useLiveQuery`'s `defaultResult` – the value it returns until the first IndexedDB read resolves. */
 const PENDING = Symbol("published-data-pending");
 
-export const loadManifest = createManifestLoader();
+export { loadManifest };
 
 const inFlightRefreshes = new Map<string, Promise<string>>();
 type RefreshStatus = { phase: "idle" | "loading" | "ready" | "error"; error: string | null };
@@ -35,7 +36,7 @@ async function doRefresh(key: string, url: string, revalidate: boolean): Promise
   // changed since the last visit – deck-card-index.json alone is 93MB.
   if (manifest[key] && existing?.generatedAt === manifest[key]) return existing.generatedAt;
 
-  const res = await fetch(url, { cache: "no-cache" });
+  const res = await fetchPublished(url, { cache: "no-cache" });
   if (!res.ok) throw new Error(res.status === 404 ? "This dataset has not been published yet." : `Request failed (${res.status}).`);
 
   const data = (await res.json()) as Generated;

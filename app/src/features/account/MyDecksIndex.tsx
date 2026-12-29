@@ -83,9 +83,10 @@ export default function MyDecksIndex() {
   const pastedSourceId = useRef<{ key: string; id: string } | null>(null);
   const [existingPasteId, setExistingPasteId] = useState<string | null>(null);
   const [addMode, setAddMode] = useState<AddMode>(null);
-  const [hasEditorDraft] = useState(() => {
-    try { const draft = readNewDeckDraft(localStorage); return Boolean(draft && (draft.deckText.trim() || draft.maybeboardText.trim() || draft.title !== "Untitled deck")); } catch { return false; }
-  });
+  const hasEditorDraft = useMemo(() => {
+    if (!user) return false;
+    try { const draft = readNewDeckDraft(localStorage, user.id); return Boolean(draft && (draft.deckText.trim() || draft.maybeboardText.trim() || draft.title !== "Untitled deck")); } catch { return false; }
+  }, [user]);
   const hasPasteDraft = Boolean(title.trim() || deckText.trim());
   const [libraryView, setLibraryView] = useTabParam("tab", ["builds", "challenges", "official", "favorites"] as const, "builds");
   const deckSearchInput = useRef<HTMLInputElement>(null);

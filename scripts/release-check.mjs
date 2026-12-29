@@ -22,7 +22,7 @@ for (const workspace of ['shared', 'pipeline', 'worker', 'account-worker', 'acco
   }
   run(`${workspace} typecheck`, 'npx', ['--no-install', 'tsc', '--noEmit', '-p', '.'], workspace);
 }
-run('release tooling tests', process.execPath, ['--import', 'tsx', '--test', 'scripts/test/audit-dependencies.test.mjs', 'scripts/test/smoke-release.test.mjs', 'scripts/test/account-restore-check.test.mjs', 'scripts/test/build-deck-pages.test.mjs', 'scripts/test/build-artist-pages.test.mjs', 'scripts/test/build-card-pages.test.mjs', 'scripts/test/build-timeline-pages.test.mjs', 'scripts/test/build-discovery-pages.test.mjs', 'scripts/test/build-public-pages.test.mjs', 'scripts/test/check-indexing.test.mjs', 'scripts/test/artist-social-images.test.mjs', 'scripts/test/deck-edge.test.mjs']);
+run('release tooling tests', process.execPath, ['--import', 'tsx', '--test', 'scripts/test/audit-dependencies.test.mjs', 'scripts/test/smoke-release.test.mjs', 'scripts/test/account-restore-check.test.mjs', 'scripts/test/build-deck-pages.test.mjs', 'scripts/test/build-artist-pages.test.mjs', 'scripts/test/build-card-pages.test.mjs', 'scripts/test/build-timeline-pages.test.mjs', 'scripts/test/build-discovery-pages.test.mjs', 'scripts/test/build-public-pages.test.mjs', 'scripts/test/check-indexing.test.mjs', 'scripts/test/artist-social-images.test.mjs', 'scripts/test/deck-edge.test.mjs', 'scripts/test/package-rollback.test.mjs']);
 run('dependency audit', process.execPath, ['scripts/audit-dependencies.mjs']);
 run('app lint', 'npm', ['run', 'lint', '-w', 'app']);
 tests('app', 'test', { TSX_TSCONFIG_PATH: 'tsconfig.app.json' });
@@ -36,4 +36,5 @@ run('published artifacts', process.execPath, ['--import', 'tsx', 'scripts/check-
 run('production build and app typecheck', 'npm', ['run', 'build']);
 run('Rewind seasons and share previews', process.execPath, ['--test', 'scripts/test/rewind.test.mjs', 'scripts/test/rewind-pages.test.mjs']);
 run('release identity', process.execPath, ['scripts/write-release-metadata.mjs']);
+run('Pages size', process.execPath, ['scripts/check-pages-size.mjs']);
 console.log('\nAutomated release checks passed. Complete the manual launch checklist before release.');

@@ -1,5 +1,6 @@
+import { decodeDeckSections, sectionPresence } from "../../lib/deckSections";
 import { useMemo } from "react";
-import { computeCardImpactEntries, decodeCardLines, type CardImpactEntry, type CardSectionRow, type DeckSections } from "@gatcg/shared";
+import { computeCardImpactEntries, type CardImpactEntry, type CardSectionRow } from "@gatcg/shared";
 import { useDeckCardPresenceIndex } from "./useDeckCardPresenceIndex";
 import { useDeckPopularityIndexData } from "../topdecks/data";
 
@@ -75,15 +76,9 @@ export function useCardSynergy(cardName: string | null, enabled = true): CardSyn
       const result = resultByDeckId.get(entry.deckId);
       if (!result) continue;
 
-      const main = decodeCardLines(entry.main, cardIndexData.cardNames);
-      const material = decodeCardLines(entry.material, cardIndexData.cardNames);
-      const sideboard = decodeCardLines(entry.sideboard, cardIndexData.cardNames);
+      const lines = decodeDeckSections(entry, cardIndexData.cardNames);
 
-      const sections: DeckSections = {
-        main: new Set(main.map((l) => l.name)),
-        material: new Set(material.map((l) => l.name)),
-        sideboard: new Set(sideboard.map((l) => l.name)),
-      };
+      const sections = sectionPresence(lines);
       rows.push({ sections, outcome: result.winRate, championName: result.championName });
     }
 

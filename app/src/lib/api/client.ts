@@ -1,8 +1,6 @@
 import type {
-  ApiMeta,
   Card,
   CardSearchResponse,
-  ChangelogEntry,
   FeaturedSetGroup,
   OmnidexApiError,
   OmnidexDecklistEntry,
@@ -50,11 +48,15 @@ function buildUrl(path: string, params?: Record<string, QueryValue>): URL {
   return url;
 }
 
+function responseError(res: Response, url: URL) {
+  return new ApiError(res.status, url.toString(), `${res.status} ${res.statusText} for ${url}`);
+}
+
 async function request<T>(path: string, params?: Record<string, QueryValue>): Promise<T> {
   const url = buildUrl(path, params);
   const res = await fetch(url);
   if (!res.ok) {
-    throw new ApiError(res.status, url.toString(), `${res.status} ${res.statusText} for ${url}`);
+    throw responseError(res, url);
   }
   return res.json() as Promise<T>;
 }
@@ -74,7 +76,7 @@ async function requestMaybe<T>(path: string, params?: Record<string, QueryValue>
   const body: unknown = await res.json();
   if (!res.ok) {
     if (res.status >= 400 && res.status < 500 && isApiErrorBody(body)) return body;
-    throw new ApiError(res.status, url.toString(), `${res.status} ${res.statusText} for ${url}`);
+    throw responseError(res, url);
   }
   return body as T;
 }
@@ -103,17 +105,9 @@ export const gatcgApi = {
 
   getCard: (slug: string) => request<Card>(`/cards/${encodeURIComponent(slug)}`),
 
-  autocompleteCards: (name: string) => request<Card[]>("/cards/autocomplete", { name }),
-
-  randomCards: (amount = 8) => request<Card[]>("/cards/random", { amount }),
-
   getOptionDefinitions: () => request<OptionDefinitions>("/option/search"),
 
   getFeaturedSets: () => request<FeaturedSetGroup[]>("/featured-sets"),
-
-  getApiMeta: () => request<ApiMeta>("/"),
-
-  getChangelog: (limit = 50) => request<ChangelogEntry[]>("/changelog/list", { limit }),
 
   getThemaRanks: (kind: ThemaKind) =>
     request<ThemaRankEntry[]>("/cards/edition/dynamic-thema-ranks", { kind }),

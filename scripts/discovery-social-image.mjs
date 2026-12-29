@@ -39,5 +39,5 @@ export async function renderDiscoveryImage({ title, label, subtitle, facts = [],
   const text = (value, x, y, size, fill = '#cdd6f4') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}">${escapeHtml(value)}</text>`;
   const titleLines = wrap(title, 26, 3);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#1e1e2e"/><rect x="24" y="24" width="1152" height="582" rx="28" fill="#181825" stroke="#45475a"/><rect x="52" y="65" width="6" height="460" rx="3" fill="#89b4fa"/><g font-family="Arial, sans-serif" font-weight="700">${text(label.toUpperCase(), 80, 100, 20, '#89b4fa')}${titleLines.map((line, i) => text(line, 80, 166 + i * 54, 40)).join('')}${wrap(subtitle, 44, 2).map((line, i) => text(line, 80, 350 + i * 29, 23, '#a6adc8')).join('')}${facts.slice(0, 2).map((fact, i) => text(wrap(fact, 43, 1)[0], 80, 448 + i * 36, 24, '#cba6f7')).join('')}${layers.length ? layers.join('') : text('GA', 860, 320, 110, '#45475a')}${text('FAN OF INSIGHT', 80, 565, 20, '#a6adc8')}${text('GRAND ARCHIVE TCG', 900, 565, 16, '#a6adc8')}</g></svg>`;
-  return sharp(Buffer.from(svg)).jpeg({ quality: 78, mozjpeg: true }).toBuffer();
+  return sharp(Buffer.from(svg)).jpeg({ quality: 48, mozjpeg: true }).toBuffer();
 }

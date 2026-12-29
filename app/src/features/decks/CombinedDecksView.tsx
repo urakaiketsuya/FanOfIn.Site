@@ -1,3 +1,4 @@
+import { catalogByExactName } from "../../lib/catalogSelectors";
 import { Link } from "react-router-dom";
 import { collectedDecklist, isCollectedOnlyBuild, secretDeckChampion } from "@gatcg/shared";
 import { useCollectedDecks, useCollectedStatus, collectedSignature } from "./collectedData";
@@ -86,7 +87,7 @@ export default function CombinedDecksView({ contentFilters, setContentFilters }:
     return { ...deck, secretChampion: secretDeckChampion(list), signature: collectedSignature(deck, collected!.cardNames), lines: [...list.main, ...list.material].map(l => ({ name: l.card, quantity: l.quantity })) };
   }), [collected]);
   const catalog = useCardCatalog();
-  const cardsByName = useMemo(() => new Map(catalog.map(card => [card.name, card])), [catalog]);
+  const cardsByName = catalogByExactName(catalog);
   const contentActive = deckContentFilterCount(contentFilters) > 0;
   const cardIndex = useDeckCardIndexData(contentActive && source === "all");
   const cardStatus = usePublishedDataStatus("analysis-deck-card-index", "/data/analysis/deck-card-index.json", contentActive && source === "all");

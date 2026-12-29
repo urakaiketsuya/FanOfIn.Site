@@ -80,6 +80,13 @@ export default function Metagame() {
     });
   }
   const control = 'mt-1 block min-h-control w-full rounded border border-ctp-surface1 bg-ctp-mantle px-3';
+  const sourceStatus = <>
+    <PublishedSourceStatus label="Deck cards" status={indexStatus} hasData={!!index}/>
+    <PublishedSourceStatus label="Deck results" status={popularityStatus} hasData={!!popularity}/>
+    <PublishedSourceStatus label="Events" status={eventsStatus} hasData={!!events}/>
+    <PublishedSourceStatus label="Build groups" status={taxonomyStatus} hasData={!!taxonomy}/>
+    {pending && <p role="status">Recalculating…</p>}
+  </>;
   return <PageLayout width="fluid" className="space-y-4">
     <PageHeader title="Metagame" />
     <Tabs tabs={views} active={view} onChange={value => change('view', value)} baseId="metagame-view" label="Metagame view" variant="pill" wrap />
@@ -89,29 +96,34 @@ export default function Metagame() {
       <label className="min-w-0 text-sm">Champion<select aria-label="Champion" className={control} value={champion} onChange={e=>change('champion',e.target.value)}><option value="">All champions</option>{[...new Set([...champions,...(champion?[champion]:[])])].map(c=><option key={c}>{c}</option>)}</select></label>
       <EventTierFilter eventTiers={selectedEventTiers} onEventTiersChange={changeEventTiers} />
     </div>
-    <PublishedSourceStatus label="Deck cards" status={indexStatus} hasData={!!index}/>
-    <PublishedSourceStatus label="Deck results" status={popularityStatus} hasData={!!popularity}/>
-    <PublishedSourceStatus label="Events" status={eventsStatus} hasData={!!events}/>
-    <PublishedSourceStatus label="Build groups" status={taxonomyStatus} hasData={!!taxonomy}/>
-    {pending && <p role="status">Recalculating…</p>}
-    {report && <div aria-busy={pending}>
-      <TabPanel baseId="metagame-view" tab="prep" active={view} className="space-y-4">
-        <FieldCoverage current={report.coverage.current} champion={champion} />
-        <TournamentPrep champion={champion} prep={report.tournamentPrep} format={format} eventTiers={eventTiers} sortTier={sortTier} onSortTierChange={tier => change('prepSort', tier)}
-          tierMinMatches={tierMinMatches} onTierMinimumChange={matches => change('prepMinMatches', matches ? String(matches) : '')} />
+    <div aria-busy={pending}>
+      <TabPanel baseId="metagame-view" tab="prep" active={view} className="space-y-4" keepMounted>
+        {view === "prep" && <>
+          {sourceStatus}
+          {report && <>
+            <FieldCoverage current={report.coverage.current} champion={champion} />
+            <TournamentPrep champion={champion} prep={report.tournamentPrep} format={format} eventTiers={eventTiers} sortTier={sortTier} onSortTierChange={tier => change('prepSort', tier)}
+              tierMinMatches={tierMinMatches} onTierMinimumChange={matches => change('prepMinMatches', matches ? String(matches) : '')} />
+          </>}
+        </>}
       </TabPanel>
-      <TabPanel baseId="metagame-view" tab="changes" active={view} className="space-y-4">
-        <div className="space-y-2 rounded-xl border border-ctp-blue/30 bg-ctp-blue/5 p-4">
-          <h2 className="text-xl font-bold leading-tight">{selected ? `${selected.season.name} vs. ${selected.previousSeason?.name ?? 'no earlier season'}` : `Last ${period} days vs. previous ${period} days`}</h2>
-          <p className="text-xs text-ctp-subtext1">Data through {asOf.slice(0, 10)} UTC</p>
-          {(report.previous.missing > 0 || report.current.missing > 0) && <p className="text-xs text-ctp-subtext1">Unusable public lists · Previous {report.previous.missing.toLocaleString()} · Current {report.current.missing.toLocaleString()}</p>}
-          {!report.previous.decks && <p className="text-sm">No previous-period public decks to compare.</p>}
-          {!report.current.decks && <p className="text-sm">No current-period public decks.</p>}
-        </div>
-        <FieldCoverage current={report.coverage.current} previous={report.coverage.previous} champion={champion} />
-        <MetaFreshness key={`${period}:${format}:${champion}`} report={report} buildId={buildId} onBuild={id=>change('build',id)} section={section} onSection={value=>change('section',value)}/>
-        <SeasonTrends history={history} selected={selected?.season.id} onSelect={id=>change('period',`season-${id}`)}/>
+      <TabPanel baseId="metagame-view" tab="changes" active={view} className="space-y-4" keepMounted>
+        {view === "changes" && <>
+          {sourceStatus}
+          {report && <>
+            <div className="space-y-2 rounded-xl border border-ctp-blue/30 bg-ctp-blue/5 p-4">
+              <h2 className="text-xl font-bold leading-tight">{selected ? `${selected.season.name} vs. ${selected.previousSeason?.name ?? 'no earlier season'}` : `Last ${period} days vs. previous ${period} days`}</h2>
+              <p className="text-xs text-ctp-subtext1">Data through {asOf.slice(0, 10)} UTC</p>
+              {(report.previous.missing > 0 || report.current.missing > 0) && <p className="text-xs text-ctp-subtext1">Unusable public lists · Previous {report.previous.missing.toLocaleString()} · Current {report.current.missing.toLocaleString()}</p>}
+              {!report.previous.decks && <p className="text-sm">No previous-period public decks to compare.</p>}
+              {!report.current.decks && <p className="text-sm">No current-period public decks.</p>}
+            </div>
+            <FieldCoverage current={report.coverage.current} previous={report.coverage.previous} champion={champion} />
+            <MetaFreshness key={`${period}:${format}:${champion}`} report={report} buildId={buildId} onBuild={id=>change('build',id)} section={section} onSection={value=>change('section',value)}/>
+            <SeasonTrends history={history} selected={selected?.season.id} onSelect={id=>change('period',`season-${id}`)}/>
+          </>}
+        </>}
       </TabPanel>
-    </div>}
+    </div>
   </PageLayout>;
 }

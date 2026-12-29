@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { computeDeckCollectionStatus, type Card } from "@gatcg/shared";
-import { collectionCsv, crossDeckCollectionShortages, deckCollectionLines, decklistsCollectionBackfillLines, missingCollectionList, setRarityCollectionLines, summarizeAtLeastChanges } from "../src/features/collection/collectionBatch";
+import { parseCollectionCsv, collectionCsv, crossDeckCollectionShortages, deckCollectionLines, decklistsCollectionBackfillLines, missingCollectionList, setRarityCollectionLines, summarizeAtLeastChanges } from "../src/features/collection/collectionBatch";
 
 function card(uuid: string, name: string, editions: Array<[string, number]> = []): Card {
   return { uuid, name, slug: name, classes: [], types: [], subtypes: [], elements: [], element: "", cost: { type: "none", value: null }, cost_memory: null, cost_reserve: null, power: null, speed: null, life: null, level: null, durability: null, effect: null, effect_html: null, effect_raw: null, flavor: null, references: [], referenced_by: [], legality: null, last_update: "", editions: editions.map(([prefix, rarity], index) => ({ uuid: `${uuid}-${index}`, card_id: uuid, slug: name, collector_number: String(index), configuration: "normal", orientation: null, rarity, illustrator: null, image: "", set: { id: prefix, name: prefix, prefix, language: "EN", release_date: "", created_at: "", last_update: "" }, effect: null, effect_html: null, effect_raw: null, flavor: null, last_update: "", created_at: "" })) };
@@ -112,4 +112,17 @@ test("deck ownership and acquisition both include Song cards with the sideboard 
     { cardUuid: "a", cardName: "Alpha", quantity: 2 },
     { cardUuid: "h", cardName: "Harmony", quantity: 2 },
   ]);
+});
+
+test("CSV header detection preserves first-row card names and reports invalid rows", () => {
+  const cards = [card("a", "Business Card"), card("b", "Cardinal of Divine Rite"), card("c", "Dungeon Guide")];
+  for (const first of ["Business Card", "Cardinal of Divine Rite"]) {
+    const result = parseCollectionCsv('1,"' + first + '"\n2,Dungeon Guide', cards);
+    assert.deepEqual(result.lines.map(line => line.cardName), [first, "Dungeon Guide"]);
+    assert.deepEqual(result.unresolved, []);
+  }
+  assert.deepEqual(parseCollectionCsv("1,Unknown Card", cards).unresolved, ["1,Unknown Card"]);
+  assert.equal(parseCollectionCsv("Quantity,Card Name\n1,Business Card", cards).lines.length, 1);
+  const csv = collectionCsv([{ cardUuid: "a", cardName: "Business Card", ownedQuantity: 2, proxyQuantity: 0, updatedAt: "" }]);
+  assert.deepEqual(parseCollectionCsv(csv, cards).unresolved, []);
 });

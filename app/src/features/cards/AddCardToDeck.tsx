@@ -1,3 +1,4 @@
+import { useDraftAction } from "../account/draftOwner";
 import { useCardCatalog } from "./useCardCatalog";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -6,7 +7,7 @@ import { accountApi, AccountApiError } from "../../lib/accountApi";
 import { automaticDeckSection, EDITOR_SECTIONS, type DeckEditSection } from "../../lib/deckEditing";
 import { deckDestinationEligibility } from "../../lib/deckSectionEligibility";
 import { addCardToSnapshot } from "../account/cardDeckDraft";
-import { NEW_DECK_DRAFT_KEY, readNewDeckDraft } from "../account/newDeckDraft";
+import { newDeckDraftKey, readNewDeckDraft } from "../account/newDeckDraft";
 import Button from "../../components/ui/Button";
 import DialogSheet from "../../components/ui/DialogSheet";
 import CardResult from "../../components/CardResult";
@@ -21,6 +22,7 @@ function DeckPicker({ card, onDismiss }: { card: Card; onDismiss: () => void }) 
   const [decks, setDecks] = useState<SavedDeck[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const draftAction = useDraftAction(setError);
   const [signIn, setSignIn] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [target, setTarget] = useState("");
@@ -40,14 +42,16 @@ function DeckPicker({ card, onDismiss }: { card: Card; onDismiss: () => void }) 
   function add() {
     const addition = { card, section, quantity };
     if (target) { navigate(`/decks/${encodeURIComponent(target)}`, { state: { edit: true, cardAddition: addition } }); return; }
-    try {
-      const base = readNewDeckDraft(localStorage) ?? { sourceId: crypto.randomUUID(), title: "Untitled deck", format: "STANDARD", deckText: "", maybeboardText: "" };
-      localStorage.setItem(NEW_DECK_DRAFT_KEY, JSON.stringify({ ...base, ...addCardToSnapshot(base, addition, new Map(catalog.map(item => [item.name, item]))) }));
-      navigate("/decks/new");
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not save the draft on this device."); }
+    draftAction.run(owner => {
+      try {
+        const base = readNewDeckDraft(localStorage, owner) ?? { sourceId: crypto.randomUUID(), title: "Untitled deck", format: "STANDARD", deckText: "", maybeboardText: "" };
+        localStorage.setItem(newDeckDraftKey(owner), JSON.stringify({ ...base, ...addCardToSnapshot(base, addition, new Map(catalog.map(item => [item.name, item]))) }));
+        navigate("/decks/new");
+      } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not save the draft on this device."); }
+    });
   }
   const control = "min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-3";
-  return <DialogSheet title="Add to deck" onDismiss={onDismiss} dirty={!!target || quantity !== 1 || section !== automaticDeckSection(card)} footer={<Button variant="primary" disabled={!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99} onClick={add}>Add and open editor</Button>}>
+  return <DialogSheet title="Add to deck" onDismiss={onDismiss} dirty={!!target || quantity !== 1 || section !== automaticDeckSection(card)} footer={<Button variant="primary" disabled={draftAction.pending || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99} onClick={add}>Add and open editor</Button>}>
     <div className="mx-auto mb-4 max-w-48"><CardResult card={card} name={card.name} /></div>
     <div className="grid gap-3">
       <label>Find a deck<input className={control} value={query} onChange={event => setQuery(event.target.value)} /></label>

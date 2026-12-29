@@ -65,6 +65,7 @@ export default function CollectionIndex() {
   const view: CollectionView = (["progress", "merchandise", "add", "import", "coverage", "history", "quick-buy"] as const).find(tab => tab === requestedView) ?? "sets";
   const setView = (next: CollectionView) => setSearchParams(current => { const params = new URLSearchParams(current); params.set("tab", next); return params; });
   const [user, setUser] = useState<AccountUser | null | undefined>();
+  const [sessionFailed, setSessionFailed] = useState(false);
   const tracking = useCardLocations(Boolean(user));
   const openLocations = (uuid: string) => navigate(`/card-locations?card=${encodeURIComponent(uuid)}`);
   const trackingById = useMemo(()=>new Map(tracking.records.map(record=>[record.cardUuid,record])),[tracking.records]);
@@ -92,7 +93,7 @@ export default function CollectionIndex() {
     else setDecksError("Saved decks could not refresh. Retry loading your collection.");
     if (collectionResult.status === "rejected") { setCollectionError("Could not load your collection. Your progress is unavailable until it loads."); throw collectionResult.reason; }
   }, [setEntries]);
-  useEffect(() => { void accountApi.session().then((result) => { setUser(result.user); if (result.user) void refresh().catch(() => undefined); }).catch(() => setUser(null)); }, [refresh]);
+  useEffect(() => { void accountApi.session().then((result) => { setUser(result.user); if (result.user) void refresh().catch(() => undefined); }).catch(() => { setSessionFailed(true); setUser(null); }); }, [refresh]);
   useEffect(() => {
     if (!user) return;
     return subscribeCollectionChanges(() => { void refresh().catch(() => undefined); });
@@ -148,7 +149,7 @@ export default function CollectionIndex() {
 
   if (user === undefined) return <PageLayout width="fluid" data-component="CollectionIndex"><InlineState className="mt-10">Loading collection…</InlineState></PageLayout>;
   const quickBuyPanel = <TabPanel baseId="collection-browse" tab="quick-buy" active={view} keepMounted>
-    {catalogPhase === "error" ? <div role="alert">Cards could not load. <Button onClick={() => window.location.reload()}>Retry</Button></div> : <CollectionBrowser cards={cards} entries={savedEntries} quickBuy preview={!user} ownershipReady={!!user && collectionReady && !collectionError} />}
+    {(sessionFailed && !user) || catalogPhase === "error" ? <div role="alert">{sessionFailed && !user ? "Could not check your account." : "Cards could not load."} <Button onClick={() => window.location.reload()}>Retry</Button></div> : <CollectionBrowser cards={cards} entries={savedEntries} quickBuyOwner={user?.id ?? null} preview={!user} ownershipReady={!!user && collectionReady && !collectionError} />}
   </TabPanel>;
   const browseTabs = <Tabs baseId="collection-browse" label="Collection view" variant="pill" wrap tabs={user ? [{ key: "sets", label: "Collection" }, { key: "quick-buy", label: "Quick Buy" }, { key: "progress", label: "Progress" }, { key: "merchandise", label: "Merchandise" }] : [{ key: "sets", label: "Collection" }, { key: "quick-buy", label: "Quick Buy" }]} active={view} onChange={setView} />;
   if (!user) return <PageLayout width="fluid" data-component="CollectionIndex"><PageHeader title="My Collection" description={view === "quick-buy" ? "Choose cards and shop on TCGplayer." : "Sign in to track your cards and build decks from what you own."} />{browseTabs}{quickBuyPanel}<TabPanel baseId="collection-browse" tab="sets" active={view}><div className="mt-6 flex flex-wrap items-center gap-3"><GoogleSignInButton onCredential={(credential, nonce) => void accountApi.googleSignIn(credential, nonce).then(async (result) => { setUser(result.user); await refresh(); })} /><DiscordSignInButton /><PasswordSignInPanel onSignedIn={(signedInUser) => { setUser(signedInUser); void refresh().catch(() => undefined); }} /></div><CollectionBrowser cards={cards} entries={[]} preview /></TabPanel></PageLayout>;

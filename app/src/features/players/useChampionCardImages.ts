@@ -2,7 +2,7 @@ import { useCardCatalog } from "../cards/useCardCatalog";
 import { useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import type { Card } from "@gatcg/shared";
-import { db } from "../../lib/db";
+import { findCachedCard } from "../../lib/db/cardCache";
 
 /**
  * Placeholder avatar art for a player/judge who's never actually played a decklisted match (their
@@ -14,7 +14,7 @@ import { db } from "../../lib/db";
  * equally fitting for "no identity yet," so this doesn't try to pin one down.
  */
 export function useNamelessChampionCard(): Card | undefined {
-  return useLiveQuery(() => db.cards.where("name").equals("Nameless Champion").first(), []);
+  return useLiveQuery(() => findCachedCard("name", "Nameless Champion"), []);
 }
 
 /**

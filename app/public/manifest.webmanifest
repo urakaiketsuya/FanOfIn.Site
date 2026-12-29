@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Fan of Insight",
+  "short_name": "Fan of Insight",
+  "description": "Browse Grand Archive cards, build decks, and explore tournament results.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#17191b",
+  "theme_color": "#17191b",
+  "icons": [
+    { "src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Browse cards",
+      "short_name": "Cards",
+      "url": "/cards/",
+      "icons": [{ "src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

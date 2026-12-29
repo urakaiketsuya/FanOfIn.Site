@@ -52,7 +52,7 @@ export const EventRowView = memo(function EventRowView({ event, card, championCa
         <div className="min-w-0">
           <CategoryBadge category={event.category} />
           <h3 className="text-lg font-bold leading-tight text-ctp-text">
-            <Link to={`/events/${event.id}`} className="inline-flex min-h-control items-center rounded-md [overflow-wrap:anywhere] hover:text-ctp-blue">{event.name}</Link>
+            <Link to={`/events/${event.id}`} className="inline-flex min-h-control min-w-control items-center rounded-md [overflow-wrap:anywhere] hover:text-ctp-blue">{event.name}</Link>
           </h3>
           <div className="flex flex-wrap items-baseline gap-x-2 text-sm text-ctp-subtext1">
             <time dateTime={event.date}>{new Date(event.date).toLocaleDateString()}</time>

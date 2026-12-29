@@ -8,7 +8,12 @@
     "production": {
       "name": "fanofin-deck-edge-production",
       "workers_dev": false,
-      "routes": [{ "pattern": "fanofin.site/decks/*", "zone_name": "fanofin.site" }]
+      "routes": [
+        { "pattern": "fanofin.site/decks/*", "zone_name": "fanofin.site" },
+        { "pattern": "fanofin.site/data/analysis/*", "zone_name": "fanofin.site" },
+        { "pattern": "fanofin.site/data/omnidex/*", "zone_name": "fanofin.site" },
+        { "pattern": "fanofin.site/data/shoutatyourdecks/*", "zone_name": "fanofin.site" }
+      ]
     }
   }
 }

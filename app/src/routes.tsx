@@ -1,12 +1,40 @@
 import { CALCULATORS_ENABLED } from "./lib/archivedCalculators";
 import LegacyDeckEditorRedirect from "./features/deckbuilder/LegacyDeckEditorRedirect";
+import { lazy as reactLazy, Suspense, useEffect, type ComponentType } from "react";
+import { Link, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { beginLoading, endLoading } from "./lib/useGlobalLoading";
+
+import About from "./pages/About";
+import { isOffline } from "./lib/connectivity";
+import Button from "./components/ui/Button";
+
+// Catch only failed route imports. Keep navigation and history usable, and
+// leave render failures and online deployment errors to AppErrorBoundary.
+function lazy<Props extends object>(load: () => Promise<{ default: ComponentType<Props> }>) {
+  return reactLazy<ComponentType<Props>>(async () => {
+    try {
+      return await load();
+    } catch (error) {
+      if (!isOffline()) throw error;
+      return { default: OfflinePage };
+    }
+  });
+}
+
+function OfflinePage() {
+  return <section role="alert" className="mx-auto max-w-xl px-4 py-10">
+    <h1 className="text-2xl font-semibold">This page is unavailable offline</h1>
+    <p className="mt-3 text-sm text-ctp-subtext1">Browse saved cards or reconnect and reload this page.</p>
+    <div className="mt-5 flex flex-wrap gap-3">
+      <Link to="/cards/" className="inline-flex min-h-control items-center rounded-lg bg-ctp-blue px-4 text-sm font-semibold text-ctp-base focus-visible:outline-2">Browse cards</Link>
+      <Button onClick={() => window.location.reload()}>Reload page</Button>
+    </div>
+  </section>;
+}
+
+const NotFound = lazy(() => import("./pages/NotFound"));
 const SearchReference = lazy(() => import("./features/cards/SearchReference"));
 const AdminDashboard = lazy(() => import("./features/packages/AdminDashboard"));
-import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
-import NotFound from "./pages/NotFound";
-import About from "./pages/About";
-import { beginLoading, endLoading } from "./lib/useGlobalLoading";
 
 function ArchivedCalculatorRedirect() {
   const [params] = useSearchParams();
@@ -93,6 +121,7 @@ const TagGallery = lazy(() => import("./features/cards/TagGallery"));
 const CardTagging = lazy(() => import("./features/cards/CardTagging"));
 const Stores = lazy(() => import("./features/stores/Stores"));
 const Artists = lazy(() => import("./features/artists/Artists"));
+const PromoCatalog = lazy(() => import("./features/cards/promos/PromoCatalogPage"));
 const CardSpoilers = lazy(() => import("./features/cards/CardSpoilers"));
 const Banlist = lazy(() => import("./features/cards/Banlist"));
 const CardsBrowse = lazy(() => import("./features/cards/CardsBrowse"));
@@ -148,8 +177,8 @@ const ChangelogIndex = lazy(() => import("./features/changelog/ChangelogIndex"))
 const ApiDocs = lazy(() => import("./pages/ApiDocs"));
 const StoryPage = lazy(() => import("./features/story/StoryPage"));
 const Methodology = lazy(() => import("./pages/Methodology"));
-const CommunityIndex = lazy(() => import("./features/community/formats/CommunityFormats").then(module => ({ default: module.CommunityIndex })));
-const BulkBinGuide = lazy(() => import("./features/community/formats/CommunityFormats").then(module => ({ default: module.BulkBinGuide })));
+const CommunityIndex = lazy(async () => ({ default: (await import("./features/community/formats/CommunityFormats")).CommunityIndex }));
+const BulkBinGuide = lazy(async () => ({ default: (await import("./features/community/formats/CommunityFormats")).BulkBinGuide }));
 const CommunityDecksIndex = lazy(() => import("./features/community/CommunityDecksIndex"));
 const CommunityDeckSearchIndex = lazy(() => import("./features/community/CommunityDeckSearchIndex"));
 const SimulatorIndex = lazy(() => import("./features/simulator/SimulatorIndex"));
@@ -166,8 +195,8 @@ const LookingForIndex = lazy(() => import("./features/looking-for/LookingForInde
 const DiaoReviewIndex = lazy(() => import("./features/diao-review/DiaoReviewIndex"));
 const MyDecksIndex = lazy(() => import("./features/account/MyDecksIndex"));
 const AccountIndex = lazy(() => import("./features/account/AccountIndex"));
-const VerifyEmailPage = lazy(() => import("./features/account/PasswordTokenPage").then((module) => ({ default: module.VerifyEmailPage })));
-const ResetPasswordPage = lazy(() => import("./features/account/PasswordTokenPage").then((module) => ({ default: module.ResetPasswordPage })));
+const VerifyEmailPage = lazy(async () => ({ default: (await import("./features/account/PasswordTokenPage")).VerifyEmailPage }));
+const ResetPasswordPage = lazy(async () => ({ default: (await import("./features/account/PasswordTokenPage")).ResetPasswordPage }));
 const NewDeck = lazy(() => import("./features/account/NewDeck"));
 const LifeTracker = lazy(() => import("./features/life-tracker/LifeTracker"));
 const MyDeckDetail = lazy(() => import("./features/account/MyDeckDetail"));
@@ -215,6 +244,7 @@ export default function AppRoutes() {
         <Route path="/artists" element={<Artists />} />
         <Route path="/artists/:slug" element={<Artists />} />
         <Route path="/cards" element={<CardsBrowse />} />
+        <Route path="/cards/promos" element={<PromoCatalog />} />
         <Route path="/cards/spoilers" element={<CardSpoilers />} />
         <Route path="/cards/banlist" element={<Banlist />} />
         <Route path="/cards/stats" element={<CardStatsIndex />} />

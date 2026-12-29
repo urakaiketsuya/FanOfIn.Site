@@ -1,3 +1,4 @@
+import { MAX_DECK_TAGS, MAX_DECK_TAG_LENGTH, MIN_DECK_TAG_LENGTH, validDeckTagLength } from "@gatcg/shared";
 import { validPrintingAllocations, extractDeckPrintings, withDeckPrintings, canonicalizeSavedDecklist, savedDeckIdentityInput, type DeckFormat, type OmnidexDecklist, type OmnidexDecklistCardLine } from "@gatcg/shared";
 import { validUserFacingName } from "./content-policy";
 import { badRequest } from "./errors";
@@ -21,17 +22,15 @@ const MAX_LINES_PER_DECK = 250;
 const MAX_IDENTIFIER_LENGTH = 240;
 const MAX_SOURCE_URL_LENGTH = 1_000;
 const MAX_METADATA_BYTES = 16_384;
-const MAX_TAGS = 8;
-const MAX_TAG_LENGTH = 24;
 
 export function normalizeDeckTags(value: unknown): string[] {
-  if (!Array.isArray(value) || value.length > MAX_TAGS) throw badRequest(`Decks can have up to ${MAX_TAGS} tags`);
+  if (!Array.isArray(value) || value.length > MAX_DECK_TAGS) throw badRequest(`Decks can have up to ${MAX_DECK_TAGS} tags`);
   const tags: string[] = [];
   const seen = new Set<string>();
   for (const raw of value) {
     if (typeof raw !== "string") throw badRequest("Invalid deck tag");
     const tag = raw.trim().replace(/\s+/g, " ");
-    if (tag.length < 2 || tag.length > MAX_TAG_LENGTH || /[\p{Cc}\p{Cf}]/u.test(tag)) throw badRequest(`Tags must be 2–${MAX_TAG_LENGTH} characters`);
+    if (!validDeckTagLength(tag) || /[\p{Cc}\p{Cf}]/u.test(tag)) throw badRequest(`Tags must be ${MIN_DECK_TAG_LENGTH}–${MAX_DECK_TAG_LENGTH} characters`);
     if (!validUserFacingName(tag)) throw badRequest("Deck tag contains blocked language", "blocked_language");
     const key = tag.toLocaleLowerCase("en-US");
     if (!seen.has(key)) { seen.add(key); tags.push(tag); }

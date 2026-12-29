@@ -1,13 +1,12 @@
 import { createSharedLiveQuery } from "../../lib/sharedLiveQuery";
-import { useMemo } from "react";
-import { withSpoilerCards } from "../../lib/spoilerCatalog";
-import { db } from "../../lib/db";
+import { displayCatalog } from "../../lib/catalogSelectors";
+import { readCachedCards } from "../../lib/db/cardCache";
 import type { Card } from "@gatcg/shared";
 
-const useCatalog = createSharedLiveQuery<Card[]>(() => db.cards.toArray(), []);
+const useCatalog = createSharedLiveQuery<Card[]>(readCachedCards, []);
 
 /** All locally-cached cards, reactive to the sync writing more in as it runs. */
 export function useCardCatalog(enabled = true): Card[] {
   const cards = useCatalog(enabled);
-  return useMemo(() => enabled ? withSpoilerCards(cards) : cards, [cards, enabled]);
+  return enabled ? displayCatalog(cards) : cards;
 }

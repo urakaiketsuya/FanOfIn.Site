@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Card } from "@gatcg/shared";
 import { withSpoilerCards } from "../../lib/spoilerCatalog";
-import { db } from "../../lib/db";
+import { findCachedCard } from "../../lib/db/cardCache";
 import { gatcgApi } from "../../lib/api/client";
 
 interface CardState {
@@ -19,7 +19,7 @@ export function useCard(slug: string): CardState {
     setState({ card: undefined, loading: true, error: null });
 
     (async () => {
-      const cached = await db.cards.where("slug").equals(slug).first() ?? withSpoilerCards([]).find(card => card.slug === slug);
+      const cached = await findCachedCard("slug", slug) ?? withSpoilerCards([]).find(card => card.slug === slug);
       if (cancelled) return;
       if (cached) {
         setState({ card: cached, loading: false, error: null });

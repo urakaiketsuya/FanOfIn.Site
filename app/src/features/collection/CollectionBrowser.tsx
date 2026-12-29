@@ -19,19 +19,21 @@ import Button from "../../components/ui/Button";
 import CardResult from "../../components/CardResult";
 import CollectionCardSheet from "./CollectionCardSheet";
 
+import { shoppingDraftKey } from "./shoppingDraft";
 import CollectionPurchase from "./CollectionPurchase";
 import CollectionCardFilters from "./CollectionCardFilters";
 import { emptyFilterState, eligibleRarities, filterCards, matchesEdition } from "../cards/filters";
 import { completePlaysetLine, playsetProgress, playsetTarget, supportsPlayset } from "./collectionPlaysets";
 
-export default function CollectionBrowser({ catalogReady, cards, entries, savedEntries = entries, busy = false, preview = false, quickBuy = false, ownershipReady = false, onUpdate, renderTracking, renderStatus, focusCardUuid, onReviewDraft }: {
-  catalogReady?: boolean; quickBuy?: boolean; ownershipReady?: boolean;
+export default function CollectionBrowser({ catalogReady, cards, entries, savedEntries = entries, busy = false, preview = false, quickBuyOwner, ownershipReady = false, onUpdate, renderTracking, renderStatus, focusCardUuid, onReviewDraft }: {
+  catalogReady?: boolean; quickBuyOwner?: string | null; ownershipReady?: boolean;
   focusCardUuid?: string | null; onReviewDraft?: () => void;
   renderStatus?: (uuid: string) => ReactNode;
   renderTracking?: (uuid: string, name: string) => ReactNode;
   cards: Card[]; entries: CollectionEntry[]; savedEntries?: CollectionEntry[]; busy?: boolean; preview?: boolean;
   onUpdate?: (lines: CollectionUpdateLine[], source: string) => Promise<void>;
 }) {
+  const quickBuy = quickBuyOwner !== undefined;
   const [view, setView] = useBrowseState<"all" | "owned">('collection/CollectionBrowser.view', "all");
   const [tradeCard, setTradeCard] = useState<Card>();
   const [editing, setEditing] = useState<string | null>(null);
@@ -94,7 +96,7 @@ export default function CollectionBrowser({ catalogReady, cards, entries, savedE
       </CollectionCardFilters>
       <CollectionPrintingGrid catalog={catalogReady ? cards : undefined} members={printings} filter={preview ? "all" : view === "all" && missingOnly ? "missing" : view} busy={busy} entries={entries}
         savedEntries={savedEntries} onUpdate={onUpdate} onManage={card => setEditing(card.uuid)} />
-    </> : <CollectionPurchase catalog={cards} quantities={quantities} cards={matchingCards} preview={preview} quickBuy={quickBuy} ownershipReady={ownershipReady}>{shopping => <>
+    </> : <CollectionPurchase catalog={cards} quantities={quantities} cards={matchingCards} preview={preview} key={quickBuy ? shoppingDraftKey(quickBuyOwner) : "collection"} quickBuyOwner={quickBuyOwner} ownershipReady={ownershipReady}>{shopping => <>
     <CollectionCardFilters  cards={pool} filters={cardFilters} onChange={value => { setCardFilters(value); }}>
       <select aria-label="Sort cards" value={sort} onChange={event => startSortTransition(() => setSort(event.target.value))} className="min-h-12 min-w-0 flex-1 rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-sm"><option value="name">A–Z</option><option value="name-desc">Z–A</option>{!preview && !quickBuy && <option value="owned">Most owned</option>}<RaritySortOptions /></select>
 

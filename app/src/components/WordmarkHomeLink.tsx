@@ -1,14 +1,10 @@
 import { useEffect, useState } from "react";
-import { SECRET_CHAMPION_SOCIAL } from "@gatcg/shared";
 import { Link } from "react-router-dom";
 import { gatcgApi } from "../lib/api/client";
 
 declare const __WORDMARK_CHAMPIONS__: Record<string, string>;
 
-const portraits = {
-  ...__WORDMARK_CHAMPIONS__,
-  ...Object.fromEntries(Object.entries(SECRET_CHAMPION_SOCIAL).map(([name, card]) => [name, card.path])),
-};
+const portraits = __WORDMARK_CHAMPIONS__;
 const roster = Object.keys(portraits).sort();
 const localPortraits = new Set(["Rai", "Diana", "Silvie", "Alice"]);
 const storageKey = "fanofin:wordmark-portrait";

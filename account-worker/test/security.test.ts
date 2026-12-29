@@ -213,6 +213,11 @@ test("deck names reject blocked language without substring false positives", () 
 });
 
 test("deck tags are normalized, deduplicated, moderated, and bounded", () => {
+  const atLimit = ["AB", "abcdefghijklmnopqrstuvwx", "No   Rush", "T1", "T2", "T3", "T4", "T5"];
+  assert.deepEqual(normalizeDeckTags(atLimit), atLimit.map(tag => tag.replace(/ +/g, " ")));
+  assert.throws(() => normalizeDeckTags(["abcdefghijklmnopqrstuvwxy"]), /2–24 characters/);
+  assert.throws(() => normalizeDeckTags(["No\u200bRush"]), /2–24 characters/);
+  assert.throws(() => normalizeDeckTags(Array(9).fill("AB")), /up to 8 tags/);
   assert.deepEqual(normalizeDeckTags([" Control ", "control", "Tournament"]), ["Control", "Tournament"]);
   assert.throws(() => normalizeDeckTags(Array.from({ length: 9 }, (_, index) => `Tag ${index}`)), /up to 8 tags/);
   assert.throws(() => normalizeDeckTags(["x"]), /2–24 characters/);

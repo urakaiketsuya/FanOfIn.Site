@@ -36,7 +36,7 @@ test('fetches only fixed export paths, never silently falls back, and rejects to
     await assert.rejects(previewDeckLink(env, root + '/s26/123.html#deck_456_topcut', 'omnidex'));
     globalThis.fetch = async () => new Response('', { status: 404 });
     await assert.rejects(previewDeckLink(env, root + '/s26/123.html#deck_456'), /could not be loaded/);
-    globalThis.fetch = async input => { calls.push(String(input)); return Response.json({ decklists: [{ player: 456, decklist: decodeFractalDeck(payload) }] }); };
+    globalThis.fetch = async input => { calls.push(String(input)); if (String(input).endsWith('.bin')) return new Response(null, { status: 404 }); return Response.json({ decklists: [{ player: 456, decklist: decodeFractalDeck(payload) }] }); };
     const archive = await previewDeckLink(env, root + '/s26/123.html#deck_456', 'omnidex');
     assert.equal(archive.origin, 'omnidex');
     assert.equal(calls.at(-1), 'https://fanofin.site/data/omnidex/events/123.json');

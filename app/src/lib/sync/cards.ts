@@ -1,15 +1,24 @@
-import type { Card } from "@gatcg/shared";
 import { gatcgApi } from "../api/client";
-import { publishedCardUpdates } from "./publishedCards";
+import { refreshCatalog } from "./catalogWorkerClient";
+import { loadManifest } from "./publishedManifest";
 import { db } from "../db";
+import { catalogIsCurrent, hasCompleteSnapshot, LEGACY_CATALOG, PAGED_CATALOG } from "../db/cardCache";
 
 export interface SyncProgress {
   phase: "idle" | "syncing" | "done" | "error";
   fetched: number;
   total: number | null;
+  usingSnapshot?: boolean;
 }
 
 const PAGE_SIZE = 50;
+
+async function refreshPublishedCards() {
+  const [installed, legacy] = await db.syncMeta.bulkGet([PAGED_CATALOG, LEGACY_CATALOG]);
+  const expected = installed ? (await loadManifest())["card-catalog"] : undefined;
+  if (expected && await catalogIsCurrent(expected, installed, legacy)) return;
+  await refreshCatalog(expected);
+}
 
 /**
  * Refreshes new published catalogs on returning visits as well as first use.
@@ -18,30 +27,13 @@ const PAGE_SIZE = 50;
  * leaves the previous cursor intact; the next run retries safely. The API is a fallback.
  */
 export async function syncCards(onProgress?: (progress: SyncProgress) => void): Promise<void> {
-  let meta = await db.syncMeta.get("cards");
-  {
-    onProgress?.({phase:"syncing",fetched:0,total:null});
-    try {
-      const response = await fetch("/data/card-catalog.json", { cache: "no-cache" });
-      if (response.ok) {
-        const published = await response.json() as {generatedAt:string;cards:Card[]};
-        if (!Number.isFinite(Date.parse(published.generatedAt)) || !published.cards?.length || published.cards.some(card=>!card.uuid || !card.last_update || !Array.isArray(card.editions))) throw new Error("Incomplete published catalog");
-        const snapshot = await db.syncMeta.get("cards-published");
-        if (!snapshot || published.generatedAt > snapshot.lastSyncedAt) {
-          const cursor = published.cards.reduce((latest,card)=>card.last_update > latest ? card.last_update : latest, "");
-          await db.transaction("rw",db.cards,db.syncMeta,async()=>{
-            const existing = await db.cards.bulkGet(published.cards.map(card => card.uuid));
-            await db.cards.bulkPut(publishedCardUpdates(published.cards, existing));
-            await db.syncMeta.put({key:"cards-published",lastSyncedAt:published.generatedAt,cursor:null});
-            await db.syncMeta.put({key:"cards",lastSyncedAt:published.generatedAt,cursor: meta?.cursor && meta.cursor > cursor ? meta.cursor : cursor});
-          });
-          meta = await db.syncMeta.get("cards");
-        }
-      }
-    } catch {
-      // A missing/offline bootstrap falls back to the existing paginated API sync.
-    }
+  onProgress?.({ phase: "syncing", fetched: 0, total: null });
+  try {
+    await refreshPublishedCards();
+  } catch {
+    // A missing/offline bootstrap falls back to the existing paginated API sync.
   }
+  const meta = await db.syncMeta.get("cards");
   const since = meta?.cursor ?? undefined;
 
   let page = 1;
@@ -58,7 +50,16 @@ export async function syncCards(onProgress?: (progress: SyncProgress) => void): 
       sort: "name",
       order: "ASC",
       last_update: since,
+    }).catch(async (error: unknown) => {
+      // A failed incremental request must not advance the cursor or block a
+      // complete published catalog. Keep storage and cold-start failures visible.
+      if (!await hasCompleteSnapshot()) throw error;
+      return null;
     });
+    if (!res) {
+      onProgress?.({ phase: "done", fetched, total, usingSnapshot: true });
+      return;
+    }
 
     if (res.data.length) {
       await db.cards.bulkPut(res.data);

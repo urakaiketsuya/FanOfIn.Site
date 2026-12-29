@@ -7,9 +7,9 @@ import type { SavedDeckDetail } from "@gatcg/shared";
 const draft: NewDeckDraft = { sourceId: "stable-source", title: "My draft", format: "STANDARD", deckText: "Main\n2 Dungeon Guide\n\nSideboard\n1 Backup Plan", maybeboardText: "1 Test card" };
 
 test("new deck drafts restore identity, title, format and all card text", () => {
-  assert.deepEqual(readNewDeckDraft({ getItem: () => JSON.stringify(draft) }), draft);
-  for (const raw of ["{", "null", "{}", JSON.stringify({ ...draft, format: "invalid" })]) assert.equal(readNewDeckDraft({ getItem: () => raw }), null);
-  assert.equal(readNewDeckDraft({ getItem: () => { throw new Error("blocked"); } }), null);
+  assert.deepEqual(readNewDeckDraft({ getItem: () => JSON.stringify(draft) }, null), draft);
+  for (const raw of ["{", "null", "{}", JSON.stringify({ ...draft, format: "invalid" })]) assert.equal(readNewDeckDraft({ getItem: () => raw }, null), null);
+  assert.equal(readNewDeckDraft({ getItem: () => { throw new Error("blocked"); } }, null), null);
   assert.equal(newDeckTitleError("  ") !== null, true);
   assert.equal(newDeckTitleError("a".repeat(161)) !== null, true);
   assert.equal(newDeckTitleError("fuck") !== null, true);

@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { renderDiscoveryPage } from "./build-discovery-pages.mjs";
+import { discoveryCss, renderDiscoveryPage } from "./build-discovery-pages.mjs";
 import { escapeHtml as escape } from "./discovery-social-image.mjs";
 
 const root = new URL("../app/dist/", import.meta.url);
@@ -9,7 +9,9 @@ const data = new URL("rewind-data/", root);
 const read = async key => JSON.parse(await readFile(new URL(key + ".json", data), "utf8"));
 const { names, years, portraits } = await read("index");
 const shell = (await readFile(new URL("index.html", root), "utf8"))
-  .replace("</head>", '<meta name="robots" content="noindex"></head>');
+  // The 404 redirect targets the homepage, never a generated recap.
+  .replace(/<script>\s*\/\/ Counterpart to public\/404\.html[\s\S]*?<\/script>/, "");
+await writeFile(new URL("rewind.css", root), discoveryCss);
 const backgrounds = new Map();
 async function background(file) {
   const source = file ? new URL(file, data) : new URL("media/products/PRD/banner.jpg", root);
@@ -61,9 +63,11 @@ async function publish(year, id, r, judgePage = false) {
   const description = judge
     ? `${judge.events} judged · ${judge.entries} entries · ${judge.days} days`
     : [r.badges[0], champ, events, record, r.judging && r.judging.events + " judged"].filter(Boolean).join(" · ");
-  const meta = { url, title, description, image: url + "preview.jpg", imageWidth: 600,
-    imageHeight: 315, imageAlt: title + " · " + description };
-  const html = renderDiscoveryPage(shell, meta, `<p>${escape(description)}</p>`);
+  const meta = { url, title, description, image: url + "preview.jpg", imageWidth: 400,
+    imageHeight: 210, imageAlt: title + " · " + description };
+  const html = renderDiscoveryPage(shell, meta, `<p>${escape(description)}</p>`, {
+    noindex: true, stylesheet: "/rewind.css",
+  });
   if (!backgrounds.has(file)) backgrounds.set(file, background(file));
   const bg = await backgrounds.get(file);
   const total = r.w + r.l + r.d;
@@ -81,10 +85,13 @@ async function publish(year, id, r, judgePage = false) {
     </g></svg>`);
   const dir = new URL(route, root);
   await mkdir(dir, {recursive:true});
+  // Sharp resizes before compositing. Render first so text and art scale together.
+  const { data: pixels, info } = await sharp(bg, { raw: { width: 600, height: 315, channels: 3 } })
+    .composite([{ input: text }]).raw().toBuffer({ resolveWithObject: true });
   await Promise.all([
     writeFile(new URL("index.html", dir), html),
-    sharp(bg, {raw:{width:600,height:315,channels:3}}).composite([{input:text}])
-      .jpeg({quality:58}).toFile(fileURLToPath(new URL("preview.jpg",dir))),
+    sharp(pixels, { raw: info }).resize(400)
+      .jpeg({quality:35, mozjpeg:true}).toFile(fileURLToPath(new URL("preview.jpg",dir))),
   ]);
   if (!judgePage && r.judging) await publish(year, id, r, true);
 }

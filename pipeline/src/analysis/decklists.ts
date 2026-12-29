@@ -1,4 +1,4 @@
-import { championLine, deckElements } from "@gatcg/shared";
+import { championLine, isSpiritCard, deckElements } from "@gatcg/shared";
 import type { OmnidexDecklist, OmnidexDecklistEntry, PlayerTopCard } from "@gatcg/shared";
 import { resolveCard, type CardSignature } from "../cards/catalog.js";
 
@@ -123,7 +123,7 @@ function findSpirit(
 ): { name: string; element: string | null } | null {
   for (const line of materialLines) {
     const card = resolveCard(cardIndex, line.card);
-    if (card?.types.includes("CHAMPION") && card.subtypes.includes("SPIRIT")) {
+    if (card && isSpiritCard(card)) {
       return { name: card.name, element: card.elements[0] ?? null };
     }
   }

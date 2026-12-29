@@ -10,7 +10,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -21,3 +21,15 @@ jobs:
       - name: Install artist preview fonts
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
       - run: npm run release:check
+      - name: Run browser regressions against the release build
+        uses: ./.github/actions/browser-regressions
+        timeout-minutes: 15
+
+      - name: Build, rehearse and retain the rollback artifact
+        uses: ./.github/actions/rollback-artifact
+        timeout-minutes: 30
+        env:
+          VITE_GOOGLE_CLIENT_ID: 33283325780-takrrvtrs2qb8pshdkukog52le87b76k.apps.googleusercontent.com
+          VITE_ACCOUNT_API_URL: https://accounts.fanofin.site/api
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_GA_MEASUREMENT_ID: "G-R6Q0DXG947"

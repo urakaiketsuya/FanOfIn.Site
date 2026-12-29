@@ -1,4 +1,4 @@
-import { canonicalSiteUrl } from "@gatcg/shared";
+import { canonicalSiteUrl } from "../../../shared/src/seo";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 

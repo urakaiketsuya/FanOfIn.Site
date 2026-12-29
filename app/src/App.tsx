@@ -7,13 +7,14 @@ import AuroraBackground from "./components/AuroraBackground";
 import ConnectivityNotice from "./components/ui/toast/ConnectivityNotice";
 import ToastViewport from "./components/ui/toast/ToastViewport";
 import DisclosureChevron from "./components/DisclosureChevron";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import AppRoutes from "./routes";
-import RandomFlavorFooter from "./components/RandomFlavorFooter";
 import LoadingBar from "./components/LoadingBar";
 import FeatureBanner from "./components/FeatureBanner";
 import { initAnalytics, trackPageview } from "./lib/analytics";
+
+const RandomFlavorFooter = lazy(() => import("./components/RandomFlavorFooter"));
 
 function linkClass(active: boolean) {
   return `flex min-h-control items-center rounded px-3 py-2 text-sm font-medium ${active ? "bg-forest-surface text-ctp-blue ring-1 ring-inset ring-ctp-blue/40" : "text-ctp-subtext1 hover:bg-ctp-base hover:text-ctp-text"}`;
@@ -76,7 +77,7 @@ export default function App() {
     <AuroraBackground />
     <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ctp-base focus:p-4 focus:text-ctp-blue">Skip to content</a>
     {!["/deck-builder", "/decks/draft", "/decks/new"].includes(location.pathname) && <FeatureBanner />}
-    <header className="sticky top-0 z-40 flex max-h-dvh flex-col border-b border-ctp-surface0 bg-ctp-base/95 backdrop-blur">
+    <header onKeyDown={(event) => { if (menuOpen && event.key === "Escape") closeMobileMenu(); }} className="sticky top-0 z-40 flex max-h-dvh flex-col border-b border-ctp-surface0 bg-ctp-base/95 backdrop-blur">
       <div className="relative">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3">
           <WordmarkHomeLink />
@@ -99,7 +100,7 @@ export default function App() {
         </div>
         <LoadingBar />
       </div>
-      {menuOpen && <nav id="mobile-nav" onKeyDown={(event) => { if (event.key === "Escape") closeMobileMenu(); }} className="min-h-0 overflow-y-auto overscroll-contain border-t border-ctp-surface0 bg-ctp-mantle px-4 py-3 xl:hidden" aria-label="Mobile navigation">
+      {menuOpen && <nav id="mobile-nav" className="min-h-0 overflow-y-auto overscroll-contain border-t border-ctp-surface0 bg-ctp-mantle px-4 py-3 xl:hidden" aria-label="Mobile navigation">
         <div className="space-y-1">{MOBILE_NAV_ENTRIES.map((entry) => {
           if (entry.kind === "link") {
             return (
@@ -123,6 +124,6 @@ export default function App() {
       <ToastViewport />
     </header>
     <main id="main-content" tabIndex={-1}><RouteBreadcrumbs /><AppRoutes /></main>
-    <RandomFlavorFooter />
+    <Suspense fallback={null}><RandomFlavorFooter /></Suspense>
   </div>;
 }

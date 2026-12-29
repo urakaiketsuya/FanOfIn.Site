@@ -1,17 +1,9 @@
-import { fixedGlimpseValue } from "@gatcg/shared";
+import { binomialCoefficient as choose, fixedGlimpseValue } from "@gatcg/shared";
 export { fixedGlimpseValue };
 import type { Card } from "@gatcg/shared";
 
 export interface GlimpseSource { name: string; copies: number; glimpse: number; reserveCost: number | null; }
 export interface GlimpseAdjustedOdds { natural: number; setup: number; combined: number; sourceAvailable: number; revealHit: number; expectedActivations: number; }
-
-function choose(n: number, k: number): number {
-  if (k < 0 || k > n) return 0;
-  const smaller = Math.min(k, n - k);
-  let result = 1;
-  for (let i = 1; i <= smaller; i++) result = (result * (n - smaller + i)) / i;
-  return result;
-}
 
 export function glimpseSources(lines: { name: string; quantity: number }[], cards: Map<string, Card>): GlimpseSource[] {
   return lines.flatMap((line) => {

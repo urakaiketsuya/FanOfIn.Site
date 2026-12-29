@@ -1,3 +1,4 @@
+import { fetchPublished } from "../../lib/sync/fetchPublished";
 import DecklistActions from "../events/DecklistActions";
 import MenuDetails from "../../components/ui/MenuDetails";
 import DisclosureChevron from "../../components/DisclosureChevron";
@@ -47,7 +48,7 @@ export default function PantheonDeckDetail() {
   const [deck, setDeck] = useState<PantheonDeckRecord | null | undefined>();
   const catalog = useCardCatalog();
   const cardsByName = useMemo(() => new Map(catalog.map((card) => [card.name, card])), [catalog]);
-  useEffect(() => { void fetch(`/data/shoutatyourdecks/decks/${id}.json`).then((response) => response.ok ? response.json() : null).then(setDeck).catch(() => setDeck(null)); }, [id]);
+  useEffect(() => { void fetchPublished(`/data/shoutatyourdecks/decks/${id}.json`).then((response) => response.ok ? response.json() : null).then(setDeck).catch(() => setDeck(null)); }, [id]);
   const championName = displayName(deck?.champion ?? null);
   const title = `${championName} Pantheon Deck`;
   useDocumentTitle(deck ? title : "Pantheon Deck", "View a locally stored Pantheon decklist and its composition analytics.");

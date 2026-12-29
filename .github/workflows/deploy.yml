@@ -17,6 +17,7 @@ on:
       - "package-lock.json"
       - "data/**"
       - ".github/workflows/deploy.yml"
+      - ".github/actions/browser-regressions/**"
   workflow_dispatch:
 
 permissions:
@@ -55,12 +56,18 @@ jobs:
           # app/src/lib/analytics.ts (loads only in production builds, no-ops without this).
           VITE_GA_MEASUREMENT_ID: "G-R6Q0DXG947"
 
-      - name: Copy published data into the build output
-        # app/public/data is a symlink to ../../data for local dev — copy explicitly here instead
-        # of relying on the checkout + Vite public-dir copy to preserve/follow it correctly in CI.
-        run: |
-          rm -rf app/dist/data
-          cp -RL data app/dist/data
+      - name: Run browser regressions against the release build
+        uses: ./.github/actions/browser-regressions
+        timeout-minutes: 15
+
+      - name: Build, rehearse and retain the rollback artifact
+        uses: ./.github/actions/rollback-artifact
+        timeout-minutes: 30
+        env:
+          VITE_GOOGLE_CLIENT_ID: 33283325780-takrrvtrs2qb8pshdkukog52le87b76k.apps.googleusercontent.com
+          VITE_ACCOUNT_API_URL: https://accounts.fanofin.site/api
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_GA_MEASUREMENT_ID: "G-R6Q0DXG947"
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 

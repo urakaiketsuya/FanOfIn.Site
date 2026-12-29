@@ -16,7 +16,7 @@ import { findDeckChampionName } from "../lib/ttsExport";
 export default function HomeReturnDeck({ user }: { user: AccountUser }) {
   const [draft] = useState(() => {
     try {
-      const saved = readNewDeckDraft(localStorage);
+      const saved = readNewDeckDraft(localStorage, user.id);
       return saved && (saved.deckText.trim() || saved.maybeboardText.trim() || saved.title !== "Untitled deck") ? saved : null;
     } catch { return null; }
   });

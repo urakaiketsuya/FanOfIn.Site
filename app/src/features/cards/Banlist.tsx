@@ -10,7 +10,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import Button from "../../components/ui/Button";
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { useSyncProgress } from "../../lib/sync/SyncProvider";
+import { CatalogUpdateNotice, useSyncProgress } from "../../lib/sync/SyncProvider";
 import { useCardCatalog } from "./useCardCatalog";
 import { announcedBans, BANLIST_REVIEW, otherUnavailableCards, SEASONAL_BANS } from "./banlistData";
 
@@ -50,6 +50,7 @@ export default function Banlist() {
       <label className="text-sm">Find a card<CardQueryInput type="search" value={query} onChange={event => update("q", event.target.value, true)} placeholder="Card name" className={controlClass} /></label><CardRarityControls value={rarityControls} onChange={value => update(value.rarity !== rarityControls.rarity ? "rarity" : "sort", value.rarity !== rarityControls.rarity ? value.rarity : value.sort)} />
     </div>
     <Tabs baseId="banlist" label="Card availability" active={view} onChange={value => update("view", value)} wrap tabs={[{ key: "bans", label: `Banned (${bans.length})` }, { key: "unavailable", label: "Other unavailable cards" }]} />
+    <CatalogUpdateNotice />
     {progress.phase === "error" && <div role="alert" className="my-4 flex flex-wrap items-center gap-3 text-sm text-ctp-red">
       <span>Card catalog refresh failed. Official ban names remain available.</span><Button onClick={() => window.location.reload()}>Retry</Button>
     </div>}

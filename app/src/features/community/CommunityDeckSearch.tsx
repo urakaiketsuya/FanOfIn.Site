@@ -1,3 +1,4 @@
+import { fetchPublished } from "../../lib/sync/fetchPublished";
 import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { deckMatchesSearch } from "@gatcg/shared";
@@ -77,7 +78,7 @@ function CommunityDeckRow({ deck, format, cardNames, cardsByName }: { deck: Comm
   useEffect(() => {
     if (!expanded || status !== "idle") return;
     setStatus("loading");
-    void fetch(detailPath(deck)).then((response) => {
+    void fetchPublished(detailPath(deck)).then((response) => {
       if (!response.ok) throw new Error(`Deck request failed: ${response.status}`);
       return response.json();
     }).then((value) => { setDetail(value); setStatus("loaded"); }).catch(() => setStatus("error"));

@@ -42,3 +42,34 @@ test('full-list fallback prefers comparable exact-Spirit decks for additions', (
   assert.equal(selected.rankingRows.length, 12);
   assert.ok(selected.rankingRows.every(r => !r.deckId.startsWith('other')));
 });
+
+test("Spirit presence counts split cards once and ignores sideboard copies when conditioning", () => {
+  const rows = Array.from({ length: 12 }, (_, i) => {
+    const peer = row(String(i), i < 4 ? { Split: 4 } : {}, i < 4 ? { Split: 1 } : {}, 0.5);
+    peer.sideboard.set("Side", 2);
+    if (i >= 4) peer.sideboard.set("Split", 1);
+    return peer;
+  });
+  rows.push(row("other", { Split: 1 }, {}, 0.5, "Other"));
+  const locks = new Map([["Split", 1], ["Side", 1]]);
+  const selected = selectSuggestedBuildPopulation(rows, "Spirit", locks, new Map(), 5, 10);
+  assert.deepEqual(selected.spiritPresence.get("Split"), { main: 4, material: 4, decks: 4 });
+  assert.equal(selected.spiritPresence.has("Side"), false);
+  assert.equal(selected.conditionalRows.length, 12);
+
+  rows[4].material.set("Split", 1);
+  const updated = selectSuggestedBuildPopulation(rows, "Spirit", locks, new Map(), 5, 10);
+  assert.equal(updated.conditionalRows.length, 5);
+  assert.equal(updated.spiritPresence.get("Split")?.decks, 5);
+  assert.equal(selected.spiritPresence.get("Split")?.decks, 4);
+});
+
+test("Spirit presence includes element fallback peers before narrowing on locks", () => {
+  const rows = Array.from({ length: 18 }, (_, i) =>
+    row(String(i), { Core: 4, ...(i < 12 ? { Lock: 1 } : {}) }, {}, 0.5, "Alternate"));
+  const cards = new Map(["Spirit", "Alternate"].map(name => [name, { name, elements: ["WIND"] } as Card]));
+  const selected = selectSuggestedBuildPopulation(rows, "Spirit", new Map([["Lock", 1]]), cards, 5, 10);
+  assert.equal(selected.usedSpiritElementFallback, true);
+  assert.equal(selected.spiritPresence.get("Core")?.decks, 18);
+  assert.equal(selected.rankingRows.length, 12);
+});

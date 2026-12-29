@@ -1,11 +1,14 @@
 import "./HomeMotion.css";
 import type { AccountUser } from "@gatcg/shared";
 import { Link } from "react-router-dom";
-import HomeDamageForecast from "./HomeDamageForecast";
-import HomeDiscovery from "./HomeDiscovery";
-import HomeMatchRecaps from "./HomeMatchRecaps";
-import HomeReturnDeck from "./HomeReturnDeck";
-import { HomeFeaturedDeck } from "./HomeTournamentHighlights";
+import { lazy, Suspense } from "react";
+
+// Keep the headline and navigation available while the data-driven panels load.
+const HomeReturnDeck = lazy(() => import("./HomeReturnDeck"));
+const HomeFeaturedDeck = lazy(() => import("./HomeTournamentHighlights").then(module => ({ default: module.HomeFeaturedDeck })));
+const HomeDamageForecast = lazy(() => import("./HomeDamageForecast"));
+const HomeMatchRecaps = lazy(() => import("./HomeMatchRecaps"));
+const HomeDiscovery = lazy(() => import("./HomeDiscovery"));
 
 const homeLinkClass = "inline-flex min-h-12 items-center rounded-lg px-3 text-sm font-semibold text-ctp-blue hover:bg-ctp-surface0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue";
 
@@ -13,7 +16,7 @@ export default function AboutIntro({ user }: { user: AccountUser | null }) {
   return <div data-component="About">
     <section className="home-hero border-b border-ctp-surface0 px-4 py-8 sm:px-8 sm:py-12">
       <div className="mx-auto max-w-5xl">
-        {user && <HomeReturnDeck key={user.id} user={user} />}
+        {user && <Suspense fallback={null}><HomeReturnDeck key={user.id} user={user} /></Suspense>}
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-widest text-ctp-subtext0">Grand Archive · Fan of Insight</p>
@@ -29,15 +32,15 @@ export default function AboutIntro({ user }: { user: AccountUser | null }) {
           <Link to="/deck-analysis" className={homeLinkClass}>Deck report →</Link>
         </nav>
         </div>
-        <HomeFeaturedDeck />
+        <Suspense fallback={null}><HomeFeaturedDeck /></Suspense>
         </div>
       </div>
     </section>
     <div className="mx-auto grid max-w-5xl gap-8 px-4 py-8 sm:px-8 sm:py-10 lg:grid-cols-2">
-      <HomeMatchRecaps />
-      <HomeDamageForecast />
+      <Suspense fallback={null}><HomeMatchRecaps /></Suspense>
+      <Suspense fallback={null}><HomeDamageForecast /></Suspense>
     </div>
-    <HomeDiscovery />
+    <Suspense fallback={null}><HomeDiscovery /></Suspense>
     <nav aria-label="More from Fan of Insight" className="mx-auto flex max-w-5xl flex-wrap gap-2 border-t border-ctp-surface0 px-4 py-6">
       <Link to="/methodology" className={homeLinkClass}>How we calculate results</Link>
       <Link to="/changelog" className={homeLinkClass}>What’s new</Link>

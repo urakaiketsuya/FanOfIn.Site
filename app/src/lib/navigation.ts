@@ -12,6 +12,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     links: [
       { to: "/cards", label: "Browse Cards" },
       { to: "/champions", label: "Champions" },
+      { to: "/cards/promos", label: "Promo Cards" },
       { to: "/cards/spoilers", label: "Spoilers" },
       { to: "/card-discovery", label: "Find New Cards" },
       { to: "/artists", label: "Artists" },

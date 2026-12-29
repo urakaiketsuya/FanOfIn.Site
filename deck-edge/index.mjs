@@ -1,6 +1,28 @@
-/** Community deck documents and their sitemap use live delivery. All other paths retain their origin. */
+import { publishedAssetPath } from "../shared/src/publishedAsset.ts";
+
+// Already-open pre-PWA clients only know the raw URL. Stream from Pages so the
+// artifact never needs a second copy of the large public datasets.
+async function legacyJson(request, packed, fetcher) {
+  if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  const response = await fetcher(new URL(packed, request.url), {
+    method: request.method, redirect: "manual", headers: { Accept: "application/octet-stream" },
+  });
+  if ([404, 410].includes(response.status)) return fetcher(request);
+  if (response.status !== 200 || (request.method === "GET" && !response.body)) {
+    return new Response(null, { status: 502 });
+  }
+  const body = request.method === "HEAD" ? null : response.body.pipeThrough(new DecompressionStream("gzip"));
+  return new Response(body, { headers: {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-cache",
+    "X-Content-Type-Options": "nosniff",
+  } });
+}
+
 export async function routeDeckRequest(request, fetcher = fetch) {
   const url = new URL(request.url);
+  const packed = publishedAssetPath(url.pathname);
+  if (packed !== url.pathname) return legacyJson(request, packed, fetcher);
   const match = url.pathname.match(/^\/decks\/([a-f0-9]{32})\/?$/);
   const sitemap = url.pathname === '/decks/sitemap.xml';
   if (!match && !sitemap) return fetcher(request);

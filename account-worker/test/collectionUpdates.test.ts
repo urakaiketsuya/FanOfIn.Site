@@ -112,3 +112,16 @@ test('finish migration retains old inventory, proxies, listings, and transaction
  assert.throws(()=>db.exec("INSERT INTO collection_entries VALUES('a','c','Card',1,0,'now','foil')"),/UNIQUE/);
  }finally{db.close();}
 });
+
+test('a retained collection batch cannot cross accounts or consume a retry ID', async () => {
+  const f = fixture();
+  try {
+    const batch = { ...f.input(), expectedUserId: 'a' };
+    await assert.rejects(f.save(batch, 'b'), { status: 403, code: 'collection_owner_changed' });
+    assert.equal(f.reads(), 0);
+    const saved = await f.save(batch, 'a');
+    assert.deepEqual(await f.save(batch, 'a'), saved);
+    await assert.rejects(f.save(batch, 'b'), { status: 403 });
+    assert.equal(f.db.prepare('SELECT COUNT(*) n FROM collection_transactions').get()!.n, 1);
+  } finally { f.db.close(); }
+});

@@ -521,7 +521,7 @@ const handler = {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
         return response(env, request, await saveCollectionProgressGoals(env, user, await jsonBody(request)));
       }
-      if (request.method === "GET" && url.pathname === "/v1/me/collection") return response(env, request, await listCollection(env, user));
+      if (request.method === "GET" && url.pathname === "/v1/me/collection") return response(env, request, { userId: user.id, ...await listCollection(env, user) });
       if (request.method === "POST" && url.pathname === "/v1/me/collection") {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
         return response(env, request, await updateCollection(env, user, await jsonBody(request)), 201);

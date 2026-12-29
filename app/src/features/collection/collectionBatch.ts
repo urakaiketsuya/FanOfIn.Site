@@ -155,8 +155,13 @@ export function parseCollectionCsv(text: string, cards: Card[]): { lines: Collec
   const merged = new Map<string, CollectionUpdateLine>();
   const unresolved: string[] = [];
   for (const [index, raw] of text.split(/\r?\n/).entries()) {
-    if (!raw.trim() || (index === 0 && /card|quantity/i.test(raw))) continue;
+    if (!raw.trim()) continue;
     const columns = raw.match(/(?:"([^"]*(?:""[^"]*)*)"|([^,]*))(?:,|$)/g)?.map(part => part.replace(/,$/, "").replace(/^"|"$/g, "").replace(/""/g, '"').trim()) ?? [];
+    if (index === 0) {
+      const [first, second] = columns.map(column => column.toLowerCase().replaceAll(" ", "_"));
+      if ((first === "card_uuid" && second === "card_name") ||
+          (first === "quantity" && ["card", "name", "card_name"].includes(second))) continue;
+    }
     const exported = byUuid.has(columns[0]);
     const modern = exported && columns.length >= 7;
     const card = exported ? byUuid.get(columns[0]) : byName.get((columns[1] ?? "").toLocaleLowerCase("en-US"));

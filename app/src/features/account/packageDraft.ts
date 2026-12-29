@@ -1,4 +1,4 @@
-import { NEW_DECK_DRAFT_KEY, readNewDeckDraft, type NewDeckDraft } from "./newDeckDraft";
+import { newDeckDraftKey, readNewDeckDraft, type NewDeckDraft } from "./newDeckDraft";
 import { buildEditableDeckText } from "../../lib/decklistText";
 import { parseDecklist } from "../compare/parseDecklist";
 
@@ -18,10 +18,10 @@ export function mergePackageIntoDraft(existing: NewDeckDraft | null, lines: Pack
 }
 
 /** Stores the merged draft where `/decks/new` reads it. Returns false when storage is blocked. */
-export function addPackageToNewDeckDraft(lines: PackageLine[], title: string): boolean {
+export function addPackageToNewDeckDraft(lines: PackageLine[], title: string, owner: string | null): boolean {
   try {
-    const draft = mergePackageIntoDraft(readNewDeckDraft(localStorage), lines, title, crypto.randomUUID());
-    localStorage.setItem(NEW_DECK_DRAFT_KEY, JSON.stringify(draft));
+    const draft = mergePackageIntoDraft(readNewDeckDraft(localStorage, owner), lines, title, crypto.randomUUID());
+    localStorage.setItem(newDeckDraftKey(owner), JSON.stringify(draft));
     return true;
   } catch { return false; }
 }

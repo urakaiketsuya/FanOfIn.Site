@@ -51,7 +51,7 @@ export default function ToastViewport({ dialog = false }: { dialog?: boolean }) 
   useEffect(() => dialog ? register?.(id) : undefined, [dialog, register, id]);
   if (!context || context.host !== (dialog ? id : "app")) return null;
   const toast = context.queue[0];
-  return <div aria-label="Notifications" className={toast ? "mx-auto w-full max-w-5xl shrink-0 px-3 py-2" : ""}>
+  return <div role="group" aria-label="Notifications" className={toast ? "mx-auto w-full max-w-5xl shrink-0 px-3 py-2" : ""}>
     <span className="sr-only" role="status" aria-atomic="true">{toast && toast.tone !== "error" ? `${labels[toast.tone]}: ${toast.message}` : ""}</span>
     <span className="sr-only" role="alert" aria-atomic="true">{toast?.tone === "error" ? `Error: ${toast.message}` : ""}</span>
     {toast && <ToastMessage key={toast.id} toast={toast} dismiss={context.dismiss} waiting={context.queue.length - 1} />}

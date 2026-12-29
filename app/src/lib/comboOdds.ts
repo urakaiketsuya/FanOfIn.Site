@@ -1,3 +1,4 @@
+import { binomialCoefficient as choose } from "@gatcg/shared";
 export interface ConditionalComboOdds {
   anchorCopies: number;
   optionCopies: number;
@@ -17,14 +18,6 @@ export interface TimedProbabilityRequirementGroup extends ProbabilityRequirement
   seen: number;
   /** Optional upper bound. Used by Avoid conditions; omitted means no upper bound. */
   maximum?: number;
-}
-
-function choose(n: number, k: number): number {
-  if (k < 0 || k > n) return 0;
-  const smaller = Math.min(k, n - k);
-  let result = 1;
-  for (let i = 1; i <= smaller; i++) result = (result * (n - smaller + i)) / i;
-  return result;
 }
 
 /**

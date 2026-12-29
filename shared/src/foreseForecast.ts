@@ -1,3 +1,4 @@
+import { binomialCoefficient as choose } from "./probability.js";
 import type { Card } from "./api-types.js";
 import { createForeseSetup } from "./foreseSetup.js";
 export const FORESE_NAME = "Forese, Fervid Cantor";
@@ -5,12 +6,6 @@ const BASIC = new Set(["NORM", "FIRE", "WATER", "WIND"]);
 export function isForeseTarget(card: Card): boolean {
   return card.name !== FORESE_NAME && card.types.includes("ALLY") && card.subtypes.includes("RESONATOR") && card.elements.length > 0
     && card.elements.every(e => BASIC.has(e)) && card.cost_reserve !== null && card.cost_reserve <= 3;
-}
-function choose(n: number, k: number): number {
-  if (k < 0 || k > n) return 0;
-  let value = 1;
-  for (let i = 1, r = Math.min(k, n - k); i <= r; i++) value = value * (n - r + i) / i;
-  return value;
 }
 /** Baseline exact access + first-trigger Scavenge, accounting for targets already drawn.
  * Four disjoint categories: Forese, Melody/Harmony, eligible Resonators, other.

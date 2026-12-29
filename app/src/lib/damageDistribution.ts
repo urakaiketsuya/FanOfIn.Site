@@ -1,3 +1,4 @@
+import { binomialCoefficient as choose } from "@gatcg/shared";
 /** One group per kind of physical Main card, even when the card has several combo roles. */
 export interface DamageGroup {
   copies: number;
@@ -32,13 +33,6 @@ export interface DamageContext {
   level?: number;
   scepterAvailable?: boolean;
   materialWither?: number;
-}
-
-function choose(n: number, k: number): number {
-  if (k < 0 || k > n) return 0;
-  let result = 1;
-  for (let i = 1; i <= Math.min(k, n - k); i++) result = result * (n - i + 1) / i;
-  return result;
 }
 
 /** Joint draw distribution, exact unless its state budget requires reported sampling.
@@ -90,7 +84,7 @@ export function damageDistribution(groups: DamageGroup[], deckSize: number, seen
   let sampled = false;
   exact: for (const group of all) {
     let stateCount = 0;
-    const combinations = Array.from({ length: Math.min(group.copies, draws) + 1 }, (_, count) => choose(group.copies, count));
+    const combinations = Array.from({ length: Math.min(group.copies, draws) + 1 }, (_, count) => choose(group.copies, count, "descending"));
     const next = Array.from({ length: draws + 1 }, () => new Map<string, number>());
     for (let drawn = 0; drawn <= Math.min(draws, processed); drawn++) {
       for (const [key, ways] of states[drawn]) {
@@ -143,7 +137,7 @@ export function damageDistribution(groups: DamageGroup[], deckSize: number, seen
     }
     dice.push(distribution);
   }
-  const totalWays = sampled ? SAMPLE_SIZE : choose(deckSize, draws);
+  const totalWays = sampled ? SAMPLE_SIZE : choose(deckSize, draws, "descending");
   const distribution: DamageDistribution = new Map<number, number>();
   if (sampled) distribution.sampleSize = SAMPLE_SIZE;
   for (const [key, ways] of outcomes) {
