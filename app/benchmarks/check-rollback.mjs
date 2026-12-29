@@ -78,16 +78,20 @@ try {
     }, { paged: build === candidate, count: cards.length, date: generatedAt });
     if (label === "baseline") await page.evaluate(() => localStorage.setItem("rollback-sentinel", "draft"));
     assert.equal(await page.evaluate(() => localStorage.getItem("rollback-sentinel")), "draft");
-    await page.close();
     console.log(label, cards.length);
+    if (label === "upgrade") {
+      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+      return page;
+    }
+    await page.close();
   }
 
   await visit("baseline", legacy, false);
-  await visit("upgrade", candidate, false);
+  const page = await visit("upgrade", candidate, false);
   // A temporary worker-script outage with old markup must retain the worker.
   probe = true;
-  const page = await context.newPage();
-  await page.goto(origin + "/cards/");
+  const probeResponse = await page.goto(origin + "/cards/?probe");
+  assert.ok(probeResponse.fromServiceWorker(), "Probe must use the activated worker");
   await Promise.race([scriptUnavailable.promise, new Promise((_, reject) => {
     setTimeout(() => reject(new Error("No worker script probe")), 10000).unref();
   })]);
