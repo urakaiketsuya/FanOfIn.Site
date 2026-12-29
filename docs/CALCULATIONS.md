@@ -2196,6 +2196,8 @@ every other per-deck stat).
 
 ### Direct-damage forecast
 
+The homepage uses the first-player forecast for the three newest tournament lists with distinct champions, ordered by event date, placement, then deck ID. It rotates among complete lists with positive expected upper damage at any checkpoint. Rotation advances at midnight UTC, counted from the newest event’s UTC date so repeated publications of the same results keep the same order. If none qualify, the newest deck remains visible without a forecast.
+
 Deck pages supplement Aggro with an experimental, non-scoring **Direct damage forecast** at 7, 10,
 15, and 20 cards seen. It uses an exact multivariate hypergeometric distribution over the shuffled
 Main Deck: each distinct fixed champion-damage value is a category, non-damage cards are a zero

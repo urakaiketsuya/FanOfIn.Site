@@ -7,13 +7,15 @@ const read = async (name: string) => JSON.parse(await readFile(new URL(`../../..
 test('homepage projection preserves recent deck identities and reviewed family cards without full memberships', async () => {
   const sightings: DeckSightingsData = await read('deck-sightings');
   const taxonomy: ArchetypeTaxonomyData = await read('archetype-taxonomy');
-  const result = await buildHomepage(sightings.sightings, taxonomy, new URL('../../../data', import.meta.url).pathname);
+  const result = buildHomepage(sightings.sightings, taxonomy, await read('deck-card-index'));
   assert.equal(result.decks.length, 3);
   assert.equal(new Set(result.decks.map(d => d.championName)).size, 3);
   assert.equal(result.decks[0].eventDate, sightings.sightings.map(d => d.eventDate).sort().at(-1));
   for (const deck of result.decks) {
     assert.ok(sightings.sightings.some(s => s.deckId === deck.id));
     assert.ok(deck.material.length);
+    assert.ok(deck.main?.length);
+    assert.ok(!("sideboard" in deck));
     assert.ok(deck.to.startsWith('/events/') || deck.to.startsWith('/decks/'));
   }
   for (const family of result.families) {
@@ -25,7 +27,7 @@ test('homepage projection preserves recent deck identities and reviewed family c
 });
 test('empty publication remains an explicit empty homepage', async () => {
   const taxonomy: ArchetypeTaxonomyData = await read('archetype-taxonomy');
-  const result = await buildHomepage([], { ...taxonomy, strategyArchetypes: [] }, '/unused');
+  const result = buildHomepage([], { ...taxonomy, strategyArchetypes: [] }, { cardNames: [], decks: [] });
   assert.deepEqual(result.decks, []);
   assert.deepEqual(result.families, []);
 });
@@ -34,7 +36,7 @@ test('homepage rising highlights preserve the published season comparison and sa
   const { computeChampionTrends } = await import('./championTrends.js');
   const sightings: DeckSightingsData = await read('deck-sightings');
   const taxonomy: ArchetypeTaxonomyData = await read('archetype-taxonomy');
-  const result = await buildHomepage(sightings.sightings, taxonomy, new URL('../../../data', import.meta.url).pathname);
+  const result = buildHomepage(sightings.sightings, taxonomy, await read('deck-card-index'));
   const source = computeChampionTrends(sightings.sightings);
   const expected = source.champions.filter(c => (c.trend === 'rising' || c.trend === 'new') && c.trendDeltaPct! > 0)
     .sort((a, b) => b.trendDeltaPct! - a.trendDeltaPct! || a.championName.localeCompare(b.championName)).slice(0, 2);
@@ -45,6 +47,6 @@ test('homepage rising highlights preserve the published season comparison and sa
     assert.deepEqual(highlight.current, champion.seasons.at(-1));
     assert.equal(highlight.deltaPct, champion.trendDeltaPct);
   }
-  const empty = await buildHomepage([], { ...taxonomy, strategyArchetypes: [] }, '/unused');
+  const empty = buildHomepage([], { ...taxonomy, strategyArchetypes: [] }, { cardNames: [], decks: [] });
   assert.deepEqual(empty.risingChampions, []);
 });

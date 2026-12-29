@@ -237,11 +237,10 @@ export async function buildAnalysis(allBundles: OmnidexEventBundle[]): Promise<v
   );
   await writeFile(path.join(DATA_DIR, "archetype-taxonomy.json"), JSON.stringify(archetypeTaxonomy), "utf-8");
 
-  await writeFile(path.join(DATA_DIR, "homepage.json"), JSON.stringify(await buildHomepage(deckSightings, archetypeTaxonomy, path.dirname(DATA_DIR))), "utf-8");
-
   const achievements = computeAchievements(completed, ctx, ratings, upsets, deckScores, deckSightings);
 
   const { cardNames: deckCardIndexNames, entries: deckCardIndex } = await computeDeckCardIndex(completed, ctx);
+  await writeFile(path.join(DATA_DIR, "homepage.json"), JSON.stringify(buildHomepage(deckSightings, archetypeTaxonomy, { cardNames: deckCardIndexNames, decks: deckCardIndex })), "utf-8");
   await writeFile(
     path.join(DATA_DIR, "deck-card-index.json"),
     JSON.stringify({ generatedAt: new Date().toISOString(), cardNames: deckCardIndexNames, decks: deckCardIndex }),
