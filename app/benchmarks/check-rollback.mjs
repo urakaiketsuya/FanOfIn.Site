@@ -100,6 +100,40 @@ try {
   offline = true;
   await context.setOffline(true);
   await visit("offline restart", candidate, true);
+
+  // Only a reviewed PWA is eligible for operational rollback. The legacy
+  // exercise above is a storage compatibility probe, never a deployment target.
+  if (process.argv[4]) {
+    const cacheKey = dir => {
+      const source = readFileSync(resolve(dir, "sw.js"), "utf8");
+      return "fanofin-shell-" + JSON.parse(source.split("\n")[0].slice("const config = ".length, -1)).version;
+    };
+    for (const target of [resolve(process.argv[4]), candidate]) {
+      offline = false;
+      await context.setOffline(false);
+      const tab = await context.newPage();
+      await tab.goto(origin + "/cards/");
+      const previous = cacheKey(build);
+      build = target;
+      const next = cacheKey(build);
+      assert.notEqual(previous, next);
+      await tab.evaluate(async () => (await navigator.serviceWorker.ready).update());
+      await tab.waitForFunction(async () => (await navigator.serviceWorker.ready).waiting?.state === "installed");
+      assert.ok(await tab.evaluate(key => caches.has(key), previous));
+      await tab.close();
+      offline = true;
+      await context.setOffline(true);
+      const restarted = await context.newPage();
+      await restarted.goto(origin + "/cards/");
+      await restarted.locator("html[data-offline-shell]").waitFor();
+      await restarted.waitForFunction(async ([oldKey, newKey]) => await caches.has(newKey) && !await caches.has(oldKey), [previous, next]);
+      await restarted.waitForFunction(count => [...document.querySelectorAll('[role="status"]')]
+        .some(el => parseInt(el.textContent.replaceAll(",", "")) === count), cards.length);
+      assert.equal(await restarted.evaluate(() => localStorage.getItem("rollback-sentinel")), "draft");
+      await restarted.close();
+      console.log("Offline PWA activation", next, cards.length);
+    }
+  }
 } finally {
   await browser.close();
   server.close();

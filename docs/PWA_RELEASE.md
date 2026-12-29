@@ -90,34 +90,64 @@ origin and manifest ID stable. Avoid deleting personal data or filling a phone.
   alive. Device installation, OS eviction, real storage pressure and rollout with
   different production chunks still need the physical checks above.
 
-## Rollback to the pre-PWA site
+## Operational rollback
 
-Keep a pre-PWA build (tested with `610834303`) and its matching assets.
-From `app`, run the following with Playwright Chromium installed.
+Use the verified PWA archive from the matching workflow run. The original
+pre-PWA client reads unowned New Deck and Quick Buy drafts on shared browsers.
+Its raw data alone exceeds the Pages budget. Never publish that client as a
+rollback or assign those unowned drafts to whoever signs in next.
+
+Before the first release, provision the compatible account Worker and the
+public JSON routes in `deck-edge/wrangler.jsonc`. Test both on isolated hosts
+before enabling them. Leave both compatible services in place through rollback.
+The edge serves legacy JSON requests by streaming decompressed Pages assets
+and passes through to raw files when packed data is missing. The candidate
+also retries a missing packed file on a legacy origin. Already-open tabs
+can still need a reload to obtain new JavaScript chunks.
+
+The rollback action checks out the full pinned revision independently, runs
+the Pages build and size check, tests it against the candidate and retains
+a separate tar and SHA-256 checksum for 30 days. The PR artifact is for
+rehearsal. For a release, preserve the archive, checksum and run ID from the
+corresponding trusted deployment run in restricted release storage before
+expiry. Keep a verified copy available for the entire support window.
+Refresh the pin in the action and packaging script together when the data,
+client or account contract changes. The archive restores its own data snapshot.
+
+1. Download the rollback artifact for the verified release. Check its origin
+   and revision against the trusted workflow run. In a fresh folder run
+   `shasum -a 256 -c pages-*.tar.sha256` and extract the matching tar to an
+   empty staging directory. Reject an unexpected pin, dirty build, expired
+   or missing archive, checksum mismatch or failed rehearsal.
+2. Rehearse on private HTTPS with the same host across transitions. Verify
+   the release identity, account health, event browsing and private drafts
+   with two test users. Verify an installed app can restart offline.
+3. For an authorized rollback, publish the verified extracted directory as
+   one Pages deployment through the protected deployment process. Do not
+   mix in raw data or rebuild old main. Confirm the HTML, worker, manifest,
+   catalog and hashed assets belong to that release. Save drafts, close all
+   tabs and reopen online so the waiting worker can activate. Do not clear
+   browser storage or restore the account database.
+4. Repeat the smoke checks, including a second user on the same device.
+   Re-upgrade using a checked candidate and repeat the online/offline cycle.
+
+### Local verification
+
+The pre-PWA test remains a compatibility probe. It checks IndexedDB recovery,
+a transient 503, worker retirement and restart on a single local origin. To
+include operational rollback, prepare the pinned build in `.rollback-build`
+as in the rollback action, plus the legacy browser baseline described above.
+From `app` run
 
 ```sh
-node benchmarks/check-rollback.mjs /path/to/pre-pwa/app/dist dist
+node --import tsx benchmarks/check-cutover.mjs ../.browser-baseline/app/dist dist ../.rollback-build/app/dist
+node benchmarks/check-rollback.mjs ../.browser-baseline/app/dist dist ../.rollback-build/app/dist
 ```
 
-The test switches builds on one local origin without clearing browser storage.
-It serves the candidate's JSON catalog to both builds so a changed publication
-date cannot hide a stale marker. It checks the rendered total, IndexedDB layout,
-worker control and local storage across upgrade, rollback, legacy restart,
-re-upgrade and offline restart. A simulated 503 must keep the worker registered.
-
-For rollback, restore the legacy HTML, assets and `/data/card-catalog.json`
-together. Ensure `/sw.js` returns 404 or 410 without an SPA fallback. The
-compatibility worker retires on a successful online navigation to the legacy
-shell after confirming the missing script. Close existing tabs after saving
-drafts and reopen online. Verify the full catalog and absence of a controller.
-An offline device needs to reconnect to receive the rollback. Older workers
-without this compatibility code cannot retire themselves this way.
-
-The legacy app rebuilds its UUID store because packing cards removes its
-publication marker atomically. The next PWA install repacks those rows even
-for the same publication date. Leave site data intact. The next worker
-activation prunes obsolete shells. Keep the separately deployed account API
-compatible with both clients throughout the rollout.
+The first command exercises old and new clients against both data formats,
+then checks New Deck and Quick Buy ownership through rollback and re-upgrade.
+The second checks waiting workers, shell rotation and offline startup. Both
+use disposable profiles. Neither publishes a site.
 
 ## Pages artifact budget
 
@@ -136,5 +166,5 @@ bootstrap, the manifest and the three legacy smoke probes remain plain JSON.
 
 Deploy the compatible account Worker first. It accepts both formats during
 rollout and rollback. Leave it in place if reverting Pages. Reload older open
-tabs to pick up the new asset paths. Direct consumers of the affected static
-JSON files must switch to the packed URLs and gzip decoding.
+tabs to pick up the new asset paths. Legacy JSON consumers require the compatibility routes while the underlying
+Pages files are packed.

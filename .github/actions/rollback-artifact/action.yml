@@ -1,0 +1,35 @@
+name: Verify rollback artifact
+description: Build and retain a private-draft compatible Pages fallback before releasing the candidate
+runs:
+  using: composite
+  steps:
+    - name: Check out the reviewed fallback
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: 9da67c1a93751e79e3c84c3f9ba8e6181ea381c2
+        path: .rollback-build
+        persist-credentials: false
+    - name: Build the pinned site independently with its own lockfile and data
+      shell: bash
+      working-directory: .rollback-build
+      run: |
+        npm ci
+        npm run build --workspace=app
+        node scripts/write-release-metadata.mjs
+        node scripts/check-pages-size.mjs
+    - name: Check mixed deployments, draft privacy and offline rollback
+      working-directory: app
+      shell: bash
+      run: |
+        node --import tsx benchmarks/check-cutover.mjs ../.browser-baseline/app/dist dist ../.rollback-build/app/dist
+        node benchmarks/check-rollback.mjs ../.browser-baseline/app/dist dist ../.rollback-build/app/dist
+    - name: Seal the verified fallback
+      shell: bash
+      run: node scripts/package-rollback.mjs
+    - name: Preserve rollback separately from the Pages deployment
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: rollback-${{ github.sha }}-${{ github.run_attempt }}
+        path: dist/rollback/*
+        if-no-files-found: error
+        retention-days: 30

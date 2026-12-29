@@ -33,3 +33,23 @@ test("Pages build and browser agree on packed and plain assets", async t => {
   writeFileSync(join(dist, "data/analysis/deck-details/12.json.bin"), "damaged");
   await assert.rejects((await fetchPublished("/data/analysis/deck-details/12.json", {}, true)).json());
 });
+
+test("packed clients retry missing assets on legacy hosts and preserve fetch options", async t => {
+  const calls: string[] = [];
+  const init = { signal: new AbortController().signal, cache: "no-cache" as const };
+  const path = "/data/omnidex/browse.json";
+  let status = 404;
+  t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    calls.push(url);
+    assert.equal(options, init);
+    return url === path ? Response.json({ events: [1] }) : new Response(null, { status });
+  });
+  for (status of [404, 410]) {
+    assert.deepEqual(await (await fetchPublished(path, init, true)).json(), { events: [1] });
+    assert.deepEqual(calls.splice(0), [path + ".bin", path]);
+  }
+  for (status of [403, 503]) {
+    assert.equal((await fetchPublished(path, init, true)).status, status);
+    assert.deepEqual(calls.splice(0), [path + ".bin"]);
+  }
+});
