@@ -4,16 +4,14 @@ import CardArtTile from "../components/CardArtTile";
 import DeckPreviewCard from "../components/DeckPreviewCard";
 import PublishedSourceStatus from "../components/PublishedSourceStatus";
 import { useChampionCardImages } from "../features/players/useChampionCardImages";
-import { usePublishedData, usePublishedDataStatus } from "../lib/sync/usePublishedData";
+import { usePublishedDataStatus } from "../lib/sync/usePublishedData";
 
-export function HomeFeaturedDeck() {
-  const data = usePublishedData<HomepageData>("analysis-homepage", "/data/analysis/homepage.json");
+export function HomeFeaturedDeck({ deck, loaded }: { deck?: HomepageData["decks"][number]; loaded: boolean }) {
   const status = usePublishedDataStatus("analysis-homepage", "/data/analysis/homepage.json");
-  const deck = data?.decks[0];
   return <section aria-labelledby="featured-deck-heading" className="min-w-0">
     <h2 id="featured-deck-heading" className="mb-3 text-xs font-semibold uppercase tracking-widest text-ctp-subtext1">Tournament spotlight</h2>
-    <PublishedSourceStatus label="Tournament spotlight" status={status} hasData={!!data} />
-    {deck ? <DeckPreviewCard presentation="cover" model={{ id: deck.id, title: deck.championName, archetypeLabel: deck.archetype, championName: deck.championName, decklist: null, materialPreview: deck.material, source: { kind: "event", label: "Tournament" }, metadata: <><p className="font-semibold text-ctp-text">{deck.placement ? `#${deck.placement} · ` : ""}{deck.eventName}</p><p>{new Date(deck.eventDate).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" })}</p></> }} view={{ to: deck.to }} /> : data && <p className="text-sm text-ctp-subtext1">Tournament decks are on the way.</p>}
+    <PublishedSourceStatus label="Tournament spotlight" status={status} hasData={loaded} />
+    {deck ? <DeckPreviewCard presentation="cover" model={{ id: deck.id, title: deck.championName, archetypeLabel: deck.archetype, championName: deck.championName, decklist: null, materialPreview: deck.material, source: { kind: "event", label: "Tournament" }, metadata: <><p className="font-semibold text-ctp-text">{deck.placement ? `#${deck.placement} · ` : ""}{deck.eventName}</p><p>{new Date(deck.eventDate).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" })}</p></> }} view={{ to: deck.to }} /> : loaded && <p className="text-sm text-ctp-subtext1">Tournament decks are on the way.</p>}
   </section>;
 }
 

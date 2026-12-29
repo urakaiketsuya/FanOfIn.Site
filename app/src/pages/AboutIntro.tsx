@@ -1,5 +1,9 @@
 import "./HomeMotion.css";
-import type { AccountUser } from "@gatcg/shared";
+import { useEffect, useMemo, useState } from "react";
+import { usePublishedData } from "../lib/sync/usePublishedData";
+import { useCardsByNames } from "../features/events/useCardsByNames";
+import { DAY_MS, homeSpotlight } from "./homeSpotlight";
+import type { AccountUser, HomepageData } from "@gatcg/shared";
 import { Link } from "react-router-dom";
 import HomeTools from "./HomeTools";
 import HomeDamageForecast from "./HomeDamageForecast";
@@ -11,6 +15,17 @@ import { HomeFeaturedDeck } from "./HomeTournamentHighlights";
 const homeLinkClass = "inline-flex min-h-12 items-center rounded-lg px-3 text-sm font-semibold text-ctp-blue hover:bg-ctp-surface0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue";
 
 export default function AboutIntro({ user }: { user: AccountUser | null }) {
+  const data = usePublishedData<HomepageData>("analysis-homepage", "/data/analysis/homepage.json", true, true);
+  const cards = useCardsByNames(data?.decks.flatMap(deck => [
+    ...(deck.main ?? []).map(line => line.name), ...deck.material.map(line => line.card),
+  ]) ?? []);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setNow(Date.now()), DAY_MS - Date.now() % DAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [now]);
+  const spotlight = useMemo(() => homeSpotlight(data?.decks ?? [], cards, now), [data, cards, now]);
+
   return <div data-component="About">
     <section className="home-hero border-b border-ctp-surface0 px-4 py-8 sm:px-8 sm:py-12">
       <div className="mx-auto max-w-5xl">
@@ -30,13 +45,13 @@ export default function AboutIntro({ user }: { user: AccountUser | null }) {
           <Link to="/deck-analysis" className={homeLinkClass}>Deck report →</Link>
         </nav>
         </div>
-        <HomeFeaturedDeck />
+        <HomeFeaturedDeck deck={spotlight?.deck ?? data?.decks[0]} loaded={!!data} />
         </div>
       </div>
     </section>
     <HomeTools />
-    <div className="mx-auto grid max-w-5xl gap-8 px-4 py-8 sm:px-8 sm:py-10 lg:grid-cols-2">
-      <HomeDamageForecast />
+    <div className={`mx-auto grid gap-8 px-4 py-8 sm:px-8 sm:py-10 ${spotlight ? "max-w-5xl lg:grid-cols-2" : "max-w-xl"}`}>
+      {spotlight && <HomeDamageForecast key={spotlight.deck.id} spotlight={spotlight} cards={cards} />}
       <HomeMatchRecaps />
     </div>
     <HomeDiscovery />
