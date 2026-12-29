@@ -1,6 +1,7 @@
 import "./HomeMotion.css";
 import type { AccountUser } from "@gatcg/shared";
 import { Link } from "react-router-dom";
+import HomeTools from "./HomeTools";
 import HomeDamageForecast from "./HomeDamageForecast";
 import HomeDiscovery from "./HomeDiscovery";
 import HomeMatchRecaps from "./HomeMatchRecaps";
@@ -18,7 +19,7 @@ export default function AboutIntro({ user }: { user: AccountUser | null }) {
         <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-widest text-ctp-subtext0">Grand Archive · Fan of Insight</p>
         <h1 className="mt-3 max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">Your next deck starts <span className="text-ctp-blue">with insight.</span></h1>
-        <p className="mt-4 max-w-2xl text-base text-ctp-subtext1">Explore tournament decks, catch up on match recaps, and see how your deck performs.</p>
+        <p className="mt-4 max-w-2xl text-base text-ctp-subtext1">Find tournament lists, test your opening hands, and track your matches.</p>
         <nav aria-label="Start here" className="mt-6 flex flex-wrap gap-3">
           <Link to="/decks" className="inline-flex min-h-12 items-center rounded-lg bg-ctp-blue px-5 font-semibold text-ctp-base hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">Explore decks →</Link>
           <Link to="/deck-builder" className="inline-flex min-h-12 items-center rounded-lg border border-ctp-surface1 px-5 font-semibold hover:border-ctp-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">Build a deck</Link>
@@ -33,9 +34,10 @@ export default function AboutIntro({ user }: { user: AccountUser | null }) {
         </div>
       </div>
     </section>
+    <HomeTools />
     <div className="mx-auto grid max-w-5xl gap-8 px-4 py-8 sm:px-8 sm:py-10 lg:grid-cols-2">
-      <HomeMatchRecaps />
       <HomeDamageForecast />
+      <HomeMatchRecaps />
     </div>
     <HomeDiscovery />
     <nav aria-label="More from Fan of Insight" className="mx-auto flex max-w-5xl flex-wrap gap-2 border-t border-ctp-surface0 px-4 py-6">
