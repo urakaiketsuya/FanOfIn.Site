@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Card } from "@gatcg/shared";
 import { withSpoilerCards } from "../../lib/spoilerCatalog";
 import { db } from "../../lib/db";
+import { parseEntryCard } from "./parseEntryCard";
 import { gatcgApi } from "../../lib/api/client";
 
 interface CardState {
@@ -12,9 +13,14 @@ interface CardState {
 
 /** Local cache first (instant, offline-capable); falls back to the network for cards the sync hasn't reached yet. */
 export function useCard(slug: string): CardState {
+  const entry = useMemo(() => parseEntryCard(
+    typeof document === "undefined" ? null : document.getElementById("card-entry-data")?.textContent,
+    slug,
+  ), [slug]);
   const [state, setState] = useState<CardState>({ card: undefined, loading: true, error: null });
 
   useEffect(() => {
+    if (entry) return;
     let cancelled = false;
     setState({ card: undefined, loading: true, error: null });
 
@@ -38,7 +44,7 @@ export function useCard(slug: string): CardState {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, entry]);
 
-  return state;
+  return entry ? { card: entry, loading: false, error: null } : state;
 }
