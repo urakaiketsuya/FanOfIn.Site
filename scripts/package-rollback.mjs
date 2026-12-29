@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 
 // Rotate only after the replacement passes both rollback and account-isolation tests.
-const pinned = "$(git rev-parse 9da67c1a9)";
+const pinned = "9da67c1a93751e79e3c84c3f9ba8e6181ea381c2";
 const site = resolve(".rollback-build/app/dist");
 const read = path => readFileSync(resolve(site, path));
 const metadata = JSON.parse(read("release.json"));
@@ -23,7 +23,7 @@ const output = resolve("dist/rollback");
 mkdirSync(output, { recursive: true });
 const name = "pages-" + pinned + ".tar";
 const archive = resolve(output, name);
-execFileSync("tar", ["--format=gnu", "-cf", archive, "-C", site, "."], {
+execFileSync("tar", ["-cf", archive, "-C", site, "."], {
   env: { ...process.env, COPYFILE_DISABLE: "1" },
 });
 const bytes = statSync(archive).size;
