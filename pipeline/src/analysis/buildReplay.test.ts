@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { availableCopies, contrast, partition, replay, packages, type Row, type Report } from "./buildReplay.js";
+import { availableCopies, contrast, partition, replay, packages, followUp, replacementSeason, redistribute, type Row, type Report } from "./buildReplay.js";
 
 function lists(n:number, hits:number, season=1): Row[] {
   return Array.from({length:n},(_,i) => ({
@@ -53,4 +53,37 @@ test("different Spirits alone do not prevent a merge, historical and unsupported
   report.pairs[0].decision = "succession";
   report.pairs[0].contemporary = [];
   assert.deepEqual(run(),[]);
+});
+
+test("convergence needs multiple shared later seasons with independent support and no renewed gap", () => {
+  const a = [...lists(20,0,1),...lists(10,9,2),...lists(10,8,3)];
+  const b = [...lists(20,20,1),...lists(10,10,2),...lists(10,9,3)];
+  assert.equal(followUp(a,b,[0],1,"")?.converged,true);
+  assert.equal(followUp(a,b,[0],2,""),null);
+  assert.equal(followUp(a,b,[0],1,"2026-01-01"),null);
+  assert.equal(followUp([...a,...lists(10,0,4)],[...b,...lists(10,9,4)],[0],1,"")?.converged,false);
+  assert.equal(followUp(a.map(r => ({...r,player:1})),b,[0],1,""),null);
+});
+
+test("a functional replacement needs an observed transition and adoption by the peer", () => {
+  const before = lists(25,25,1), after = lists(25,0,2);
+  for (const r of before) r.present.delete(1);
+  assert.equal(replacementSeason([...before,...after],after,0,1,""),2);
+  assert.equal(replacementSeason(after,after,0,1,""),null);
+  assert.equal(replacementSeason([...before,...after],lists(25,25,2),0,1,""),null);
+  assert.equal(replacementSeason([...before,...after],after,0,1,"2026-01-01"),null);
+});
+
+test("two positive plans route exclusive lists and hold hybrids, unsupported seasons and neither", () => {
+  const own = {names:["A"],ids:[0],release:""}, other = {names:["B"],ids:[1],release:""};
+  const rows = lists(44,21);
+  for (const r of rows.slice(0,20)) r.present.delete(1);
+  rows[21].present.clear();
+  rows[22].season = 2;
+  rows[23].day = "2023-01-01";
+  const result = redistribute(rows,lists(30,0),own,{...other,release:"2024-01-01"})!;
+  assert.deepEqual([result.retain,result.move,result.held],[20,20,4]);
+  assert.deepEqual(result.votes.slice(20,24).map(v => v.action),["hybrid","neither","unsupported","unavailable"]);
+  assert.equal(redistribute(rows,lists(30,20),own,other),null);
+  assert.equal(redistribute(rows.slice(5),lists(30,0),own,other),null);
 });
