@@ -1,3 +1,5 @@
+import { membershipReport } from "./membership-report.js";
+import { membership } from "../src/analysis/membershipReplay.js";
 /** Read-only shadow analysis. Run from the repository root with node --import tsx pipeline/scripts/replay-builds.ts. */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -130,7 +132,9 @@ if (first || second) {
 }
 const pct = (x:number) => Math.round(x*1000)/10 + "%";
 const name = (id:string) => builds.get(id)!.name;
-if (process.argv.includes("--json")) {
+if (process.argv.includes("--membership")) {
+  membershipReport(report,membership(report,result,rows,cards),results,new Map(clusters.map(c=>[c.id,c.deckCount])));
+} else if (process.argv.includes("--json")) {
   console.log(JSON.stringify({ ...result, generatedAt:report.generatedAt, builds:rows.size, missing, validation:results.map(({g,...r}) => r),removed,agreed }));
 } else {
   console.log("# Build consolidation replay\n");

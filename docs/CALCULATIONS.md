@@ -8719,3 +8719,86 @@ Silvie builds. The fourth lacks supported overlap with two peers and falls
 below 50% similarity with one of them. Among the current lists, one Merlin
 and 54 Fire Lorraine appearances remain unresolved. No production build,
 identifier or redirect depends on these recommendations.
+
+## Offline membership comparison
+
+This optional second pass consumes the original pair replay without modifying
+the taxonomy, published reports or app. From the repository root run
+
+```sh
+node --import tsx pipeline/scripts/replay-builds.ts --membership
+node --import tsx pipeline/scripts/replay-builds.ts --membership --csv
+node --import tsx pipeline/scripts/replay-builds.ts --membership --json
+```
+
+Use the same REPLAY_ANALYSIS_DIR procedure above for the first round.
+[December 6](BUILD_MEMBERSHIP_ORIGINAL.md) and [December 23](BUILD_MEMBERSHIP.md)
+use their own decklists and candidate memberships. The [CSV](BUILD_MEMBERSHIP.csv)
+contains all transfers plus explicit retention and hold decisions. JSON includes
+the entire Standard ledger and counts for every ID. Group numbers are local to
+each snapshot. The previous reports document the earlier scoring pass.
+
+### Decision rules
+
+1. Inspect persistent cores of at least three cards shared by every pair in
+   a proposed group. Require at least 98% joint inclusion in each build
+   (minimum 20 eligible appearances), and at most 20% among at least 100
+   other classified appearances for the same champion across elements. Count
+   only lists on or after the last component release. This can overcome a
+   score or overlap hold, never an observed package separation.
+2. The additional package registry in membershipReplay.ts distinguishes
+   strategy packages, supporting variants and shared cores. Require 20 lists,
+   five pilots and three events per side after release in a shared supported
+   season. Strategy differences of at least 35 percentage points block a
+   merge. Supporting differences at that threshold remain visible. An outside
+   pair requires a shared core at 85% or more on both sides plus prior replay
+   eligibility. Merges require every pair to pass.
+3. Inspect centers with two plausible neighbors separated by persistent,
+   opposing packages. Across their shared separation seasons require each
+   exclusive subset to have at least 20 appearances and 15% of the center.
+   Block all merges touching such a center. Multiple witnesses can describe
+   the same rows and must not be added together.
+4. For hybrids, mask the four Sword signatures and reported Spirit identities.
+   Compare weighted Jaccard on main copies and unit material presence to
+   exclusive references from the same season. Exclude the pilot and take
+   the mean of the five closest distinct pilots per side. Require a margin
+   above 0.05 in the same direction both for the season and within 30 days
+   either side of the event. Positive margins favor Ensoul (left), negative
+   favor Ascension (right). Hold close calls, sparse samples and lists with
+   neither package. For an otherwise unsupported split, require the positive
+   package, exactly one anchor with at least 95% adoption among 20 or more
+   same-season appearances and a masked margin above 0.05 comparing lists
+   with and without the package inside that anchor. No inference from absence.
+5. Retain the largest Standard cluster's ID in each merge (ID order breaks
+   ties), resolving any transfers to that final destination. A held deck
+   remains in its original cluster. Do not issue redirects or reassign
+   appearances outside the scored Standard population. Snapshot tests check
+   review labels only after simulation. The review examples supplied the
+   package registry and thresholds, so agreement is descriptive.
+
+### Review of proposed membership
+
+The first round now matches 20 of 22 decisions. Among the nine refreshed cases,
+seven match, one is partial (Fire Lorraine) and one is deferred (Wind Guo Jia).
+The six additional pair decisions agree with the follow-up review. Count the
+14 repeated cases separately. The two historical disagreements and mixed-list
+reviews revisit existing cases rather than adding independent observations.
+
+- Fire Silvie retains the oldest entry. Its shared trio also occurs in 1,993
+  of 2,309 other Silvie lists, mostly in other elements. This is a conservative
+  champion-wide check. An element-only comparison has too few other Fire lists.
+- Wind Guo Jia's 2wu9wb has sizable exclusive subsets matching both incompatible
+  neighbors. This suspends the previously proposed merge with ecyfx.
+- Fire Rai still lacks a shared supported season. No additional reduction was
+  assumed for that pair in the 342 estimate.
+- The two additional whole-build merges and the completed Merlin split remove
+  three entries from the prior 346 projection. Holding Wind Guo Jia adds one
+  back. The resulting 344 is a Standard-only scenario.
+- The previous 55 holds now comprise 31 resolved decisions and 24 holds.
+  Deck 32068:376 has the Ascension package and a positive masked margin.
+  Both incomplete Lorraine lists remain held, including the previously
+  provisional 35554:14420. No decision is forced by the desired total.
+- Seven of the 16 emptied Standard IDs still own 46 appearances outside
+  this analysis. Keeping those assignments untouched leaves 351 IDs in use
+  across all formats. In particular, the split source vkxs7e still has one
+  excluded appearance and two Standard destinations.
