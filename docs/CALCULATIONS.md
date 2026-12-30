@@ -8746,6 +8746,12 @@ each snapshot. The previous reports document the earlier scoring pass.
    other classified appearances for the same champion across elements. Count
    only lists on or after the last component release. This can overcome a
    score or overlap hold, never an observed package separation.
+   For the reviewed Limitless Slime, Slime Eruption and Storm Slime core,
+   also test Creative Shock and Cremation Ritual jointly on the same Fire
+   champion printing and path. Require the original 98% within-build core,
+   all five in at least 90% of each build, the same outside limit for the
+   five cards and a shared season with Red Slime and Escape the Wreckage in
+   at least half of two builds (20 or more appearances each).
 2. The additional package registry in membershipReplay.ts distinguishes
    strategy packages, supporting variants and shared cores. Require 20 lists,
    five pilots and three events per side after release in a shared supported
@@ -8764,7 +8770,13 @@ each snapshot. The previous reports document the earlier scoring pass.
    the mean of the five closest distinct pilots per side. Require a margin
    above 0.05 in the same direction both for the season and within 30 days
    either side of the event. Positive margins favor Ensoul (left), negative
-   favor Ascension (right). Hold close calls, sparse samples and lists with
+   favor Ascension (right). For undecided hybrids only, retain Ensoul when
+   Carnwennan, Shrouded Edge or Arondight, Azure Blade is present and either
+   sword occurs in at least 60% of Ensoul and at most 5% of Ascension lists
+   in both windows, excluding the pilot with five other pilots per side.
+   Report support packages with 20 or more hits on either exclusive side
+   by shared calendar month with five pilots per side. These counts do not
+   assign decks. Hold remaining close calls, sparse samples and lists with
    neither package. For an otherwise unsupported split, require the positive
    package, exactly one anchor with at least 95% adoption among 20 or more
    same-season appearances and a masked margin above 0.05 comparing lists
@@ -8778,27 +8790,28 @@ each snapshot. The previous reports document the earlier scoring pass.
 
 ### Review of proposed membership
 
-The first round now matches 20 of 22 decisions. Among the nine refreshed cases,
-seven match, one is partial (Fire Lorraine) and one is deferred (Wind Guo Jia).
-The six additional pair decisions agree with the follow-up review. Count the
-14 repeated cases separately. The two historical disagreements and mixed-list
-reviews revisit existing cases rather than adding independent observations.
+The first round matches 21 of 22 decisions. Among the nine refreshed cases,
+seven match, one is partial (Fire Lorraine) and one differs from the initial
+review (Wind Guo Jia). The six additional pair decisions agree with the
+follow-up review. The 14 carryovers repeat earlier cases.
 
-- Fire Silvie retains the oldest entry. Its shared trio also occurs in 1,993
-  of 2,309 other Silvie lists, mostly in other elements. This is a conservative
-  champion-wide check. An element-only comparison has too few other Fire lists.
-- Wind Guo Jia's 2wu9wb has sizable exclusive subsets matching both incompatible
-  neighbors. This suspends the previously proposed merge with ecyfx.
-- Fire Rai still lacks a shared supported season. No additional reduction was
-  assumed for that pair in the 342 estimate.
-- The two additional whole-build merges and the completed Merlin split remove
-  three entries from the prior 346 projection. Holding Wind Guo Jia adds one
-  back. The resulting 344 is a Standard-only scenario.
-- The previous 55 holds now comprise 31 resolved decisions and 24 holds.
-  Deck 32068:376 has the Ascension package and a positive masked margin.
-  Both incomplete Lorraine lists remain held, including the previously
-  provisional 35554:14420. No decision is forced by the desired total.
-- Seven of the 16 emptied Standard IDs still own 46 appearances outside
-  this analysis. Keeping those assignments untouched leaves 351 IDs in use
-  across all formats. In particular, the split source vkxs7e still has one
-  excluded appearance and two Standard destinations.
+- Fire Silvie combines 294 historical appearances with 1,048 others.
+  The five-card package occurs in 1,252 of 1,342 appearances and 26 of
+  2,309 outside the group. This supports continuity across seasons but
+  does not distinguish every Fire variant. The separate 27-list build
+  accounts for 25 of the 26 outside hits and remains outside the merge.
+- Wind Guo Jia stays separate as recommended on re-review. Fatestone of
+  Heaven, Reclaim and Benediction Angel appear together in 255 of 491
+  center lists versus 0 of 56 and 8 of 82 neighboring lists in season 7.
+  The original merge label remains visible for comparison.
+- Fire Rai still lacks a shared supported season. Keep the two IDs.
+- Eight of 24 Lorraine holds gain supporting sword evidence for retention.
+  The 14 other hybrids and two incomplete lists remain unresolved. The
+  354 outbound Lorraine assignments are unchanged. Rile the Abyss with
+  Evercurrent Raider appeared in all 15 August Ascension references and
+  none of the 149 October references.
+- Relative to the previous simulation the only new transfers are the 294
+  historical Silvie appearances. The projection falls from 344 to 343
+  Standard builds. Seven of the 17 emptied IDs retain 46 excluded
+  appearances, leaving 350 IDs in use across formats. The split source
+  vkxs7e retains one excluded appearance and has two Standard destinations.

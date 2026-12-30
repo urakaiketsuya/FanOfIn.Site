@@ -2,7 +2,7 @@
 
 Standard through 2026-12-06 · 330 builds · 3940 pairs · 47152 classified appearances.
 
-The simulation leaves 315 Standard builds. 2180 appearances change IDs. 0 uncertain appearances stay at their source. No published IDs change.
+The simulation leaves 314 Standard builds. 2472 appearances change IDs. 0 uncertain appearances stay at their source. No published IDs change.
 
 The largest Standard member supplies each merged ID. The comparison excludes 1193 other appearances. A zero below means empty in Standard only.
 
@@ -12,12 +12,13 @@ The largest Standard member supplies each merged ID. The comparison excludes 119
 |---|---|---:|---:|---:|---|
 | zwvyrd | Tristan — Calming Breeze / Purifying Thurible | 1582 | 2317 | 28 | — |
 | 1dqf0hl | Merlin — Three of Hearts / Cheshire Cat, Impish Grin | 1042 | 1082 | 0 | — |
-| 6g51xi | Silvie — Baby Gray Slime / Ghastly Slime | 736 | 873 | 10 | — |
+| 6g51xi | Silvie — Baby Gray Slime / Ghastly Slime | 736 | 1165 | 10 | — |
 | 11bse2z | Tristan — Zephyr / Grand Crusader's Ring | 735 | 0 | 3 | 735 → zwvyrd |
 | 17p29c0 | Arisanna — Nullifying Lantern / Lunar Seer | 626 | 898 | 33 | — |
 | 1egrq8k | Lorraine — Flame Sweep / Flame-Rune Swordsman | 431 | 506 | 36 | — |
 | 4kaauv | Merlin — Reprogram / Three of Hearts | 476 | 526 | 1 | — |
 | 98sn27 | Arisanna — Nascent Barrier / Calming Breeze | 411 | 525 | 9 | — |
+| 1du7lgw | Silvie — Baby Gray Slime / Escape the Wreckage | 292 | 0 | 0 | 292 → 6g51xi |
 | 1lpfm3r | Diao Chan — Ignis Deus / Fiery Interference | 384 | 741 | 9 | — |
 | himcq0 | Diao Chan — Ignis Deus / Spark Alight | 357 | 0 | 21 | 357 → 1lpfm3r |
 | eadmf7 | Arisanna — Backup Charger / Indolent Leisure | 224 | 0 | 0 | 224 → 17p29c0 |
@@ -48,7 +49,7 @@ All means combine the whole group. A list of IDs means combine only those member
 | 1 | original | 11bse2z zwvyrd | all | all | matches |
 | 2 | original | 72wgxs h2ttob | keep | keep | matches |
 | 3 | original | 1dqf0hl 4kaauv vkxs7e | split vkxs7e | split vkxs7e | matches |
-| 4 | original | 1du7lgw 4l6gz0 6g51xi pqxw54 | all | 4l6gz0 6g51xi pqxw54 | differs |
+| 4 | original | 1du7lgw 4l6gz0 6g51xi pqxw54 | all | all | matches |
 | 5 | original | 1urzysc obqsu7 | keep | keep | matches |
 | 6 | original | 10fa4gt 11rf3yu 6u1nco | keep | keep | matches |
 | 7 | original | 17p29c0 eadmf7 txhuxc | all | all | matches |
@@ -85,6 +86,7 @@ Counts give joint adoption in the shared season in left and right order. A suppo
 - 11bse2z zwvyrd — Incapacitate + Surveil the Winds + Shadowstrike 726/735, 1572/1582 within the candidate group and 1722/2286 in other classified lists for this champion. No override.
 - 72wgxs h2ttob — Gleaming Cut + Lightweaver's Assault + Luxem Sight 269/269, 1042/1042 within the candidate group and 884/2280 in other classified lists for this champion. No override.
 - 1du7lgw 4l6gz0 6g51xi pqxw54 — Limitless Slime + Slime Eruption + Storm Slime 292/292, 71/71, 736/736, 66/66 within the candidate group and 1966/2257 in other classified lists for this champion. No override.
+- 1du7lgw 4l6gz0 6g51xi pqxw54 — Limitless Slime + Slime Eruption + Storm Slime + Creative Shock + Cremation Ritual 282/292, 71/71, 695/736, 66/66 within the candidate group and 26/2257 in other classified lists for this champion. Eligible for override.
 - 1du7lgw 4l6gz0 6g51xi pqxw54 — Limitless Slime + Storm Slime + Ethereal Slime 289/292, 71/71, 727/736, 66/66 within the candidate group and 2191/2257 in other classified lists for this champion. No override.
 - 1urzysc obqsu7 — Blazing Throw + Vermilion Decree + Heated Vengeance + Searing Truth + Fabled Ruby Fatestone 110/111, 53/54 within the candidate group and 1491/6489 in other classified lists for this champion. No override.
 - 1urzysc obqsu7 — Heated Vengeance + Searing Truth + Fabled Ruby Fatestone 110/111, 54/54 within the candidate group and 1576/6489 in other classified lists for this champion. No override.
@@ -97,10 +99,11 @@ Counts give joint adoption in the shared season in left and right order. A suppo
 - 1f4pj19 sirzpy — Arcane Blast + Arcane Sight + Spellshield: Arcane 58/59, 291/291 within the candidate group and 634/641 in other classified lists for this champion. No override.
 - 1ff9ke9 y58r4y — Creative Shock + Enrage + Mend Flesh 34/34, 39/39 within the candidate group and 590/1111 in other classified lists for this champion. No override.
 - 1ff9ke9 y58r4y — Enrage + Mend Flesh + Hemorrhaging Rend 34/34, 39/39 within the candidate group and 840/1111 in other classified lists for this champion. No override.
+- S3 Red Slime + Escape the Wreckage in group order — 100/120, 0/0, 20/39, 2/2.
 
 ## Assignment reasons
 
-- unchanged — 44972
-- merge — 2090
+- unchanged — 44680
+- merge — 2382
 - split — 89
 - positive signature — 1
