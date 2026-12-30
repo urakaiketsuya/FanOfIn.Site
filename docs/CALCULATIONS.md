@@ -1129,19 +1129,26 @@ conditioning instead of ranking.
 
 ## Card-page win-rate synergy (`app/src/features/cards/useCardSynergy.ts`)
 
-A card's own detail page already had "Most used with" (`useCardCombination.ts` — ranked by raw
-co-occurrence count, split into Main/Material/Sideboard). This is a different question, asked
-directly by the user: not "what's commonly played alongside this card" but "does *also* running a
-given other card correlate with actually winning more" — a real win-rate interaction, not just
-popularity. Reuses `computeCardImpactEntries` a fourth time (general Card Impact, matchup Card
-Impact, Guided Deck Builder — see above), this time scoped globally: the population is simply every
-deck containing the page's card, with outcomes centered within each Champion population before the
-with/without calculation. This removes the most direct Champion/archetype baseline confound: a
-material Champion card should not rank merely because that Champion's decks win more overall.
-Candidates are every other card seen in the population, and only positive adjusted lift is shown.
-The card itself never appears in its own results without
-special-casing — every row in the population already contains it, so its "without" bucket is always
-empty and automatically fails the minimum-sample gate.
+Works With counts distinct deck sightings containing the viewed card and a partner in any
+section. Inclusion divides by all sightings of the viewed card, even when an outcome is missing.
+Most played sorts by this count. Each card has one row across all sections and interactions.
+
+By default, hide statistical candidates present in at least 20% of indexed decks and all Champion
+cards (including Spirits). Also hide a partner when at least 90% of its shared sightings come
+from Champions for which it appears in at least 90% of all lists (minimum 20 lists per Champion).
+Unknown Champions do not contribute to this threshold. Show staples restores these candidates.
+Explicit interactions remain eligible throughout. Filtering never changes the deck population.
+
+For win-rate lift, join outcomes by deckId. Within the viewed card's population subtract each
+Champion's mean deck win rate and add the population mean. Use the standard Card Impact difference
+of means with and without the partner, each shrunk toward the population mean with weight 10.
+Require at least five observations on each side. The lift view shows the top 15 positive
+associations after filtering. The detailed averages precede shrinkage.
+
+Recommended orders observed interactions first, then positive lifts, other partners with at
+least five shared decks, and unobserved interactions. Break ties by shared decks then name.
+Interactions includes directional rules-text matches regardless of deck counts. Compare opens
+the individual card statistics table, which uses its own Main and Material population.
 
 ## Same effect shape (`app/src/lib/cardSimilarity.ts`, `useSimilarCards.ts`)
 
@@ -1195,22 +1202,55 @@ genuinely new effect template (not just a token/tribal/named-reference relations
 look. The card detail page shows these as a separate "Same core effect" tier beneath exact-template
 matches, so the broader comparison is visible without presenting it as identical rules text.
 
-**Layered card-page discovery**: the card page presents these relationships as three explicitly
-different filters. **Text** is the existing full-template plus type/subtype match. **Mechanic** is
-the existing identical core-effect match after a conditional bonus is removed. **Concept** is a
-broader discovery aid based only on explicit phrases in printed effect text (currently draw,
-damage, recover, banish, negate, glimpse, memory, graveyard, token creation, adding counters, cost
-reduction, materialize, power increases, and protection). A concept result normally needs two
-shared concepts; a card with only one detected concept may match another card of the same broad
-card type. Exact and core matches are removed from this tier. Concept matches are therefore leads
-to read, not claims that cards are functionally interchangeable, and the UI says so directly.
+**Similar Cards** shows disjoint text, core effect and mechanic results. The mechanic tier
+requires a shared input or trigger plus a shared outcome in a linked clause. For example,
+Planted Explosive matches Radiating Assault (Prepare changes damage), then Luminous Quartz
+(counter removal pays for damage), then traps spending preparation for free activation.
+A damage spell alone does not match. The parser covers selected printed patterns only
+(see `app/src/lib/cardMechanics.ts`). Budget replacement role search retains its separate
+broader concept matching.
+
+The mechanic tier also links named self-costs, additional and optional payments, timing
+windows, Imbue, Brew and activated or triggered abilities to a recognized payoff. Standalone
+prevention, removal, retrieval, return and negate effects require a supported target or zone.
+Token names, counter types and destinations stay distinct. Quoted abilities and parenthetical
+reminders are excluded, except for numeric costs. A simple On Enter draw is suppressed when
+another recognized ability is present. Draw into memory, draw and discard, and Spirit opening
+draws have separate keys.
+
+**Conditional effects.** The parser retains thresholds such as Level 3+, the resource being
+spent and its location. It compares different amounts of the same optional payment, such as
+removing eight or ten quest counters from the Champion to wake and transform a Fatestone.
+Equestrian, Harmonize, Deluge and Cardistry link their printed conditions to specific outcomes.
+Starcalling and Ephemerate require a recognized payoff. An entry trigger with a recognized
+nested condition cannot also match an unconditional entry draw.
+
+**Choices and tables.** Ordered resolution tables require the same table type, row label and
+outcome. For example, the second Cascade step cannot match the first step or a dice result.
+For a choice menu, each unordered pair of distinct recognized options forms a key. A level
+restriction is part of the option. Cerulean Decree and Freezing Gambit share negation and
+power reduction, even though their choice counts and other restrictions differ. One shared
+option alone is insufficient. Individual bullets are excluded from the standalone matcher.
+The parser records a supported payoff per clause or branch. Nested costs, additional sentences
+and unsupported wording can still be missed.
+
+Run `node --import tsx scripts/audit-card-mechanics.mjs` from the repository root to measure
+coverage on the published catalog. Add `--unrecognized` to review remaining rules text.
+Recognized counts cards with a parsed pattern, including singletons. Matched counts cards with
+at least one mechanic recommendation after template and core exclusions. Recommendations
+counts directed results across all card pages. These counts measure coverage, not accuracy.
 
 ## Intent cards (`app/src/lib/cardIntent.ts`, `useIntentCards.ts`)
 
-A different relationship than "same effect shape": not near-identical cards, but cards **designed
-to work together** — one card produces a resource/condition, another's text explicitly consumes or
-cares about that same thing. Three detection tracks, all validated against the real card corpus
-before building (2,495 cards, `pipeline/.cache/cards.json`):
+Works With also detects directional interactions. A card putting a named counter on your
+Champion enables cards removing that counter from your Champion. Prepare spends preparation
+counters, including where the reminder is omitted. Merely spending the same resource does not
+create a producer relationship. The same direction applies to activating Melody actions for
+Harmonize, Glimpse for Starcalling, creating omens, and supplying static on controlled objects,
+sheen on Fractured Memories or haunt on Phantasmagoria. A placement on an unrelated target
+does not supply those location-specific costs. These signals include optional modes and
+conditional sources, so they describe possibilities rather than guaranteed plays.
+Other tracks include named references, Empower and the following.
 
 - **Named token economies**: `extractProducedTokens` case-insensitively matches `**Summon**`
   followed by a fixed or open quantity (`a`/`an`/N, number words, `any number of`, or `that many`)
