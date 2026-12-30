@@ -7454,3 +7454,69 @@ not a confidence interval. The dot is still the pooled, match-weighted score rat
 not the event median. Thin lines retain the actual minimum and maximum, not Tukey
 whiskers. Identical quartiles render a narrow band. If quartiles themselves span
 0–100%, that spread remains visible; no observations are trimmed or suppressed.
+
+## Seasonal contextual staples
+
+The analysis build writes `data/analysis/seasonal-staples.json` after constructing
+the deck index. It never reads cluster assignments or feeds the classifier.
+Replay and validate the published snapshot from the repository root with
+
+```sh
+node --import tsx pipeline/scripts/build-seasonal-staples.ts
+node --import tsx pipeline/scripts/validate-seasonal-staples.ts
+```
+
+Each dated Standard sighting with a known season and nonempty indexed main
+counts once per event/player through the snapshot timestamp. Both sections
+use that population, so an empty indexed material section contributes zero
+cards. Sideboards are excluded. The snapshot can include a partial season.
+
+Each season has an overall baseline, maximum non-Spirit Champion level, classes
+of those highest-level Champions, printed Spirit elements, sighting Champion,
+highest printing in that Champion's line (same alphabetical tie rule as Champion
+Staples), and that printing crossed with each Spirit element. Classes and
+elements can overlap. Spirit of Slime contributes NORM even though its rules
+grant additional access. Compare rates within one season across scopes. For
+instance, check a printing's usage against its level baseline before treating
+a high rate as evidence for a strategy.
+
+Each cohort has deck, unique player and event counts. Main and material rows
+encode `[cards index, appearances, eligible decks, total copies, change in
+percentage points or null, consecutive staple seasons]`. Divide appearances
+by eligible decks for inclusion. The earliest dated catalog printing bounds
+both numerator and denominator at UTC day precision. Missing release dates
+leave all dates eligible. `beforeRelease` counts excluded section lines once
+before grouping. Release dates are proxies, particularly for promos. Current
+Standard limits (zero means banned) are metadata only. The catalog lacks
+effective historical ban windows, so trends measure observed adoption and
+cannot establish legality or the cause of a change.
+
+The initial exploratory cutoff is 75% inclusion with at least 20 eligible
+appearances, five distinct players and three events in the denominator.
+A positive streak indicates a seasonal staple. Three or more consecutive
+qualifying seasons indicate persistence. No streak carries across a missing
+or underpowered season. Change uses the previous numbered season only when
+both populations pass the sample gates. Cards disappearing from supported
+cohorts get one explicit zero row. A missing prior card in a supported,
+release-eligible population counts as zero. Never sum overlapping cohorts.
+These thresholds have no effect on build names, membership or recommendations.
+
+### December 6, 2026 replay
+
+The snapshot covers 61,450 Standard appearances, 21 Champions and 141
+Champion-season combinations. The validation script independently reconstructs
+Fire Spirit membership from the Staples dictionary and checks main and material
+presence, eligible populations and copy totals against the raw index. All Fire
+Spirits qualify, including multi-Spirit lists once. Requiring the assigned
+Champion and highest printing differs from testing for a card anywhere in
+material. In particular a list with both Silvie, Loved by All and Silvie,
+Slime Sovereign resolves to Loved by All.
+
+| Context | Observed pattern |
+| --- | --- |
+| Highest level 3 | Dungeon Guide qualifies in all eight seasons, versus none overall. |
+| Fire Merlin, Kingslayer | Incarnate Majesty qualifies in all eight. Topsy Decree qualifies from season 6 through 8. Rile the Abyss drops from 358/1,002 in season 5 to 0/622 in season 6 and currently has a zero Standard limit. |
+| Fire Silvie, Slime Sovereign | Storm Slime qualifies throughout seasons 2–8. Baby Silver Slime rises from 31/73 in season 4 to 121/124 in season 5 and remains a staple through season 8. Red Slime moves from 157/165 in season 2 to 30/120 in season 8. |
+
+These are individual card trends. Joint adoption and same-event comparisons
+are still needed to test package identities before any taxonomy change.

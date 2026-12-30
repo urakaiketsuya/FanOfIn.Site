@@ -1,3 +1,4 @@
+import { computeSeasonalStaples } from "./seasonalStaples.js";
 import { computeObservedMatchups } from "./observedMatchups.js";
 import { computeBestPlayers, withBestPlayerAchievements } from '@gatcg/shared';
 import { writeRegionalStrength } from "./regionalStrength.js";
@@ -243,6 +244,9 @@ export async function buildAnalysis(allBundles: OmnidexEventBundle[]): Promise<v
     JSON.stringify({ generatedAt: new Date().toISOString(), cardNames: deckCardIndexNames, decks: deckCardIndex }),
     "utf-8",
   );
+
+  await writeJsonAtomic(path.join(DATA_DIR, "seasonal-staples.json"),
+    computeSeasonalStaples({ cardNames: deckCardIndexNames, decks: deckCardIndex }, deckSightings, cardIndex, new Date().toISOString()), 0);
 
   const bestPlayers = computeBestPlayers({ generatedAt: new Date().toISOString(), cardNames: deckCardIndexNames, decks: deckCardIndex }, deckSightings, new Date().toISOString());
   await writeFile(path.join(DATA_DIR, "best-players.json"), JSON.stringify(bestPlayers), "utf-8");
