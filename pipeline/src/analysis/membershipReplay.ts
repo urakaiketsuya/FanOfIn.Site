@@ -12,6 +12,7 @@ const packages: Spec[] = [
   {role:"strategy",cards:["Scout the Land","Angelic Channeling","Tricastles of Lucenia"]},
   {role:"strategy",cards:["Eternal Directive","Charged Mannequin"]},
   {role:"strategy",cards:["Cell Vanguard","Manufacture Cell"]},
+  {role:"support",cards:["Fatestone of Heaven","Reclaim","Benediction Angel"]},
   {role:"support",cards:["Tune Up","Three of Hearts"]},
   {role:"support",cards:["Gentle Respite","Imperial Countermeasure"]},
   {role:"support",cards:["Gildas, Chronicler of Aesa","Blitz Mage"]},
@@ -27,6 +28,43 @@ const hits = (rows:Row[],ids:number[]) => rows.filter(r => has(r,ids)).length;
 export function exceptional(counts: [number,number][], outside: [number,number]) {
   return counts.length >= 2 && counts.every(([n,d]) => d >= 20 && n/d >= .98) &&
     outside[1] >= 100 && outside[0]/outside[1] <= .20;
+}
+
+// Test the reviewed extension only after the shared three-card engine
+// passes the within-group check. Keep the champion-wide control population.
+const slimeCore = ["Limitless Slime","Slime Eruption","Storm Slime"];
+const fireSupport = ["Creative Shock","Cremation Ritual"];
+const historicalVariant = ["Red Slime","Escape the Wreckage"];
+
+export function continuity(counts:[number,number][], outside:[number,number], overlap:[number,number][]) {
+  return counts.length >= 2 && counts.every(([n,d])=>d>=20 && n/d>=.90) &&
+    outside[1]>=100 && outside[0]/outside[1]<=.20 &&
+    overlap.filter(([n,d])=>d>=20 && n/d>=.50).length>=2;
+}
+
+// Only break a tie with positive secondary evidence. Neither missing
+// weapons nor a sparse local sample can imply the opposite strategy.
+export function swordSupport(x:Row, sides:Row[][], weapons:number[]) {
+  const armed = (r:Row)=>weapons.some(id=>r.present.has(id));
+  if (!armed(x)) return false;
+  return [Infinity,30].every(days=>sides.every((side,i)=>{
+    const pool = side.filter(r=>r.season===x.season && r.player!==x.player &&
+      Math.abs(Date.parse(r.day)-Date.parse(x.day))<=days*86400000);
+    if (new Set(pool.map(r=>r.player)).size<5) return false;
+    const rate = pool.filter(armed).length/pool.length;
+    return i===0 ? rate>=.60 : rate<=.05;
+  }));
+}
+
+// Compare support in months where both strategies were played. A missing
+// comparison is inconclusive, even if the pooled season shows a large gap.
+export function matchedMonths(sides:Row[][], signature:number[]) {
+  const months = [...new Set(sides[0].map(x=>x.day.slice(0,7)))].sort();
+  return months.flatMap(month=>{
+    const pools = sides.map(side=>side.filter(x=>x.day.startsWith(month)));
+    if (pools.some(pool=>new Set(pool.map(x=>x.player)).size<5)) return [];
+    return [{month,counts:pools.map(pool=>[hits(pool,signature),pool.length])}];
+  });
 }
 
 export function mixedEvidence(rows:Row[], a:number[], b:number[]) {
@@ -95,7 +133,24 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
       const peers = report.builds.filter(b=>b.champion===builds.get(g.group[0])!.champion && !g.group.includes(b.id))
         .flatMap(b=>get(b.id)).filter(r=>r.day>=day);
       const outside:[number,number] = [hits(peers,signature),peers.length];
-      return [{group:g.group,names,counts,outside,pass:exceptional(counts,outside)}];
+      const checks = [{group:g.group,names,counts,outside,pass:exceptional(counts,outside),
+        overlap:[] as {season:number; counts:[number,number][]}[]}];
+      if (pairList(names)!==pairList(slimeCore)) return checks;
+      const first = builds.get(g.group[0])!;
+      if (!g.group.every(id=>{
+        const b = builds.get(id)!;
+        return b.element==="FIRE" && b.printing===first.printing && pairList(b.path)===pairList(first.path);
+      })) return checks;
+      const extended = [...names,...fireSupport];
+      const joint = ids(extended), variant = ids(historicalVariant);
+      const measure = (pool:Row[], cards:number[]):[number,number]=>[hits(pool,cards),pool.length];
+      const rates = members.map(pool=>measure(pool,joint));
+      const control = measure(peers,joint);
+      const overlap = [...new Set(members.flat().map(r=>r.season))].sort((a,b)=>a-b)
+        .map(season=>({season,counts:members.map(pool=>measure(pool.filter(r=>r.season===season),variant))}))
+        .filter(o=>continuity(rates,control,o.counts));
+      checks.push({group:g.group,names:extended,counts:rates,outside:control,pass:overlap.length>0,overlap});
+      return checks;
     });
   });
   const evidence = (left:string,right:string) => {
@@ -158,6 +213,7 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
     changes.set(row.id,{to:target.get(to) ?? to,reason,full,month});
   };
   const mask = new Set(ids(report.builds.flatMap(b=>b.spirits).filter(n=>index.has(n))));
+  const supportChecks = [];
   for (const g of result.groups) {
     for (const s of g.splits) {
       const signature = ids(s.names);
@@ -182,11 +238,22 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
     }
     for (const m of g.moves) {
       const other = ids(m.other), own = ids(m.own);
+      const weapons = m.own.includes("Spirit Blade: Ensoul") && m.other.includes("Spirit Blade: Ascension")
+        ? ids(["Carnwennan, Shrouded Edge","Arondight, Azure Blade"]) : [];
       const excluded = new Set([...mask,...own,...other]);
       const votes = new Map(m.votes.map(v=>[v.deck,v.action]));
       const sides = [get(m.source).filter(x=>votes.get(x.id)==="retain"),
         [...get(m.source).filter(x=>votes.get(x.id)==="move"),
           ...get(m.target).filter(x=>has(x,other)&&!has(x,own))]];
+      for (const spec of packages.filter(p=>p.role==="support")) {
+        const signature = ids(spec.cards);
+        for (const season of new Set(sides[0].map(x=>x.season))) {
+          const pools = sides.map(side=>side.filter(x=>x.season===season));
+          if (!pools.some(pool=>hits(pool,signature)>=20)) continue;
+          const months = matchedMonths(pools,signature);
+          supportChecks.push({source:m.source,target:m.target,season,cards:spec.cards,months});
+        }
+      }
       for (const x of get(m.source)) {
         const action = votes.get(x.id)!;
         if (action==="move" || action==="retain") {
@@ -194,6 +261,10 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
         }
         const full = neighborMargin(x,sides,excluded), month = neighborMargin(x,sides,excluded,30);
         const vote = action==="hybrid" ? lean(full,month) : "hold";
+        if (action==="hybrid" && vote==="hold" && swordSupport(x,sides,weapons)) {
+          record(x,m.source,"hybrid sword support",full,month);
+          continue;
+        }
         record(x,vote==="right"?m.target:m.source,action+" "+vote,full,month);
       }
     }
@@ -212,5 +283,5 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
   for (const x of ledger) counts.set(x.to,(counts.get(x.to) ?? 0)+1);
   const totals = report.builds.map(b=>({id:b.id,name:b.name,before:get(b.id).length,after:counts.get(b.id) ?? 0}));
   assert.equal(totals.reduce((n,x)=>n+x.after,0),ledger.length);
-  return {ledger,totals,merges,bridges,engineChecks,assessed,remaining:counts.size};
+  return {ledger,totals,supportChecks,merges,bridges,engineChecks,assessed,remaining:counts.size};
 }

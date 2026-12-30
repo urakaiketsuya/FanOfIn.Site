@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { exceptional, lean, mixedEvidence, neighborMargin } from "./membershipReplay.js";
+import { continuity, exceptional, lean, matchedMonths, mixedEvidence, neighborMargin, swordSupport } from "./membershipReplay.js";
 import type { Row } from "./buildReplay.js";
 
 function list(player:number, cards:number[], day="2026-02-10"):Row {
@@ -36,4 +36,26 @@ test("masking, player exclusion, season and time restrictions apply before votin
   assert.equal(lean(.05,.2),"hold");
   assert.equal(lean(.1,-.1),"hold");
   assert.equal(lean(null,.2),"hold");
+});
+
+test("historical continuity requires a shared variant, specific engine and strong adoption in every build",()=>{
+  const counts:[number,number][] = [[90,100],[40,40]];
+  const shared:[number,number][] = [[10,20],[30,40]];
+  assert.ok(continuity(counts,[1,100],shared));
+  assert.ok(!continuity(counts,[21,100],shared));
+  assert.ok(!continuity(counts,[1,100],[[10,20],[19,40]]));
+  assert.ok(!continuity([...counts,[89,100]],[1,100],shared));
+});
+
+test("secondary swords need positive, contemporaneous evidence from other pilots",()=>{
+  const a = Array.from({length:5},(_,i)=>list(i,[1,2]));
+  const b = a.map(x=>list(x.player,[1]));
+  const x = list(6,[2]);
+  assert.ok(swordSupport(x,[a,b],[2,3]));
+  assert.ok(!swordSupport(list(6,[1]),[a,b],[2,3]));
+  assert.ok(!swordSupport(a[0],[a,b],[2,3]));
+  assert.ok(!swordSupport(x,[a,[...b,list(7,[3])]],[2,3]));
+  assert.ok(!swordSupport(x,[a,[...b.slice(1),list(0,[1],"2025-12-01")]],[2,3]));
+  assert.deepEqual(matchedMonths([a,b],[2]),[{month:"2026-02",counts:[[5,5],[0,5]]}]);
+  assert.deepEqual(matchedMonths([a,b.map(y=>({...y,day:"2026-01-31"}))],[2]),[]);
 });

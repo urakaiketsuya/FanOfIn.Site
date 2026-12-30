@@ -41,16 +41,16 @@ export function membershipReport(report:Report, sim:Simulation, cases:Case[], al
     assert.equal(outside.length,extra.length);
     for (const e of outside) assert.equal(e.actual,e.expected,e.left);
     assert.equal(ledger.length,52851);
-    assert.equal(changed.length,2694);
-    assert.equal(remaining,344);
-    assert.equal(held.length,24);
-    assert.deepEqual(["hybrid left","hybrid right","hybrid hold","neither hold"].map(reason=>
-      ledger.filter(x=>x.reason===reason).length),[28,2,22,2]);
+    assert.equal(changed.length,2988);
+    assert.equal(remaining,343);
+    assert.equal(held.length,16);
+    assert.deepEqual(["hybrid left","hybrid right","hybrid sword support","hybrid hold","neither hold"].map(reason=>
+      ledger.filter(x=>x.reason===reason).length),[28,2,8,14,2]);
     assert.equal(ledger.find(x=>x.deck==="32068:376")?.to,"1dqf0hl");
   }
   if (current || report.generatedAt==="2026-12-06T15:52:20.198Z") {
     const deviations = validation.filter(v=>v.status!=="matches").map(v=>key(v.group)).sort();
-    const expected = ["11rtwz6 cobs7w","1du7lgw 4l6gz0 6g51xi pqxw54"];
+    const expected = ["11rtwz6 cobs7w"];
     if (current) expected.push("1f7gr44 e0ums8","2wu9wb ecyfx");
     assert.deepEqual(deviations,expected.sort());
   }
@@ -89,8 +89,16 @@ export function membershipReport(report:Report, sim:Simulation, cases:Case[], al
   print("\n## Shared engines and conflicting neighbors\n");
   for (const c of engineChecks) print("-",c.group.join(" "), "—",c.names.join(" + "),c.counts.map(t=>t.join("/")).join(", "),
     "within the candidate group and",c.outside.join("/"),"in other classified lists for this champion.",c.pass?"Eligible for override.":"No override.");
+  for (const c of engineChecks) for (const o of c.overlap)
+    print("- S"+o.season,"Red Slime + Escape the Wreckage in group order —",o.counts.map(t=>t.join("/")).join(", ")+".");
   for (const b of bridges) print("-",b.center,"links",b.left,"and",b.right,"using",b.a,"versus",b.b,"—",
     b.counts.left,"first only,",b.counts.right,"second only,",b.counts.both,"both,",b.counts.neither,"neither. Hold the center.");
+  if (sim.supportChecks.length) {
+    print("\n## Monthly support among exclusive references\n");
+    print("Counts compare source and destination strategies before hybrid assignments. Each month requires five pilots per side. These checks are descriptive.\n");
+    for (const c of sim.supportChecks) print("-",c.source,"vs",c.target,"S"+c.season,c.cards.join(" + "),"—",
+      c.months.map(m=>m.month+" "+m.counts.map(t=>t.join("/")).join(" vs ")).join(", ") || "No shared month with enough pilots");
+  }
   print("\n## Assignment reasons\n");
   const reasons = new Set(ledger.map(x=>x.reason));
   for (const reason of reasons) print("-",reason,"—",ledger.filter(x=>x.reason===reason).length);
