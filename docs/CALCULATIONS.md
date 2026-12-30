@@ -7595,3 +7595,64 @@ The following are observations, not classification rules.
   peers by 72.4, 73.1 and 90.2 points in seasons 2, 3 and 6 respectively.
   This is repeated evidence for a distinct package, with no three-season
   streak in those observations.
+
+## Candidate consolidation report
+
+[Review the snapshot](BUILD_CONSOLIDATION.md). This downstream audit uses the
+current cluster IDs without modifying them. Run from the repository root.
+
+```sh
+node --import tsx pipeline/scripts/build-seasonal-staples.ts
+node --import tsx pipeline/scripts/validate-consolidation.ts
+node --import tsx pipeline/scripts/render-consolidation.ts
+```
+
+The full analysis build and snapshot replay write
+`data/analysis/build-consolidation.json`. Rendering the Markdown snapshot is
+a separate review step. All pairs within each plurality Champion are scored.
+Build counts use the dated, named Standard population of seasonal evidence.
+The review rules are exploratory. No thresholds were fitted on held-out labels.
+
+- Compute weighted Jaccard of average main copies across eligible sightings.
+  Give a card one quarter weight on both sides if either build saw it qualify
+  for three consecutive seasons in the overall, maximum level or Spirit element
+  baseline in any observed season. Keep the unadjusted value for comparison.
+- Compare the distribution of sightings across seasons by summing the smaller
+  share each season. Zero means disjoint and one means identical. Count
+  distinct shared event IDs separately. A season is supported at 20 lists,
+  five players and three events. Latest means the highest observed season ID.
+- Flag historical review when a currently banned card appeared in at least
+  70% of the last supported season and the build has no sightings in the
+  latest season. Retain warnings separately when recent lists still exist.
+  This does not date a ban or establish why a strategy declined.
+- After historical review, hold ambiguous or unsupported contexts. Require
+  the same parent printing, highest level, Spirit element and non-Spirit
+  Champion path. Spirit printings may differ. Distinguish a package when
+  it clears the seasonal package rate and 30-point peer gap and beats the
+  other build directly by at least 60 points in two shared supported seasons.
+  Use release-eligible populations on both sides.
+- Remaining candidates require adjusted similarity of at least 0.50 and a
+  shared package. That package must reach a three-season streak in the
+  parent context with a peer gap of at least 30 points in a qualifying
+  streak season, include no currently banned member, and occur in at least
+  half of each build's eligible lists across seasons with sample gates met.
+  This is evidence for review, not proof of shared play patterns.
+- Flag possible succession when peak seasons differ and overlap is below
+  0.30. Other candidates need a shared supported season and a common event.
+  Consider eligible pairs by descending rounded adjusted similarity, breaking
+  ties by IDs. Combine groups only if every cross-pair qualifies. Other
+  eligible edges remain visible for manual review.
+
+### Merlin and Silvie validation
+
+In the December 6 snapshot the three Distortion Merlin builds share Ghosts
+of Pendragon and Incarnate Majesty in 83.3–96.5% of Standard sightings.
+Their weakest pair scores 0.520 and shares 66 events. Ephemeral Majesty
+remains historical and Kongming has a different material path. The four Fire
+Slime builds all run Storm Slime, Limitless Slime and Slime Eruption together
+in 1,149 of 1,149 appearances. The Red and Silver builds have 0.145 season
+overlap. Their proposed relationship is succession. Blessing Slimes stays
+separate on repeated package differences. Seven of 24 proposed groups,
+including both focus groups, have a pair below 0.55. Review these boundaries
+before applying any consolidation. Raw-list checks and regression cases
+verify the calculations and known examples, not out-of-sample accuracy.

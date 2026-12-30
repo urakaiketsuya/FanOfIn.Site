@@ -1,3 +1,4 @@
+import { computeConsolidation } from "../src/analysis/consolidation.js";
 /** Replay the published tournament snapshot without reclassifying any decks. */
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -30,3 +31,6 @@ const { candidates } = await read<PackageCandidatesData>("analysis/package-candi
 const evidence = computeSeasonalEvidence(lists, report, taxonomy, candidates);
 await writeJsonAtomic(fileURLToPath(new URL("analysis/seasonal-evidence.json", data)), evidence, 0);
 console.log(evidence.contexts.length, "seasonal evidence contexts");
+
+const consolidation = computeConsolidation(taxonomy.clusters, index.decks, lists, catalog, report, evidence);
+await writeJsonAtomic(fileURLToPath(new URL("analysis/build-consolidation.json", data)), consolidation, 0);
