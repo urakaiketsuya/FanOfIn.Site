@@ -490,7 +490,14 @@ cluster pairs ≥0.35 similar despite different Champions, several ≥0.7 (e.g. 
 "Fire Merlin (Library Witch)" at 0.82) — the same "Library Witch"/"Dungeon Guide" and "Snow
 Fairy"/spades-toolbox shells were being split into up to 5 separate per-Champion entries purely
 because clustering couldn't see across the Champion boundary. So clustering below is global, but
-first partitions concrete builds by their exact material Champion/Spirit identity. That remains a
+first partitions concrete builds by their material Champion and canonical Spirit identity.
+For build analysis, `buildSpiritCanonicalNames` groups named Spirits with a single unnamed
+base printing only when the catalog elements and normalized rules text match. For example,
+Sabrina, Minthe and Miao all count as Spirit of Water. The same rule covers named Fire,
+Wind and Lost Spirit equivalents. Serene, Fragmented, Fortuitous and other different
+abilities retain their own identities. Quantities are summed before signature generation,
+material averages and Spirit breakdowns. Submitted card names remain available in raw
+lists, collection data and individual printing statistics. The resulting identity remains a
 hard child-build boundary. A separate parent **material archetype** groups those builds by the
 highest-level non-Spirit Champion printing, so Wind, Fire, and other Spirit variants of
 `Lorraine, Crux Knight` contribute to one Crux Lorraine population without mixing their card
@@ -8388,3 +8395,272 @@ testing. The order within the balanced list showed no consistent advantage. The 
 different seeds, events and pilots, and each comparison allows unrelated deck changes.
 Neither estimate isolates a one-copy effect. Keep ranking weights unchanged pending a
 larger independent sample.
+
+## Seasonal contextual staples
+
+The analysis build writes `data/analysis/seasonal-staples.json` after constructing
+the deck index. It never reads cluster assignments or feeds the classifier.
+Replay and validate the published snapshot from the repository root with
+
+```sh
+node --import tsx pipeline/scripts/build-seasonal-staples.ts
+node --import tsx pipeline/scripts/validate-seasonal-staples.ts
+```
+
+Each dated Standard sighting with a known season and nonempty indexed main
+counts once per event/player through the snapshot timestamp. Both sections
+use that population, so an empty indexed material section contributes zero
+cards. Sideboards are excluded. The snapshot can include a partial season.
+
+Each season has an overall baseline, maximum non-Spirit Champion level, classes
+of those highest-level Champions, printed Spirit elements, sighting Champion,
+highest printing in that Champion's line (same alphabetical tie rule as Champion
+Staples), and that printing crossed with each Spirit element. Classes and
+elements can overlap. Spirit of Slime contributes NORM even though its rules
+grant additional access. Compare rates within one season across scopes. For
+instance, check a printing's usage against its level baseline before treating
+a high rate as evidence for a strategy.
+
+Each cohort has deck, unique player and event counts. Main and material rows
+encode `[cards index, appearances, eligible decks, total copies, change in
+percentage points or null, consecutive staple seasons]`. Divide appearances
+by eligible decks for inclusion. The earliest dated catalog printing bounds
+both numerator and denominator at UTC day precision. Missing release dates
+leave all dates eligible. `beforeRelease` counts excluded section lines once
+before grouping. Release dates are proxies, particularly for promos. Current
+Standard limits (zero means banned) are metadata only. The catalog lacks
+effective historical ban windows, so trends measure observed adoption and
+cannot establish legality or the cause of a change.
+
+The initial exploratory cutoff is 75% inclusion with at least 20 eligible
+appearances, five distinct players and three events in the denominator.
+A positive streak indicates a seasonal staple. Three or more consecutive
+qualifying seasons indicate persistence. No streak carries across a missing
+or underpowered season. Change uses the previous numbered season only when
+both populations pass the sample gates. Cards disappearing from supported
+cohorts get one explicit zero row. A missing prior card in a supported,
+release-eligible population counts as zero. Never sum overlapping cohorts.
+These thresholds have no effect on build names, membership or recommendations.
+
+### December 6, 2026 replay
+
+The snapshot covers 61,450 Standard appearances, 21 Champions and 141
+Champion-season combinations. The validation script independently reconstructs
+Fire Spirit membership from the Staples dictionary and checks main and material
+presence, eligible populations and copy totals against the raw index. All Fire
+Spirits qualify, including multi-Spirit lists once. Requiring the assigned
+Champion and highest printing differs from testing for a card anywhere in
+material. In particular a list with both Silvie, Loved by All and Silvie,
+Slime Sovereign resolves to Loved by All.
+
+| Context | Observed pattern |
+| --- | --- |
+| Highest level 3 | Dungeon Guide qualifies in all eight seasons, versus none overall. |
+| Fire Merlin, Kingslayer | Incarnate Majesty qualifies in all eight. Topsy Decree qualifies from season 6 through 8. Rile the Abyss drops from 358/1,002 in season 5 to 0/622 in season 6 and currently has a zero Standard limit. |
+| Fire Silvie, Slime Sovereign | Storm Slime qualifies throughout seasons 2–8. Baby Silver Slime rises from 31/73 in season 4 to 121/124 in season 5 and remains a staple through season 8. Red Slime moves from 157/165 in season 2 to 30/120 in season 8. |
+
+These are individual card trends. Joint adoption and same-event comparisons
+are still needed to test package identities before any taxonomy change.
+
+## Seasonal card distinctiveness and package persistence
+
+The seasonal replay and validation commands above also produce and check
+`data/analysis/seasonal-evidence.json`. It reads existing assignments and
+candidate packages downstream of clustering. No score changes taxonomy.
+The unit is one named Standard sighting in the seasonal population. A card
+counts once across main and material together. Champion and Spirit cards
+are excluded from evidence. Sideboards and pre-release lines do not count.
+
+Each context compares with the rest of the same season, excluding itself.
+
+| Context fields | Peer population |
+| --- | --- |
+| champion only | Other named Champions |
+| champion, printing, level, element | Other printing contexts with the same highest level and Spirit element |
+| above plus build ID | All other lists in the exact parent context, including unclassified lists |
+
+Multi-element lists contribute once to each distinct Spirit element. Do not
+sum across overlapping contexts. A level and element comparison can still
+reflect class or legality differences. The selection of builds on these same
+cards makes the results descriptive, not independent classifier accuracy.
+
+Each history entry reports full sample sizes. For each observed single card
+the compact row is `[card ID, hits, eligible, peer hits, peer eligible, gap, flag]`.
+IDs index the report's cards array. Gap is local inclusion minus peer inclusion
+in percentage points rounded to one decimal. Either pool below 20 decks, five
+players or three events yields null. The exploratory flag requires 70% local
+inclusion and a gap of at least 30 points before rounding. An absent single
+has no row. Compare level and element baselines before treating a flag as
+strategy evidence.
+
+Package rows are aligned with the context's `tracked` ID arrays. They omit
+the leading ID and replace the flag with consecutive qualifying seasons.
+Candidates include existing package candidates, strategy identity sets, the
+review's explicit Merlin/Silvie hypotheses, and pairs among the five largest
+positive single-card gaps per season meeting 50% inclusion and a 30-point
+gap. Ties use card index. This bounded search is not exhaustive. The union
+of sets observed together at least once is measured across every observed
+season, regardless of when nominated. This retrospective selection should
+not be used as a forecast.
+
+Count all members in the same list, with both denominators restricted to
+the latest member release. A zero denominator means unavailable. A streak
+requires at least 50% joint inclusion in each supported local season, resets
+on gaps, sparse seasons or nonqualification, and reaches persistence at three
+seasons. A missing peer comparison does not erase local persistence. A common
+pair may simply reflect two staples. Check peer gaps and overlapping packages
+before inferring separate strategies. Historical ban windows remain unknown.
+
+### December 6, 2026 evidence replay
+
+The replay covers 21 Champions and 339 existing build IDs. The validation
+script independently counts Merlin Kingslayer FIRE and Silvie Slime Sovereign
+FIRE and NORM lists, using the Staples dictionary for material identity.
+It checks raw card and joint counts, release denominators, and build peers.
+The following are observations, not classification rules.
+
+- Fire Merlin's Ghosts of Pendragon and Incarnate Majesty pair qualifies
+  across all eight seasons. Three of Hearts with Cheshire Cat qualifies
+  in build 1dqf0hl in seasons 5–7. Flared Iridescence with Topsy Decree
+  qualifies in 4kaauv in seasons 6–8. In season 8, 65/125 lists contain
+  all four cards, including 65 of the 72 playing the Cheshire pair.
+  Keep the packages searchable within one family. Reprogram's gap in
+  4kaauv falls from 59.3 to 24.7 points from seasons 6 to 8.
+- Fire Silvie's Storm Slime, Limitless Slime and Slime Eruption qualify in
+  all seven observed seasons. Baby Silver Slime with Undeniable Truth
+  qualifies from seasons 6–8. In season 7 the gap in 6g51xi was 34.9
+  points for the pair versus 3.4 for Baby Silver Slime alone. Only 11
+  peers remain in season 8. Red Slime with Escape the Wreckage qualified
+  in seasons 2–3 only in the parent.
+- In NORM Silvie, Green Slime with Slime's Blessing in 1lmkh5z exceeded
+  peers by 72.4, 73.1 and 90.2 points in seasons 2, 3 and 6 respectively.
+  This is repeated evidence for a distinct package, with no three-season
+  streak in those observations.
+
+## Candidate consolidation report
+
+[Review the snapshot](BUILD_CONSOLIDATION.md). This downstream audit uses the
+current cluster IDs without modifying them. Run from the repository root.
+
+```sh
+node --import tsx pipeline/scripts/build-seasonal-staples.ts
+node --import tsx pipeline/scripts/validate-consolidation.ts
+node --import tsx pipeline/scripts/render-consolidation.ts
+```
+
+The full analysis build and snapshot replay write
+`data/analysis/build-consolidation.json`. Rendering the Markdown snapshot is
+a separate review step. All pairs within each plurality Champion are scored.
+Build counts use the dated, named Standard population of seasonal evidence.
+The review rules are exploratory. No thresholds were fitted on held-out labels.
+
+- Compute weighted Jaccard of average main copies across eligible sightings.
+  Give a card one quarter weight on both sides if either build saw it qualify
+  for three consecutive seasons in the overall, maximum level or Spirit element
+  baseline in any observed season. Keep the unadjusted value for comparison.
+- Compare the distribution of sightings across seasons by summing the smaller
+  share each season. Zero means disjoint and one means identical. Count
+  distinct shared event IDs separately. A season is supported at 20 lists,
+  five players and three events. Latest means the highest observed season ID.
+- Flag historical review when a currently banned card appeared in at least
+  70% of the last supported season and the build has no sightings in the
+  latest season. Retain warnings separately when recent lists still exist.
+  This does not date a ban or establish why a strategy declined.
+- After historical review, hold ambiguous or unsupported contexts. Require
+  the same parent printing, highest level, Spirit element and non-Spirit
+  Champion path. Spirit printings may differ. Distinguish a package when
+  it clears the seasonal package rate and 30-point peer gap and beats the
+  other build directly by at least 60 points in two shared supported seasons.
+  Use release-eligible populations on both sides.
+- Remaining candidates require adjusted similarity of at least 0.50 and a
+  shared package. That package must reach a three-season streak in the
+  parent context with a peer gap of at least 30 points in a qualifying
+  streak season, include no currently banned member, and occur in at least
+  half of each build's eligible lists across seasons with sample gates met.
+  This is evidence for review, not proof of shared play patterns.
+- Flag possible succession when peak seasons differ and overlap is below
+  0.30. Other candidates need a shared supported season and a common event.
+  Consider eligible pairs by descending rounded adjusted similarity, breaking
+  ties by IDs. Combine groups only if every cross-pair qualifies. Other
+  eligible edges remain visible for manual review.
+
+### Merlin and Silvie validation
+
+In the December 6 snapshot the three Distortion Merlin builds share Ghosts
+of Pendragon and Incarnate Majesty in 83.3–96.5% of Standard sightings.
+Their weakest pair scores 0.520 and shares 66 events. Ephemeral Majesty
+remains historical and Kongming has a different material path. The four Fire
+Slime builds all run Storm Slime, Limitless Slime and Slime Eruption together
+in 1,149 of 1,149 appearances. The Red and Silver builds have 0.145 season
+overlap. Their proposed relationship is succession. Blessing Slimes stays
+separate on repeated package differences. Seven of 24 proposed groups,
+including both focus groups, have a pair below 0.55. Review these boundaries
+before applying any consolidation. Raw-list checks and regression cases
+verify the calculations and known examples, not out-of-sample accuracy.
+
+### Named Spirit replay of the December 6 snapshot
+
+The earlier 339-build audit predates Spirit normalization. Replaying the
+same 62,576 appearances using canonical material identities produces 330
+builds (114 established) and 48,345 classified appearances. The previous
+47,317 classified appearances include 48 no longer assigned after reseeding.
+The refreshed report compares 3,940 pairs and proposes 22 groups. These
+proposals remain separate from the Spirit change. The two former Sabrina
+builds for Diao Chan and Guo Jia now resolve to szgmmc and uawye3 respectively.
+The raw deck index and printing-level prevalence retain the original names.
+
+## Build consolidation replay
+
+Run from the repository root. The [comparison](BUILD_REPLAY.md) is an offline
+experiment. It reads the published assignments and never writes site data.
+
+```sh
+node --import tsx pipeline/scripts/replay-builds.ts --current
+node --import tsx pipeline/scripts/replay-builds.ts --current --json
+```
+
+The JSON output includes the proposed destination for each reassigned deck.
+The 22 manual cases are keyed by build IDs from the December 6 snapshot.
+The December 6 reports are historical. By default the script rejects missing case membership. With `--current` it lists missing cases and marks new groups unreviewed. Only exact matches qualify for manual agreement.
+
+1. Recompute every same-champion pair's weighted main-deck similarity using
+   average copies per appearance on or after each card's release. Exclude a card
+   released after either build's final appearance from both vectors. Unknown
+   releases count as available. Retain the original broad staple discount,
+   historical exclusions, champion path, parent, core and support requirements.
+   Ignore Spirit identity in scoring. No sideboard cards enter the calculation.
+2. Test 16 hand-selected combinations from the review across champions.
+   Each requires every member in the same main plus material list. Compare
+   within seasons after the last component's release, requiring 20 appearances,
+   five players and three events per side. A gap of at least 50 percentage
+   points with at least 55% adoption on one side blocks the pair. This is
+   evidence of different card use, not proof of a different win condition.
+3. Require similarity of at least 0.50 and at least one shared supported season.
+   Hold succession pairs lacking that evidence. Require every pair in a merge
+   to qualify. Report neighbors outside the original groups independently.
+4. A smaller build that qualifies against both separated anchors can split
+   when exactly one package comparison supports both destinations with at least
+   20 lists and 25% of post-release appearances each. Assign presence to the
+   higher-adoption anchor in that season and absence to the other. Hold
+   pre-release and unsupported appearances. Keep the source while any remain.
+5. Count a conservative merge only when the reviewed decision permits every
+   member of the replay merge. The manual decisions do not enter scoring.
+   The scenarios count catalog entries, without recalculating confidence,
+   aliases, non-Standard membership or the assignments of uncovered lists.
+
+### December 6 discrepancies
+
+- Silvie's oldest Slime build has no supported overlap with two others.
+  Its comparison with Shopkeep falls to 47.9%. Three builds still group.
+- Fire Rai has no shared supported season despite similar later adoption
+  in the smaller samples. Wind Rai has a 94.9% versus 18.5% Stormcaller and
+  Shattering Discharge split in season 5. Only the latter passes the gap test.
+- Wind Lorraine group 17 is a false merge against the review. The Powercell
+  payoff Overlord Mk III appeared in 54% versus 1% overall, but the joint
+  package did not meet both thresholds in a shared supported season.
+- The Merlin split uses Ascension and Prismatic Edge. The 39 and 50 proposed
+  placements are package evidence, not independent nearest-neighbor results.
+  One earlier list has no supported comparison.
+
+These tests reuse the discovery examples. Validate on a later snapshot before
+considering a production change.

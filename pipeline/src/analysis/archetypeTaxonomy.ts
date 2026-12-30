@@ -1,4 +1,4 @@
-import { evaluateReviewedRelationships } from "@gatcg/shared";
+import { buildSpiritCanonicalNames, evaluateReviewedRelationships } from "@gatcg/shared";
 import { applyDiaoArchetypeEvidence, applyReviewedArchetypeEvidence } from "@gatcg/shared";
 import { analyzeEngines } from "./sharedEngines.js";
 import { ARCHETYPE_NEAR_DUPLICATE_THRESHOLD, shortHash, type ArchetypeCluster, type ArchetypeTaxonomyData, type DeckSighting } from "@gatcg/shared";
@@ -259,6 +259,7 @@ function dominantElement(definingCards: { name: string; prevalence: number }[], 
  */
 function collectTaxonomyDecks(bundles: OmnidexEventBundle[], ctx: AnalysisContext): CardDeck[] {
   const allDecks: CardDeck[] = [];
+  const spiritNamesByPrint = buildSpiritCanonicalNames([...ctx.cardIndex.values()]);
   for (const bundle of bundles) {
     if ("error" in bundle.decklists) continue;
     const signatures = ctx.getEventSignatures(bundle);
@@ -277,8 +278,9 @@ function collectTaxonomyDecks(bundles: OmnidexEventBundle[], ctx: AnalysisContex
           const card = resolveCard(ctx.cardIndex, line.card);
           const name = card?.name ?? line.card;
           if (section === "material") {
-            materialCardCounts.set(name, (materialCardCounts.get(name) ?? 0) + line.quantity);
-            materialIdentityLines.push({ name, quantity: line.quantity, card });
+            // Normalize both the path and its card totals without touching the submitted list.
+            const base = spiritNamesByPrint.get(name) ?? name;
+            materialCardCounts.set(base, (materialCardCounts.get(base) ?? 0) + line.quantity);
           }
           if (!isArchetypeStrategyCard(card)) continue;
         cardCounts.set(name, (cardCounts.get(name) ?? 0) + line.quantity);
@@ -286,6 +288,9 @@ function collectTaxonomyDecks(bundles: OmnidexEventBundle[], ctx: AnalysisContex
         }
       }
       if (cardCounts.size === 0) continue;
+      for (const [name, quantity] of materialCardCounts) {
+        materialIdentityLines.push({ name, quantity, card: ctx.cardIndex.get(name) });
+      }
       const spiritNames = materialIdentityLines
         .filter(({ card }) => !!card && card.subtypes.some((type) => type.toUpperCase() === "SPIRIT"))
         .map(({ name }) => name)

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { buildSpiritCanonicalNames, decodeCardLines, type Card } from "@gatcg/shared";
+import { buildSpiritCanonicalNames, canonicalizeSpiritCardMap, decodeCardLines, type Card } from "@gatcg/shared";
 import {useChampionDeckData} from "../decks/useChampionDeckData";
 import { useCardCatalog } from "../cards/useCardCatalog";
 
@@ -25,18 +25,7 @@ export interface DeckBuilderPopulation {
   loading: boolean;
 }
 
-/** Collapse cosmetic named Spirit printings into the base Spirit identity inside deck rows. */
-export function canonicalizeSpiritCardMap(
-  lines: Iterable<readonly [string, number]>,
-  canonicalNames: ReadonlyMap<string, string>,
-): Map<string, number> {
-  const result = new Map<string, number>();
-  for (const [name, quantity] of lines) {
-    const canonicalName = canonicalNames.get(name) ?? name;
-    result.set(canonicalName, (result.get(canonicalName) ?? 0) + quantity);
-  }
-  return result;
-}
+export { canonicalizeSpiritCardMap } from "@gatcg/shared";
 
 /** Same detection rule as pipeline/src/analysis/decklists.ts's findSpirit – CHAMPION type, SPIRIT subtype, lives in the Material Deck. */
 export function findSpiritName(material: { name: string; quantity: number }[], cardsByName: Map<string, Card>): string | null {

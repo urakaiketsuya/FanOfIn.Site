@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ArchetypeCluster, ArchetypeTaxonomyData, ClusterMatchupImpact, MatchupCardImpactData } from "@gatcg/shared";
+import type { Card, ArchetypeCluster, ArchetypeTaxonomyData, ClusterMatchupImpact, MatchupCardImpactData } from "@gatcg/shared";
 import { classifyDeckAgainstTaxonomy, computeDeckTestResult, type DeckTestResultInputs } from "../src/lib/deckTestResult";
 import type { DeckInteraction } from "../src/features/decks/useDeckWinConditions";
 
@@ -221,4 +221,16 @@ test("an unclassified deck cautions that no build resembles it", () => {
   const result = computeDeckTestResult(baseInputs({ deckCardCounts: new Map([["Unrelated", 1]]), taxonomy: taxonomy([clusterA]) }));
   assert.equal(result.classification.status, "unclassified");
   assert.ok(result.cautions.some((c) => c.includes("No published build resembles")));
+});
+
+test("build scoring treats named Water as base Water and preserves the deck's actual printing", () => {
+  const base = "Spirit of Water", named = "Sabrina, Spirit of Water";
+  const cardsByName = new Map([base, named].map(name => [name, {
+    name, elements: ["WATER"], effect: "On Enter: Draw seven cards.", types: ["CHAMPION"], subtypes: ["SPIRIT"],
+  } as Card]));
+  const deckCardCounts = new Map([[named, 1]]);
+  const build = cluster("water", { mainDeckAverageCards: [], materialDeckAverageCards: [{ name: base, quantity: 1 }] });
+  const result = computeDeckTestResult(baseInputs({ cardsByName, deckCardCounts, taxonomy: taxonomy([build]) }));
+  assert.equal(result.classification.similarity, 1);
+  assert.deepEqual([...deckCardCounts], [[named, 1]]);
 });

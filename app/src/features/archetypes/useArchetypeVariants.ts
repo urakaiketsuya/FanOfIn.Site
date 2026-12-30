@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import type { ArchetypeCluster } from "@gatcg/shared";
+import { useCardCatalog } from "../cards/useCardCatalog";
+import { buildSpiritCanonicalNames, type ArchetypeCluster } from "@gatcg/shared";
 import { combinedCardCounts, weightedJaccard, type DecodedDeck } from "../../lib/decodedDecks";
 
 /**
@@ -46,7 +47,9 @@ export interface ArchetypeVariant {
  * blended into one softer number.
  */
 export function useArchetypeVariants(cluster: ArchetypeCluster | undefined, decks: DecodedDeck[]): ArchetypeVariant[] {
+  const catalog = useCardCatalog(!!cluster);
   return useMemo((): ArchetypeVariant[] => {
+    const aliases = buildSpiritCanonicalNames(catalog);
     if (!cluster || decks.length === 0) return [];
 
     const clusterDeckIds = new Set(cluster.deckIds);
@@ -60,7 +63,7 @@ export function useArchetypeVariants(cluster: ArchetypeCluster | undefined, deck
     let memberCount = 0;
     for (const deck of decks) {
       if (!clusterDeckIds.has(deck.deckId)) continue;
-      const combined = combinedCardCounts(deck);
+      const combined = combinedCardCounts(deck, aliases);
       for (const [name, qty] of combined) {
         centroid.set(name, (centroid.get(name) ?? 0) + qty);
         presenceCount.set(name, (presenceCount.get(name) ?? 0) + 1);
@@ -84,7 +87,7 @@ export function useArchetypeVariants(cluster: ArchetypeCluster | undefined, deck
     const variants: ArchetypeVariant[] = [];
     for (const deck of decks) {
       if (clusterDeckIds.has(deck.deckId)) continue;
-      const combined = combinedCardCounts(deck);
+      const combined = combinedCardCounts(deck, aliases);
       const similarity = weightedJaccard(combined, centroid);
       if (similarity < VARIANT_SIMILARITY_THRESHOLD) continue;
 
@@ -110,5 +113,5 @@ export function useArchetypeVariants(cluster: ArchetypeCluster | undefined, deck
 
     variants.sort((a, b) => b.similarity - a.similarity);
     return variants.slice(0, MAX_VARIANTS);
-  }, [cluster, decks]);
+  }, [cluster, decks, catalog]);
 }

@@ -1,4 +1,5 @@
 import {
+  buildSpiritCanonicalNames, canonicalizeSpiritCardMap, type Card,
   weightedJaccard,
   type ArchetypeCluster,
   type ArchetypeClusterTrend,
@@ -119,6 +120,7 @@ function buildCautions(classification: DeckTestClassification, performance: Deck
 export interface DeckTestResultInputs {
   /** Main+material card-copy multiset – "deck identity" convention used everywhere else in this codebase. */
   deckCardCounts: Map<string, number>;
+  cardsByName?: ReadonlyMap<string, Card>;
   taxonomy: ArchetypeTaxonomyData;
   matchupCardImpactData: MatchupCardImpactData | undefined;
   /** From CardImpactData.deckClusterIndex – the pipeline's own authoritative deckId -> clusterId assignment. */
@@ -138,7 +140,10 @@ export interface DeckTestResultInputs {
  * shape-agnostic, same "pure compute" pattern as `computeDeckWinConditions`.
  */
 export function computeDeckTestResult(inputs: DeckTestResultInputs): DeckTestResult {
-  const { deckCardCounts, taxonomy, matchupCardImpactData, deckClusterIndex, deckId, winConditions, nearestDecks } = inputs;
+  const deckCardCounts = inputs.cardsByName
+    ? canonicalizeSpiritCardMap(inputs.deckCardCounts, buildSpiritCanonicalNames([...inputs.cardsByName.values()]))
+    : inputs.deckCardCounts;
+  const { taxonomy, matchupCardImpactData, deckClusterIndex, deckId, winConditions, nearestDecks } = inputs;
 
   const authoritativeClusterId = deckId ? deckClusterIndex?.[deckId] : undefined;
   const authoritativeCluster = authoritativeClusterId ? (taxonomy.clusters.find((c) => c.id === authoritativeClusterId) ?? null) : null;

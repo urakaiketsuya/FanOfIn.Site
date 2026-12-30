@@ -1,3 +1,6 @@
+import { computeConsolidation } from "./consolidation.js";
+import { computeSeasonalEvidence } from "./seasonalEvidence.js";
+import { computeSeasonalStaples, type SeasonalList } from "./seasonalStaples.js";
 import { standardMatches } from "./standardMatches.js";
 import { computeDecayData } from "./cardDecay.js";
 import { computeObservedMatchups } from "./observedMatchups.js";
@@ -267,6 +270,16 @@ export async function buildAnalysis(allBundles: OmnidexEventBundle[]): Promise<v
   );
   attachPackageApprovalEvidence(packageCandidates, deckCardIndex, deckCardIndexNames, new Map(deckSightings.flatMap((s) => s.championName ? [[s.deckId, s.championName] as const] : [])), catalog);
   await writeFile(path.join(DATA_DIR, "package-candidates.json"), JSON.stringify(packageCandidates), "utf-8");
+  {
+    const lists: SeasonalList[] = [];
+    const staples = computeSeasonalStaples({ cardNames: deckCardIndexNames, decks: deckCardIndex },
+      deckSightings, cardIndex, new Date().toISOString(), list => lists.push(list));
+    await writeJsonAtomic(path.join(DATA_DIR, "seasonal-staples.json"), staples, 0);
+    const evidence = computeSeasonalEvidence(lists, staples, archetypeTaxonomy, packageCandidates.candidates);
+    await writeJsonAtomic(path.join(DATA_DIR, "seasonal-evidence.json"), evidence, 0);
+    await writeJsonAtomic(path.join(DATA_DIR, "build-consolidation.json"),
+      computeConsolidation(archetypeTaxonomy.clusters, deckCardIndex, lists, cardIndex, staples, evidence), 0);
+  }
 
   await writeFile(path.join(DATA_DIR, "observed-matchups.json"), JSON.stringify(computeObservedMatchups(completed, archetypeTaxonomy)), "utf-8");
 

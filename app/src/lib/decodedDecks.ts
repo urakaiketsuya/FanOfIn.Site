@@ -79,9 +79,12 @@ export function decodedDeckToRow(d: DecodedDeck): { deckId: string; main: Map<st
 }
 
 /** A deck's main+material as one multiset – "deck identity" convention used everywhere else in this codebase (sideboard is situational tech, excluded). */
-export function combinedCardCounts(deck: DecodedDeck): Map<string, number> {
+export function combinedCardCounts(deck: DecodedDeck, spiritAliases?: ReadonlyMap<string, string>): Map<string, number> {
   const combined = new Map(deck.main);
-  for (const [name, qty] of deck.material) combined.set(name, (combined.get(name) ?? 0) + qty);
+  for (const [printed, qty] of deck.material) {
+    const name = spiritAliases?.get(printed) ?? printed;
+    combined.set(name, (combined.get(name) ?? 0) + qty);
+  }
   return combined;
 }
 
