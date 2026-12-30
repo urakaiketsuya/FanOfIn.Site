@@ -1,3 +1,4 @@
+import RateBar from "../../components/RateBar";
 import { useEffect, useState, useTransition } from 'react';
 import { Link } from 'react-router-dom';
 import { cardBuildCopies } from '@gatcg/shared';
@@ -32,12 +33,12 @@ export function CardBuildCopyResults({ rows }: { rows: Rows }) {
   const played = rows.filter(row => row.playing > 0);
   if (!played.length) return <p className="mt-2 text-sm text-ctp-subtext0">{rows.some(row => row.available) ? 'No available build lists play this card in Main or Material.' : 'Build distributions unavailable.'}</p>;
   return <>
-    <div className="mt-3 grid gap-4 md:grid-cols-2">{played.slice(0, all ? undefined : 6).map(row => <article key={row.id} className="min-w-0 rounded-xl border border-ctp-surface1 p-4">
+    <div className="mt-3 grid gap-4 md:grid-cols-2">{played.slice(0, all ? undefined : 4).map(row => <article key={row.id} className="min-w-0 rounded-xl border border-ctp-surface1 p-4">
       <h3 className="font-semibold"><Link className="inline-flex min-h-12 items-center text-ctp-blue focus-visible:outline-2" to={`/archetypes/${row.id}`}>{row.name}</Link></h3>
-      <p className="text-lg font-semibold">{((row.inclusion ?? 0) * 100).toFixed(1)}% <span className="text-sm font-normal">inclusion</span></p>
-      <p className="text-xs text-ctp-subtext0">{row.playing}/{row.available} available lists · {row.available}/{row.requested} recorded</p>
+      <RateBar label="Inclusion" rate={row.inclusion} accent="bg-ctp-blue"
+        detail={`${row.playing}/${row.available} available lists · ${row.available}/${row.requested} recorded`} />
       <CardCopyDistribution buckets={row.buckets} />
     </article>)}</div>
-    {played.length > 6 && <Button className="mt-3" onClick={() => setAll(value => !value)} aria-expanded={all}>{all ? 'Show fewer builds' : `Show all ${played.length} builds`}</Button>}
+    {played.length > 4 && <Button className="mt-3" onClick={() => setAll(value => !value)} aria-expanded={all}>{all ? 'Show fewer builds' : `Show all ${played.length} builds`}</Button>}
   </>;
 }

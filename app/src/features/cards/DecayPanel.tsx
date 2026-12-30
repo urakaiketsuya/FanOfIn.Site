@@ -1,3 +1,4 @@
+import RateBar from "../../components/RateBar";
 import { useMemo, useState, useTransition } from "react";
 import { Link } from "react-router-dom";
 import { buildSpiritCanonicalNames, type Card, type DecayData, type DecayEntry, type OmnidexDecklist } from "@gatcg/shared";
@@ -24,7 +25,7 @@ function rank(e: DecayEntry, sort: string): number | null {
   }
 }
 
-function History({ entry, through, periods }: { entry: DecayEntry; through: string; periods: DecayData["periods"] }) {
+function History({ entry, through }: { entry: DecayEntry; through: string }) {
   const [metric, setMetric] = useState(0);
   const [months, setMonths] = useState(6);
   const values = entry.history.slice(-months).map(row => row[metric]);
@@ -38,22 +39,23 @@ function History({ entry, through, periods }: { entry: DecayEntry; through: stri
         <option value={6}>180 days</option><option value={3}>90 days</option>
       </select>
     </div>
-    <p className="my-2 text-xs">30-day periods ending</p>
-    {values.map((v, i) => {
-      const day = new Date(Date.parse(through) - (months - i - 1) * 30 * 86400000).toISOString().slice(0, 10);
-      const period = periods[6 - months + i];
-      return <div key={day}>
-        <div className="flex items-center gap-2 py-1 text-xs tabular-nums">
-        {day}<span className="relative h-2 flex-1 rounded bg-ctp-surface0">
-          {v != null && <span className={`absolute h-full rounded ${v < 0 ? "bg-ctp-peach" : "bg-ctp-blue"}`} style={{
-            width: Math.abs(v) / max * (metric === 4 ? 50 : 100) + "%",
-            left: metric === 4 ? (50 + Math.min(0, v / max) * 50) + "%" : 0,
-          }} />}
-        </span><span className="w-16 text-right">{metric === 1 ? v?.toFixed(2) ?? "—" : metric === 4 ? points(v) : pct(v)}</span>
-        </div>
-        <p className="text-xs text-ctp-subtext0">{period.seasons.join(" · ")}{period.sets.length > 0 && " · Released " + period.sets.join(", ")}</p>
-      </div>;
-    })}
+    <div className="mt-3 flex gap-1" aria-label="30-day periods ending">
+      {values.map((v, i) => {
+        const day = new Date(Date.parse(through) - (months - i - 1) * 30 * 86400000).toISOString().slice(0, 10);
+        const height = Math.abs(v ?? 0) / max * (metric === 4 ? 50 : 100);
+        const label = metric === 1 ? v?.toFixed(1) ?? "—" : metric === 4 ? points(v).replace(" pp", "") : pct(v);
+        return <div className="min-w-0 flex-1 text-center text-[11px] sm:text-xs" key={day}>
+          <div>{label}</div>
+          <div aria-hidden="true" className="relative my-1 h-24 rounded bg-ctp-surface0/50">
+            {metric === 4 && <div className="absolute inset-x-0 top-1/2 border-t border-ctp-overlay1" />}
+            {v != null && <div className={`absolute inset-x-[15%] rounded-sm ${v < 0 ? "bg-ctp-peach" : "bg-ctp-blue"}`}
+              style={{ height: height + "%", bottom: (metric === 4 ? 50 - (v < 0 ? height : 0) : 0) + "%" }} />}
+          </div>
+          <time dateTime={day} title={day} className="text-ctp-subtext1">{day.slice(5).replace("-", "/")}</time>
+        </div>;
+      })}
+    </div>
+    <p className="mt-1 text-xs text-ctp-subtext0">30-day periods ending · MM/DD{metric === 4 && " · percentage points"}</p>
   </div>;
 }
 
@@ -82,7 +84,7 @@ export default function DecayPanel({ cards, name, deck, champion, build }: Props
   const entries = scope.entries.filter(e => (!name || name === e.name) && (!deck || deck[e.section]?.some(l => l.card === e.name && l.quantity > 0)) && rank(e, sort) != null)
     .sort((a,b) => rank(b,sort)! - rank(a,sort)! || b.decline - a.decline);
   return <section aria-busy={pending} className="my-4 min-w-0 space-y-3">
-    <h3 className="font-semibold">Card decay &amp; performance</h3>
+    <h3 className="font-semibold">{name ? "Standard trends" : "Card decay & performance"}</h3>
     <div className="flex flex-wrap gap-2">
       <select className={control} aria-label="Comparison population" value={scope.key} onChange={e => startTransition(() => { select(e.target.value); setLimit(8); })}>
         {[...options].sort((a,b) => a.title.localeCompare(b.title)).map(s => <option key={s.key} value={s.key}>{s.title}</option>)}
@@ -91,7 +93,7 @@ export default function DecayPanel({ cards, name, deck, champion, build }: Props
         {ranks.map(r => <option key={r}>{r}</option>)}
       </select>}
     </div>
-    <p className="text-xs text-ctp-subtext1">Standard · consecutive 90-day periods through {data.through} · {scope.prior} → {scope.recent} decks. Adjusted win rate differences are observational.</p>
+    <p className="text-xs text-ctp-subtext1">{name ? `90-day periods through ${data.through}` : `Standard · consecutive 90-day periods through ${data.through} · ${scope.prior} → ${scope.recent} decks. Adjusted win rate differences are observational.`}</p>
     {pending && <p role="status" className="text-sm">Recalculating…</p>}
     {!entries.length && <p className="text-sm">No matching cards in this group.</p>}
     <div className={name ? "space-y-3" : "grid gap-3 lg:grid-cols-2"}>
@@ -103,7 +105,7 @@ export default function DecayPanel({ cards, name, deck, champion, build }: Props
         const art = <><div className="w-16"><CardArtTile card={card} name={e.name} /></div><span className="font-semibold">{e.name}</span></>;
         return <article key={e.section+e.name} className="min-w-0 rounded-xl border border-ctp-surface1 p-3 text-sm tabular-nums">
           {!name && (card ? <Link className="flex items-center gap-3 text-ctp-blue" to={`/cards/${card.slug}?tab=decks`}>{art}</Link> : art)}
-          {name ? <CardTrendSummary entry={e} decks={scope.recent} /> : <>
+          {name ? <CardTrendSummary entry={e} /> : <>
             <p className="mt-2 font-medium">{e.label} · <span className="capitalize">{e.section}</span></p>
             <p>Usage {pct(e.prior.usage)} → {pct(r.usage)} ({points(-e.decline)})</p>
             <p>{e.decay < 0 ? "Growth" : "Decay"} {pct(Math.abs(e.decay))} · Copies {e.prior.copies?.toFixed(1) ?? "—"} → {r.copies?.toFixed(1) ?? "—"}</p>
@@ -116,9 +118,12 @@ export default function DecayPanel({ cards, name, deck, champion, build }: Props
           {alt && <div className="mt-2 border-t border-ctp-surface1 pt-2">
             <p>{alt.similarEffect ? "Similar effect" : "Same type, element & cost"} · {points(alt.rise)} usage</p>
             {sibling ? <Link className="flex items-center gap-2 text-ctp-blue" to={`/cards/${sibling.slug}?tab=decks`}><div className="w-12"><CardArtTile card={sibling} name={alt.name} /></div>{alt.name}</Link> : alt.name}
-            {["Neither", "Original only", "Alternative only", "Both"].map((label,i) => <p key={label}>{label} {pct(alt.groups[i].rate)} ({alt.groups[i].count})</p>)}
+            {name ? <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              {["Neither", "Original only", "Alternative only", "Both"].map((label,i) =>
+                <RateBar key={label} label={label + " · win rate"} rate={alt.groups[i].rate} detail={`${alt.groups[i].count} decks`} />)}
+            </div> : ["Neither", "Original only", "Alternative only", "Both"].map((label,i) => <p key={label}>{label} {pct(alt.groups[i].rate)} ({alt.groups[i].count})</p>)}
           </div>}
-          {name && <History entry={e} through={data.through} periods={data.periods} />}
+          {name && <History entry={e} through={data.through} />}
         </article>;
       })}
     </div>

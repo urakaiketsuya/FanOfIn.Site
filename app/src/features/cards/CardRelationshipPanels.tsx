@@ -8,11 +8,11 @@ import Section from "../../components/ui/Section";
 import CardComparisonTable from "../compare/CardComparisonTable";
 import CardTabSkeleton from "./CardTabSkeleton";
 
-export function CardPlayedWithPanel({ cardName, deckCount, topCards, cardImages }: { cardName: string; deckCount?: number; topCards: TopCardsBySection; cardImages: Map<string, Card> }) {
+export function CardPlayedWithPanel({ cardName, compact = false, deckCount, topCards, cardImages }: { cardName: string; compact?: boolean; deckCount?: number; topCards: TopCardsBySection; cardImages: Map<string, Card> }) {
   if (deckCount === undefined) return <CardTabSkeleton label="Loading commonly paired cards" />;
   const hasCards = topCards.main.length > 0 || topCards.material.length > 0 || topCards.sideboard.length > 0;
-  return <Section className="mt-5" heading="compact" title="Often played together" actions={deckCount !== undefined && <span className="text-xs text-ctp-subtext0">{deckCount} decks</span>}>
-    {hasCards ? <TopCardsSections topCards={topCards} cardImages={cardImages} layout="grid" initialVisible={6} /> : <InlineState className="mt-4 text-sm">Not enough decks running {cardName} to show common pairings yet.</InlineState>}
+  return <Section className="mt-5" heading="compact" title="Often played together" actions={!compact && <span className="text-xs text-ctp-subtext0">{deckCount} decks</span>}>
+    {hasCards ? <TopCardsSections topCards={topCards} cardImages={cardImages} layout="grid" initialVisible={compact ? 4 : 6} population={compact ? deckCount : undefined} /> : <InlineState className="mt-4 text-sm">Not enough decks running {cardName} to show common pairings yet.</InlineState>}
   </Section>;
 }
 

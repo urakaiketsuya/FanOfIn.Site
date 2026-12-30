@@ -1,3 +1,4 @@
+import RateBar from "../../components/RateBar";
 import { playerRankings } from './playerRankings';
 import { useUrlFilters } from '../../components/filters/useUrlFilters';
 import PlayerSearchResult from '../players/PlayerSearchResult';
@@ -52,9 +53,11 @@ export default function BestPlayers({ cardName, playerId }: { cardName?: string;
           {playerId !== undefined && (cards.get(group.card) ? <Link to={`/cards/${cards.get(group.card)!.slug}`} className="block rounded focus-visible:outline-2 focus-visible:outline-ctp-blue"><CardArtTile name={group.card} card={cards.get(group.card)} /><span className="my-2 block break-words text-sm font-medium">{group.card}</span></Link> : <div><CardArtTile name={group.card} card={undefined} /><span className="my-2 block break-words text-sm font-medium">{group.card}</span></div>)}
           {playerId === undefined ? <ol aria-label="Best players" className="space-y-3">{group.players.map(p => <li key={p.playerId}>
             <PlayerSearchResult playerId={p.playerId} name={playerName(p.playerId)} rank={p.rank} championName={champions.get(p.playerId)} card={championImages.get(champions.get(p.playerId) ?? '') ?? namelessCard}>
-              <div><strong className="text-lg tabular-nums">{p.score.toFixed(2)}</strong><span className="block text-xs text-ctp-subtext1">Points</span></div>
-              <div><strong className="break-words text-sm tabular-nums">{p.wins}–{p.losses}–{p.ties}</strong><span className="block text-xs text-ctp-subtext1">Card W–L–T</span></div>
-              <div><strong className="text-lg tabular-nums">{p.events}</strong><span className="block text-xs text-ctp-subtext1">Events</span></div>
+              <div className="col-span-3">
+                <RateBar label="Matches won" rate={p.wins + p.losses + p.ties ? p.wins / (p.wins + p.losses + p.ties) : null}
+                  detail={`${p.wins}–${p.losses}–${p.ties} · ${p.events} events`} />
+                <span className="text-xs text-ctp-subtext0">{p.score.toFixed(2)} ranking points</span>
+              </div>
             </PlayerSearchResult>
           </li>)}</ol> : group.players.filter(p => p.playerId === playerId).map(p => <div key={p.playerId} className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-ctp-surface0 py-2">
             <div className="min-w-0"><strong className="mr-2 text-ctp-yellow">#{p.rank}</strong>{playerId === undefined && <Link className="inline-flex min-h-control items-center break-words text-ctp-blue focus-visible:outline-2" to={`/players/${p.playerId}`}>{playerName(p.playerId)}</Link>}</div>
