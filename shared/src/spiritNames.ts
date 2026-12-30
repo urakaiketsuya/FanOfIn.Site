@@ -43,3 +43,16 @@ export function buildSpiritCanonicalNames<T extends SpiritLike>(catalog: T[]): M
   }
   return canonicalByName;
 }
+
+/** Collapse cosmetic named Spirit printings into the base Spirit identity inside deck rows. */
+export function canonicalizeSpiritCardMap(
+  lines: Iterable<readonly [string, number]>,
+  canonicalNames: ReadonlyMap<string, string>,
+): Map<string, number> {
+  const result = new Map<string, number>();
+  for (const [name, quantity] of lines) {
+    const canonicalName = canonicalNames.get(name) ?? name;
+    result.set(canonicalName, (result.get(canonicalName) ?? 0) + quantity);
+  }
+  return result;
+}

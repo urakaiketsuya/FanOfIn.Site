@@ -1,4 +1,4 @@
-import type { ArchetypeCluster, DeckCardIndexEntry } from "@gatcg/shared";
+import { buildSpiritCanonicalNames, type ArchetypeCluster, type DeckCardIndexEntry } from "@gatcg/shared";
 import type { CardSignature } from "../cards/catalog.js";
 import type { computeSeasonalStaples, SeasonalList } from "./seasonalStaples.js";
 import type { computeSeasonalEvidence } from "./seasonalEvidence.js";
@@ -48,6 +48,7 @@ export function completeGroups(edges: Edge[]) {
 export function computeConsolidation(clusters: ArchetypeCluster[], decks: DeckCardIndexEntry[],
   lists: SeasonalList[], catalog: Map<string, CardSignature>, staples: Staples, evidence: Evidence) {
   const { cards, contexts, settings } = evidence;
+  const spiritNames = buildSpiritCanonicalNames([...catalog.values()]);
   const idByName = new Map(cards.map((c,i) => [c.name,i]));
   const name = (id: number) => cards[id].name;
   const indexed = new Map(decks.map(d => [d.deckId, d]));
@@ -72,7 +73,9 @@ export function computeConsolidation(clusters: ArchetypeCluster[], decks: DeckCa
       for (const [i,q] of deck.main) if (list.cards.has(i)) counts.set(i,(counts.get(i) ?? 0) + q / rows.length);
       for (const [i] of deck.material) {
         const card = catalog.get(name(i));
-        if (card?.types.includes("CHAMPION")) (card.subtypes.includes("SPIRIT") ? spirits : path).add(card.name);
+        if (!card?.types.includes("CHAMPION")) continue;
+        if (card.subtypes.includes("SPIRIT")) spirits.add(spiritNames.get(card.name) ?? card.name);
+        else path.add(card.name);
       }
     }
     const downweight = new Set<number>();

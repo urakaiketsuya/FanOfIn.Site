@@ -107,9 +107,9 @@ export default function DeckAnalysisIndex() {
   const deckCardCounts = useMemo(() => reportCounts([...(workspace?.main ?? []), ...(workspace?.material ?? [])]), [workspace]);
   const { result: deckTestResult, loading: deckTestLoading } = useDeckTestResult({ deckCardCounts, cardsByName: catalogByName, nearestDecks: [] });
   const decisionResult = useMemo(() => data.archetypeTaxonomy ? computeDeckTestResult({
-    deckCardCounts, taxonomy: { ...data.archetypeTaxonomy, clusters: data.archetypeTaxonomy.clusters.filter(cluster => cluster.championName === workspace?.championName || cluster.championBreakdown?.some(row => row.championName === workspace?.championName)) },
+    deckCardCounts, cardsByName: catalogByName, taxonomy: { ...data.archetypeTaxonomy, clusters: data.archetypeTaxonomy.clusters.filter(cluster => cluster.championName === workspace?.championName || cluster.championBreakdown?.some(row => row.championName === workspace?.championName)) },
     matchupCardImpactData: data.matchupCardImpact, deckClusterIndex: data.cardImpact?.deckClusterIndex, winConditions: [], nearestDecks: [],
-  }) : null, [deckCardCounts, data.archetypeTaxonomy, data.matchupCardImpact, data.cardImpact, workspace?.championName]);
+  }) : null, [deckCardCounts, catalogByName, data.archetypeTaxonomy, data.matchupCardImpact, data.cardImpact, workspace?.championName]);
   const taxonomyStatus = usePublishedDataStatus("analysis-archetype-taxonomy", "/data/analysis/archetype-taxonomy.json");
   const collectionDecklist = useMemo<OmnidexDecklist>(() => ({
     main: (workspace?.main ?? []).map((line) => ({ card: line.name, quantity: line.quantity })),

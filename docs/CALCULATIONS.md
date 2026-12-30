@@ -488,7 +488,14 @@ cluster pairs ≥0.35 similar despite different Champions, several ≥0.7 (e.g. 
 "Fire Merlin (Library Witch)" at 0.82) — the same "Library Witch"/"Dungeon Guide" and "Snow
 Fairy"/spades-toolbox shells were being split into up to 5 separate per-Champion entries purely
 because clustering couldn't see across the Champion boundary. So clustering below is global, but
-first partitions concrete builds by their exact material Champion/Spirit identity. That remains a
+first partitions concrete builds by their material Champion and canonical Spirit identity.
+For build analysis, `buildSpiritCanonicalNames` groups named Spirits with a single unnamed
+base printing only when the catalog elements and normalized rules text match. For example,
+Sabrina, Minthe and Miao all count as Spirit of Water. The same rule covers named Fire,
+Wind and Lost Spirit equivalents. Serene, Fragmented, Fortuitous and other different
+abilities retain their own identities. Quantities are summed before signature generation,
+material averages and Spirit breakdowns. Submitted card names remain available in raw
+lists, collection data and individual printing statistics. The resulting identity remains a
 hard child-build boundary. A separate parent **material archetype** groups those builds by the
 highest-level non-Spirit Champion printing, so Wind, Fire, and other Spirit variants of
 `Lorraine, Crux Knight` contribute to one Crux Lorraine population without mixing their card
@@ -7656,3 +7663,14 @@ separate on repeated package differences. Seven of 24 proposed groups,
 including both focus groups, have a pair below 0.55. Review these boundaries
 before applying any consolidation. Raw-list checks and regression cases
 verify the calculations and known examples, not out-of-sample accuracy.
+
+### Named Spirit replay of the December 6 snapshot
+
+The earlier 339-build audit predates Spirit normalization. Replaying the
+same 62,576 appearances using canonical material identities produces 330
+builds (114 established) and 48,345 classified appearances. The previous
+47,317 classified appearances include 48 no longer assigned after reseeding.
+The refreshed report compares 3,940 pairs and proposes 22 groups. These
+proposals remain separate from the Spirit change. The two former Sabrina
+builds for Diao Chan and Guo Jia now resolve to szgmmc and uawye3 respectively.
+The raw deck index and printing-level prevalence retain the original names.

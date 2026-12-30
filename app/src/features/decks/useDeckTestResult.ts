@@ -35,7 +35,7 @@ export function useDeckTestResult(inputs: UseDeckTestResultInputs, enabled = tru
   const result = useMemo(() => {
     if (!taxonomy) return null;
     return computeDeckTestResult({
-      deckCardCounts,
+      deckCardCounts, cardsByName,
       taxonomy,
       matchupCardImpactData,
       deckClusterIndex: cardImpactData?.deckClusterIndex,
@@ -43,7 +43,7 @@ export function useDeckTestResult(inputs: UseDeckTestResultInputs, enabled = tru
       winConditions,
       nearestDecks,
     });
-  }, [deckCardCounts, taxonomy, matchupCardImpactData, cardImpactData, deckId, winConditions, nearestDecks]);
+  }, [deckCardCounts, cardsByName, taxonomy, matchupCardImpactData, cardImpactData, deckId, winConditions, nearestDecks]);
 
   return { result, loading: !taxonomy };
 }
