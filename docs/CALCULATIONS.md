@@ -8611,7 +8611,7 @@ The raw deck index and printing-level prevalence retain the original names.
 
 ## Build consolidation replay
 
-Run from the repository root. The [comparison](BUILD_REPLAY.md) is an offline
+Run from the repository root. The [revised comparison](BUILD_REPLAY_CURRENT.md) is an offline
 experiment. It reads the published assignments and never writes site data.
 
 ```sh
@@ -8620,7 +8620,17 @@ node --import tsx pipeline/scripts/replay-builds.ts --current --json
 ```
 
 The JSON output includes the proposed destination for each reassigned deck.
-The 22 manual cases are keyed by build IDs from the December 6 snapshot.
+Match the 22 original cases and nine new cases by their exact sorted build IDs.
+The [first replay](BUILD_REPLAY.md) predates these revisions. To rerun the revised
+rules on the older snapshot with full Git history, extract just the required inputs.
+
+```sh
+snapshot=$(mktemp -d)
+git archive da740350243be1a39f5146c3dd8b631c7af0ab04 data/analysis/{build-consolidation,archetype-taxonomy,deck-sightings,deck-card-index,seasonal-staples,seasonal-evidence}.json | tar -x -C "$snapshot"
+REPLAY_ANALYSIS_DIR="$snapshot/data/analysis" node --import tsx pipeline/scripts/replay-builds.ts
+```
+
+
 The December 6 reports are historical. By default the script rejects missing case membership. With `--current` it lists missing cases and marks new groups unreviewed. Only exact matches qualify for manual agreement.
 
 1. Recompute every same-champion pair's weighted main-deck similarity using
@@ -8629,7 +8639,7 @@ The December 6 reports are historical. By default the script rejects missing cas
    releases count as available. Retain the original broad staple discount,
    historical exclusions, champion path, parent, core and support requirements.
    Ignore Spirit identity in scoring. No sideboard cards enter the calculation.
-2. Test 16 hand-selected combinations from the review across champions.
+2. Test 19 hand-selected combinations from the review across champions.
    Each requires every member in the same main plus material list. Compare
    within seasons after the last component's release, requiring 20 appearances,
    five players and three events per side. A gap of at least 50 percentage
@@ -8648,7 +8658,34 @@ The December 6 reports are historical. By default the script rejects missing cas
    The scenarios count catalog entries, without recalculating confidence,
    aliases, non-Standard membership or the assignments of uncovered lists.
 
-### December 6 discrepancies
+### Revised offline rules
+
+- In a supported season, Overlord Mk III with Manufacture Cell and Ensoul with
+  Votive Runeblade also flag a difference when one side reaches 25% and the
+  other stays at or below 5%. This catches uncommon, mechanically specific payoffs.
+- After the last qualifying gap, require at least two shared seasons with five
+  eligible appearances per side in each. Require the pooled rows on each side
+  to meet the usual 20 appearance, five player and three event thresholds.
+  A gap closes only when the pooled difference is at most 20 percentage points
+  and every follow-up season differs by at most 25 points. Other open gaps
+  still block consolidation.
+- Treat Baby Green Slime and Aella as a possible suppression role in the
+  main-deck similarity calculation. Require a supported transition from at
+  least 75% Slime and at most 25% Aella to at most 25% Slime and at least
+  60% Aella in the next season. The peer must meet the latter thresholds in
+  that same season after Aella's release. Pool copies only for that comparison.
+- When both competing Sword packages separate the builds, require the Ascension
+  destination to have supported volume, at least 80% Ascension with Prismatic
+  Edge and at most 10% Ensoul with Votive Runeblade. Move only Ascension-only
+  rows from seasons represented at the destination. Keep Ensoul-only rows and
+  hold hybrids, neither, pre-release and unsupported rows. Both exclusive
+  decisions require at least 20 appearances and 25% of the source each.
+  This preserves both builds. JSON includes each proposed action by deck ID.
+- All thresholds and package choices are hypotheses informed by the reviews.
+  The frozen verification assertions run after scoring. The reports evaluate
+  proposed assignments without training or rerunning production clustering.
+
+### Original December 6 replay discrepancies (before revision)
 
 - Silvie's oldest Slime build has no supported overlap with two others.
   Its comparison with Shopkeep falls to 47.9%. Three builds still group.
@@ -8664,3 +8701,21 @@ The December 6 reports are historical. By default the script rejects missing cas
 
 These tests reuse the discovery examples. Validate on a later snapshot before
 considering a production change.
+
+### Revised validation results
+
+| Review cohort | Full | Partial | Disagreement |
+| --- | ---: | ---: | ---: |
+| [Original 22 on December 6](BUILD_REPLAY_ORIGINAL.md) | 19 | 1 | 2 |
+| [Nine new groups on December 23](BUILD_REPLAY_CURRENT.md) | 8 | 1 | 0 |
+| Unique manual cases | 27 | 2 | 2 |
+| Fourteen repeat groups on December 23, excluded from the total | 11 | 1 | 2 |
+
+The refreshed projection is 346 builds from 360. Six additional candidate
+pairs outside the reviewed groups are excluded. The simulation resolves
+the former Wind Lorraine and Wind Rai disagreements. It still holds Fire
+Rai for insufficient contemporary evidence and merges only three of four Fire
+Silvie builds. The fourth lacks supported overlap with two peers and falls
+below 50% similarity with one of them. Among the current lists, one Merlin
+and 54 Fire Lorraine appearances remain unresolved. No production build,
+identifier or redirect depends on these recommendations.
