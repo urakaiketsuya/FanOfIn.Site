@@ -1,6 +1,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { Link } from "react-router-dom";
 import { buildSpiritCanonicalNames, type Card, type DecayData, type DecayEntry, type OmnidexDecklist } from "@gatcg/shared";
+import CardTrendSummary from "./CardTrendSummary";
 import Button from "../../components/ui/Button";
 import CardArtTile from "../../components/CardArtTile";
 import { usePublishedData, usePublishedDataStatus } from "../../lib/sync/usePublishedData";
@@ -97,21 +98,20 @@ export default function DecayPanel({ cards, name, deck, champion, build }: Props
       {entries.slice(0,limit).map(e => {
         const card = cards.get(e.name);
         const r = e.recent;
-        const previousMonth = e.history[4][0];
-        const lastMonth = e.history[5][0];
         const alt = e.replacement;
         const sibling = alt && cards.get(alt.name);
         const art = <><div className="w-16"><CardArtTile card={card} name={e.name} /></div><span className="font-semibold">{e.name}</span></>;
         return <article key={e.section+e.name} className="min-w-0 rounded-xl border border-ctp-surface1 p-3 text-sm tabular-nums">
           {!name && (card ? <Link className="flex items-center gap-3 text-ctp-blue" to={`/cards/${card.slug}?tab=decks`}>{art}</Link> : art)}
-          <p className="mt-2 font-medium">{e.label} · <span className="capitalize">{e.section}</span></p>
-          <p>Usage {pct(e.prior.usage)} → {pct(r.usage)} ({points(-e.decline)})</p>
-          <p>{e.decay < 0 ? "Growth" : "Decay"} {pct(Math.abs(e.decay))} · Copies {e.prior.copies?.toFixed(1) ?? "—"} → {r.copies?.toFixed(1) ?? "—"}</p>
-          {name && lastMonth != null && previousMonth != null && <p>30-day usage change {points(lastMonth - previousMonth)}</p>}
-          {r.lift == null ? <p className="text-ctp-subtext1">Limited outcomes · {r.count} with / {scope.recent-r.count} without</p> : <>
-            <p className="mt-2">With {pct(r.withCard)} ({r.count}) · Without {pct(r.without)} ({scope.recent-r.count})</p>
-            <p className={e.strong ? (r.lift < 0 ? "text-ctp-peach" : "text-ctp-green") : "text-ctp-subtext1"}>Impact {points(r.lift)} ± {((r.margin ?? 0)*100).toFixed(1)} pp</p>
-            {e.change != null && <p>Prior {points(e.prior.lift)} · Change {points(e.change)}</p>}
+          {name ? <CardTrendSummary entry={e} decks={scope.recent} /> : <>
+            <p className="mt-2 font-medium">{e.label} · <span className="capitalize">{e.section}</span></p>
+            <p>Usage {pct(e.prior.usage)} → {pct(r.usage)} ({points(-e.decline)})</p>
+            <p>{e.decay < 0 ? "Growth" : "Decay"} {pct(Math.abs(e.decay))} · Copies {e.prior.copies?.toFixed(1) ?? "—"} → {r.copies?.toFixed(1) ?? "—"}</p>
+            {r.lift == null ? <p className="text-ctp-subtext1">Limited outcomes · {r.count} with / {scope.recent-r.count} without</p> : <>
+              <p className="mt-2">With {pct(r.withCard)} ({r.count}) · Without {pct(r.without)} ({scope.recent-r.count})</p>
+              <p className={e.strong ? (r.lift < 0 ? "text-ctp-peach" : "text-ctp-green") : "text-ctp-subtext1"}>Impact {points(r.lift)} ± {((r.margin ?? 0)*100).toFixed(1)} pp</p>
+              {e.change != null && <p>Prior {points(e.prior.lift)} · Change {points(e.change)}</p>}
+            </>}
           </>}
           {alt && <div className="mt-2 border-t border-ctp-surface1 pt-2">
             <p>{alt.similarEffect ? "Similar effect" : "Same type, element & cost"} · {points(alt.rise)} usage</p>
