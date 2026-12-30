@@ -7674,3 +7674,59 @@ The refreshed report compares 3,940 pairs and proposes 22 groups. These
 proposals remain separate from the Spirit change. The two former Sabrina
 builds for Diao Chan and Guo Jia now resolve to szgmmc and uawye3 respectively.
 The raw deck index and printing-level prevalence retain the original names.
+
+## Build consolidation replay
+
+Run from the repository root. The [comparison](BUILD_REPLAY.md) is an offline
+experiment. It reads the published assignments and never writes site data.
+
+```sh
+node --import tsx pipeline/scripts/replay-builds.ts > docs/BUILD_REPLAY.md
+node --import tsx pipeline/scripts/replay-builds.ts --json
+```
+
+The JSON output includes the proposed destination for each reassigned deck.
+The 22 manual cases are keyed by build IDs from the December 6 snapshot.
+The script fails on missing case membership to prevent silent case drift.
+
+1. Recompute every same-champion pair's weighted main-deck similarity using
+   average copies per appearance on or after each card's release. Exclude a card
+   released after either build's final appearance from both vectors. Unknown
+   releases count as available. Retain the original broad staple discount,
+   historical exclusions, champion path, parent, core and support requirements.
+   Ignore Spirit identity in scoring. No sideboard cards enter the calculation.
+2. Test 16 hand-selected combinations from the review across champions.
+   Each requires every member in the same main plus material list. Compare
+   within seasons after the last component's release, requiring 20 appearances,
+   five players and three events per side. A gap of at least 50 percentage
+   points with at least 55% adoption on one side blocks the pair. This is
+   evidence of different card use, not proof of a different win condition.
+3. Require similarity of at least 0.50 and at least one shared supported season.
+   Hold succession pairs lacking that evidence. Require every pair in a merge
+   to qualify. Report neighbors outside the original groups independently.
+4. A smaller build that qualifies against both separated anchors can split
+   when exactly one package comparison supports both destinations with at least
+   20 lists and 25% of post-release appearances each. Assign presence to the
+   higher-adoption anchor in that season and absence to the other. Hold
+   pre-release and unsupported appearances. Keep the source while any remain.
+5. Count a conservative merge only when the reviewed decision permits every
+   member of the replay merge. The manual decisions do not enter scoring.
+   The scenarios count catalog entries, without recalculating confidence,
+   aliases, non-Standard membership or the assignments of uncovered lists.
+
+### December 6 discrepancies
+
+- Silvie's oldest Slime build has no supported overlap with two others.
+  Its comparison with Shopkeep falls to 47.9%. Three builds still group.
+- Fire Rai has no shared supported season despite similar later adoption
+  in the smaller samples. Wind Rai has a 94.9% versus 18.5% Stormcaller and
+  Shattering Discharge split in season 5. Only the latter passes the gap test.
+- Wind Lorraine group 17 is a false merge against the review. The Powercell
+  payoff Overlord Mk III appeared in 54% versus 1% overall, but the joint
+  package did not meet both thresholds in a shared supported season.
+- The Merlin split uses Ascension and Prismatic Edge. The 39 and 50 proposed
+  placements are package evidence, not independent nearest-neighbor results.
+  One earlier list has no supported comparison.
+
+These tests reuse the discovery examples. Validate on a later snapshot before
+considering a production change.
