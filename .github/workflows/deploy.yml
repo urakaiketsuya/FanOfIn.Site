@@ -99,3 +99,23 @@ jobs:
             sleep 30
           done
           exit 1
+      - name: Verify live Dungeon Guide card entry
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const canonical = 'https://fanofin.site/cards/dungeon-guide/';
+          for (const url of [canonical.slice(0, -1), canonical]) {
+            const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(30000) });
+            console.log(url, response.status, response.url);
+            assert.equal(response.status, 200);
+            assert.equal(response.url, canonical);
+            const html = await response.text();
+            assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`));
+            assert.ok(html.includes('<h1>Dungeon Guide</h1>'));
+            assert.doesNotMatch(html, /<meta[^>]*noindex/i);
+            assert.doesNotMatch(response.headers.get('x-robots-tag') ?? '', /noindex/i);
+            const card = JSON.parse(html.match(/id="card-entry-data">([^<]+)/)?.[1] ?? 'null');
+            assert.equal(card?.slug, 'dungeon-guide');
+            assert.ok(card.effect_raw && html.includes(card.effect_raw));
+          }
+          JS

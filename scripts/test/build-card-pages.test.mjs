@@ -1,3 +1,4 @@
+import { parseEntryCard } from "../../app/src/features/cards/parseEntryCard.ts";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm, access } from 'node:fs/promises';
@@ -74,4 +75,13 @@ test('build writes card pages and replaces card sitemap URLs with canonical ones
     await access(path.join(outDir, 'cards', 'other-card', 'index.html'));
     await assert.rejects(access(path.join(outDir, 'cards', 'stale')));
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('direct card visits can render without IndexedDB or the card API', () => {
+  const html = renderCardPage(shell, card);
+  const json = html.match(/id="card-entry-data">([^<]+)<\/script>/)?.[1];
+  assert.deepEqual(parseEntryCard(json, card.slug), card);
+  assert.equal(parseEntryCard(json, other.slug), undefined);
+  assert.equal(parseEntryCard('{', card.slug), undefined);
+  assert.equal(parseEntryCard(null, card.slug), undefined);
 });
