@@ -49,3 +49,14 @@ test("expanded source errors remain visible and associated with the list disclos
   const controls = /aria-controls="([^"]+)"/.exec(html)?.[1];
   assert.ok(controls && html.includes(`id="${controls}"`));
 });
+
+test("event covers show a distinct record and announce it on the deck link", () => {
+  const html = renderToStaticMarkup(createElement(MemoryRouter, null,
+    createElement(DeckPreviewCard, {
+      presentation: "cover", cardsByName: new Map(), view: { to: "/decks/snapshot" },
+      model: { ...model, eventRecord: { wins: 5, losses: 0, ties: 1 } },
+    }),
+  ));
+  assert.match(html, />5–0–1<\/span>/);
+  assert.match(html, /aria-label="Open deck: Saved tournament snapshot, Tournament, wins 5, losses 0, draws 1"/);
+});

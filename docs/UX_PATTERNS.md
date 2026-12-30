@@ -948,12 +948,14 @@ editor route/state handoff. Live account access and native touch devices were no
 
 ## Navigation and merchandise photo bounties
 
-Group deck browsing, creation, saved decks, comparison, reports and improvement under Decks.
-Collection contains inventory, card locations, trading, products and merchandise. Account holds
-profile and settings; Champions names the full directory. Each route belongs to one primary
-section. Query-specific links such as Judges take precedence without removing active feedback
-for unrelated browse filters. Join Discord uses the shared invite and decorative brand icon,
-opens a new tab, and retains a readable label on mobile and desktop.
+Group Champions under Cards and archetypes, deck browsing, creation, saved decks, comparison,
+reports and improvement under Decks. Use visible group labels inside those two menus.
+Collection contains inventory, card locations, trading, products and merchandise. Play contains
+Life Tracker, Goldfish Test and Match Log. Story and Community are direct links. Account holds
+profile and settings in a desktop utility menu and a labeled mobile menu row. Each route belongs
+to one primary section. Query-specific links such as Judges take precedence without removing
+active feedback for unrelated browse filters. The Community hub leads with Fan Formats and links
+to Discord with the shared invite and decorative brand icon.
 
 Merchandise has Catalog and Bounties peer tabs. Bounties lists entries with neither a resolved
 catalog image nor an embedded gallery, using the same source resolution as MerchandisePhoto.
@@ -1126,3 +1128,48 @@ Escape/focus restoration, simultaneous nested-sheet teardown, Strict Mode,
 48px controls and horizontal overflow. Missing-catalog name fallback was exercised.
 Native mobile keyboards, production account saves, printing selection and live
 deployment were not exercised.
+
+## Player directory and profiles
+
+Use these rules when adding or reviewing player features.
+
+1. Lead with an overview. Put performance before supporting reports and raw evidence.
+2. Give each view one question. Keep report choices visible in a wrapping grid with a clear selected state. Reserve dropdowns for filters. Overview summarizes form, Cards explores choices, Events shows history, Matchups shows opponents and Compare evaluates a shared selection.
+3. Use one filter context per report. Keep career totals outside filtered results. Apply identical filters to both sides of a comparison.
+4. Repeat visual conventions. Use a number and label for a metric, lines for history, ranked bars for shares, illustrated rows for cards and chronological rows for events. Align tabular numerals. Show ratings with grouping, records as W–L–T, percentages to one decimal and changes in percentage points.
+5. Pair percentages with a count and denominator or the record. Distinguish matches, events, known champions, public lists and copies. Missing data gets a dash or explicit status. Zero is a measured value.
+6. Label periods where the data appears. Separate fixed recent windows, seasons and career history. Never imply that a filter applies to unsupported data.
+7. Provide a route from summaries to evidence through linked cards, events, players or reports. Label estimated art and show coverage.
+8. Bound initial collections. Start with three recent events, five champions, six cards, ten history rows or twenty directory results. Offer more on request.
+9. Preserve context. Keep shareable report selections in the URL, retain filters when switching views and keep detailed deck inspection local to the event.
+10. Start at 360px. Check keyboard navigation, 48px controls, long names, missing art, sparse records, loading and failure. Use desktop columns for related summaries. Avoid page overflow.
+11. Show identity alongside performance. Include champions and access to personal card choices, rankings and art.
+12. Assign new features to an existing question first. Add a focused report when needed. Keep the overview short enough to reach recent performance on the first phone screen.
+
+Check a long and a sparse profile at phone and desktop widths. Compare directory and profile numbers for identical scopes. Exercise deep links, switching reports and returning from details.
+
+## Art tagging
+
+1. Lead with artwork. Offer zoom and a full card view.
+2. Bind visual tags to the exact printing. Keep gameplay changes card-wide.
+3. Allow multiple changes to one artwork and retain one-tag batch selection.
+4. Visually distinguish current tags, proposed changes and suggestions with text or symbols.
+5. Require an explicit action to accept a suggestion.
+6. Show a representative image where one is available. Keep tag names readable.
+7. Prioritize existing tags and aliases over creating duplicates.
+8. Support skipping, undoing changes and resuming a draft.
+9. Preserve drafts across navigation, sign-in, review dismissal and submission failures. Honor explicit printing and tag links.
+10. Support touch, keyboard and small screens without relying on hover or shortcuts.
+11. Show pending, approved and rejected states. Review all changes before submission.
+12. Favor accuracy over volume. Ask for a short reason for new tags and removals. Keep labels brief and avoid explanatory panels.
+13. Separate gallery links from editing controls. Opening a gallery must preserve the draft.
+14. Show up to four published art tags with a short source label. Prioritize exact name or alias matches, then subtypes, other printings, linked tags and recent submissions. Exclude current tags and draft edits.
+15. Suggest a linked tag only if it appears alongside an active tag on at least two distinct printings. Recompute links when the draft changes.
+16. Queue official printings with images and no art tags. Gameplay tags do not count. Keep skipped drafts available and track submitted printings separately until the tab closes.
+17. Advance on an explicit skip or a confirmed pending or approved addition. Keep the current printing and draft on submission failure.
+18. Keep tag management in the gallery and restrict writes to tag reviewers. Pick portraits from matching printings and fall back to automatic portraits when artwork is removed.
+19. Show the source, destination and affected card count before merging. Preserve the source as a detachable alias. Resolve aliases before counting cards or applying corrections.
+20. Apply reviewer links and hidden relationships in both directions. Only show a shared printing count when artwork supports it. Manual links can be suggested without the two-printing threshold.
+21. Group pending changes by exact printing or gameplay card. Compare current and proposed tags side by side and align retained tags. Open the exact printing for inspection.
+22. Confirm bulk decisions with the affected artwork and submission count. Save the selection atomically. Keep it available for retry after a temporary failure and refresh stale selections.
+23. Keep possible missing subjects separate from untagged artwork. Only flag exact published name or alias matches and require an explicit addition.

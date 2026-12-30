@@ -1,4 +1,4 @@
-import { createJinFuelSequence, type JinFuelRole, type JinFuelOptions } from './jinFuelSequence.js';
+import { createJinFuelSequence, type JinFuelRole, type JinFuelOptions, type AlternatePlayWindow } from './jinFuelSequence.js';
 import { recursionTarget, recursionDiscount, recursionDestination, resolveRecursion, type RecursionEffect } from './recursionPolicy.js';
 import type { ConditionalDraw } from './conditionalDrawPolicy.js';
 import { CHAMPION_DAMAGE_SCENARIO, needsAlly, paidDamageDiscount, paidDamageOutput, type PaidDamageEffect, type PaidDamageScenario } from './paidDamagePolicy.js';
@@ -41,6 +41,8 @@ export interface InfluenceDrawSource {
   mechanic?: 'gloamspire' | 'academy-guide' | 'indolent-leisure' | 'careful-study' | 'peer-into-mana' | 'recollection-hand' | 'recollection-memory' | 'fireball' | 'gilded-pyre';
   /** Explicit reviewed zone/payment metadata; omitted by existing draw-only policies. */
   resolvesTo?: 'graveyard' | 'field';
+  entersRested?: boolean;
+  floatingMemoryLevels?: number[];
   floatingMemory?: 'always' | 'mage' | 'level-1' | 'mage-level-2';
   conditionalDraw?: ConditionalDraw;
   spell?: boolean;
@@ -68,6 +70,7 @@ export interface DrawProgressionPolicy {
 }
 
 export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], material: InfluenceDrawSource[], opening: number, order: 'first' | 'second', turns = 5, samples = 512, progression?: DrawProgressionPolicy, scenario: PaidDamageScenario = CHAMPION_DAMAGE_SCENARIO, checkpoint?: (state: { turn: number; hand: InfluenceDrawSource[]; memory: InfluenceDrawSource[]; graveyard: InfluenceDrawSource[]; level: number; recursion: { hand: number; memory: number; replayed: number; sources: string[]; targets: string[] } }) => void, jinFuel?: JinFuelOptions) {
+  const observation = jinFuel?.observeTarget;
   const deck = main.flatMap((source) => Array.from({ length: Math.max(0, Math.floor(source.quantity)) }, () => ({ ...source })));
   const damageSamples = Array.from({ length: turns }, () => [] as number[]);
   const allyDamageSamples = Array.from({ length: turns }, () => [] as number[]);
@@ -80,6 +83,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
   for (let sample = 0; sample < samples; sample++) {
     const library = [...deck];
     for (let i = library.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [library[i], library[j]] = [library[j], library[i]]; }
+    let targetDrawn = false;
     let seen = 0, level = 0, guides = 0, enlighten = 0, damage = 0;
     let allyDamage = 0, selfDamage = 0, recovered = 0, damageCounters = scenario.startingDamage ?? 0, kindlePaid = 0;
     const allyCounters = new Map<InfluenceDrawSource, number>();
@@ -91,9 +95,19 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     let memory: InfluenceDrawSource[] = [];
     const graveyard: InfluenceDrawSource[] = [];
     const banished: InfluenceDrawSource[] = [];
+    const seethingCards: InfluenceDrawSource[] = [];
+    let seethingDiscount = 0;
+    let harmoniaDiscounts: number[] = [];
+    let harmoniaMemory = false;
+    const harmonic = (source: InfluenceDrawSource) => source.subtypes?.some(type => type === 'HARMONY' || type === 'MELODY');
     const field: InfluenceDrawSource[] = [];
+    const discountsInMaterial = [...(jinFuel?.materialDiscounts ?? [])];
+    const discountsInPlay: { source: (typeof discountsInMaterial)[number]; readyTurn: number }[] = [];
+    const restedFractals = new Set<InfluenceDrawSource>();
+    const awakeFractals = () => field.filter(source => source.jinFuelRole === 'fractal' && !restedFractals.has(source));
     const spentRefinement = new Set<InfluenceDrawSource>();
     let floatingMemoryPaid = 0;
+    const discardedFloatingUsed: string[] = [];
     let returnedHand = 0, returnedMemory = 0, replayed = 0;
     const returned = new Set<InfluenceDrawSource>();
     const recursionSources = new Set<string>(), recursionTargets = new Set<string>();
@@ -101,11 +115,20 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     const available = material.flatMap((source) => Array.from({ length: source.quantity }, () => source));
     const draw = (count: number, destination: 'hand' | 'memory' = 'hand') => {
       const zone = destination === 'memory' ? memory : hand;
-      for (let i = 0; i < count && seen < library.length; i++) zone.push(library[seen++]);
+      for (let i = 0; i < count && seen < library.length; i++) {
+        const source = library[seen++];
+        zone.push(source);
+        if (observation?.name === source.name) targetDrawn = true;
+      }
     };
     const fuelSequence = jinFuel ? createJinFuelSequence({
       hand: () => hand, memory: () => memory, graveyard, banished, field, level: () => level,
       levelUp: () => { level++; }, draw, random,
+      canSurviveFlagrant: () => {
+        const next = progression?.lineage[level];
+        // Jin's immortality expires in the end phase, so require a surviving endpoint.
+        return next?.life != null && damageCounters + 6 + 4 * (level + 1) < next.life;
+      },
       damage: amount => { damage += amount; selfDamage += amount; damageCounters += amount; },
       scavenge: subtype => {
         // Only the selected card is drawn. Revealed misses go to the bottom, never the graveyard.
@@ -127,7 +150,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     const addEnlighten = (count: number) => {
       enlighten += count + field.filter(card => card.conditionalDraw === 'forecaster').length;
     };
-    const floatingEligible = (source: InfluenceDrawSource) => source.floatingMemory === 'always'
+    const floatingEligible = (source: InfluenceDrawSource) => source.floatingMemoryLevels?.includes(level) || source.floatingMemory === 'always'
       || ((source.floatingMemory === 'mage' || source.floatingMemory === 'level-1') && level >= 1)
       || (source.floatingMemory === 'mage-level-2' && level >= 2);
     const consumeFloating = () => {
@@ -149,24 +172,59 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
     for (let turn = 1; turn <= turns; turn++) {
       let mageTriggered = false;
       fuelSequence?.beginTurn();
+      restedFractals.clear();
+      seethingDiscount = 0;
+      harmoniaDiscounts = [];
+      harmoniaMemory = false;
       const restedMarkets = new Set<InfluenceDrawSource>();
       if (championAlive()) {
+        const openingLevel = level;
         if (progression && turn > 1 && level < progression.lineage.length) {
           const cost = Math.max(0, progression.lineage[level].memory - guides);
           // Check the current champion's class before leveling, not the incoming champion.
           const eligible = floatingEligible;
           const floating = Math.min(cost, graveyard.filter(eligible).length);
-          if (memory.length + floating >= cost) {
+          const paidWithMemory = memory.length + floating >= cost;
+          const fractalPayment = !paidWithMemory && field.some(card => card.jinFuelRole === 'lacunarity')
+            ? field.filter(card => card.jinFuelRole === 'fractal').slice(0, 2) : [];
+          if (fractalPayment.length === 2) {
+            for (const card of fractalPayment) graveyard.push(...field.splice(field.indexOf(card), 1));
+            fuelSequence?.trackGuide('Lacunarity Guide');
+          }
+          if (paidWithMemory) {
+            fuelSequence?.trackGuide('Academy Guide', progression.lineage[level].memory - cost);
             // Declare Floating Memory first, then randomly banish the remaining payment.
             // No partial payment when the full cost cannot be afforded.
             for (let paid = 0; paid < floating; paid++) {
-              banished.push(...graveyard.splice(graveyard.findIndex(eligible), 1));
+              const [payment] = graveyard.splice(graveyard.findIndex(eligible), 1);
+              banished.push(payment);
+              if (observation && fuelSequence?.wasDiscarded(payment)) discardedFloatingUsed.push(payment.name);
             }
             floatingMemoryPaid += floating;
             for (let paid = floating; paid < cost; paid++) banished.push(...memory.splice(Math.floor(random() * memory.length), 1));
+          }
+          if (paidWithMemory || fractalPayment.length === 2) {
             level++;
             fuelSequence?.onLevel();
             if (level === 1 && progression.rai) { addEnlighten(2); spendEnlighten(); }
+          }
+        }
+        // Use a spare materialization, after the champion's paid advancement takes priority.
+        if (progression && turn > 1 && level === openingLevel && discountsInMaterial.length) {
+          const floating = graveyard.filter(floatingEligible);
+          const index = discountsInMaterial.findIndex(source => source.minimumLevel <= level && source.memory <= memory.length + floating.length);
+          if (index >= 0) {
+            const [source] = discountsInMaterial.splice(index, 1);
+            const floatingPayment = floating.slice(0, source.memory);
+            for (const card of floatingPayment) {
+              banished.push(...graveyard.splice(graveyard.indexOf(card), 1));
+              if (observation && fuelSequence?.wasDiscarded(card)) discardedFloatingUsed.push(card.name);
+            }
+            floatingMemoryPaid += floatingPayment.length;
+            for (let paid = floatingPayment.length; paid < source.memory; paid++) {
+              banished.push(...memory.splice(Math.floor(random() * memory.length), 1));
+            }
+            discountsInPlay.push({ source, readyTurn: turn + source.readyDelay });
           }
         }
         // One materialization before recollection, with actual memory payment.
@@ -210,11 +268,34 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
         fuelSequence?.beforePlays();
         // Every activation pays again, including returned physical copies.
         while (championAlive()) {
+          const reservable = awakeFractals();
+          if (observation && fuelSequence) {
+            const handDiscount = observation.harmonic ? 2 * harmoniaDiscounts.length : 0;
+            const alternate: AlternatePlayWindow[] = [];
+            const reserve = hand.length + reservable.length;
+            if (harmoniaMemory && observation.harmonic && memory.some(card => card.name === observation.name)) {
+              alternate.push({ zone: 'memory', reserve, discount: handDiscount, damageCost: 0 });
+            }
+            if (seethingCards.some(card => card.name === observation.name) && damageCounters + 2 < championLife()) {
+              alternate.push({ zone: 'banishment', reserve, discount: seethingDiscount, damageCost: 2 });
+            }
+            const materialDiscounts = discountsInPlay.flatMap(({ source, readyTurn }) =>
+              readyTurn <= turn && source.activationLevels.includes(level) ? [{ name: source.name, reduction: source.reduction }] : []);
+            observation.window({
+              handDiscount, alternate, materialDiscounts,
+              turn, level, damageCounters, floatingMemoryPaid, discardedFloatingUsed: discardedFloatingUsed.slice(), ...fuelSequence.tempo(),
+              drawn: targetDrawn,
+              inHand: hand.some(card => card.name === observation.name),
+              influence: hand.length + memory.length,
+              reserve: Math.max(0, hand.length - 1) + reservable.length,
+            });
+          }
           const reserveCost = (source: InfluenceDrawSource) => {
             if (source.reserve == null) return Infinity;
             const discount = !progression ? 0 : source.mechanic === 'careful-study' ? level
               : paidDamageDiscount(damageEffect(source), level);
-            return Math.max(0, source.reserve - discount - recursionDiscount(source.recursion, level, field));
+            return Math.max(0, source.reserve - discount - recursionDiscount(source.recursion, level, field)
+              - (harmonic(source) ? 2 * harmoniaDiscounts.length : 0));
           };
           const kindle = (source: InfluenceDrawSource) => damageEffect(source) === 'intensified-pyre'
             ? Math.min(3, reserveCost(source), graveyard.filter(card => card.fireElement).length) : 0;
@@ -228,7 +309,7 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
               && (source.conditionalDraw !== 'floating-draw' || graveyard.some(floatingEligible))
               && (!needsAlly(effect) || scenario.allies > 0)
               && (effect !== 'innervate-fury' || (level > 0 && damageCounters >= 5))
-              && source.reserve != null && source.reserve >= 0 && reserveCost(source) - kindle(source) <= hand.length - 1;
+              && source.reserve != null && source.reserve >= 0 && reserveCost(source) - kindle(source) <= hand.length - 1 + reservable.length;
           });
           if (index < 0) {
             // Use recurring memory draws after paid plays, once per physical object.
@@ -258,13 +339,16 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
           const effect = damageEffect(source);
           const kindlePayment = kindle(source);
           const reservePayment = reserveCost(source) - kindlePayment;
+          if (harmoniaDiscounts.length && harmonic(source)) harmoniaDiscounts = harmoniaDiscounts.map(remaining => remaining - 1).filter(remaining => remaining > 0);
           // Spend non-Floating fire cards first; both mechanisms consume the same graveyard.
           for (let paid = 0; paid < kindlePayment; paid++) {
             const nonFloating = graveyard.findIndex(card => card.fireElement && !card.floatingMemory);
             banished.push(...graveyard.splice(nonFloating >= 0 ? nonFloating : graveyard.findIndex(card => card.fireElement), 1));
           }
           kindlePaid += kindlePayment;
-          memory.push(...take(hand, reservePayment));
+          const objectPayment = Math.min(reservePayment, reservable.length);
+          for (const fractal of reservable.slice(0, objectPayment)) restedFractals.add(fractal);
+          memory.push(...take(hand, reservePayment - objectPayment));
           if (source.recursion === 'Primeval Ritual') {
             const sacrificed = field.splice(field.findIndex(card => card.ally), 1)[0];
             graveyard.push(sacrificed);
@@ -323,9 +407,18 @@ export function estimateDrawAndDamageInfluence(main: InfluenceDrawSource[], mate
             addEnlighten(source.mechanic === 'careful-study' ? 5 : 2 + level);
             spendEnlighten();
           }
+          if (source.jinFuelRole === 'fractal' && source.entersRested) restedFractals.add(source);
           if (progression && source.mechanic === 'academy-guide') guides++;
           if (progression && source.mechanic === 'indolent-leisure' && level >= 3) draw(1, 'memory');
           fuelSequence?.resolve(source);
+          if (source.jinFuelRole === 'seething') {
+            const revealed = library.splice(seen, 3);
+            banished.push(...revealed);
+            seethingCards.push(...revealed);
+            const champion = progression?.lineage[level - 1]?.name ?? '';
+            if (/^Jin(?:,|$)/i.test(champion) && hand.length + memory.length <= 4) seethingDiscount++;
+          }
+          if (source.jinFuelRole === 'harmonia') { harmoniaDiscounts.push(3); harmoniaMemory = true; }
           (source.recursion === 'Advantageous Perch' ? banished : source.resolvesTo === 'graveyard' ? graveyard : field).push(source);
           if (fuelSequence) fuelSequence.discard(source.discard);
           else graveyard.push(...take(hand, source.discard));

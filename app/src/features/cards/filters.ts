@@ -1,8 +1,8 @@
 import { applyRarity, cardRarities, DEFAULT_RARITY_CONTROLS, type RarityControlsState } from "./rarities";
 import { previewCardSet, PREVIEW_SET } from "../../lib/previewCards";
-import { matchesSearchExpression, matchesNumericSearch, type ParsedFilterQuery, matchesSearchClauses, includeFilterValue, matchesFilterValues, filterValue, parseFilterQuery } from "@gatcg/shared";
-import { canonicalCardTag } from "@gatcg/shared";
-import { searchSetPrefix, type Card } from "@gatcg/shared";
+import { usesPersonalTags, matchesSearchExpression, matchesNumericSearch, type ParsedFilterQuery, matchesSearchClauses, includeFilterValue, matchesFilterValues, filterValue, parseFilterQuery } from "@gatcg/shared";
+import { resolveTag } from "@gatcg/shared";
+import { searchSetFilterKeys, searchSetFilterPrefix, type Card } from "@gatcg/shared";
 import type { CardTagLookup } from "./cardTags";
 
 export type SpeedFilter = "any" | "fast" | "normal";
@@ -27,6 +27,10 @@ export interface CardFilterState {
   rarities?: Set<string>;
   /** silvie.gg community art tags (any-of); only applied when `filterCards` gets a tag lookup. */
   tags?: Set<string>;
+  myTags?: Set<string>;
+  tagStatus?: Set<string>;
+  tagMatchAny?: boolean;
+  personalLookup?: ReadonlyMap<string, readonly string[]>;
 }
 
 export function emptyFilterState(): CardFilterState {
@@ -46,8 +50,8 @@ export function emptyFilterState(): CardFilterState {
 }
 
 export function matchesEdition(edition: Card["editions"][number], filters: CardFilterState): boolean {
-  const families = new Set([...filters.sets].map(v => (v.startsWith("-") ? "-" : "") + searchSetPrefix(filterValue(v))));
-  return matchesFilterValues([searchSetPrefix(edition.set.prefix)], families)
+  const families = new Set([...filters.sets].map(v => (v.startsWith("-") ? "-" : "") + searchSetFilterPrefix(filterValue(v))));
+  return matchesFilterValues(searchSetFilterKeys(edition.set.prefix), families)
     && matchesFilterValues([edition.set.prefix], filters.printingSets ?? new Set())
     && matchesFilterValues([String(edition.rarity)], filters.rarities ?? new Set())
     && (!filters.artist.trim() || !!edition.illustrator?.toLowerCase().includes(filters.artist.trim().toLowerCase()));
@@ -64,14 +68,14 @@ export function cardSearchText(card: Card): string {
   ].filter((value): value is string => Boolean(value)).join(" ").toLocaleLowerCase();
 }
 
-function hasAnyTag(tags: ReadonlySet<string> | undefined, selected: ReadonlySet<string>): boolean {
-  return matchesFilterValues(tags ?? [], new Set([...selected].map(tag => tag.startsWith("-") ? "-" + canonicalCardTag(filterValue(tag)) : includeFilterValue(canonicalCardTag(filterValue(tag))))));
+function hasAnyTag(tags: ReadonlySet<string> | undefined, selected: ReadonlySet<string>, aliases?: CardTagLookup["aliases"]): boolean {
+  return matchesFilterValues(tags ?? [], new Set([...selected].map(tag => tag.startsWith("-") ? "-" + resolveTag(filterValue(tag), aliases) : includeFilterValue(resolveTag(filterValue(tag), aliases)))));
 }
 
 /** The printing whose art carries a selected tag, when tags are filtered – else undefined. */
 export function editionWithTag(card: Card, filters: CardFilterState, tagLookup: CardTagLookup | undefined): Card["editions"][number] | undefined {
   if (!filters.tags?.size || !tagLookup) return undefined;
-  return card.editions.find((ed) => hasAnyTag(tagLookup.editions.get(ed.uuid), filters.tags!) && matchesEdition(ed, filters));
+  return card.editions.find((ed) => hasAnyTag(tagLookup.editions.get(ed.uuid), filters.tags!, tagLookup.aliases) && matchesEdition(ed, filters));
 }
 
 export function filterCards(cards: Card[], filters: CardFilterState, tagLookup?: CardTagLookup): Card[] {
@@ -113,6 +117,7 @@ export function searchCardPool<T extends { name: string }>(pool: readonly T[], c
 /** Metadata unavailable on these compact pickers must not silently satisfy a negation. */
 export function cardQueryError(query: string, tagsAvailable = false): string | undefined {
   const parsed = parseFilterQuery(query);
+  if (usesPersonalTags(parsed)) return 'Personal tags are available in Index and Collection.';
   return parsed.error ?? (!tagsAvailable && (parsed.facets.tags || parsed.usedFacets?.includes('tags')) ? 'Tag search is available in the card browser and tag galleries.' : undefined);
 }
 
@@ -152,7 +157,7 @@ export function filterCardNames(names: readonly string[], catalog: ReadonlyMap<s
 }
 
 function filterParsedCards(cards: Card[], filters: CardFilterState, parsed: ParsedFilterQuery, tagLookup?: CardTagLookup): Card[] {
-  if (parsed.error) return [];
+  if (parsed.error || (!filters.personalLookup && (usesPersonalTags(parsed) || filters.myTags?.size || filters.tagStatus?.size))) return [];
   if (parsed.expression) {
     const leaves = new Map<string, ParsedFilterQuery>();
     const base = { ...filters, name: '' };
@@ -163,7 +168,7 @@ function filterParsedCards(cards: Card[], filters: CardFilterState, parsed: Pars
       return candidates.some(candidate => filterParsedCards([candidate], base, empty, tagLookup).length > 0
         && matchesSearchExpression(parsed.expression!, query => {
           if (!leaves.has(query)) leaves.set(query, parseFilterQuery(query));
-          return filterParsedCards([candidate], emptyFilterState(), leaves.get(query)!, tagLookup).length > 0;
+          return filterParsedCards([candidate], { ...emptyFilterState(), personalLookup: filters.personalLookup }, leaves.get(query)!, tagLookup).length > 0;
         }));
     });
   }
@@ -174,6 +179,11 @@ function filterParsedCards(cards: Card[], filters: CardFilterState, parsed: Pars
     && matchesSearchClauses({ name: [], effect: [], artist: [edition.illustrator ?? ""] }, artistClauses);
 
   return cards.filter((card) => {
+    if (filters.myTags?.size || filters.tagStatus?.size) {
+      const personal = filters.personalLookup?.get(card.uuid) ?? [];
+      if (filters.myTags?.size && !matchesFilterValues(personal, filters.myTags, !filters.tagMatchAny)) return false;
+      if (filters.tagStatus?.size && !matchesFilterValues([personal.length ? 'tagged' : 'untagged'], filters.tagStatus, true)) return false;
+    }
     if (!matchesNumericSearch(card, parsed.numeric ?? [])) return false;
     const faces = card.editions.flatMap(edition => edition.other_orientations ?? []);
     if (!matchesSearchClauses({
@@ -196,7 +206,7 @@ function filterParsedCards(cards: Card[], filters: CardFilterState, parsed: Pars
     }
     if (filters.speed === "fast" && card.speed !== true) return false;
     if (filters.speed === "normal" && card.speed !== false) return false;
-    if (filters.tags?.size && (!tagLookup || !hasAnyTag(tagLookup.cards.get(card.uuid), filters.tags))) return false;
+    if (filters.tags?.size && (!tagLookup || !hasAnyTag(tagLookup.cards.get(card.uuid), filters.tags, tagLookup.aliases))) return false;
     return true;
   });
 }

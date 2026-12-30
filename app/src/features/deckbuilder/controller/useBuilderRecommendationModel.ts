@@ -1,3 +1,5 @@
+import { useCardStatsData } from "../../archetypes/data";
+import { cardImpactScores, comparePerformance } from "../cardImpactScores";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { availableDeckElements, type DeckFormat } from "@gatcg/shared";
 import { championSlugsFor, mergeCardInclusionBuckets } from "../../community/data";
@@ -53,7 +55,7 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
       coOccurrence: false,
       composition: false,
       prices: loadPrices,
-      simulator: populationSource === "simulator",
+      simulator: recommendationsEnabled && deckFormat === "STANDARD",
     },
   });
   const {
@@ -133,7 +135,15 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
 
   const build = useMemo(() => buildChosenDeck(lockedCards, lockedSections, spiritFilter, catalogByName),
     [lockedCards, lockedSections, spiritFilter, catalogByName]);
-  const simulatorResult = useSimulatorSuggestedBuild(build, simulatorSummary, cardCatalog);
+  const blendEnabled = recommendationsEnabled && deckFormat === "STANDARD";
+  const tournamentStats = useCardStatsData(blendEnabled);
+  const omni = blendEnabled ? tournamentStats?.standardMatches : undefined;
+  const impacts = useMemo(() => cardImpactScores(recommendationRows,
+    blendEnabled ? spiritFilter : null, omni, selectedArchetype ? undefined : simulatorSummary,
+    championName, cardCatalog),
+    [recommendationRows, blendEnabled, spiritFilter, omni, selectedArchetype, simulatorSummary, championName, cardCatalog]);
+  const simulatorResult = useSimulatorSuggestedBuild(build, simulatorSummary, cardCatalog, impacts, omni);
+  const { estimates } = simulatorResult;
   const effectivePopulationSource: PopulationSource = deckFormat === "PANTHEON" ? "community" : populationSource;
   const cardCategoryRecommendations = useMemo(() => recommendationsEnabled && championName && spiritFilter && (collectionMode === "all" || collectionLoaded) ? buildCardCategoryRecommendations({
     catalog: cardCatalog,
@@ -144,8 +154,15 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
     source: effectivePopulationSource,
   }).filter((item) => !rejectedCards.has(item.card.name) && (collectionMode !== "owned-only" || (collectionOwnedByName.get(item.card.name) ?? 0) > 0))
     .map((item) => collectionMode === "owned-only" ? { ...item, recommendedQuantity: Math.min(item.recommendedQuantity, collectionOwnedByName.get(item.card.name) ?? 0) } : item)
-    .sort((a, b) => collectionMode === "prioritize" ? Number((collectionOwnedByName.get(b.card.name) ?? 0) > 0) - Number((collectionOwnedByName.get(a.card.name) ?? 0) > 0) || b.score - a.score : b.score - a.score)
-    : [], [collectionLoaded, rejectedCards, collectionMode, collectionOwnedByName, recommendationsEnabled, championName, spiritFilter, cardCatalog, recommendationRows, communityInclusionByName, identityElements, deckFormat, effectivePopulationSource]);
+    .sort((a, b) => {
+      const left = a.card.name;
+      const right = b.card.name;
+      const ownership = collectionMode === "prioritize"
+        ? Number((collectionOwnedByName.get(right) ?? 0) > 0) - Number((collectionOwnedByName.get(left) ?? 0) > 0)
+        : 0;
+      return ownership || (deckFormat === "STANDARD" && comparePerformance(left, right, impacts, estimates)) || b.score - a.score;
+    })
+    : [], [impacts, estimates, collectionLoaded, rejectedCards, collectionMode, collectionOwnedByName, recommendationsEnabled, championName, spiritFilter, cardCatalog, recommendationRows, communityInclusionByName, identityElements, deckFormat, effectivePopulationSource]);
   const reviewSuggestions = useMemo(
     () => build.suggestions.filter((card) => !dismissedReviewCards.has(card.cardName)),
     [build.suggestions, dismissedReviewCards],
@@ -168,7 +185,7 @@ export function useBuilderRecommendationModel(options: BuilderRecommendationMode
     : effectivePopulationSource === "community"
       ? !communityCardInclusion
       : effectivePopulationSource === "simulator"
-        ? !communityCardInclusion || !simulatorSummary
+        ? !communityCardInclusion || (!simulatorSummary && !tournamentStats)
         : populationLoading;
   const gateHasData = deckFormat === "PANTHEON" || effectivePopulationSource === "community" || effectivePopulationSource === "simulator"
     ? Boolean(communityChampData)

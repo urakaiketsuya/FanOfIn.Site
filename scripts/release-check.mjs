@@ -16,6 +16,10 @@ function tests(workspace, folder, env = {}) {
   run(`${workspace} tests`, process.execPath, ['--import', 'tsx', '--test', ...files], workspace, env);
 }
 for (const workspace of ['shared', 'pipeline', 'worker', 'account-worker', 'account-bff', 'api-worker']) {
+  if (workspace === 'worker') {
+    run('worker typecheck', 'npm', ['run', 'typecheck'], workspace);
+    continue;
+  }
   run(`${workspace} typecheck`, 'npx', ['--no-install', 'tsc', '--noEmit', '-p', '.'], workspace);
 }
 run('release tooling tests', process.execPath, ['--import', 'tsx', '--test', 'scripts/test/audit-dependencies.test.mjs', 'scripts/test/smoke-release.test.mjs', 'scripts/test/account-restore-check.test.mjs', 'scripts/test/build-deck-pages.test.mjs', 'scripts/test/build-artist-pages.test.mjs', 'scripts/test/build-card-pages.test.mjs', 'scripts/test/build-timeline-pages.test.mjs', 'scripts/test/build-discovery-pages.test.mjs', 'scripts/test/build-public-pages.test.mjs', 'scripts/test/check-indexing.test.mjs', 'scripts/test/artist-social-images.test.mjs', 'scripts/test/deck-edge.test.mjs']);
@@ -30,5 +34,6 @@ run('ingestion tests', 'npm', ['run', 'worker:test']);
 run('public API tests', 'npm', ['run', 'api:test']);
 run('published artifacts', process.execPath, ['--import', 'tsx', 'scripts/check-release-data.ts']);
 run('production build and app typecheck', 'npm', ['run', 'build']);
+run('Rewind seasons and share previews', process.execPath, ['--test', 'scripts/test/rewind.test.mjs', 'scripts/test/rewind-pages.test.mjs']);
 run('release identity', process.execPath, ['scripts/write-release-metadata.mjs']);
 console.log('\nAutomated release checks passed. Complete the manual launch checklist before release.');

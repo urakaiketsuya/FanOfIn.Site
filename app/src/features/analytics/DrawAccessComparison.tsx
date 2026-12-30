@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { compareDrawAccess, copies, type AnalyticsDeck, type Card } from '@gatcg/shared';
 import AssociatedCards from '../../components/AssociatedCards';
 
@@ -24,7 +25,7 @@ export default function DrawAccessComparison({ baseline, target, cardsByName, ba
             <circle cx={5 + point.before * 100} cy="11" r="4" className="fill-ctp-mantle stroke-ctp-text" strokeWidth="2" />
             <circle cx={5 + point.after * 100} cy="11" r="3" className="fill-ctp-blue" />
           </svg>
-          <p className="text-xs font-semibold tabular-nums">{delta > 0 ? '+' : ''}{delta.toFixed(1)} percentage points</p>
+          <p className="text-xs font-semibold tabular-nums">{signedPercent(delta)}</p>
         </div>;
       })}</div>
       <div className="max-w-40"><AssociatedCards lines={[{ name: row.name, quantity: Math.max(row.beforeCopies, row.afterCopies), detail: `${row.beforeCopies} → ${row.afterCopies}` }]} cardsByName={cardsByName} /></div>

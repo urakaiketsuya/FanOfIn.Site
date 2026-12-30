@@ -1,3 +1,4 @@
+import { CardWinEstimate } from "../features/deckbuilder/components/CardWinEstimate";
 import { cardImagePath } from "../lib/previewCards";
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -6,7 +7,7 @@ import CardArtTile from "./CardArtTile";
 import CardHoverPreview from "./CardHoverPreview";
 import CostIcon from "./CostIcon";
 import type { PriceTrendEntry } from "../features/pricing/usePriceTrendByName";
-import type { SimulatorCardEvidence } from "../features/deckbuilder/useSimulatorSuggestedBuild";
+import type { CardEstimate } from "../features/deckbuilder/cardWinEstimates";
 import { useCommunityBlendedCardInclusion } from "../features/community/data";
 import { formatUsd } from "../lib/format";
 import { primaryAlternateFace } from "../lib/cardFaces";
@@ -38,7 +39,7 @@ export function CardStatRows({
   quantity?: number;
   unitPrice: number | undefined;
   priceTrend: PriceTrendEntry | undefined;
-  simulatorEvidence: SimulatorCardEvidence | undefined;
+  simulatorEvidence: CardEstimate | undefined;
   communityEntry: CardInclusionEntry | undefined;
   fields: VisualFieldVisibility;
 }) {
@@ -67,12 +68,7 @@ export function CardStatRows({
           </span>
         </div>
       )}
-      {fields.simulator && simulatorEvidence && (
-        <div className="mt-1 text-[10px] text-ctp-mauve" title="Anonymous Clarent simulator telemetry; experimental">
-          {simulatorEvidence.games} sim game{simulatorEvidence.games === 1 ? "" : "s"}
-          {simulatorEvidence.winRate === null ? "" : ` · ${(simulatorEvidence.winRate * 100).toFixed(0)}%`}
-        </div>
-      )}
+      {fields.simulator && simulatorEvidence && <CardWinEstimate loaded estimate={simulatorEvidence} estimateOnly />}
       {fields.community && communityEntry && (
         <div className="mt-1 flex items-center justify-between text-[10px] text-ctp-subtext1">
           <span>Community</span>
@@ -100,6 +96,7 @@ export function VisualCardTile({
   communityEntry,
   fields,
   linkToCard = true,
+  onCardResults,
   layout = "tile",
   footer,
 }: {
@@ -108,11 +105,12 @@ export function VisualCardTile({
   card: Card | undefined;
   unitPrice: number | undefined;
   priceTrend: PriceTrendEntry | undefined;
-  simulatorEvidence: SimulatorCardEvidence | undefined;
+  simulatorEvidence: CardEstimate | undefined;
   communityEntry: CardInclusionEntry | undefined;
   fields: VisualFieldVisibility;
   /** Set false when the tile is embedded in something already interactive (e.g. a level-select button) – nesting a `<Link>` inside a `<button>` is invalid HTML and would fight the parent's own click handler. */
   linkToCard?: boolean;
+  onCardResults?: () => void;
   /** Page-specific rows rendered after the standard visual-decklist stats. */
   footer?: ReactNode;
 }) {
@@ -130,9 +128,9 @@ export function VisualCardTile({
   return (
     <CardHoverPreview image={cardImagePath(card)} backImage={alternateFace?.edition.image} backAlt={alternateFace?.name} alt={line.card}>
       <div title={line.card} className={layout === "row" ? "grid grid-cols-[88px_minmax(0,1fr)] items-start gap-3 rounded-lg border border-ctp-surface1 p-2 sm:grid-cols-[112px_minmax(0,1fr)]" : undefined}>
-        {linkToCard && card ? <Link to={`/cards/${card.slug}`} className="card-art-action block rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">{image}</Link> : image}
+        {onCardResults ? <button type="button" aria-haspopup="dialog" aria-label={line.card} onClick={onCardResults} className="card-art-action block w-full rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">{image}{layout === "tile" && <span className="mt-1 block break-words text-xs text-ctp-text">{line.quantity}× {line.card}</span>}</button> : linkToCard && card ? <Link to={`/cards/${card.slug}`} className="card-art-action block rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-blue">{image}</Link> : image}
         <div className="min-w-0">
-        {layout === "row" && (card && linkToCard ? <Link to={`/cards/${card.slug}`} className="inline-flex min-h-control items-center break-words text-sm font-medium text-ctp-text hover:text-ctp-blue">{line.quantity}× {line.card}</Link> : <p className="break-words text-sm font-medium text-ctp-text">{line.quantity}× {line.card}</p>)}
+        {layout === "row" && (onCardResults ? <button type="button" aria-haspopup="dialog" onClick={onCardResults} className="min-h-control break-words text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ctp-blue">{line.quantity}× {line.card}</button> : card && linkToCard ? <Link to={`/cards/${card.slug}`} className="inline-flex min-h-control items-center break-words text-sm font-medium text-ctp-text hover:text-ctp-blue">{line.quantity}× {line.card}</Link> : <p className="break-words text-sm font-medium text-ctp-text">{line.quantity}× {line.card}</p>)}
         <CardStatRows
           card={card}
           quantity={line.quantity}

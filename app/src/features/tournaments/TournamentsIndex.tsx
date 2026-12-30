@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { discoveryIndexMetadata, discoverySocial } from "@gatcg/shared";
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import { useEffect, useMemo, useState, useTransition, type FormEvent } from "react";
@@ -133,17 +134,19 @@ export default function TournamentsIndex() {
 
   return (
     <PageLayout width="fluid" data-component="TournamentsIndex">
-      <PageHeader title="Browse Events" actions={<Button variant="ghost" aria-haspopup="dialog" onClick={() => setLookupOpen(true)}>Event ID</Button>} />
+      <PageHeader title="Browse Events" actions={<><Button variant="ghost" onClick={() => navigate("/events/upcoming")}>Upcoming Events</Button><Button variant="ghost" aria-haspopup="dialog" onClick={() => setLookupOpen(true)}>Event ID</Button></>} />
 
-      <div role="search" aria-label="Events" className="flex flex-wrap items-center gap-2 rounded-xl border border-ctp-surface1 bg-ctp-base p-3">
-        <input
-          type="search"
-          aria-label="Search by event, player, champion, organizer, or location"
-          placeholder="Search events…"
-          value={searchDraft}
-          onChange={(event) => updateSearch(event.target.value)}
-          className="min-h-control min-w-0 flex-1 basis-40 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 text-base text-ctp-text"
-        />
+      <div role="search" aria-label="Events" className="flex flex-wrap items-end gap-2 rounded-xl border border-ctp-surface1 bg-ctp-base p-3">
+        <AliceSearchArtwork reserveSpace className="flex-1 basis-40">
+          <input
+            type="search"
+            aria-label="Search by event, player, champion, organizer, or location"
+            placeholder="Search events…"
+            value={searchDraft}
+            onChange={(event) => updateSearch(event.target.value)}
+            className="min-h-control min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 text-base text-ctp-text"
+          />
+        </AliceSearchArtwork>
         <Button aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>Filter and sort{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</Button>
         {activeFilterCount > 0 && <Button variant="ghost" onClick={clearFilters}>Clear filters</Button>}
       </div>

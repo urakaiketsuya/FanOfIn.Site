@@ -26,7 +26,7 @@ Alert on sustained 5xx responses, repeated `google_sign_in_failed`, rate-limit s
 
 Cloudflare D1 Time Travel is the first recovery layer. It is automatic; Workers Free retains seven days and Workers Paid retains 30 days. Before every production migration, capture a bookmark by manually running the `Account D1 backup` workflow with the migration identifier as its reason. The workflow records the bookmark alongside an encrypted export, so the release has both a short-term point-in-time recovery target and a durable recovery copy.
 
-The same workflow runs at 06:23 UTC every Sunday. It exports production D1, packages the SQL export with its Time Travel response and a manifest, encrypts the package with GnuPG AES-256, and uploads the encrypted file plus its SHA-256 checksum as a release in a separate private GitHub repository. Releases older than 90 days are deleted. Backup files are release assets rather than Git commits so retention does not require rewriting repository history.
+The same workflow runs at 06:23 UTC every Sunday. It exports production D1, packages the SQL export with its Time Travel response and a manifest, encrypts the package with GnuPG AES-256, and uploads the encrypted file plus its SHA-256 checksum as a release in a separate private GitHub repository. Cleanup verifies both new assets before and after pruning. Only previous backups whose UTC tag and publication time are both older than 90 days qualify for deletion. Backup files are release assets rather than Git commits so retention does not require rewriting repository history.
 
 Create a private repository dedicated to backups, initialize it with a README so it has a default branch, and configure these Actions secrets on this application repository:
 
@@ -46,7 +46,9 @@ npx wrangler d1 export fanofin-accounts-production --env production --remote --o
 
 The `Account D1 restore drill` workflow runs quarterly and can also be dispatched for a selected release tag. It downloads and verifies an encrypted release, restores it into a uniquely named disposable D1 database, checks every current migration-defined table, view and column plus all declared foreign-key relationships, and deletes the disposable database even when verification fails. GitHub Actions failure notifications must be enabled for maintainers. D1 does not authorize `PRAGMA integrity_check`, so successful import, queryability, schema presence, relationship checks, and the encrypted asset checksum form the automated verification set.
 
-The drill checks compatibility with the current candidate schema. Older backups missing newer schema fail this readiness check; verification does not apply migrations to the restored data. Successful checks establish schema presence and declared relationship integrity, not authenticated user-journey acceptance.
+By default the drill checks compatibility with the current candidate schema. Older backups missing newer schema fail this readiness check; verification does not apply migrations to the restored data. Successful checks establish schema presence and declared relationship integrity, not authenticated user-journey acceptance.
+
+For the Chicago pre-pilot drill, select the exact new backup tag and enable `rehearse_trade_binder`. This checks the pre-pilot schema, runs only `0045_event_binders.sql`, `0046_trade_event_context.sql` and `0047_binder_shortcuts.sql` on the disposable restore, then verifies the full current schema and relationships. Leave this option off after production migration.
 
 For a manual restore drill:
 

@@ -1,3 +1,4 @@
+import ChampionCounterReport from "./ChampionCounterReport";
 import RaiDrawReport from './RaiDrawReport';
 import RecursionReport from './RecursionReport';
 import DefenseReport from './DefenseReport';
@@ -18,6 +19,7 @@ export default function DeckReport({ deck, cardsByName }: {
 }) {
   const forecast = useMemo(() => computeAggressionForecast(deck.main, cardsByName, deck.material), [deck.main, deck.material, cardsByName]);
   return <div data-component="DeckReport" className="mt-4 space-y-4">
+    <ChampionCounterReport deck={deck} cardsByName={cardsByName} />
     <RaiDrawReport deck={deck} cardsByName={cardsByName} />
     <TonorisDrawReport deck={deck} cardsByName={cardsByName} />
     <RaiDamageReport deck={deck} cardsByName={cardsByName} />

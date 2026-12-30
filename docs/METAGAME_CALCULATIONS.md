@@ -91,8 +91,35 @@ Linked-flow validation: seven shared-calculation fixtures passed, including disa
 
 ### Tournament prep
 
-Tournament prep uses completed events in the current side of the selected Metagame comparison, with the same format and champion filters. Selected Omnidex event tiers pool qualifying deck and match records across those categories before computing rankings, sample counts, and representative deck reports. With no tiers selected, events from all categories are eligible. The adjacent-period comparison uses its original scope. Likely opponents are the three most common classified builds. Share uses all readable public lists in scope, including unclassified lists.
+Tournament prep uses completed events in the current side of the selected Metagame comparison, with the same format and champion filters. Selected Omnidex event tiers pool qualifying deck and match records across those categories before computing rankings, sample counts, and representative deck reports. With no tiers selected, events from all categories are eligible. The same tier selection applies to both comparison periods and the season trend history. Likely opponents are the three most common classified builds. Share uses all readable public lists in scope, including unclassified lists.
 
 Worth testing shows up to three builds with at least 20 recorded match results and an adjusted match score above 50%. Each win earns one point and each tie earns half a point. The shared 10-match neutral prior adjusts the pooled score to `(wins + ties / 2 + 5) / (matches + 10)`. Counts are from the build's deck records, so a mirror contributes one result per entrant. Sorting by tier ranks the full set of builds that qualify on combined results before taking the top three. An optional minimum excludes builds whose match count in the sort tier falls below it before ranking, while combined scores and match totals use all included tiers. A blank or zero minimum leaves the tier sample unrestricted. The tier score uses the same neutral prior on that tier’s record. Builds with no matches in that tier sort last. Ties use combined score, combined match count, then build ID. The tier breakdown uses that same match count and shows the wins, losses, and draws that sum to it. Each selected tier is listed, including zero contributions. In the all-tier view, the breakdown lists tiers with recorded matches for that build. These are recent observed results and include the effects of pilot skill and the actual opponents faced.
 
 For Standard, the deck report opens the most frequently registered exact main/material list in that build and scope with a published deck hash. The numbers on the tournament-prep row describe the whole build. When an exact report is unavailable, the link opens the build report.
+
+### Field coverage
+
+Count completed events and sum their recorded player counts within the selected format,
+period, and event tiers. Include events with no usable public lists. Event and entry totals
+cover all champions because the event index has no complete per-champion roster counts.
+The champion filter applies to usable public and uniquely classified lists. The selected
+build narrows card evidence only. Changes shows both comparison periods. Tournament Prep
+shows the current period. Tier-level counts use the same event and list definitions.
+
+## Expected matchups
+
+Tournament prep uses the three most frequent published build groups in the selected period, format, event tiers and optional champion. These groups identify shared Main and Material card patterns. For each build, p is its public registration count divided by all eligible public lists, including unclassified lists. A champion filter models only opponents on that champion.
+
+For R independent random pairings (default six), expected matches against that build are R × p. The probability of facing it at least once is 1 − (1 − p)^R. These probabilities overlap across builds. Published lists may differ from the actual field, and the estimates ignore Swiss records, rematch restrictions and byes. They do not estimate wins.
+
+### Strategy estimates
+
+Tournament prep classifies the same filtered public registrations before build assignment, so ambiguous and unnamed builds participate. Only lists with every Main card in the local catalog enter the strategy denominator. Material and Sideboard do not contribute signals. The page reports coverage and the most frequent matching card by registration for each strategy (ties by name).
+
+These are initial rules-based estimates of deck composition. Each label needs two distinct matching names and a minimum fraction of Main copies. A list may receive several labels or none.
+
+- Aggro requires 20% attacks or allies with power at least two and reserve cost no higher than either power or three.
+- Control requires 15% targeted activation negation, ally removal or ally board wipes.
+- Resource denial requires 10% opponent discard, memory disruption or increased activation costs for opponents.
+
+The text patterns use English catalog wording and can miss unusual phrasing or count conditional effects. Strategy shares use the same independent-round model as build estimates. Avoid adding overlapping probabilities together.

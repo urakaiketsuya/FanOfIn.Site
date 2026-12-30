@@ -1,12 +1,14 @@
 import DisclosureChevron from "../../components/DisclosureChevron";
 import * as React from "react";
-import type { SavedDeckVersion, SavedDeckDetail } from "@gatcg/shared";
+import CardResult from "../../components/CardResult";
+import { deckDraftChanges } from "./deckDraftChanges";
+import type { Card, OmnidexDecklist, SavedDeckVersion, SavedDeckDetail } from "@gatcg/shared";
 
 const UserDecklistPanel = React.lazy(() => import("./UserDecklistPanel"));
 
 // Version summaries must not mount deck previews: every preview has catalog subscriptions.
 // Only one version is mounted at a time, without the live-deck recommendation analysis.
-export function DeckVersionHistory({ deck, busy, onRestore }: { deck: SavedDeckDetail; busy: boolean; onRestore: (versionId: string) => void }) {
+export function DeckVersionHistory({ deck, busy, onRestore, comparisonCatalog }: { comparisonCatalog?: ReadonlyMap<string, Card>; deck: SavedDeckDetail; busy: boolean; onRestore: (versionId: string) => void }) {
   const [expandedVersionId, setExpandedVersionId] = React.useState<string | null>(null);
 
   const [extra, setExtra] = React.useState<SavedDeckVersion[]>([]);
@@ -48,6 +50,8 @@ export function DeckVersionHistory({ deck, busy, onRestore }: { deck: SavedDeckD
           <DisclosureChevron className={`ml-2 ${expanded ? "rotate-180" : ""}`} />
         </button>
         {expanded && <>
+          {comparisonCatalog && version.decklist && version.id !== deck.currentVersionId &&
+            <VersionChanges previous={version.decklist} number={version.versionNumber} current={deck.decklist} catalog={comparisonCatalog} />}
           <React.Suspense fallback={<p className="py-3 text-sm text-ctp-subtext0">Loading version…</p>}>
             {version.decklist ? <UserDecklistPanel decklist={version.decklist} format={version.format} showAnalysis={false} /> : <p role="status">{error ? "Close and reopen this version to retry." : "Loading version…"}</p>}
           </React.Suspense>
@@ -58,5 +62,34 @@ export function DeckVersionHistory({ deck, busy, onRestore }: { deck: SavedDeckD
       {error && <p role="alert" className="text-sm text-ctp-red">{error}</p>}
       {nextBefore != null && <button type="button" disabled={loading} onClick={() => void loadMore()} className="min-h-12 rounded border border-ctp-surface2 px-3">{loading ? "Loading…" : "Load older versions"}</button>}
     </div>
+  </section>;
+}
+
+function VersionChanges({ previous, number, current, catalog }: {
+  previous: OmnidexDecklist;
+  number: number;
+  current: OmnidexDecklist;
+  catalog: ReadonlyMap<string, Card>;
+}) {
+  const changes = deckDraftChanges({ ...previous, maybeboard: [] }, { ...current, maybeboard: [] });
+  const added = changes.reduce((sum, { from, to }) => sum + Math.max(0, to - from), 0);
+  const cut = changes.reduce((sum, { from, to }) => sum + Math.max(0, from - to), 0);
+  return <section aria-label="Card changes" className="mb-4 rounded-xl bg-ctp-base p-3">
+    <h3 className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+      Version {number} → Current save
+      {added > 0 && <span className="text-ctp-green">{added} added</span>}
+      {cut > 0 && <span className="text-ctp-red">{cut} cut</span>}
+    </h3>
+    {changes.length === 0 ? <p className="mt-1 text-sm text-ctp-subtext1">Same card quantities and printings.</p> :
+      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
+        {changes.map(({ section, title, name, from, to, printingChanged }) =>
+          <CardResult key={section + name} card={catalog.get(name)} name={name} newTab>
+            <p className="flex flex-wrap justify-between gap-1 text-xs">
+              {title}
+              <strong className={to > from ? "text-ctp-green" : to < from ? "text-ctp-red" : ""}>{from} → {to}</strong>
+            </p>
+            {printingChanged && <p className="text-xs text-ctp-subtext1">Printing changed</p>}
+          </CardResult>)}
+      </div>}
   </section>;
 }

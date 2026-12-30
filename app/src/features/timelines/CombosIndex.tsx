@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -85,14 +86,14 @@ export default function CombosIndex() {
 
       {data && combos.length > 0 && (
         <>
-          <input
+          <AliceSearchArtwork reserveSpace className="mt-6 max-w-sm"><input
             type="text"
             aria-label="Search combos"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by card, event, or description…"
-            className="mt-6 min-h-control w-full max-w-sm rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-1.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none"
-          />
+            className="min-h-control rounded-md border border-ctp-surface1 bg-ctp-mantle px-3 py-1.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 focus:border-ctp-blue focus:outline-none"
+          /></AliceSearchArtwork>
           <p className="mt-2 text-xs text-ctp-subtext0">
             {filtered.length} combo{filtered.length === 1 ? "" : "s"}
             {search.trim() && ` matching “${search.trim()}”`}

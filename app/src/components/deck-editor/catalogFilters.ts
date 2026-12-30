@@ -15,10 +15,12 @@ export function isFullCardName(cards: readonly Card[], query: string): boolean {
   return name.length > 0 && cards.some(card => card.name.toLocaleLowerCase() === name);
 }
 
-export function catalogSearchFilters(cards: Card[], query: string, filters: CatalogFilters): CardFilterState {
+export type CatalogTags = Pick<CardFilterState, "myTags" | "tagStatus" | "tagMatchAny" | "personalLookup">;
+
+export function catalogSearchFilters(cards: Card[], query: string, filters: CatalogFilters, personal?: CatalogTags): CardFilterState {
   const search = isFullCardName(cards, query) ? `name:${JSON.stringify(query.trim())}` : query;
   return {
-    ...emptyFilterState(), name: search,
+    ...emptyFilterState(), ...personal, name: search,
     printingSets: new Set(filters.edition?.split("|").filter(Boolean)),
     classes: new Set(filters.class?.split("|").filter(Boolean)),
     sets: new Set(filters.set?.split("|").filter(Boolean)),
@@ -29,8 +31,8 @@ export function catalogSearchFilters(cards: Card[], query: string, filters: Cata
   };
 }
 
-export function filterCatalog(cards: Card[], query: string, filters: CatalogFilters, owned?: ReadonlyMap<string, number>, elements?: ReadonlySet<string>): Card[] {
-  return filterCards(cards, catalogSearchFilters(cards, query, filters)).filter(card => {
+export function filterCatalog(cards: Card[], query: string, filters: CatalogFilters, owned?: ReadonlyMap<string, number>, elements?: ReadonlySet<string>, personal?: CatalogTags): Card[] {
+  return filterCards(cards, catalogSearchFilters(cards, query, filters, personal)).filter(card => {
     const memory = card.cost_memory != null || card.cost?.type === "memory";
     if (filters.costType === "memory" && !memory) return false;
     if (filters.costType === "reserve" && card.cost_reserve == null) return false;

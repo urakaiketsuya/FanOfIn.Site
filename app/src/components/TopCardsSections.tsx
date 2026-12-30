@@ -1,3 +1,5 @@
+import { signedPercent } from "../lib/signedPercent";
+import RateBar from "./RateBar";
 import { cardImagePath } from "../lib/previewCards";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -17,7 +19,7 @@ export interface ChampionWinRateContext { adjustedWinRate: number; deckCount: nu
 function WinRateSignal({ value }: { value: ChampionWinRateContext }) {
   const delta = value.adjustedWinRate - value.baselineWinRate;
   const width = Math.min(50, Math.abs(delta) * 500);
-  return <div className="min-w-24" title={`${value.deckCount} Champion decks; Champion baseline ${(value.baselineWinRate * 100).toFixed(0)}%`}><div className="flex items-center justify-between gap-2 text-[10px]"><span className="tabular-nums text-ctp-text">{(value.adjustedWinRate * 100).toFixed(0)}%</span><span className={delta >= 0 ? "text-ctp-green" : "text-ctp-red"}>{delta >= 0 ? "+" : ""}{(delta * 100).toFixed(0)}pp</span></div><div className="relative mt-1 h-px bg-ctp-surface1"><span className={`absolute top-0 h-0.5 ${delta >= 0 ? "bg-ctp-green" : "bg-ctp-red"}`} style={delta >= 0 ? { left: "50%", width: `${width}%` } : { right: "50%", width: `${width}%` }} /></div><div className="mt-1 text-[9px] text-ctp-subtext0">n={value.deckCount}</div></div>;
+  return <div className="min-w-24" title={`${value.deckCount} Champion decks; Champion baseline ${(value.baselineWinRate * 100).toFixed(0)}%`}><div className="flex items-center justify-between gap-2 text-[10px]"><span className="tabular-nums text-ctp-text">{(value.adjustedWinRate * 100).toFixed(0)}%</span><span className={delta >= 0 ? "text-ctp-green" : "text-ctp-red"}>{signedPercent(delta * 100)}</span></div><div className="relative mt-1 h-px bg-ctp-surface1"><span className={`absolute top-0 h-0.5 ${delta >= 0 ? "bg-ctp-green" : "bg-ctp-red"}`} style={delta >= 0 ? { left: "50%", width: `${width}%` } : { right: "50%", width: `${width}%` }} /></div><div className="mt-1 text-[9px] text-ctp-subtext0">n={value.deckCount}</div></div>;
 }
 
 function CardRow({ card: topCard, resolved, winRate }: { card: PlayerTopCard; resolved: Card | undefined; winRate: ChampionWinRateContext | undefined }) {
@@ -59,6 +61,7 @@ type TopCardsSectionsProps = {
   winRateByName?: Map<string, ChampionWinRateContext>;
   /** Keep the first screen scannable while retaining the full set on demand. Grid layout only. */
   initialVisible?: number;
+  population?: number;
 };
 
 /** Card usage split by deck section – main/material/sideboard are structurally different card pools, so lumping them together buries a defining material-deck piece among 40-card mainboard staples. */
@@ -97,12 +100,12 @@ function ListTopCardsSections({ topCards, cardImages, mainOverride, winRateByNam
  * community data itself (gated the same way DecklistView gates them) rather than in the "list"
  * layout, so pages using the plain text-list layout don't pay for stats they don't show.
  */
-function GridTopCardsSections({ topCards, cardImages, mainOverride, winRateByName, initialVisible }: TopCardsSectionsProps) {
+function GridTopCardsSections({ topCards, cardImages, mainOverride, winRateByName, initialVisible, population }: TopCardsSectionsProps) {
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const priceByName = useDeckPriceByName();
   const priceTrendByName = usePriceTrendByName();
-  const simulatorEvidenceByName = useSimulatorEvidenceByName();
   const displayPrefs = useDecklistDisplayPrefs();
+  const simulatorEvidenceByName = useSimulatorEvidenceByName(displayPrefs.visualSimulator);
   const fields: VisualFieldVisibility = {
     cost: displayPrefs.visualCost,
     price: displayPrefs.visualPrice,
@@ -137,10 +140,11 @@ function GridTopCardsSections({ topCards, cardImages, mainOverride, winRateByNam
                       fields={fields}
                     />
                     <p className="mt-2 text-sm font-medium text-ctp-text">{c.name}</p>
+                    {population ? <RateBar label="Paired" rate={c.deckCount / population} detail={`${c.deckCount} of ${population} decks`} /> :
                     <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs text-ctp-subtext1">
                       <span>Popularity</span>
                       <span className="text-ctp-text">{c.deckCount} decks</span>
-                    </div>
+                    </div>}
                     {winRateByName?.get(c.name) && <div className="mt-1"><WinRateSignal value={winRateByName.get(c.name)!} /></div>}
                   </div>
                 ))}

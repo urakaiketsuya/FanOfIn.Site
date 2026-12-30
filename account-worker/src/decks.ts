@@ -1,4 +1,6 @@
-import { withDeckPrintings, extractDeckPrintings } from "@gatcg/shared";
+import { deckSignatures, validateSignatures } from "./deck-signatures";
+import { readVersionDecklist } from "./deck-order";
+import { extractDeckPrintings } from "@gatcg/shared";
 import { validateDeckPrintings } from "./printing-catalog";
 import { versionFromRow, sourceFromRow, decodeStoredJson, type DeckHeaderRow, type SourceRow, type VersionRow } from "./deck-queries";
 import { databaseBatch } from "./database";
@@ -21,7 +23,7 @@ const MAX_PRIMER_LENGTH = 50_000;
 
 export async function listDecks(env: Env, user: AuthUser): Promise<SavedDeck[]> {
   const [decks, sources] = await databaseBatch<Record<string, string | null>>(env.ACCOUNT_DB, "deck.library", [
-    env.ACCOUNT_DB.prepare(`SELECT sd.*, dv.printings_json, cb.decklist_json AS current_decklist_json FROM saved_decks sd
+    env.ACCOUNT_DB.prepare(`SELECT sd.*, dv.printings_json, dv.card_order_json, cb.decklist_json AS current_decklist_json FROM saved_decks sd
       LEFT JOIN user_decks ud ON ud.id = sd.id AND ud.owner_user_id = sd.user_id
       LEFT JOIN deck_versions dv ON dv.id = ud.current_version_id AND dv.deck_id = ud.id
       LEFT JOIN canonical_builds cb ON cb.id = dv.canonical_build_id
@@ -42,7 +44,7 @@ export async function listDecks(env: Env, user: AuthUser): Promise<SavedDeck[]> 
     const newestSideboard = sources[0]?.sideboard_json ? JSON.parse(sources[0].sideboard_json) : [];
     output.push({
       id: row.id!, identityHash: row.identity_hash!, title: row.title!, format: row.format as DeckFormat,
-      championName: row.champion_name, decklist: row.current_decklist_json ? withDeckPrintings(JSON.parse(row.current_decklist_json) as OmnidexDecklist, JSON.parse(row.printings_json ?? "{}")) : { ...base, sideboard: newestSideboard }, createdAt: row.created_at!, updatedAt: row.updated_at!,
+      championName: row.champion_name, decklist: row.current_decklist_json ? readVersionDecklist(row.current_decklist_json, row.printings_json, row.card_order_json) : { ...base, sideboard: newestSideboard }, createdAt: row.created_at!, updatedAt: row.updated_at!,
       sources: sources.map((source) => ({ id: source.id!, provider: source.provider as "manual" | "omnidex" | "shoutatyourdecks",
         externalDeckId: source.external_deck_id!, sourceUrl: source.source_url, label: source.label!, metadata: JSON.parse(source.metadata_json!),
         sideboard: JSON.parse(source.sideboard_json!), importedAt: source.imported_at! })),
@@ -124,8 +126,8 @@ export async function publishDeck(env: Env, user: AuthUser, deckId: string, valu
 export async function getPublicDeck(env: Env, publicSlug: string): Promise<PublicDeck | null> {
   if (!/^[a-f0-9]{32}$/.test(publicSlug)) return null;
   const row = await env.ACCOUNT_DB.prepare(`SELECT ud.is_seed, ud.public_slug, ud.published_title, ud.published_description, ud.published_primer_markdown,
-    ud.published_tags_json, ud.visibility, ud.published_at,
-    ud.updated_at, users.display_name, users.profile_slug, dv.version_number, dv.printings_json, cb.format, cb.champion_name, cb.decklist_json,
+    ud.signature_overrides_json, ud.published_tags_json, ud.visibility, ud.published_at,
+    ud.updated_at, users.display_name, users.profile_slug, dv.version_number, dv.printings_json, dv.card_order_json, cb.format, cb.champion_name, cb.decklist_json,
     (SELECT COUNT(*) FROM deck_likes dl WHERE dl.deck_id = ud.id) AS like_count
     FROM user_decks ud
     JOIN users ON users.id = ud.owner_user_id
@@ -134,11 +136,13 @@ export async function getPublicDeck(env: Env, publicSlug: string): Promise<Publi
     WHERE ud.public_slug = ? AND ud.visibility IN ('public', 'unlisted') AND ud.moderation_status = 'active'`)
     .bind(publicSlug).first<Record<string, string | null>>();
   if (!row) return null;
+  const decklist = readVersionDecklist(row.decklist_json!, row.printings_json, row.card_order_json);
   return {
+    signatureCards: deckSignatures(decklist, row.champion_name, row.signature_overrides_json!, row.format!).cards,
     publicSlug: row.public_slug!, title: row.published_title!, description: row.published_description!,
     primerMarkdown: row.published_primer_markdown ?? "", tags: JSON.parse(row.published_tags_json ?? "[]") as string[],
     visibility: row.visibility as "public" | "unlisted", format: row.format as DeckFormat,
-    championName: row.champion_name, decklist: withDeckPrintings(JSON.parse(row.decklist_json!) as OmnidexDecklist, JSON.parse(row.printings_json ?? "{}")),
+    championName: row.champion_name, decklist,
     versionNumber: Number(row.version_number), publishedAt: row.published_at!, updatedAt: row.updated_at!,
     owner: { displayName: row.display_name!, profileSlug: row.profile_slug! },
     isSeed: Number(row.is_seed ?? 0) === 1,
@@ -171,7 +175,9 @@ export async function getDeck(env: Env, user: AuthUser, deckId: string, compactH
   const versions = (results[2].results.slice(0, compactHistory ? 20 : 200) as VersionRow[]).map(versionFromRow);
   const current = versions.find(version => version.id === deck.current_version_id);
   if (!current?.decklist) throw new Error("Current deck version is missing");
+  const signatures = deckSignatures(current.decklist, current.championName, deck.signature_overrides_json, current.format);
   return {
+    signatureOptions: signatures.ranked, signatureOverrides: signatures.pins,
     revision: Number(deck.revision), id: deck.id!, identityHash: deck.identity_hash!, title: deck.title!, description: deck.description!, primerMarkdown: deck.primer_markdown ?? "",
     tags: decodeStoredJson<string[]>(deck.tags_json, "deck tags"),
     visibility: deck.visibility as SavedDeckDetail["visibility"], publicSlug: deck.public_slug,
@@ -192,15 +198,15 @@ export async function updateDeckDecklist(env: Env, user: AuthUser, deckId: strin
 }
 
 export async function restoreDeckVersion(env: Env, user: AuthUser, deckId: string, versionId: string, options: unknown = {}): Promise<{ id: string; versionNumber: number }> {
-  const source = await env.ACCOUNT_DB.prepare(`SELECT dv.printings_json, cb.decklist_json, cb.format, cb.champion_name
+  const source = await env.ACCOUNT_DB.prepare(`SELECT dv.printings_json, dv.card_order_json, cb.decklist_json, cb.format, cb.champion_name
     FROM deck_versions dv JOIN canonical_builds cb ON cb.id = dv.canonical_build_id
     JOIN user_decks ud ON ud.id = dv.deck_id
     WHERE dv.id = ? AND dv.deck_id = ? AND ud.owner_user_id = ?`)
-    .bind(versionId, deckId, user.id).first<{ printings_json: string; decklist_json: string; format: DeckFormat; champion_name: string | null }>();
+    .bind(versionId, deckId, user.id).first<{ printings_json: string; card_order_json: string; decklist_json: string; format: DeckFormat; champion_name: string | null }>();
   if (!source) throw new ApiError("Deck version not found", 404, "deck_version_not_found");
   if (!options || typeof options !== "object") throw badRequest("Invalid restore request");
   const { requestId, expectedRevision } = options as { requestId?: unknown; expectedRevision?: unknown };
-  return createDeckVersion(env, user, deckId, { requestId, expectedRevision, decklist: withDeckPrintings(JSON.parse(source.decklist_json), JSON.parse(source.printings_json ?? "{}")), format: source.format,
+  return createDeckVersion(env, user, deckId, { requestId, expectedRevision, decklist: readVersionDecklist(source.decklist_json, source.printings_json, source.card_order_json), format: source.format,
     championName: source.champion_name, changeNote: "Restored an earlier version" });
 }
 
@@ -213,4 +219,19 @@ export async function deleteDeck(env: Env, user: AuthUser, deckId: string): Prom
     env.ACCOUNT_DB.prepare("DELETE FROM saved_decks WHERE id = ? AND user_id = ?").bind(deckId, user.id),
   ]);
   return true;
+}
+
+export async function saveDeckSignatures(env: Env, user: AuthUser, id: string, value: unknown) {
+  const deck = await getDeck(env, user, id);
+  if (!deck) throw new ApiError("Deck not found", 404, "deck_not_found");
+  const input = value as { overrides?: unknown; revision?: number } | null;
+  const conflict = () => new ApiError("This deck changed. Reload before saving the preview.", 409, "deck_revision_conflict");
+  if (input?.revision !== deck.revision) throw conflict();
+  const overrides = validateSignatures(input.overrides, deck.signatureOptions!);
+  const updatedAt = new Date().toISOString();
+  const result = await env.ACCOUNT_DB.prepare(`UPDATE user_decks SET signature_overrides_json = ?, updated_at = ?
+    WHERE id = ? AND owner_user_id = ? AND revision = ?`)
+    .bind(JSON.stringify(overrides), updatedAt, deck.id, user.id, deck.revision).run();
+  if (!result.meta.changes) throw conflict();
+  return { overrides, updatedAt, revision: deck.revision + 1 };
 }

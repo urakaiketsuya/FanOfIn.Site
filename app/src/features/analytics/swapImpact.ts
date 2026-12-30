@@ -15,10 +15,10 @@ export function computeSwapImpact(baseline: AnalyticsDeck, target: AnalyticsDeck
   if (tonoris?.status === 'ready') { supported = true;
     for (const p of tonoris.points) {
     add({ turn: p.turn, id: 'draw', label: 'Cards seen', before: p.before.seen, after: p.after.seen, unit: 'cards' });
-    add({ turn: p.turn, id: 'level', label: 'Level 3 reached', before: chance(p.before.level3), after: chance(p.after.level3), unit: 'pp', probability: true });
+    add({ turn: p.turn, id: 'level', label: 'Level 3 reached', before: chance(p.before.level3), after: chance(p.after.level3), unit: '%', probability: true });
     add({ turn: p.turn, id: 'saved', label: 'Memory cost saved', before: p.before.saved, after: p.after.saved, unit: 'memory' });
     add({ turn: p.turn, id: 'tokens', label: 'Ready token power', context: 'After payments', before: p.before.readyTokenPower, after: p.after.readyTokenPower, unit: 'power' });
-    add({ turn: p.turn, id: 'obelisk', label: '2 prevention ready', context: 'Obelisk readiness', before: chance(p.before.preventionReady), after: chance(p.after.preventionReady), unit: 'pp', probability: true });
+    add({ turn: p.turn, id: 'obelisk', label: '2 prevention ready', context: 'Obelisk readiness', before: chance(p.before.preventionReady), after: chance(p.after.preventionReady), unit: '%', probability: true });
   } } else if (tonoris) unavailable.add(tonoris.status === 'missing' ? 'Card data incomplete' : 'Tonoris forecast unavailable for this pair');
   const names = new Set([...baseline.main, ...target.main].filter(l => l.quantity > 0).map(l => l.name));
   if (RAI_DAMAGE_CARDS.some(name => names.has(name)) && [baseline, target].some(d => d.material.some(l => l.quantity > 0 && l.name.startsWith('Rai,')))) {
@@ -34,14 +34,14 @@ export function computeSwapImpact(baseline: AnalyticsDeck, target: AnalyticsDeck
     if (defense.status === 'ready') { supported = true; }
     if (defense.status === 'ready') for (const scenario of defense.scenarios.filter(s => s.cards.length)) {
       for (const p of scenario.points) {
-      add({ turn: p.turn, id: `defense-${scenario.id}`, label: scenario.metric === 'prevention' ? 'Prevention ready' : 'Recovery ready', context: scenario.label, before: chance(p.before.ready), after: chance(p.after.ready), probability: true, unit: 'pp' });
+      add({ turn: p.turn, id: `defense-${scenario.id}`, label: scenario.metric === 'prevention' ? 'Prevention ready' : 'Recovery ready', context: scenario.label, before: chance(p.before.ready), after: chance(p.after.ready), probability: true, unit: '%' });
       add({ turn: p.turn, id: `capacity-${scenario.id}`, label: scenario.metric === 'prevention' ? 'Prevention capacity' : 'Recovery capacity', context: scenario.label, before: p.before.range, after: p.after.range, unit: 'damage' });
     } } else unavailable.add(defense.status === 'missing' ? 'Card data incomplete' : 'Defense forecast unavailable for this pair');
   }
   if (hasRecursionSources(baseline) || hasRecursionSources(target)) {
     const reuse = compareRecursionReports(baseline, target, cards);
     if (reuse.status === 'ready') { supported = true; for (const p of reuse.points) { for (const key of ['returned', 'replayed'] as const) {
-      add({ turn: p.turn, id: key, label: `1+ cards ${key}`, before: chance(p.before[key].ready), after: chance(p.after[key].ready), probability: true, unit: 'pp' });
+      add({ turn: p.turn, id: key, label: `1+ cards ${key}`, before: chance(p.before[key].ready), after: chance(p.after[key].ready), probability: true, unit: '%' });
       add({ turn: p.turn, id: `${key}-range`, label: `Cards ${key}`, before: p.before[key], after: p.after[key], unit: 'cards' });
     } } } else unavailable.add(reuse.status === 'missing' ? 'Card data incomplete' : 'Graveyard reuse forecast unavailable for this pair');
   }

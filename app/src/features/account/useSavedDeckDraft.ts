@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import type { EditSnapshot } from "./deckEditSession";
 import { deckDraftKey, readDeckDraft } from "./deckDraft";
 
@@ -17,13 +17,14 @@ export function useSavedDeckDraft(deck: { id: string; updatedAt: string } | null
       else localStorage.removeItem(deckDraftKey(deck.id));
     } catch { /* Storage is best-effort; in-memory editing remains available. */ }
   }, [deck, editing, dirty, deckText, maybeboardText]);
+  const read = useCallback(() => {
+    try { return deck ? readDeckDraft(localStorage, deck.id, deck.updatedAt) : null; } catch { return null; }
+  }, [deck]);
   return {
+    read,
     restore(fallback: EditSnapshot): EditSnapshot {
-      if (!deck) return fallback;
-      try {
-        const draft = readDeckDraft(localStorage, deck.id, deck.updatedAt);
-        return draft && window.confirm("Resume your unsaved deck draft?") ? draft : fallback;
-      } catch { return fallback; }
+      const draft = read();
+      return draft && window.confirm("Resume your unsaved deck draft?") ? draft : fallback;
     },
     clear() { try { if (deck) localStorage.removeItem(deckDraftKey(deck.id)); } catch { /* Best effort. */ } },
   };

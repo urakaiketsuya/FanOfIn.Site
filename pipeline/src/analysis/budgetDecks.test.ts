@@ -67,8 +67,11 @@ function bundle(): OmnidexEventBundle {
 }
 test('pipeline counts completed individual matches once per stage/round and ignores byes, team and incomplete matches', () => {
   const b = bundle();
+  b.event.season = { id: 8, name: '.asphodel/paradise', dateStart: '2026-08-28', dateEnd: '2026-12-11' };
   const prices: PriceData = { generatedAt, prices: Object.fromEntries(cards.map((c, i) => [`TEST-${i}`, quote(c.name, 1, 2)])) };
   const result = computeBudgetDecks([b, b], createAnalysisContext(buildCardIndex(cards)), prices, generatedAt);
+  assert.equal(result.entries[0].seasonId, 8);
+  assert.equal(result.entries[0].seasonName, '.asphodel/paradise');
   assert.equal(result.entries.length, 1); assert.equal(result.entries[0].wins, 5); assert.equal(result.entries[0].prices.main.total, 60);
   assert.equal(result.audit.publicLists, 1); assert.equal(result.audit.incompletePrices, 0);
   assert.equal(recommendBudgetDecks(result, { ...options, maxPrice: 61 })[0].matches, 5);
@@ -99,4 +102,19 @@ test('compact publication retains losing records of a qualifying build', () => {
   assert.equal(result.entries.length, 2);
   const recommendation = recommendBudgetDecks(result, { ...options, maxPrice: 61 })[0];
   assert.equal(recommendation.wins, 6); assert.equal(recommendation.losses, 4); assert.equal(recommendation.matches, 10);
+});
+
+test('season selection precedes build grouping, price selection and scoring', () => {
+  const previous = entry({ seasonId: 7, eventDate: '2026-06-01' });
+  const current = entry({ seasonId: 8, deckId: '2:1', eventId: 2 });
+  current.prices.sideboard.total = 10;
+  const archive = data([previous, current, entry({ deckId: '3:1', eventId: 3, seasonId: null })]);
+  const filters = { ...options, days: 180, maxPrice: 60 };
+  assert.equal(recommendBudgetDecks(archive, filters)[0].matches, 15);
+  const [pick] = recommendBudgetDecks(archive, { ...filters, seasonId: 8 });
+  assert.equal(pick.matches, 5);
+  assert.equal(pick.total, 60);
+  assert.equal(pick.entry.deckId, '2:1');
+  assert.equal(recommendBudgetDecks(archive, { ...filters, seasonId: 7 })[0].entry.deckId, '1:1');
+  assert.deepEqual(recommendBudgetDecks(archive, { ...filters, seasonId: 9 }), []);
 });

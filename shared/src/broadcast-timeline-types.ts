@@ -26,6 +26,8 @@ export interface BroadcastTimelineBeat {
   timestamp?: { videoId: string; seconds: number };
   /** Which player this beat is primarily about; "both" for beats describing an exchange. */
   actor: "p1" | "p2" | "both";
+  /** Identifies a confirmed active player's turn within a game. The id is a grouping key, not a turn number. */
+  turn?: { id: number; player: "p1" | "p2" };
   text: string;
   /** Card names as called by casters — may contain minor ASR errors, not guaranteed to match the card DB exactly. */
   cards?: string[];

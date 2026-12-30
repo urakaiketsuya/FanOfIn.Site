@@ -541,6 +541,32 @@ additional automated rules-engine expansion is planned for this tool.
 creation and removal, Recollection, Material Deck use, seeded random Memory banishment, session
 round-trips, and full structured-history replay with identical state and random outcomes.
 
+### 4.5 GAO champion analysis from registered decks
+
+**Next simulator priority.** Start with the existing GAO submissions. The December 6, 2026
+snapshot counts 1,030 deck registrations across 515 completed matches. The public summary
+lacks the individual lists, so run classification against stored submissions before aggregation.
+
+1. **Verify identity coverage.** Resolve GAO card IDs against the catalog and check the results
+   against tournament deck classification fixtures. Reuse the tournament rules for champion
+   lines and elements using main and material only. Count each seat once. Report multi-champion
+   and unresolved lists separately. Registration alone cannot establish which champion was played.
+2. **Build champion records.** Show each champion's share of all registered decks, match wins,
+   losses, draws and win rate, with element breakdowns. Pair opponents within a match when both
+   identities resolve. Combine reversed seats and count mirrors separately. Use individual games
+   for first versus second records and average turns, with a separate denominator for each reported field.
+3. **Publish and display.** Extend the [source aggregates](SIMULATOR_SOURCES.md) and pipeline
+   validation. Show GAO results on Simulator Data and Champion pages alongside separately labeled
+   Clarent and tournament results. Keep older snapshots usable and publish only anonymous aggregates.
+4. **Follow with deck choices.** Compare card inclusion and copy counts within each champion,
+   then explore archetypes and recurring packages. Continue Clarent card activity and turn analysis
+   independently. Use simulator evidence in deck recommendations only where samples support it.
+
+**Acceptance checks.** Reconcile classified, multi-champion and unresolved counts with the source
+total. Test unknown IDs, multiple levels of one champion, mirrors, reversed seats, draws, best-of-three
+matches and missing game fields. Show sample sizes and apply the existing five-distinct-match minimum
+to detailed breakdowns. Verify that refreshing the snapshot leaves Clarent and tournament totals unchanged.
+
 ## Phase 5 — Social publishing
 
 Ship incrementally. “Comments, a forum, and a blog” are three product surfaces sharing identity,

@@ -28,9 +28,9 @@ jobs:
       GH_TOKEN: ${{ secrets.ACCOUNT_BACKUP_REPOSITORY_TOKEN }}
       BACKUP_PASSPHRASE: ${{ secrets.ACCOUNT_BACKUP_PASSPHRASE }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: npm
@@ -92,16 +92,17 @@ jobs:
             --notes "Encrypted production D1 recovery point. Retention: 90 days."
 
       - name: Remove recovery points older than 90 days
+        env:
+          CURRENT_TAG: ${{ steps.backup.outputs.tag }}
         run: |
           set -euo pipefail
-          cutoff="$(date -u -d '90 days ago' +%s)"
-          gh api --paginate "repos/$BACKUP_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | select(.tag_name | startswith("account-d1-")) | [.tag_name, .created_at] | @tsv' |
-          while IFS=$'\t' read -r tag created_at; do
-            if [ "$(date -u -d "$created_at" +%s)" -lt "$cutoff" ]; then
+          gh api --paginate --slurp "repos/$BACKUP_REPOSITORY/releases?per_page=100" |
+            node scripts/account-backup-retention.mjs "$CURRENT_TAG" |
+            while read -r tag; do
               gh release delete "$tag" --repo "$BACKUP_REPOSITORY" --cleanup-tag --yes
-            fi
-          done
+            done
+          gh api "repos/$BACKUP_REPOSITORY/releases/tags/$CURRENT_TAG" |
+            jq '[.]' | node scripts/account-backup-retention.mjs "$CURRENT_TAG"
 
       - name: Record recovery point
         run: |

@@ -2,7 +2,7 @@ import { resolveProfileAddress } from "./profile-address";
 import { resolveProfileTournamentDecks } from "./profile-tournament-decks";
 import { getShowcase } from "./profile-showcase";
 import { databaseAll } from "./database";
-import { deckBuildSignature, searchableDeckCards, deckPreviewCards, type OmnidexDecklist } from "@gatcg/shared";
+import { deckBuildSignature, searchableDeckCards, deckPreviewCards, secretDeckChampion, type OmnidexDecklist } from "@gatcg/shared";
 import type { DeckFormat, PublicDeckSummary, PublicProfile } from "@gatcg/shared";
 import type { Env } from "./auth";
 import { badRequest } from "./errors";
@@ -39,6 +39,7 @@ function summary(row: Record<string, string | number | null>): PublicDeckSummary
     owner: { displayName: String(row.display_name), profileSlug: String(row.profile_slug) },
     isSeed: Number(row.is_seed ?? 0) === 1,
     likeCount: Number(row.like_count ?? 0),
+    secretChampion: decklist ? secretDeckChampion(decklist) : undefined,
     previewCards: decklist ? deckPreviewCards(decklist) : [],
     buildSignature: decklist ? deckBuildSignature(decklist.main.map(l => ({ name: l.card, quantity: l.quantity })), decklist.material.map(l => ({ name: l.card, quantity: l.quantity }))) : undefined,
     cardNames: decklist ? searchableDeckCards(decklist) : undefined,

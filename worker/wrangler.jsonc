@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "fanofin-match-ingestion",
   "main": "src/index.ts",
+  "build": { "command": "node build-catalog.mjs" },
   "compatibility_date": "2026-08-24",
   "secrets": {
     "required": ["INGESTION_API_KEY"]

@@ -4,12 +4,12 @@ import type { CardImpactEntry, CardInclusionEntry } from "@gatcg/shared";
 import type { NewReleaseCombo } from "../deckbuilder/newReleaseCards";
 import { CardStatRows, type VisualFieldVisibility } from "../../components/VisualCardTile";
 import type { PriceTrendEntry } from "../pricing/usePriceTrendByName";
-import type { SimulatorCardEvidence } from "../deckbuilder/useSimulatorSuggestedBuild";
+import type { CardEstimate } from "../deckbuilder/cardWinEstimates";
 
 export interface LinkedCardStatSources {
   priceByName: Map<string, number>;
   priceTrendByName: Map<string, PriceTrendEntry>;
-  simulatorEvidenceByName: Map<string, SimulatorCardEvidence>;
+  simulatorEvidenceByName: Map<string, CardEstimate>;
   communityInclusionByName: Map<string, CardInclusionEntry> | undefined;
   cardImpactByName: Map<string, { entry: CardImpactEntry; clusterName: string }> | undefined;
   fields: VisualFieldVisibility;

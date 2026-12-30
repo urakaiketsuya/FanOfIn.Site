@@ -67,7 +67,7 @@ export default function CombatAccessForecast({ mainLines, materialLines, cardsBy
 
       {forecast.unmodeled.length > 0 && <p className="mt-3 text-xs text-ctp-yellow">Power effects not counted: {forecast.unmodeled.join(" · ")}</p>}
     </>}
-    {hasForese && <ForeseForecast mainLines={mainLines} cardsByName={cardsByName} seen={seen} />}
+    {hasForese && <ForeseForecast materialLines={materialLines} mainLines={mainLines} cardsByName={cardsByName} seen={seen} />}
 
   </section>;
 }

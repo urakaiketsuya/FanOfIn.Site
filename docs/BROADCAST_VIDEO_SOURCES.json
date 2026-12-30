@@ -1250,6 +1250,34 @@
         "Razorgale Arisanna vs Water Luxem Zander  Grand Archive TCG North American Nationals Round 9.txt"
       ],
       "verification": "docs/broadcast-review/archive-timestamps/na-round9-upload.json"
+    },
+    {
+      "videoId": "qg0EEHr1Lto",
+      "title": "Ascent Dallas Day 1 | Grand Archive TCG",
+      "kind": "broadcast",
+      "status": "archived",
+      "competition": true,
+      "transcripts": [],
+      "capture": {
+        "filename": "Ascent Dallas Day 1  Grand Archive TCG.txt",
+        "sha256": "f7cdd9c528cf79eaa2bdbb385abc3abbb2561ba672b33fa3e77b4c5af2fa0d9e",
+        "reviewStatus": "featured-match-transcript-reviewed",
+        "reviewPath": "docs/broadcast-review/dallas/review-summary.json"
+      }
+    },
+    {
+      "videoId": "8ozHavZ3WYA",
+      "title": "Ascent Dallas Day 2 | Grand Archive TCG",
+      "kind": "broadcast",
+      "status": "archived",
+      "competition": true,
+      "transcripts": [],
+      "capture": {
+        "filename": "Ascent Dallas Day 2  Grand Archive TCG.txt",
+        "sha256": "318ce0a48be53c9eb8bca3219bd27fd2b3f49466a9ea2a90ccf056a5ac6c9a41",
+        "reviewStatus": "featured-match-transcript-reviewed",
+        "reviewPath": "docs/broadcast-review/dallas/review-summary.json"
+      }
     }
   ],
   "matches": [
@@ -2849,6 +2877,158 @@
       "videoId": "VOlVotCfOU0",
       "kind": "broadcast",
       "basis": "Exact official event 67176 stage, round and both player identities; sequential Day 2 transcript review."
+    },
+    {
+      "matchId": "ascent-dallas-2026-round1-countern-thonky",
+      "videoId": "qg0EEHr1Lto",
+      "kind": "broadcast",
+      "basis": "Supplied broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 2772,
+      "startEvidence": "46:12–46:23, roll-off and opening spirits for Countern and thonky."
+    },
+    {
+      "matchId": "ascent-dallas-2026-final-parquer-superior",
+      "videoId": "8ozHavZ3WYA",
+      "kind": "broadcast",
+      "basis": "Supplied broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 38232,
+      "startEvidence": "637:12–637:29, Parquer chooses to play first in game 1."
+    },
+    {
+      "matchId": "ascent-dallas-2026-round2-jimmyle-wakaba",
+      "videoId": "qg0EEHr1Lto",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 8171,
+      "startEvidence": "136:11 this deck in action as Jimmy Lee on the"
+    },
+    {
+      "matchId": "ascent-dallas-2026-round2-jofacha-froiboi",
+      "videoId": "qg0EEHr1Lto",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 11132,
+      "startEvidence": "185:32 two. We got Joe Fcha against Freud Boy."
+    },
+    {
+      "matchId": "ascent-dallas-2026-round3-bunnypunchgaming-fruitcake",
+      "videoId": "qg0EEHr1Lto",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 12849,
+      "startEvidence": "214:09 tokens. Fruitcakes just going to track"
+    },
+    {
+      "matchId": "ascent-dallas-2026-round4-parquer-duckhats",
+      "videoId": "qg0EEHr1Lto",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 17647,
+      "startEvidence": "294:07 hand. Um, as Duck Hats just starts off"
+    },
+    {
+      "matchId": "ascent-dallas-2026-round4-longn-dian",
+      "videoId": "qg0EEHr1Lto",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 22408,
+      "startEvidence": "373:28 head-to-head. Beautiful imbued fractal"
+    },
+    {
+      "matchId": "ascent-dallas-2026-round5-arkyser-anjuhro",
+      "videoId": "qg0EEHr1Lto",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 25747,
+      "startEvidence": "429:07 then straight level up. Not a bad thing"
+    },
+    {
+      "matchId": "ascent-dallas-2026-round6-nebulastaralex-blink",
+      "videoId": "qg0EEHr1Lto",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 30555,
+      "startEvidence": "509:15 dealt with. But there is the intrusion."
+    },
+    {
+      "matchId": "ascent-dallas-2026-round7-henkiethegoat-tlsovotl",
+      "videoId": "qg0EEHr1Lto",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 35234,
+      "startEvidence": "587:14 >> Oh, that was a that's a regal. Yeah,"
+    },
+    {
+      "matchId": "ascent-dallas-2026-round8-guruthos-comradecoheed",
+      "videoId": "qg0EEHr1Lto",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 40009,
+      "startEvidence": "666:49 Geros on our left with the fire umber"
+    },
+    {
+      "matchId": "ascent-dallas-2026-round10-fallinbuu14-jimmyle",
+      "videoId": "8ozHavZ3WYA",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 2404,
+      "startEvidence": "40:04 — The broadcast cuts from the caster desk to the Round 10 feature table."
+    },
+    {
+      "matchId": "ascent-dallas-2026-round11-superior-viewtifulkye",
+      "videoId": "8ozHavZ3WYA",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 6491,
+      "startEvidence": "108:11 first turn as well and starts off with"
+    },
+    {
+      "matchId": "ascent-dallas-2026-round12-puppetsoul-sano",
+      "videoId": "8ozHavZ3WYA",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 11431,
+      "startEvidence": "190:31 Soul's side with Sano taking the first"
+    },
+    {
+      "matchId": "ascent-dallas-2026-round13-kitterfox-sebastian",
+      "videoId": "8ozHavZ3WYA",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 15414,
+      "startEvidence": "256:54 Sebastian with that serene spirit of"
+    },
+    {
+      "matchId": "ascent-dallas-2026-round13-chibiarc-aqu",
+      "videoId": "8ozHavZ3WYA",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 20637,
+      "startEvidence": "343:57 Amulet materialization from Chibi Arc."
+    },
+    {
+      "matchId": "ascent-dallas-2026-quarterfinal-axis261-puppetsoul",
+      "videoId": "8ozHavZ3WYA",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 24981,
+      "startEvidence": "416:21 Vanitas. Axis did take the first turn,"
+    },
+    {
+      "matchId": "ascent-dallas-2026-quarterfinal-superior-kitterfox",
+      "videoId": "8ozHavZ3WYA",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 28276,
+      "startEvidence": "471:16 polar depth start taking the first turn"
+    },
+    {
+      "matchId": "ascent-dallas-2026-semifinal-superior-stevo7653",
+      "videoId": "8ozHavZ3WYA",
+      "kind": "broadcast",
+      "basis": "Supplied Dallas broadcast transcript and exact Omnidex event 69181 pairing.",
+      "startSeconds": 32745,
+      "startEvidence": "545:45 funniest reactions to things. Superior"
     }
   ]
 }

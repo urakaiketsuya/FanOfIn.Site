@@ -3,7 +3,7 @@ import { useActionNotice } from "../../components/ui/toast/useActionNotice";
 import { useToast } from "../../components/ui/toast/ToastContext";
 import { useEffect, useState, useRef } from "react";
 import type { AccountUser, AuthIdentity, AuthProvider } from "@gatcg/shared";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { accountApi } from "../../lib/accountApi";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import GoogleSignInButton from "./GoogleSignInButton";
@@ -30,6 +30,19 @@ export default function AccountIndex() {
   const [busy, setBusy] = useState(false);
   const [identities, setIdentities] = useState<AuthIdentity[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const saved = sessionStorage.getItem("tag-sign-in");
+      if (!saved) return;
+      sessionStorage.removeItem("tag-sign-in");
+      const {slug, time} = JSON.parse(saved);
+      if (Date.now() - time < 15 * 60_000) {
+        navigate(slug ? `/cards/${encodeURIComponent(slug)}?editTags=1` : "/cards?tab=my-tags", {replace:true});
+      }
+    } catch { /* Storage is optional. */ }
+  }, [user, navigate]);
 
   useEffect(() => {
     const authResult = searchParams.get("auth");

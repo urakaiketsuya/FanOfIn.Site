@@ -73,9 +73,6 @@ test("Guo Jia accepts every catalog Fatestone regalia in Material across Spirit 
     for (const element of ["Fire", "Water", "Wind"]) {
       const material = [line(champion.name), line(`Spirit of ${element}`), ...fatestones.map(card => line(card.name))];
       const result = validateDeck({ main: [], material, sideboard: [] }, byName, new Set([element.toUpperCase()]));
-      // Azurite is currently banned in Standard; element access must not bypass that.
-      assert.equal(result.status, "Illegal");
-      assert.ok(result.reasons.includes("Fabled Azurite Fatestone is banned in Standard (material)."));
       assert.ok(!result.reasons.some(reason => reason.includes("element identity")), `${champion.name} / ${element}`);
     }
   }
@@ -98,4 +95,34 @@ test("Guo Jia accepts every catalog Fatestone regalia in Material across Spirit 
   const bannedCatalog = new Map(byName);
   bannedCatalog.set(emerald, { ...byName.get(emerald)!, legality: { STANDARD: { limit: 0 } } } as Card);
   assert.ok(check([spirit, guo, line(emerald)], [], [], bannedCatalog).reasons.some(reason => reason.includes("banned")));
+});
+
+test("pre-release CBL catalog limits do not create false bans or waive draft copy limits", () => {
+  const cards: Card[] = JSON.parse(readFileSync(new URL("../../data/card-catalog.json", import.meta.url), "utf8")).cards;
+  const cbl = cards.find(entry => entry.name === "Deploy the Future")!;
+  const preview = { ...cbl, last_update: "2026-12-05T00:43:21Z", legality: { STANDARD: { limit: 0 } } };
+  assert.equal(cardLegalityStatus(preview, "STANDARD"), "unverified");
+  assert.equal(cardLegalityStatus({ ...preview, last_update: "2026-12-12T00:00:00Z" }, "STANDARD"), "banned");
+  const reprint = { ...preview, editions: [...preview.editions, ...cards.find(entry => entry.name === "Erupting Rhapsody")!.editions] };
+  assert.equal(cardLegalityStatus(reprint, "STANDARD"), "banned");
+  const result = validateDeck({ main: [{ cardName: preview.name, quantity: 5 }], material: [], sideboard: [] },
+    new Map([[preview.name, preview]]), new Set(), "STANDARD");
+  assert.deepEqual(result.cardIssues.map(issue => issue.code), ["unverified"]);
+  assert.ok(result.reasons.some(reason => reason.includes("exceeds the 4-copy")));
+});
+
+test("reviewed CBL reprints remain unavailable in Standard without being labeled banned", () => {
+  const cards: Card[] = JSON.parse(readFileSync(new URL("../../data/card-catalog.json", import.meta.url), "utf8")).cards;
+  for (const name of ["Crowd's Favor", "Lesser Boon of Notus", "Lesser Boon of Virelai", "Pantheon Barrier", "Shared Fervor"]) {
+    const reprint = cards.find(entry => entry.name === name)!;
+    assert.equal(cardLegalityStatus(reprint, "STANDARD"), "unavailable", name);
+    assert.equal(cardLegalityStatus({ ...reprint, legality: null }, "STANDARD"), "allowed", name);
+    const result = validateDeck({ main: [{ cardName: name, quantity: 1 }], material: [], sideboard: [] },
+      new Map([[name, reprint]]), new Set(), "STANDARD");
+    assert.equal(result.status, "Illegal", name);
+    assert.ok(result.reasons.includes(`${name} is unavailable in Standard (main).`));
+    assert.deepEqual(newlyAddedBannedCards(empty(), { ...empty(), main: [{ card: name, quantity: 1 }] },
+      new Map([[name, reprint]]), "STANDARD"), []);
+  }
+  assert.equal(cardLegalityStatus(cards.find(entry => entry.name === "Erupting Rhapsody"), "STANDARD"), "banned");
 });

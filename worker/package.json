@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "pretypecheck": "node build-catalog.mjs",
+    "pretest": "node build-catalog.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

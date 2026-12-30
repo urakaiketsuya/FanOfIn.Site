@@ -1,3 +1,6 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import CollectionQuantityControls from "../src/features/collection/CollectionQuantityControls";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Card, CollectionEntry } from "@gatcg/shared";
@@ -48,4 +51,29 @@ test("Material card types never offer quick playset completion", () => {
     assert.equal(completePlaysetLine(material, [entry(0, 4)]), null);
   }
   assert.equal(supportsPlayset(card), true);
+});
+
+test("collection controls offer individual adjustments and only the missing physical playset copies", () => {
+  function render(entries: CollectionEntry[]) {
+    return renderToStaticMarkup(createElement(CollectionQuantityControls, {
+      card, entries, busy: false, onUpdate() {}, onManage() {},
+    }));
+  }
+  const partial = render([entry(1, 2), entry(2, 0, "printing")]);
+  assert.match(partial, /Complete Playset \(\+1\)/);
+  assert.match(render([]), /Complete Playset \(\+4\)/);
+  assert.ok(partial.indexOf("Complete Playset") < partial.indexOf("Remove one A"));
+  assert.match(partial, /Remove one A/);
+  assert.match(partial, /Add one A/);
+  assert.doesNotMatch(render([entry(4)]), /Complete Playset/);
+});
+
+test("Index playsets top up the displayed edition while preserving finishes, other printings and proxies", () => {
+  const edition = { uuid: "alter", set: { prefix: "DOA Alter" }, collector_number: "003" } as Card["editions"][number];
+  const copies = [entry(1, 2, "first"), entry(1, 5, "alter"), { ...entry(1, 3, "alter"), finish: "foil" as const }];
+  assert.deepEqual(completePlaysetLine(card, copies, edition), {
+    cardUuid: "a", cardName: "A", editionUuid: "alter", setPrefix: "DOA Alter",
+    collectorNumber: "003", quantity: 2, proxyQuantity: 5,
+  });
+  assert.equal(completePlaysetLine(card, [...copies, entry(1)], edition), null);
 });

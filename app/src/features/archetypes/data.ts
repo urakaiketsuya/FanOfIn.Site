@@ -15,8 +15,8 @@ import type {
 } from "@gatcg/shared";
 import { usePublishedData } from "../../lib/sync/usePublishedData";
 
-export function useArchetypeData(): ArchetypeData | undefined {
-  return usePublishedData<ArchetypeData>("analysis-archetypes", "/data/analysis/archetypes.json");
+export function useArchetypeData(enabled = true): ArchetypeData | undefined {
+  return usePublishedData<ArchetypeData>("analysis-archetypes", "/data/analysis/archetypes.json", enabled);
 }
 
 export function useKeywordStatsData(enabled = true): KeywordStatsData | undefined {
@@ -34,8 +34,8 @@ export function useArchetypeTaxonomyValidationData(): ArchetypeTaxonomyValidatio
   );
 }
 
-export function useChampionTrendsData(): ChampionTrendsData | undefined {
-  return usePublishedData<ChampionTrendsData>("analysis-champion-trends", "/data/analysis/champion-trends.json");
+export function useChampionTrendsData(enabled = true): ChampionTrendsData | undefined {
+  return usePublishedData<ChampionTrendsData>("analysis-champion-trends", "/data/analysis/champion-trends.json", enabled);
 }
 
 export function useCardStatsData(enabled = true): CardStatsData | undefined {

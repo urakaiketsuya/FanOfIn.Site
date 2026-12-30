@@ -1,0 +1,820 @@
+.workbench-header .deck-panorama {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+  min-height: 8rem;
+  display: grid;
+  border-radius: 2rem 2rem 2rem 0.625rem;
+  border-top: none;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--identity-accent) 30%, var(--catppuccin-color-mantle)), color-mix(in srgb, var(--identity-accent) 7%, var(--catppuccin-color-mantle)) 85%);
+}
+
+.workbench-header .deck-panorama:has(.deck-panorama-art img) {
+  grid-template-columns: clamp(14rem, 26vw, 27rem) minmax(0, 1fr);
+}
+
+.workbench-header .deck-panorama-art {
+  grid-area: 1 / 1;
+  width: 112%;
+  min-height: 8rem;
+  border-radius: 2rem 0 0 0.625rem;
+  mask-image: linear-gradient(to right, black 50%, transparent);
+}
+
+.workbench-header .deck-panorama-crop {
+  transform: translate(-50%, -26%);
+}
+
+.workbench-header .deck-panorama-content {
+  position: relative;
+  grid-area: 1 / -2 / 2 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+  padding: 1rem;
+}
+
+.workbench-header h1 {
+  font-size: clamp(1.75rem, 2.5vw, 2.625rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.workbench-header .deck-panorama-actions {
+  grid-area: 1 / 2 / 3;
+  margin-top: 0;
+}
+
+.workbench-header .deck-panorama-actions > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  color: var(--catppuccin-color-text);
+}
+
+.workbench-header .deck-panorama-actions > :is(a, button),
+.workbench-header .deck-panorama-actions > details > summary {
+  border: none;
+  border-radius: 2rem;
+  padding-inline: 1.125rem;
+  background: color-mix(in srgb, var(--identity-accent) 14%, var(--catppuccin-color-base));
+}
+
+.workbench-toolbar, .workbench-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.workbench-toolbar {
+  padding: 0.5rem 0;
+  background: var(--catppuccin-color-base);
+}
+
+/* The slot stays in flow even when the draft is clean. */
+.workbench-save-dock {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 21;
+  height: 5rem;
+  margin-left: var(--dock-overhang, 0px);
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.workbench-actions, .workbench-saved {
+  pointer-events: auto;
+  padding: 0.375rem;
+  border: 1px solid var(--catppuccin-color-surface2);
+  border-radius: 2rem;
+  background: var(--catppuccin-color-mantle);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 22%);
+  white-space: nowrap;
+}
+
+.workbench-saved {
+  padding: 0.75rem 1.25rem;
+  color: var(--catppuccin-color-green);
+}
+
+.workbench-actions > div {
+  padding-inline: 0.625rem;
+  font-weight: 600;
+  color: var(--catppuccin-color-text);
+}
+
+.workbench-actions > button {
+  border-radius: 2rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.workbench-actions > button[aria-keyshortcuts*="Control+Z"] {
+  border-end-end-radius: 0.5rem;
+  border-start-end-radius: 0.5rem;
+  margin-inline-end: -0.375rem;
+}
+
+.workbench-actions > button[aria-keyshortcuts*="Control+Shift+Z"] {
+  border-start-start-radius: 0.5rem;
+  border-end-start-radius: 0.5rem;
+}
+
+.workbench-actions > button:not([aria-keyshortcuts]):enabled:hover {
+  background: var(--catppuccin-color-surface0);
+  color: var(--catppuccin-color-text);
+}
+
+@container (width < 28rem) {
+  .workbench-actions { gap: 0.125rem; }
+  .workbench-actions > button[aria-keyshortcuts*="Control+Z"] { margin-inline-end: 0; }
+  .workbench-actions > div { padding-inline: 0.25rem; }
+}
+
+@container (width < 25rem) {
+  .workbench-actions > div { display: none; }
+}
+
+.workbench-canvas > fieldset :focus-visible {
+  scroll-margin-block: calc(var(--tools-top) + 4rem) 6rem;
+}
+
+.workbench-actions > button:last-child {
+  border-radius: 2rem;
+  width: 7.5rem;
+  padding-inline: 0.5rem;
+  font-weight: 600;
+}
+
+[data-deck-workbench] {
+  --tools-top: 4.5625rem;
+  grid-template-columns: 320px minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-deck-workbench] .workbench-selection {
+  top: var(--tools-top);
+  margin-bottom: 0;
+  height: 3.5rem;
+  container-type: inline-size;
+  gap: clamp(0.25rem, 1vw - 0.4rem, 0.5rem);
+  padding: 0.25rem 0.625rem;
+}
+
+[data-deck-workbench] details[data-deck-section] {
+  border: 0;
+  border-top: 1px solid var(--catppuccin-color-surface1);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-deck-workbench] details[data-deck-section] > summary {
+  background: transparent;
+  padding-inline: 0;
+  font-size: 1.125rem;
+  letter-spacing: -0.015em;
+  scroll-margin-top: calc(var(--tools-top) + 4rem);
+}
+
+[data-deck-workbench] details[data-deck-section] > summary .rounded-full {
+  background: var(--catppuccin-color-surface0);
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+[data-deck-workbench] details[data-deck-section]:not([data-deck-section="maybeboard"]) {
+  position: relative;
+  padding: 0.5rem 0.625rem;
+}
+
+[data-deck-workbench] details[data-deck-section]:not([data-deck-section="maybeboard"]) > summary {
+  margin-right: 5.5rem;
+}
+
+[data-deck-workbench] details[data-deck-section]:not([data-deck-section="maybeboard"]) > .deck-section-reorder {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.625rem;
+  margin: 0;
+}
+
+[data-deck-workbench] .deck-editor-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile-width, 7.5rem), 1fr));
+  gap: 0.5rem;
+}
+
+[data-deck-workbench] .deck-editor-tiles > article {
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+
+[data-deck-workbench] .deck-tile-quantity > div {
+  border-radius: 2rem;
+  border-color: transparent;
+  background: var(--catppuccin-color-mantle);
+  grid-template-columns: 2.125rem minmax(0, 1fr) 2.125rem;
+}
+
+[data-deck-workbench] .deck-tile-quantity :is(button, input),
+[data-deck-workbench] .deck-tile-actions {
+  min-height: 2.125rem;
+  min-width: 0;
+  padding: 0;
+}
+
+[data-deck-workbench] .deck-tile-actions {
+  font-size: 0.75rem;
+  width: auto;
+  padding-inline: 0.25rem;
+  margin-top: 0;
+}
+
+@media (pointer: coarse) {
+  [data-deck-workbench] .deck-editor-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(max(10rem, var(--tile-width, 7.5rem)), 1fr));
+  }
+
+  [data-deck-workbench] .deck-tile-quantity > div {
+    grid-template-columns: 3rem minmax(3rem, 1fr) 3rem;
+  }
+
+  [data-deck-workbench] .deck-tile-quantity :is(button, input),
+  [data-deck-workbench] .deck-tile-actions {
+    min-height: 3rem;
+  }
+}
+
+.workbench-sidebar {
+  background: var(--catppuccin-color-mantle);
+  border-radius: 1.75rem;
+  padding-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--tools-top) - 0.5rem);
+  overflow-y: auto;
+}
+
+.workbench-sidebar-scroll {
+  overflow-y: auto;
+  scroll-padding-block: 1rem;
+  padding: 0 0.375rem 1rem;
+  border-radius: 0 0 1.75rem 1.75rem;
+}
+
+.workbench-sidebar-scroll > :is([aria-label="Collection coverage"], [aria-label="Deck composition"]) {
+  border-inline: none;
+  border-bottom: none;
+  border-radius: 0;
+}
+
+.workbench-sidebar-scroll > :is(form, fieldset) {
+  border-top: 1px solid var(--catppuccin-color-surface1);
+  padding-block: 0.75rem;
+}
+
+.workbench-sidebar-scroll > fieldset {
+  padding-inline: 0.75rem;
+}
+
+.workbench-sidebar-scroll > form {
+  display: block;
+  padding-top: 0;
+}
+
+@media (height > 41rem) {
+  .workbench-sidebar {
+    height: calc(100dvh - var(--tools-top) - 0.5rem);
+  }
+}
+
+@media (max-height: 41rem) {
+  .workbench-sidebar {
+    max-height: none;
+  }
+
+  .workbench-sidebar-scroll {
+    overflow: visible;
+  }
+}
+
+[data-deck-workbench] .deck-drop-active {
+  outline: 3px solid var(--catppuccin-color-blue);
+  outline-offset: -3px;
+  background-color: var(--catppuccin-color-surface0);
+}
+
+[data-deck-workbench][data-density="standard"] { --tile-width: 10rem; }
+[data-deck-workbench][data-density="large"] { --tile-width: 13rem; }
+
+[data-deck-workbench] [data-cost-match] {
+  outline: 2px solid var(--catppuccin-color-yellow);
+  outline-offset: 1px;
+}
+
+.workbench-toolbar [role="tablist"] {
+  border-bottom: 0;
+  gap: 0.25rem;
+  padding: 0.125rem;
+}
+
+.workbench-toolbar [role="tab"][aria-selected="true"] {
+  outline: 1px solid var(--identity-accent);
+  color: var(--catppuccin-color-text);
+  background: color-mix(in srgb, var(--identity-accent) 10%, transparent);
+  border-radius: 2rem;
+}
+
+.workbench-sidebar :is(h2, label[for]) {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.workbench-sidebar h3 {
+  font-size: 0.8125rem;
+  color: var(--catppuccin-color-subtext1);
+}
+
+.workbench-sidebar-scroll summary {
+  padding-inline: 0.75rem;
+}
+
+.workbench-notice {
+  margin: 0 0.75rem 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+  background: color-mix(in srgb, var(--identity-accent) 10%, var(--catppuccin-color-mantle));
+  overflow-wrap: anywhere;
+}
+
+.workbench-notice button {
+  color: var(--catppuccin-color-blue);
+  border-radius: 2rem;
+}
+
+.workbench-cost-bar {
+  background: var(--identity-accent);
+}
+
+.workbench-sidebar [role="gridcell"][aria-selected="true"] {
+  outline: 2px solid var(--identity-accent);
+  outline-offset: -2px;
+}
+
+[data-deck-workbench] .deck-editor-tiles > article :is(a[target="_blank"], [data-drag-card] + p) {
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration-color: var(--catppuccin-color-surface1);
+}
+
+[data-deck-workbench] .deck-tile-quantity input {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-deck-workbench] .deck-editor-tiles > article[data-selected] {
+  background: color-mix(in srgb, var(--identity-accent) 16%, var(--catppuccin-color-mantle));
+  border-color: var(--identity-accent);
+  box-shadow: 0 0 0 2px var(--identity-accent);
+}
+
+[data-deck-workbench] [data-drag-card]:active {
+  cursor: grabbing;
+}
+
+:is(.workbench-header, .workbench-toolbar, [data-deck-workbench]) :is(button, summary, a, input, select):focus-visible {
+  outline: 2px solid var(--catppuccin-color-blue);
+  outline-offset: 2px;
+}
+
+[data-deck-workbench] .deck-tile-quantity button {
+  border-radius: 50%;
+}
+
+[data-deck-workbench] .deck-tile-quantity button:enabled:active,
+.workbench-actions button:enabled:active {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+@media (hover: hover) {
+  [data-deck-workbench] .deck-tile-quantity button:enabled:hover {
+    background: var(--catppuccin-color-surface0);
+    color: var(--catppuccin-color-blue);
+  }
+
+  [data-deck-workbench] [data-drag-card]:hover {
+    filter: brightness(1.09);
+  }
+
+  [data-deck-workbench] .deck-editor-tiles > article a[target="_blank"]:hover {
+    color: var(--catppuccin-color-blue);
+    text-decoration-color: currentColor;
+  }
+
+  .workbench-actions button:last-child:enabled:hover {
+    filter: brightness(1.1);
+  }
+
+  :is(.workbench-header, .workbench-toolbar, [data-deck-workbench]) :is(summary, button.deck-tile-actions:enabled, [role="tab"][aria-selected="false"]):hover {
+    background-color: var(--catppuccin-color-surface0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workbench-actions, .workbench-saved {
+    animation: workbench-arrive 160ms ease-out;
+  }
+
+  @keyframes workbench-arrive {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .workbench-cost-bar {
+    transition: height 180ms ease-out;
+  }
+
+  :is(.workbench-header, .workbench-toolbar, [data-deck-workbench]) :is(button, summary, a, [role="gridcell"], article) {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out, box-shadow 140ms ease-out;
+  }
+}
+
+.workbench-toolbar [role="tab"] {
+  border-radius: 2rem;
+  margin: 0;
+}
+
+.workbench-sections {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.workbench-sections button {
+  white-space: nowrap;
+  padding-inline: 0.625rem;
+  background: var(--catppuccin-color-mantle);
+}
+
+.workbench-sections button:first-child { border-radius: 2rem 0.5rem 0.5rem 2rem; }
+.workbench-sections button:last-child { border-radius: 0.5rem 2rem 2rem 0.5rem; }
+.workbench-sections button:only-child { border-radius: 2rem; }
+.workbench-sections button:focus-visible { outline-offset: -3px; }
+.workbench-sections span {
+  margin-left: 0.25rem;
+  color: var(--catppuccin-color-text);
+}
+
+.workbench-sections button:hover,
+[data-deck-workbench] details[data-deck-section] > summary:focus {
+  background: color-mix(in srgb, var(--identity-accent) 16%, var(--catppuccin-color-base));
+}
+
+.workbench-sidebar:has([data-searching]) .workbench-sidebar-scroll {
+  display: none;
+}
+
+.workbench-search:has([data-searching]) {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.workbench-search fieldset {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.workbench-library {
+  display: flex;
+  flex-direction: column;
+}
+
+.workbench-library[data-searching] {
+  height: max(22rem, calc(100dvh - var(--tools-top) - 2rem));
+}
+
+.workbench-results {
+  flex: 1;
+  margin-top: 0.5rem;
+  min-height: 6rem;
+  overscroll-behavior: contain;
+}
+
+.workbench-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.workbench-totals > div {
+  background: var(--catppuccin-color-base);
+  padding: 0.625rem 0.125rem;
+  border-radius: 1.25rem;
+  text-align: center;
+  color: var(--catppuccin-color-subtext1);
+  font-size: 0.75rem;
+}
+
+.workbench-totals dd:first-of-type {
+  font-size: 1.625rem;
+  font-weight: 650;
+  color: var(--catppuccin-color-text);
+}
+
+[data-deck-workbench] [data-drag-card] [data-component="CardArtTile"] {
+  border-radius: 0.75rem;
+}
+
+.workbench-copies {
+  display: block;
+  padding: 0.125rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.workbench-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  min-height: 2.125rem;
+}
+
+[data-deck-workbench] .deck-editor-tiles > article { position: relative; }
+
+/* Keep the preview above nearby cards but below the sticky editing controls. */
+[data-deck-workbench] [data-component="CardHoverPreview"] > .fixed {
+  z-index: 15;
+}
+
+[data-deck-workbench] .workbench-check[aria-pressed="true"] {
+  background: var(--identity-accent);
+  color: var(--catppuccin-color-base);
+}
+
+[data-deck-workbench] .deck-tile-actions {
+  background: var(--catppuccin-color-base);
+  border-radius: 1rem;
+  padding-inline: 0.5rem;
+}
+
+@container (max-width: 40rem) {
+  .workbench-selection .bulk-each { display: none; }
+  .workbench-selection > button,
+  .workbench-selection > details > summary { padding-inline: 0.375rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workbench-sidebar-scroll, [data-drag-targets] {
+    animation: state-arrive 180ms ease-out;
+  }
+
+  [data-deck-workbench] [data-drag-card] {
+    transition: filter 150ms ease-out;
+  }
+}
+
+[data-deck-workbench] .deck-dragging {
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 2px var(--identity-accent), 0 0.5rem 1rem #0004;
+  opacity: 0.75;
+}
+
+.workbench-sidebar progress {
+  accent-color: var(--identity-accent);
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+[data-deck-workbench] [data-drag-targets] {
+  top: var(--tools-top);
+  max-height: calc(100dvh - var(--tools-top) - 1rem);
+  border-radius: 1.5rem;
+}
+
+[data-deck-workbench][data-collapsed] {
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+
+/* Keep the canvas track fixed during resizing. Give keyboard focus and drops
+   access to cards behind a widened dock. */
+.workbench-dock {
+  position: sticky;
+  top: var(--tools-top);
+  justify-self: start;
+  z-index: 22;
+  border-radius: 1.75rem;
+  background: var(--catppuccin-color-mantle);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+}
+.workbench-sidebar[hidden] { display: none; }
+.workbench-sidebar > :is([role="alert"], button):first-child {
+  margin-inline-end: 3.5rem;
+  min-height: 3rem;
+  flex-shrink: 0;
+}
+.workbench-dock .workbench-toggle {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.workbench-dock[data-expanded="true"] .workbench-toggle {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.5rem;
+  z-index: 1;
+}
+.workbench-divider {
+  position: absolute;
+  inset: 1.75rem -0.5rem 1.75rem auto;
+  width: 1rem;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+  border-radius: 1rem;
+}
+.workbench-divider::before {
+  content: "";
+  width: 4px;
+  height: 3rem;
+  border-radius: 1rem;
+  background: var(--catppuccin-color-overlay0);
+}
+.workbench-divider:is(:hover, :focus-visible), [data-resizing] .workbench-divider {
+  outline: none;
+  background: color-mix(in srgb, var(--identity-accent) 15%, transparent);
+}
+.workbench-divider:is(:hover, :focus-visible)::before, [data-resizing] .workbench-divider::before {
+  background: var(--identity-accent);
+}
+.workbench-divider span {
+  position: absolute;
+  left: 100%;
+  white-space: nowrap;
+  padding: 0.375rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+  background: var(--catppuccin-color-text);
+  color: var(--catppuccin-color-base);
+}
+[data-deck-workbench]:has([data-deck-section] :focus-visible, .deck-dragging) .workbench-dock {
+  max-width: 100%;
+}
+.workbench-collapsed-notice {
+  position: fixed;
+  bottom: 6rem;
+  left: 1rem;
+  z-index: 23;
+  max-width: 26rem;
+}
+@media (max-height: 41rem) {
+  .workbench-dock { position: relative; }
+}
+
+/* Alternate deck views share the grid's controls and selection state. */
+[data-deck-workbench] .deck-editor-tiles:is([data-card-view="list"], [data-card-view="stacks"]) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  --stepper: 7rem;
+}
+
+.workbench-card-heading {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+
+[data-card-view="list"] .workbench-card-heading {
+  grid-template-columns: auto 2.5rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+}
+
+[data-card-view="list"] .workbench-check {
+  position: static;
+  grid-row: span 2;
+}
+
+[data-card-view="list"] [data-drag-card] { grid-row: span 2; }
+[data-card-view="list"] .workbench-card-meta { grid-column: 3; }
+[data-card-view="list"] [data-drag-card] + :is(a, p) { min-height: 0; }
+[data-card-view="list"] > article > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+:is([data-card-view="list"], [data-card-view="stacks"]) .deck-tile-quantity {
+  width: var(--stepper);
+  margin: 0;
+}
+
+:is([data-card-view="list"], [data-card-view="stacks"]) div:has(> .deck-tile-quantity) {
+  display: grid;
+  grid-template-columns: var(--stepper) auto;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+:is([data-card-view="list"], [data-card-view="stacks"]) .workbench-secondary {
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+:is([data-card-view="list"], [data-card-view="stacks"]) .workbench-secondary + details {
+  grid-column: 1 / -1;
+}
+
+[data-deck-workbench] [data-card-view="list"] > article:not([data-selected]):nth-child(odd) {
+  background: var(--catppuccin-color-mantle);
+}
+
+.workbench-stacks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(6rem + var(--tile-width, 7.5rem)), 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+[data-card-view="list"] .workbench-secondary {
+  width: 8.5rem;
+  justify-content: flex-end;
+}
+
+.workbench-stacks h3 button { flex-wrap: wrap; }
+[data-deck-workbench] [data-card-view="stacks"] > article:where(:not([data-selected])) {
+  background: var(--catppuccin-color-base);
+  border-color: var(--catppuccin-color-surface1);
+  box-shadow: 0 -3px 8px rgb(0 0 0 / 12%);
+}
+[data-deck-workbench] [data-card-view="stacks"] > article {
+  padding: 0.375rem;
+}
+[data-deck-workbench] [data-card-view="stacks"] > article:not(:last-child) {
+  padding-bottom: 1.375rem;
+  margin-bottom: -1.125rem;
+}
+
+/* Close the selection outline above the overlapping edge of the next card. */
+[data-card-view="stacks"] > article[data-selected]:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0.875rem;
+  border-bottom: 3px solid var(--identity-accent);
+  pointer-events: none;
+}
+
+[data-card-view="stacks"] [data-component="CardArtTile"] {
+  aspect-ratio: auto;
+  height: 4rem;
+  border-radius: 0.75rem;
+}
+[data-card-view="stacks"] .workbench-card-meta:not(:empty) { margin-bottom: 0.375rem; }
+
+@media (pointer: coarse) {
+  [data-deck-workbench] .deck-editor-tiles[data-card-view] { --stepper: 9rem; }
+  .workbench-stacks { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+}
+
+/* Keep section controls inside the exposed canvas while the dock is widened. */
+[data-deck-workbench] .workbench-selection:has(.workbench-sections) {
+  margin-left: var(--dock-overhang, 0px);
+}
+[data-deck-workbench]:has(.workbench-selection):not(:has(.workbench-sections)) .workbench-dock {
+  max-width: 100%;
+}
+
+.workbench-sections button[aria-current="location"] {
+  background: color-mix(in srgb, var(--identity-accent) 16%, var(--catppuccin-color-mantle));
+  color: var(--catppuccin-color-text);
+  box-shadow: inset 0 0 0 1px var(--identity-accent);
+}
+
+.workbench-sections button > span {
+  display: inline-block;
+  border-radius: 1rem;
+  padding-inline: 0.375rem;
+  line-height: 1.5;
+  background: var(--catppuccin-color-base);
+}
+
+@container (width < 32rem) {
+  .workbench-sections button { padding-inline: 0.375rem; }
+  .workbench-sections button > span { padding-inline: 0.125rem; }
+}

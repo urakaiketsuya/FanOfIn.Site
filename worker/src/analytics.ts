@@ -1,3 +1,4 @@
+import { standardCards, gaoDeckCards, analyzeGao, type GaoRow } from "./gao";
 import type { Env } from "./storage";
 
 interface CountRow { total: number }
@@ -7,6 +8,7 @@ interface MatchupRow { champion_1: string; champion_1_name: string; champion_2: 
 interface CardStatsRow {
   card_id: string;
   games: number;
+  appearances: number;
   avg_drawn: number;
   avg_drawn_to_memory: number;
   avg_materialized: number;
@@ -76,6 +78,7 @@ export async function buildSimulatorSummary(env: Env): Promise<unknown> {
     env.MATCH_DB.prepare(
       `SELECT cs.card_id,
               COUNT(DISTINCT cs.submission_id) AS games,
+              COUNT(*) AS appearances,
               AVG(cs.drawn) AS avg_drawn,
               AVG(cs.drawn_to_memory) AS avg_drawn_to_memory,
               AVG(cs.materialized) AS avg_materialized,
@@ -138,7 +141,7 @@ export async function buildSimulatorSummary(env: Env): Promise<unknown> {
   const turnStatsRows = turnStatsResult.results as unknown as TurnStatsRow[];
 
   const matchSources = await Promise.all((["gao", "clarent"] as const).map(async sourceId => {
-    const [matches, games] = await env.MATCH_DB.batch([
+    const [matches, games, registrations, deckCards] = await env.MATCH_DB.batch([
       env.MATCH_DB.prepare(`SELECT COUNT(*) AS matches,
         COALESCE(SUM(outcome = 'draw'), 0) AS draws,
         (SELECT COUNT(*) FROM submitted_match_decks d JOIN submitted_matches m ON m.id = d.match_id WHERE m.source_id = ?) AS decks
@@ -148,11 +151,35 @@ export async function buildSimulatorSummary(env: Env): Promise<unknown> {
         COALESCE(SUM(g.winner_seat = g.first_player_seat), 0) AS first_wins
         FROM submitted_match_games g JOIN submitted_matches m ON m.id = g.match_id
         WHERE m.source_id = ?`).bind(sourceId),
+      env.MATCH_DB.prepare(`SELECT m.format AS format, m.winner_seat AS winner, m.card_id_namespace AS cardIdNamespace,
+        a.sections_json AS leftDeck, b.sections_json AS rightDeck,
+        (SELECT json_group_array(json_object('first', g.first_player_seat, 'winner', g.winner_seat, 'turns', g.turns))
+         FROM submitted_match_games g WHERE g.match_id = m.id) AS games
+        FROM submitted_matches m
+        JOIN submitted_match_decks a ON a.match_id = m.id AND a.seat = 1
+        JOIN submitted_match_decks b ON b.match_id = m.id AND b.seat = 2
+        WHERE m.source_id = ? ORDER BY m.id`).bind(sourceId),
+      ...(sourceId === "gao" ? [] : [
+        env.MATCH_DB.prepare(`WITH appearances AS (
+          SELECT DISTINCT m.id AS match_id, d.seat, m.winner_seat, line.value ->> '$.cardId' AS cardId
+          FROM submitted_matches m JOIN submitted_match_decks d ON d.match_id = m.id
+          JOIN json_each(d.sections_json) section
+          JOIN json_each(section.value) line
+          WHERE m.source_id = ? AND section.key IN ('main', 'material')
+        )
+        SELECT cardId, COUNT(*) AS decks, COUNT(DISTINCT match_id) AS matches,
+          SUM(CASE WHEN winner_seat = seat THEN 1 ELSE 0 END) AS wins
+        FROM appearances GROUP BY cardId HAVING COUNT(DISTINCT match_id) >= ?
+        ORDER BY decks DESC, cardId`).bind(sourceId, MIN_SAMPLE_GAMES),
+      ]),
     ]);
     const m = matches.results[0] as Record<string, number>;
     const g = games.results[0] as Record<string, number | null>;
     const known = Number(g.first_games);
-    return { sourceId, matches: Number(m.matches), draws: Number(m.draws), decks: Number(m.decks),
+    const rows = registrations.results as unknown as GaoRow[];
+    return { sourceId, standardCards: standardCards(rows, MIN_SAMPLE_GAMES, { excludeUncertainOpponents: sourceId === "gao" }),
+      championAnalysis: sourceId === "gao" || rows.length ? analyzeGao(rows, MIN_SAMPLE_GAMES, { recoverChampionCollisions: sourceId === "gao" }) : undefined,
+      deckCards: sourceId === "gao" ? gaoDeckCards(rows, MIN_SAMPLE_GAMES) : deckCards.results, matches: Number(m.matches), draws: Number(m.draws), decks: Number(m.decks),
       games: Number(g.games), gamesWithTurns: Number(g.games_with_turns), avgTurns: g.avg_turns,
       firstPlayer: { games: known, wins: Number(g.first_wins), winRate: known ? Number(g.first_wins) / known : null } };
   }));
@@ -204,7 +231,7 @@ export async function buildSimulatorSummary(env: Env): Promise<unknown> {
           avgReserved: Number(row.avg_reserved),
           avgDiscarded: Number(row.avg_discarded),
           avgActivated: Number(row.avg_activated),
-          winRate: Number(row.games) > 0 ? Number(row.wins) / Number(row.games) : null,
+          winRate: Number(row.appearances) > 0 ? Number(row.wins) / Number(row.appearances) : null,
           attackEvents: Number(combat?.attack_events ?? 0),
           avgDamageDealt: Number(row.games) > 0 ? Number(combat?.total_damage_dealt ?? 0) / Number(row.games) : 0,
           lethalHits: Number(combat?.lethal_hits ?? 0),

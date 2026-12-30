@@ -53,8 +53,7 @@ export async function renderArtistSocialImage({ artist, gallery, galleries = [],
     <path d="M850 -60L1200 90V630H970L700 300Z" fill="#232a35"/>
     ${art}<rect width="1200" height="630" fill="url(#wash)"/>
     <g font-family="sans-serif" fill="#f1f4fa">
-      <path d="M76 45l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" fill="#9ccaf2"/>
-      <text x="106" y="72" font-size="27" fill="#bac7d8">Fan of Insight</text>
+      <text x="64" y="72" font-size="27" fill="#bac7d8">Fan of Insight</text>
       ${artist ? `
         <circle cx="118" cy="172" r="55" fill="#232a35" stroke="#394554" stroke-width="2"/>
         ${portrait ? `<image href="${embed(portrait)}" x="64" y="118" width="108" height="108" clip-path="url(#portrait)"/>` : ''}

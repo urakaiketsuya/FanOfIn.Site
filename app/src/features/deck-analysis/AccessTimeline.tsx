@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { useState } from 'react';
 import Button from '../../components/ui/Button';
 import type { PlayOrder } from '../../lib/turnToPlay';
@@ -19,7 +20,7 @@ export default function AccessTimeline({ values, label, scenario, onTurnChange }
     <p className="text-xs text-ctp-subtext1">Natural draw odds</p>
     <div role="status" className="flex flex-wrap items-end justify-between gap-2 rounded-xl bg-ctp-blue/10 p-4">
       <div><p className="text-sm text-ctp-subtext1">By turn {scenario.turn}</p><p className="text-4xl font-semibold tabular-nums text-ctp-blue">{percent(current)}</p></div>
-      {previous !== undefined && <p className="text-sm tabular-nums">Saved {percent(previous)}<span className="block font-semibold">{current >= previous ? '+' : ''}{((current - previous) * 100).toFixed(1)} percentage points</span></p>}
+      {previous !== undefined && <p className="text-sm tabular-nums">Saved {percent(previous)}<span className="block font-semibold">{signedPercent((current - previous) * 100)}</span></p>}
     </div>
     <svg viewBox="0 0 360 200" className="w-full" role="img" aria-label={`Natural draw odds for ${label}, going ${scenario.order}. By turn ${scenario.turn}: ${percent(current)}. Select a turn below for exact odds.`}>
       {[0, 0.25, 0.5, 0.75, 1].map(value => <g key={value}><line x1="38" x2="344" y1={170 - value * 150} y2={170 - value * 150} className="stroke-ctp-surface1" /><text x="30" y={174 - value * 150} textAnchor="end" className="fill-ctp-subtext1 text-[10px]">{value * 100}%</text></g>)}

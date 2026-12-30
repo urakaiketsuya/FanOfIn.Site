@@ -77,6 +77,7 @@ export interface CardAdoptionPeriods {
 }
 
 export interface CardStatsData {
+  standardMatches?: import("./matchEvidence.js").TournamentMatches;
   generatedAt: string;
   cards: CardStat[];
   /** Absent in historical artifacts; never infer population from card appearance counts. */
@@ -1013,6 +1014,6 @@ export interface HomepageData {
   generatedAt: string;
   /** Bounded projection of the existing season-trend model; optional for older publications. */
   risingChampions?: { championName: string; trend: "rising" | "new"; deltaPct: number; previous: ChampionSeasonPerformance; current: ChampionSeasonPerformance }[];
-  decks: { id: string; championName: string; eventName: string; eventDate: string; placement: number | null; to: string; archetype: string; material: { card: string; quantity: number }[] }[];
+  decks: { main?: DeckCardIndexLine[]; id: string; championName: string; eventName: string; eventDate: string; placement: number | null; to: string; archetype: string; material: { card: string; quantity: number }[] }[];
   families: { id: string; name: string; championName: string; identityCards: string[] }[];
 }

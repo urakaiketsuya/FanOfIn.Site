@@ -153,7 +153,63 @@ test("catalog enrichment resolves both matchup seats and preserves unknown ident
 test("validates source aggregates while accepting older snapshots", () => {
   const row = { sourceId: "gao", matches: 0, draws: 0, decks: 0, games: 0, gamesWithTurns: 0, avgTurns: null, firstPlayer: { games: 0, wins: 0, winRate: null } };
   const summary = { ...validSummary(), matchSources: [row, { ...row, sourceId: "clarent" }] };
+  const card = { cardId: "sample", matches: 5, decks: 8, wins: 4 };
+  const withCard = (entry: typeof card) => ({ ...summary, matchSources: [{ ...row, matches: 5, decks: 10, deckCards: [entry] }, summary.matchSources[1]] });
+  assert.doesNotThrow(() => assertSummary(withCard(card)));
+  assert.throws(() => assertSummary(withCard({ ...card, matches: 4 })), /source aggregates/);
+  assert.throws(() => assertSummary(withCard({ ...card, wins: 6 })), /source aggregates/);
   assert.doesNotThrow(() => assertSummary(summary));
   assert.throws(() => assertSummary({ ...summary, matchSources: [row, row] }), /source aggregates/);
   assert.throws(() => assertSummary({ ...summary, matchSources: [{ ...row, gamesWithTurns: 1 }, summary.matchSources[1]] }), /source aggregates/);
+});
+
+test("champion breakdowns reconcile to either source and enforce five-match samples", () => {
+  const zero = { games: 0, wins: 0, draws: 0 };
+  const record = { matches: 5, wins: 2, draws: 1 };
+  const champion = { ...record, name: "Rai", decks: 5, mirrors: 0, first: zero, second: zero,
+    turns: 0, gamesWithTurns: 0, opponents: [{ ...record, name: "Lorraine" }], cores: [], elements: [],
+    cards: [{ ...record, cardId: "id", quantities: [{ ...record, copies: 2 }] }] };
+  const analysis = { classified: 10, multiple: 0, unresolved: 0, champions: [champion] };
+  const source = { sourceId: "gao", matches: 5, decks: 10, draws: 1, games: 5, gamesWithTurns: 0,
+    avgTurns: null, firstPlayer: { games: 0, wins: 0, winRate: null } };
+  const check = (data: typeof analysis, reverse = false) => assertSummary({ ...validSummary(), matchSources: [
+    { ...source, sourceId: reverse ? "clarent" : "gao", championAnalysis: data },
+    { ...source, sourceId: reverse ? "gao" : "clarent" },
+  ] });
+  check(analysis);
+  check(analysis, true);
+  assert.throws(() => check({ ...analysis, multiple: 1 }), /source aggregates/);
+  champion.cards[0].quantities[0].matches = 4;
+  assert.throws(() => check(analysis), /source aggregates/);
+});
+
+test("Standard Spirit card outcomes must fit the cohort and leave five comparisons", async () => {
+  const { validChampionAnalysis } = await import("./gao");
+  const zero = { games: 0, wins: 0, draws: 0 };
+  const results = { matches: 10, wins: 4, draws: 1 };
+  const card = { cardId: "id", matches: 5, wins: 4, draws: 0 };
+  const champion = { ...results, name: "Rai", decks: 10, mirrors: 0, first: zero, second: zero,
+    turns: 0, gamesWithTurns: 0, opponents: [], cores: [], elements: [], cards: [],
+    standardBySpirit: [{ ...results, spirit: "Water", cards: [card] }] };
+  const check = () => validChampionAnalysis({ sourceId: "gao", matches: 10, decks: 20, draws: 1,
+    games: 10, gamesWithTurns: 0, avgTurns: null, firstPlayer: { games: 0, wins: 0, winRate: null },
+    championAnalysis: { classified: 10, multiple: 0, unresolved: 10, champions: [champion] } });
+  assert.ok(check());
+  card.matches = 6;
+  assert.ok(!check());
+  card.matches = 5;
+  card.wins = 5;
+  assert.ok(!check());
+});
+
+test("Standard card matches reconcile wins, draws and shared-card counts", () => {
+  const record = { matches: 5, wins: 3, draws: 1, mirrors: 1 };
+  const source = { matches: 5, decks: 10, draws: 1, games: 5, gamesWithTurns: 0,
+    avgTurns: null, firstPlayer: { games: 0, wins: 0, winRate: null }, standardCards: { id: record } };
+  const check = () => assertSummary({ ...validSummary(), matchSources: [
+    { ...source, sourceId: "gao" }, { ...source, sourceId: "clarent" },
+  ] });
+  check();
+  record.mirrors++;
+  assert.throws(check, /source aggregates/);
 });

@@ -1,3 +1,7 @@
+import { chicagoAttribution } from "./chicagoFunnel";
+import type { OutcomeTarget, PrivateOutcome, BinderMerge, EventContext, PublicTradeEvent, EventDirectory, TradeEventSummary, EventBinderInput, OwnerEventBinder } from "@gatcg/shared";
+import type { SignatureSlots } from "@gatcg/shared";
+import type { PersonalTagBatch, PersonalTagLibrary, PersonalTagInput } from "@gatcg/shared";
 import type { CollectionLocation } from "@gatcg/shared";
 import type { AdminUserRoles, AdminRoleInput } from "@gatcg/shared";
 import type { AdminSiteHealth, AdminOverview, EditorialPackage, EditorialPackageInput } from "@gatcg/shared";
@@ -6,7 +10,7 @@ import type { CollectionProgressGoal } from "@gatcg/shared";
 import type { DeckLinkPreview } from "@gatcg/shared";
 import type { ProfileShowcase } from "@gatcg/shared";
 import type { SavedDeckVersion } from "@gatcg/shared";
-import type { TagOverride, TagProposal, TagProposalInput, TagProposalList } from "@gatcg/shared";
+import type { DirectoryEdit, TagDirectory, TagOverride, TagProposal, TagProposalInput, TagProposalList } from "@gatcg/shared";
 import { publishCollectionChange } from "./collectionEvents";
 import type { DeckFolder, DeckFolderInput, AccountSession, AccountUser, AnalysisProfileSyncRecord, AuthIdentity, AuthProvider, BinderItem, BinderSettings, BookmarkedCombo, BookmarkedDeck, CollectionCardTracking, CollectionCardTrackingUpdate, CollectionEntry, CollectionTransaction, CollectionUpdateLine, CollectionUpdateMode, CommentReportReason, ComboDefinition, ComboVisibility, DeckCommentTarget, DeckCommentThread, DeckFormat, DeckImportPreview, DeckImportResult, DeckReportReason, DeckSocialState, DeckVisibility, MatchLogRecord, OfficialProductDeckFavorite, OmnidexDecklist, PublicBinder, PublicCombo, PublicDeck, PublicDeckSummary, PublicProfile, SavedCombo, SavedDeck, SavedDeckDetail, SharedCardWatch, SyncedAnalysisProfile, Trade, TradeLine, TradeStatus, TournamentDeckFavorite } from "@gatcg/shared";
 
@@ -55,6 +59,9 @@ async function performAccountRequest<T>(path: string, init?: RequestInit): Promi
   if (init?.method && init.method !== "GET") collectionReads.clear();
   const body = await response.json() as T & { error?: string };
   if (!response.ok) throw new AccountApiError(response.status, body.error ?? `Account request failed (${response.status})`);
+  if (init?.method && init.method !== "GET" && /^\/v1\/me(?:$|\/(?:blocks|event-binders|binder|trades)(?:\/|$))/.test(path)) {
+    try { localStorage.setItem("trade-directory-change", String(Date.now())); } catch { /* Storage can be disabled. */ }
+  }
   return body;
 }
 
@@ -78,9 +85,18 @@ export const accountApi = {
   collectionProgressGoals: () => accountRequest<{ userId: string; goals: CollectionProgressGoal[] }>("/v1/me/collection/goals"),
   saveCollectionProgressGoals: (expectedUserId: string, goals: CollectionProgressGoal[], pinned: boolean) => accountRequest<{ userId: string; goals: CollectionProgressGoal[] }>("/v1/me/collection/goals", { method: "POST", body: JSON.stringify({ expectedUserId, goals, pinned }) }),
 
-  cardTagOverrides: () => accountRequest<{ overrides: TagOverride[] }>("/v1/card-tags"),
-  tagProposals: (review = false, offset = 0) => accountRequest<TagProposalList>(`/v1/me/card-tag-proposals?review=${review ? 1 : 0}&offset=${offset}`),
+  personalTags: () => accountRequest<PersonalTagLibrary>("/v1/me/card-tags"),
+  batchPersonalTags: (input: PersonalTagBatch) => accountRequest<{id:string}>("/v1/me/card-tags/batch", {method:"POST", body:JSON.stringify(input)}),
+  createPersonalTag: (input: PersonalTagInput, cardUuid?: string) => accountRequest<{id: string}>("/v1/me/card-tags", { method: "POST", body: JSON.stringify({ ...input, cardUuid }) }),
+  editPersonalTag: (id: string, input: PersonalTagInput) => accountRequest(`/v1/me/card-tags/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+  deletePersonalTag: (id: string) => accountRequest(`/v1/me/card-tags/${id}`, { method: "DELETE" }),
+  assignPersonalTag: (id: string, uuid: string, add: boolean) => accountRequest(`/v1/me/card-tags/${id}/cards/${encodeURIComponent(uuid)}`, { method: add ? "PUT" : "DELETE" }),
+  editTagDirectory: (edit: DirectoryEdit) => accountRequest<TagDirectory>("/v1/me/art-tag-directory", { method: "PATCH", body: JSON.stringify(edit) }),
+  cardTagOverrides: () => accountRequest<{ overrides: TagOverride[]; directory?: TagDirectory }>("/v1/card-tags"),
+  tagProposals: (review = false, offset = 0, status: TagProposal["status"] | "" = "") => accountRequest<TagProposalList>(`/v1/me/card-tag-proposals?review=${review ? 1 : 0}&offset=${offset}${status ? `&status=${status}` : ""}`),
   submitTagProposal: (input: TagProposalInput) => accountRequest<{ proposal: TagProposal }>("/v1/me/card-tag-proposals", { method: "POST", body: JSON.stringify(input) }),
+  submitArtworkTags: (changes: TagProposalInput[]) => accountRequest<{ proposals: TagProposal[] }>("/v1/me/card-tag-proposals", { method: "POST", body: JSON.stringify(changes) }),
+  reviewTagProposals: (ids: string[], decision: "approved" | "rejected") => accountRequest<{ success: true }>("/v1/me/card-tag-proposals", { method: "PATCH", body: JSON.stringify({ ids, decision }) }),
   reviewTagProposal: (id: string, decision: "approved" | "rejected") => accountRequest<{ success: true }>(`/v1/me/card-tag-proposals/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ decision }) }),
   deckFolders: () => accountRequest<{ folders: DeckFolder[] }>("/v1/me/deck-folders"),
   createDeckFolder: (id: string, input: DeckFolderInput) => accountRequest<{ folder: DeckFolder }>("/v1/me/deck-folders", { method: "POST", body: JSON.stringify({ id, ...input }) }),
@@ -155,6 +171,23 @@ export const accountApi = {
   reportComment: (id: string, reason: CommentReportReason, details = "") => accountRequest<{ reported: true }>(`/v1/me/comments/${encodeURIComponent(id)}/report`, { method: "POST", body: JSON.stringify({ reason, details }) }),
   lockDeckComments: (target: DeckCommentTarget, locked: boolean) => accountRequest<{ success: true }>(`/v1/deck-comments/${target.kind}/${encodeURIComponent(target.id)}`, { method: "PATCH", body: JSON.stringify({ locked }) }),
   setBlock: (profileSlug: string, blocked: boolean) => accountRequest<{ success: true }>(`/v1/me/blocks/${encodeURIComponent(profileSlug)}`, { method: "PUT", body: JSON.stringify({ blocked }) }),
+  chicagoInteraction: (stage: "visit" | "start", chicagoVisit: string) =>
+    accountRequest("/v1/trade/chicago-interaction", { method: "POST", body: JSON.stringify({ stage, chicagoVisit }) }),
+  tradeEvents: () => accountRequest<{ events: PublicTradeEvent[] }>("/v1/trade/events"),
+  tradeDirectory: (slug: string, query: string, binderId?: string) => accountRequest<EventDirectory>(
+    `/v1/trade/events/${encodeURIComponent(slug)}${binderId ? "/binders/" + encodeURIComponent(binderId) : query}`),
+  mergeBinderItem: (input: BinderMerge) => accountRequest("/v1/me/binder/merge", { method: "PUT", body: JSON.stringify(input) }),
+  outcomes: (target: OutcomeTarget, value?: Pick<PrivateOutcome, "reference" | "outcome">) =>
+    accountRequest<{ outcomes: PrivateOutcome[] }>("/v1/me/trade-outcomes?" + new URLSearchParams(target),
+      value ? { method: "PUT", body: JSON.stringify(value) } : undefined),
+  binderEvents: () => accountRequest<{ events: TradeEventSummary[] }>("/v1/me/event-binders"),
+  eventBinder: (eventId: string) => accountRequest<{ binder: OwnerEventBinder }>(`/v1/me/event-binders/${encodeURIComponent(eventId)}`),
+  saveEventBinder: (eventId: string, input: EventBinderInput) => accountRequest<{ success: true }>(
+    `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "PUT", body: JSON.stringify(eventId === "2027-03" ? { ...input, ...chicagoAttribution() } : input) }),
+  hideEventBinder: (eventId: string, visibility: "private" | "archived") => accountRequest<{ success: true }>(
+    `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "PATCH", body: JSON.stringify({ visibility }) }),
+  leaveEventBinder: (eventId: string) => accountRequest<{ success: true }>(
+    `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "DELETE" }),
   binder: () => accountRequest<{ settings: BinderSettings; items: BinderItem[] }>("/v1/me/binder"),
   publicBinder: (profileSlug: string) => accountRequest<{ binder: PublicBinder }>(`/v1/binders/${encodeURIComponent(profileSlug)}`),
   saveBinderSettings: (settings: BinderSettings) => accountRequest<{ settings: BinderSettings }>("/v1/me/binder/settings", { method: "PUT", body: JSON.stringify(settings) }),
@@ -163,7 +196,7 @@ export const accountApi = {
   deleteBinderItem: (id: string) => accountRequest<{ success: true }>(`/v1/me/binder/items/${encodeURIComponent(id)}`, { method: "DELETE" }),
   binderMatches: () => accountRequest<{ binders: PublicBinder[] }>("/v1/me/binder/matches"),
   trades: () => accountRequest<{ trades: Trade[] }>("/v1/me/trades"),
-  createTrade: (recipientProfileSlug: string, lines: Pick<TradeLine, "binderItemId" | "quantity">[], message = "") => accountRequest<{ id: string }>("/v1/me/trades", { method: "POST", body: JSON.stringify({ recipientProfileSlug, lines, message }) }),
+  createTrade: (partner: string | EventContext, lines: Pick<TradeLine, "binderItemId" | "quantity">[], message = "") => accountRequest<{ id: string }>("/v1/me/trades", { method: "POST", body: JSON.stringify({ ...(typeof partner === "string" ? { recipientProfileSlug: partner } : { event: partner, ...(partner.slug === "ascent-chicago-2027" ? chicagoAttribution() : {}) }), lines, message }) }),
   counterTrade: (id: string, lines: Pick<TradeLine, "binderItemId" | "quantity">[], message = "") => accountRequest<{ success: true }>(`/v1/me/trades/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ lines, message }) }),
   updateTradeStatus: (id: string, status: TradeStatus | "sent" | "received") => inventoryRequest<{ success: true }>(`/v1/me/trades/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) }),
   deckVersion: (id: string, versionId: string) => accountRequest<{ version: SavedDeckVersion }>(`/v1/me/decks/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`),
@@ -178,6 +211,10 @@ export const accountApi = {
     accountRequest<{ id: string; created: boolean }>("/v1/me/decks", { method: "POST", body: JSON.stringify(input) }),
   updateDeckMetadata: (id: string, input: { title?: string; description?: string; primerMarkdown?: string; tags?: string[]; maybeboard?: { card: string; quantity: number }[] }) => accountRequest<{ success: true }>(`/v1/me/decks/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) }),
   renameDeck: (id: string, title: string) => accountRequest<{ success: true }>(`/v1/me/decks/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ title }) }),
+  saveDeckSignatures: (id: string, overrides: SignatureSlots, revision: number) =>
+    accountRequest<{ overrides: SignatureSlots; updatedAt: string; revision: number }>(`/v1/me/decks/${encodeURIComponent(id)}/signatures`, {
+      method: "PUT", body: JSON.stringify({ overrides, revision }),
+    }),
   publishDeck: (id: string, visibility: DeckVisibility) => accountRequest<{ publicSlug: string | null; visibility: DeckVisibility }>(`/v1/me/decks/${encodeURIComponent(id)}/publish`, { method: "POST", body: JSON.stringify({ visibility }) }),
   deleteDeck: (id: string) => accountRequest<{ success: true }>(`/v1/me/decks/${encodeURIComponent(id)}`, { method: "DELETE" }),
   previewDeckLink: (url: string, origin: "fractal" | "omnidex" = "fractal") => accountRequest<DeckLinkPreview>("/v1/me/imports/link", { method: "POST", body: JSON.stringify({ url, origin }) }),

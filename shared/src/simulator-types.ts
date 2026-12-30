@@ -3,7 +3,7 @@
  * (`GET /v1/grand-archive/analytics/summary`), published as `data/simulator/summary.json` by
  * `pipeline/src/simulator/export.ts`. This is anonymous simulator telemetry — a genuinely
  * different population from real tournament results (see the deck-sightings-derived datasets),
- * never blended into tournament win rates/Card Impact. `championId` is TCGEngine's stable card
+ * kept separate in reports and pooled by match in the builder. `championId` is TCGEngine's stable card
  * identifier; Clarent supplies the corresponding display name when available.
  */
 export interface SimulatorSummary {
@@ -12,6 +12,9 @@ export interface SimulatorSummary {
     sourceId: "gao" | "clarent";
     matches: number;
     draws: number;
+    championAnalysis?: GaoAnalysis;
+    standardCards?: Record<string, import("./matchEvidence.js").CardMatches>;
+    deckCards?: Array<{ cardId: string; matches: number; decks: number; wins: number }>;
     decks: number;
     games: number;
     firstPlayer: { games: number; wins: number; winRate: number | null };
@@ -85,3 +88,35 @@ export interface SimulatorSummary {
     avgHp: number;
   }>;
 }
+
+export interface GaoRecord {
+  matches: number;
+  wins: number;
+  draws: number;
+}
+
+export interface GaoChampion extends GaoRecord {
+  standardBySpirit?: Array<GaoRecord & {
+    spirit: string;
+    cards: Array<GaoRecord & { cardId: string }>;
+  }>;
+  name: string;
+  decks: number;
+  mirrors: number;
+  first: GaoGameRecord;
+  second: GaoGameRecord;
+  turns: number;
+  gamesWithTurns: number;
+  opponents: Array<GaoRecord & { name: string }>;
+  elements: Array<GaoRecord & { name: string }>;
+  cores: Array<GaoRecord & { name: string }>;
+  cards: Array<GaoRecord & { cardId: string; quantities: Array<GaoRecord & { copies: number }> }>;
+}
+
+export interface GaoAnalysis {
+  classified: number;
+  multiple: number;
+  unresolved: number;
+  champions: GaoChampion[];
+}
+export interface GaoGameRecord { games: number; wins: number; draws: number }

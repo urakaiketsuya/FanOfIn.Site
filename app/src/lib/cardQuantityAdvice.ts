@@ -1,4 +1,5 @@
 import type { Card, CardQuantityBucket } from "@gatcg/shared";
+import { wilsonInterval } from "./wilsonInterval";
 
 /** A quantity's own bucket must have at least this many decks behind it before its win rate is trusted in a comparison at all – below this, even the widened Wilson interval is too data-starved to mean anything. Far lower than the old flat 30-deck floor because the Wilson interval below already scales its own rigor with sample size; this is just a sanity floor under it. */
 export const MIN_QUANTITY_SAMPLE = 8;
@@ -14,25 +15,6 @@ export interface QuantityAdvice {
   optimizedFrom: number;
   sampleSize: number;
   adjustedWinRate: number;
-}
-
-interface WilsonInterval {
-  lower: number;
-  upper: number;
-}
-
-/**
- * Wilson score interval for a binomial proportion – unlike the naive `p ± z*sqrt(p(1-p)/n)` interval,
- * it stays well-behaved (bounded, non-degenerate) at small n and at p near 0 or 1, which a flat
- * deck-count/margin heuristic has no way to express. Confidence widens automatically as `n` shrinks,
- * so a 1pp gap on 30 decks and a 1pp gap on 3000 decks are no longer treated as equally meaningful.
- */
-function wilsonInterval(p: number, n: number, z: number): WilsonInterval {
-  const z2 = z * z;
-  const denominator = 1 + z2 / n;
-  const center = (p + z2 / (2 * n)) / denominator;
-  const margin = (z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / denominator;
-  return { lower: center - margin, upper: center + margin };
 }
 
 /**

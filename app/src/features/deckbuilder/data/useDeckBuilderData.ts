@@ -1,3 +1,4 @@
+import { indexDeckCards } from "../../../lib/deckCardLookup";
 import { usePreviewCatalog } from "./usePreviewCatalog";
 import { useMemo } from "react";
 import { buildSpiritCanonicalNames, type DeckFormat } from "@gatcg/shared";
@@ -37,7 +38,7 @@ export function useDeckBuilderData({ championName, format, includeDecodedDecks, 
   const liveCatalogByName = useMemo(() => new Map(liveCatalog.map((card) => [card.name, card])), [liveCatalog]);
   const preview = usePreviewCatalog(liveCatalog, selectedNames);
   const catalog = preview.catalog;
-  const catalogByName = useMemo(() => new Map(catalog.map((card) => [card.name, card])), [catalog]);
+  const catalogByName = useMemo(() => indexDeckCards(catalog), [catalog]);
   const spiritCanonicalNames = useMemo(() => buildSpiritCanonicalNames(catalog), [catalog]);
 
   const { collection, collectionLoaded, collectionError, retryCollection } = useSavedCollection();

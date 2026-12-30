@@ -3,7 +3,7 @@ import { DEFAULT_RARITY_CONTROLS } from "../../features/cards/rarities";
 import CardQueryInput from "../CardQueryInput";
 import { searchCardPool } from "../../features/cards/filters";
 import { useMemo, useState, useTransition, type ReactNode } from 'react';
-import { deckSearchChampion, filterValue } from '@gatcg/shared';
+import { deckSearchChampion, filterValue, SECRET_CHAMPIONS } from '@gatcg/shared';
 import { useCardCatalog } from '../../features/cards/useCardCatalog';
 import ActiveDeckFilters, { type ActiveDeckFilter } from './ActiveDeckFilters';
 import CardResult from '../CardResult';
@@ -11,12 +11,13 @@ import Button from '../ui/Button';
 import DialogSheet from '../ui/DialogSheet';
 
 /** Shared visual controls. Owners retain filters, result selection and pagination. */
-export default function DeckSearchFilters({ cards, onCardsChange, champion, onChampionChange, inlinePicker = false, allowExclude = false, controls, activeFilters = [], onClearAll }: {
+export default function DeckSearchFilters({ cards, onCardsChange, champion, onChampionChange, inlinePicker = false, allowExclude = false, includeSecretChampions = false, controls, activeFilters = [], onClearAll }: {
   controls?: ReactNode;
   activeFilters?: ActiveDeckFilter[];
   onClearAll?: () => void;
   inlinePicker?: boolean;
   allowExclude?: boolean;
+  includeSecretChampions?: boolean;
   cards: string[]; onCardsChange: (cards: string[]) => void;
   champion?: string; onChampionChange?: (champion: string) => void;
 }) {
@@ -30,13 +31,14 @@ export default function DeckSearchFilters({ cards, onCardsChange, champion, onCh
     const names = new Set<string>();
     const alphabetical = [...catalog].sort((a, b) => a.name.localeCompare(b.name));
     return searchCardPool(alphabetical, catalog, query, rarityControls).filter(card => {
-      if (picker === 'champion' && (!card.types.includes('CHAMPION') || card.subtypes.includes('SPIRIT'))) return false;
+      if (picker === 'champion' && (!card.types.includes('CHAMPION') || card.subtypes.includes('SPIRIT')) &&
+          !(includeSecretChampions && Object.values(SECRET_CHAMPIONS).some(name => name === card.name))) return false;
       const key = picker === 'champion' ? deckSearchChampion(card.name) : card.name;
       if (names.has(key)) return false;
       names.add(key);
       return true;
     }).slice(0, 24);
-  }, [catalog, picker, query, rarityControls]);
+  }, [catalog, includeSecretChampions, picker, query, rarityControls]);
   function open(next: 'cards' | 'champion') { setQuery(''); setRarityControls(DEFAULT_RARITY_CONTROLS); setPicker(next); }
   const selectedCards: ActiveDeckFilter[] = cards.map(value => ({
     key: `card:${value}`, label: `${value.startsWith('-') ? 'Excludes' : 'Includes'}: ${filterValue(value)}`,

@@ -1,7 +1,6 @@
-import { NAV_ENTRIES } from './navigation';
+import { navigationLinks as links } from './navigation';
 
 export interface Breadcrumb { to: string; label: string }
-const links = NAV_ENTRIES.flatMap(entry => entry.kind === 'group' ? entry.links : entry.external ? [] : [entry]);
 const pathname = (to: string) => to.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
 
 export function routeLabel(to: string): string {
@@ -12,7 +11,7 @@ export function routeLabel(to: string): string {
 export function defaultBreadcrumbs(path: string): Breadcrumb[] {
   if (path === '/') return [];
   const parent = links.filter(link => !link.to.includes('?') && path.startsWith(`${link.to}/`)).sort((a, b) => b.to.length - a.to.length)[0];
-  return [{ to: '/', label: 'Home' }, ...(parent ? [parent] : [])];
+  return [{ to: '/', label: 'Home' }, ...(parent ? [{ to: parent.to, label: parent.label }] : [])];
 }
 /** Keep the actual source URL, trim loops, and avoid turning primary navigation into a history log. */
 export function nextBreadcrumbs(previous: Breadcrumb[], source: Breadcrumb, destination: string): Breadcrumb[] {

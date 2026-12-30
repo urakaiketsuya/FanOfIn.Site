@@ -1,3 +1,4 @@
+import type { DeckPopularityIndexData } from "@gatcg/shared";
 import { useMemo } from "react";
 import { useRegionalDecks } from "./useRegionalDecks";
 import { useDeckPopularityIndexData } from "../topdecks/data";
@@ -22,9 +23,10 @@ export interface ChampionRegionalBreakdown {
  * broader region grouping) since a per-champion breakdown is naturally finer-grained than the
  * top-level Regions page's own region/country toggle.
  */
-export function useChampionRegionalBreakdown(championName: string | null, enabled = true): ChampionRegionalBreakdown {
+export function useChampionRegionalBreakdown(championName: string | null, enabled = true, scoped?: DeckPopularityIndexData, scopeRequired = false): ChampionRegionalBreakdown {
   const { loading, options, regionByDeckId } = useRegionalDecks("country", enabled);
-  const deckPopularity = useDeckPopularityIndexData(enabled);
+  const regular = useDeckPopularityIndexData(enabled && !scopeRequired);
+  const deckPopularity = scopeRequired ? scoped : regular;
 
   return useMemo((): ChampionRegionalBreakdown => {
     if (loading || !deckPopularity || !championName) return { rows: [], loading: loading || !deckPopularity };

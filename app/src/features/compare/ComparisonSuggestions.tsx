@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { availableDeckElements } from "@gatcg/shared";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -22,7 +23,7 @@ function EvidenceList({ cards, cardsByName, tone }: { cards: CardImpactEntry[]; 
         <div className="truncate text-sm font-medium text-ctp-text" title={entry.cardName}>{entry.cardName}</div>
         <div className="mt-1 flex items-center justify-between gap-2 border-t border-ctp-surface0 pt-1">
           <span className="text-[10px] text-ctp-subtext0">{ROLE_LABEL[entry.role]} · {entry.deckCountWith} decks</span>
-          <span className={`shrink-0 text-xs font-semibold ${tone === "add" ? "text-ctp-blue" : "text-ctp-yellow"}`}>{entry.adjustedLift >= 0 ? "+" : ""}{(entry.adjustedLift * 100).toFixed(1)}pp</span>
+          <span className={`shrink-0 text-xs font-semibold ${tone === "add" ? "text-ctp-blue" : "text-ctp-yellow"}`}>{signedPercent(entry.adjustedLift * 100)}</span>
         </div>
       </div>} />;
     })}

@@ -1,3 +1,4 @@
+import ChampionCounterReport from "../analytics/ChampionCounterReport";
 import { CALCULATORS_ENABLED } from "../../lib/archivedCalculators";
 import DeckExpectedResults from '../analytics/DeckExpectedResults';
 import RaiDrawReport from '../analytics/RaiDrawReport';
@@ -239,6 +240,7 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
   const probabilityTab: ReactNode = (
     <>
       <DeckExpectedResults decklist={decklist} championName={championName} format={format} legal={validation.status === "Legal"} />
+      <ChampionCounterReport deck={namedSections} cardsByName={cardsByName} />
       <RaiDrawReport deck={namedSections} cardsByName={cardsByName} />
       <TonorisDrawReport deck={namedSections} cardsByName={cardsByName} />
       <JinFuelReport deck={namedSections} cardsByName={cardsByName} />
@@ -271,7 +273,7 @@ export default function UserDeckStats({ decklist, championName, format, ownerDec
           <div className="mt-3"><CombatAccessReport deck={namedSections} cardsByName={cardsByName} /></div>
         </Panel>
       )}
-      <ForeseForecast mainLines={namedSections.main} cardsByName={cardsByName} seen={10} />
+      <ForeseForecast materialLines={namedSections.material} mainLines={namedSections.main} cardsByName={cardsByName} seen={10} />
       {scavengeForecasts.length > 0 && (
         <div className="mt-4">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">Scavenge</h3>

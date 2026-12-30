@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readPublishedDeck } from "../lib/published-deck.js";
-import { championArtwork, renderSpotlight, spotlightHtml } from "../lib/deck-spotlight.js";
+import { loadChampion, signatureArtwork, signatureNames, renderSpotlight, spotlightHtml } from "../lib/deck-spotlight.js";
 
 /** Public read-only route, separate from the credentialed account proxy. Never forwards cookies. */
 export default async function handler(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -33,8 +33,10 @@ export default async function handler(request: IncomingMessage, response: Server
     const deck = result.deck;
     // Recheck publication on every request, including image URLs from older posts.
     if (image) {
-      const artwork = await championArtwork(deck);
-      finish(200, await renderSpotlight(deck, artwork), "image/png");
+      const [champion, thumbnails] = await Promise.all([
+        loadChampion(deck), Promise.all(signatureNames(deck).map(name => signatureArtwork(deck, name))),
+      ]);
+      finish(200, await renderSpotlight(deck, champion?.artwork, thumbnails, champion?.card), "image/png");
     } else {
       const appOrigin = new URL(process.env.ALLOWED_ORIGIN ?? "https://fanofin.site").origin;
       const shareOrigin = new URL(process.env.SHARE_ORIGIN ?? "https://accounts.fanofin.site").origin;

@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../../components/ui/Button';
@@ -31,7 +32,7 @@ export default function MatchupPeriodComparison({ current, previous, scope, prev
         </div>
       </section>)}
     </div>
-    {delta !== null && <p className="mt-3 text-sm">{`${delta > 0 ? '+' : ''}${delta.toFixed(1)} percentage points`}<span className="text-ctp-subtext0"> · Ties count ½</span></p>}
+    {delta !== null && <p className="mt-3 text-sm">{signedPercent(delta)}<span className="text-ctp-subtext0"> · Ties count ½</span></p>}
     {rows.length > 0 && <>
     <h3 className="mt-5 font-semibold">By opponent</h3>
     <p className="mt-1 text-xs text-ctp-subtext0">Largest combined samples first · Score rate 0–100%</p>
@@ -43,7 +44,7 @@ export default function MatchupPeriodComparison({ current, previous, scope, prev
             <div className="w-20 shrink-0"><ChampionArt name={builds[row.id]?.champion ?? 'Opponent'} cards={cards} /></div>
             <div className="min-w-0"><h4 className="break-words font-semibold">{builds[row.id]?.champion ?? 'Opponent'}</h4><Link to={`/archetypes/${row.id}`} className="flex min-h-12 items-center break-words text-sm text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue">{builds[row.id]?.name ?? `Build ${row.id}`}</Link></div>
           </div>
-          <p className="mt-2 text-sm tabular-nums">{row.delta === null ? row.current ? 'Selected period only' : 'Previous period only' : <>{`${row.delta > 0 ? '+' : ''}${row.delta.toFixed(1)}`}<span aria-hidden="true"> pp</span><span className="sr-only"> percentage points, selected minus previous</span></>}</p>
+          <p className="mt-2 text-sm tabular-nums">{row.delta === null ? row.current ? 'Selected period only' : 'Previous period only' : <>{signedPercent(row.delta)}<span className="sr-only">, selected minus previous</span></>}</p>
         </div>
         <div className="min-w-0 space-y-3">
           {[{ label: 'Previous', value: row.previous }, { label: 'Selected', value: row.current }].map(({ label, value }) => <div key={label}>

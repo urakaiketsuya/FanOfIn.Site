@@ -280,6 +280,9 @@ describe("match ingestion Worker", () => {
       submission.players["1"].cardStats = {
         [CARD_ID]: { drawn: 3, drawnToMemory: 1, materialized: 2, reserved: 0, discarded: 1, activated: 2 },
       };
+      const mirrored = { drawn: 1, drawnToMemory: 0, materialized: 0, reserved: 0, discarded: 0, activated: 0 };
+      submission.players["1"].cardStats["mirror-aggregate"] = mirrored;
+      submission.players["2"].cardStats = { "mirror-aggregate": mirrored };
       submission.players["1"].turnStats = [
         { turn: TURN, cardsPlayed: 2, memorySpent: 3, reserveSpent: 1, damageDealt: 5, damageTaken: 2, healed: 0, level: 3, hp: 15 },
       ];
@@ -323,6 +326,7 @@ describe("match ingestion Worker", () => {
     }
 
     const summary = await fetchSummary();
+    expect(summary.cardStats.find(c => c.cardId === "mirror-aggregate")).toMatchObject({ games: 5, winRate: 0.5 });
     const card = summary.cardStats.find((c) => c.cardId === CARD_ID);
     expect(card).toMatchObject({
       cardId: CARD_ID,

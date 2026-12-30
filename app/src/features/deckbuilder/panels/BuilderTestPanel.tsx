@@ -1,3 +1,4 @@
+import { signedPercent } from "../../../lib/signedPercent";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Card } from "@gatcg/shared";
@@ -5,7 +6,6 @@ import CardImpactTable from "../../../components/CardImpactTable";
 import Panel from "../../../components/ui/Panel";
 import Section from "../../../components/ui/Section";
 import { InlineState } from "../../../components/ui/ContentState";
-import MethodologyNote from "../../../components/ui/MethodologyNote";
 import { useCardsByNames } from "../../events/useCardsByNames";
 import DeckWinConditions from "../../decks/DeckWinConditions";
 import type { DeckTestResult } from "../../../lib/deckTestResult";
@@ -100,14 +100,12 @@ export default function BuilderTestPanel({
                       </span>{" "}
                       ·{" "}
                       <span className={performance.trend.winRateChangePct > 0 ? "text-ctp-green" : performance.trend.winRateChangePct < 0 ? "text-ctp-red" : ""}>
-                        {performance.trend.winRateChangePct > 0 ? "+" : ""}
-                        {performance.trend.winRateChangePct.toFixed(1)}pp win rate
+                        {signedPercent(performance.trend.winRateChangePct)} win rate
                       </span>
                     </p>
                   )}
                 </>
               )}
-              <MethodologyNote anchor="classification">How this match and its confidence tier are determined.</MethodologyNote>
             </Section>
           </Panel>
 
@@ -192,7 +190,7 @@ export default function BuilderTestPanel({
                             {a.answers
                               .map(
                                 (ans) =>
-                                  `${ans.cardName} (${ans.mitigation >= 0 ? "+" : ""}${(ans.mitigation * 100).toFixed(0)}pp${ans.scope === "champion" ? ", Champion-wide" : ""})`,
+                                  `${ans.cardName} (${signedPercent(ans.mitigation * 100)}${ans.scope === "champion" ? ", Champion-wide" : ""})`,
                               )
                               .join(", ")}
                           </li>

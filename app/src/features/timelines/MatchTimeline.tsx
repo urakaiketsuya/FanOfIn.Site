@@ -54,7 +54,7 @@ function BeatRow({ beat, match, playerName, cardsByName }: { beat: BroadcastTime
       <span className="absolute left-0 top-0 bottom-0 w-px bg-ctp-surface1" aria-hidden="true" />
       <span className={`absolute left-0 top-1 h-3 w-3 -translate-x-1/2 rounded-full border-2 bg-ctp-base ${ACTOR_COLOR[beat.actor]}`} aria-hidden="true" />
       <div className="flex flex-wrap items-center gap-2">
-        {timestamp && <a href={timestamp.url} target="_blank" rel="noopener noreferrer" aria-label={`Watch key play at ${timestamp.label} (opens in a new tab)`} className="inline-flex min-h-control min-w-control items-center justify-center gap-1 rounded px-2 text-xs font-medium tabular-nums text-ctp-blue hover:bg-ctp-blue/10 focus-visible:outline-2 focus-visible:outline-ctp-blue"><span aria-hidden="true">▶</span>{timestamp.label}</a>}
+        {timestamp && <a href={timestamp.url} target="_blank" rel="noopener noreferrer" aria-label={`Watch play at ${timestamp.label} (opens in a new tab)`} className="inline-flex min-h-control min-w-control items-center justify-center gap-1 rounded px-2 text-xs font-medium tabular-nums text-ctp-blue hover:bg-ctp-blue/10 focus-visible:outline-2 focus-visible:outline-ctp-blue"><span aria-hidden="true">▶</span>{timestamp.label}</a>}
         <span className={`text-xs font-semibold uppercase tracking-wide ${ACTOR_TEXT[beat.actor]}`}>{playerName(beat.actor)}</span>
         {beat.tags?.slice(0, 1).map((tag) => (
           <span key={tag} className={`rounded-full border px-2 py-0.5 text-xs font-medium ${TAG_CLASS[tag]}`}>
@@ -84,17 +84,29 @@ function GameTimeline({
   playerName: (a: "p1" | "p2" | "both") => string;
   cardsByName: Map<string, Card>;
 }) {
+  const groups: BroadcastTimelineBeat[][] = [];
+  for (const beat of game.beats) {
+    const current = groups.at(-1);
+    if (current && current[0].turn?.id === beat.turn?.id) current.push(beat);
+    else groups.push([beat]);
+  }
   return (
     <Panel elevation={1} padding="md">
       <div className="mb-6 space-y-1">
         <h3 className="text-sm font-semibold text-ctp-text">Game {game.gameNumber}</h3>
         <p className="text-sm text-ctp-subtext1">{game.summary}</p>
       </div>
-      <ol>
-        {game.beats.map((beat) => (
-          <BeatRow key={beat.order} beat={beat} match={match} playerName={playerName} cardsByName={cardsByName} />
-        ))}
-      </ol>
+      <div className="space-y-6">
+        {groups.map(beats => {
+          const { order, turn } = beats[0];
+          return <div key={order}>
+            {turn && <h4 className="mb-3 border-b border-ctp-surface1 pb-2 text-sm font-semibold text-ctp-text">{playerName(turn.player)}’s turn</h4>}
+            <ol start={order}>
+              {beats.map(beat => <BeatRow key={beat.order} beat={beat} match={match} playerName={playerName} cardsByName={cardsByName} />)}
+            </ol>
+          </div>;
+        })}
+      </div>
     </Panel>
   );
 }
@@ -112,7 +124,7 @@ export function MatchTimelineHeader({ match }: { match: BroadcastTimelineMatch }
     <PageHeader
       spacing="contained"
       title={timelineMatchup(match)}
-      description={`${roundLabel(match.round)} · ${match.games.length} ${match.games.length === 1 ? "game recapped" : "games recapped"}`}
+      description={`${roundLabel(match.round)} · ${match.games.length} ${match.games.length === 1 ? "game covered" : "games covered"}`}
       actions={<Link to={`/timelines?event=${encodeURIComponent(String(match.eventId ?? match.event))}`} className="inline-flex min-h-control items-center text-sm text-ctp-blue hover:underline">{match.event}</Link>}
     />
     <div className="mt-5"><MatchIdentity key={match.id} match={match} champions={champions} spirits={spirits} linked animate={!!champions && !!maps} winner={winner} /></div>

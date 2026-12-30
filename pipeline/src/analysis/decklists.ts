@@ -1,3 +1,4 @@
+import { championLine, deckElements } from "@gatcg/shared";
 import type { OmnidexDecklist, OmnidexDecklistEntry, PlayerTopCard } from "@gatcg/shared";
 import { resolveCard, type CardSignature } from "../cards/catalog.js";
 
@@ -79,19 +80,9 @@ function findChampionName(
 
   for (const line of materialLines) {
     const card = resolveCard(cardIndex, line.card);
-    // Spirit companions are also CHAMPION-typed, and 13 of the 31 have a comma in their name
-    // (e.g. "Kaze, Spirit of Wind") -- without this exclusion they get mistaken for the deck's
-    // actual Champion. Verified live: real archetype data had a "Gwendolyn" (from "Gwendolyn,
-    // Spirit of Wind") signature with 16 decks, none of which were actually built around a
-    // Champion named Gwendolyn.
-    if (!card || !card.types.includes("CHAMPION") || card.subtypes.includes("SPIRIT")) continue;
-    // Named champions are "Name, Title" and the identity is the part before the comma. "Nameless
-    // Champion" (verified as the only comma-less, non-Spirit Champion card in the whole catalog)
-    // has no title to split off, so use its full name as-is rather than excluding it entirely.
-    // Split the catalog's canonical `card.name`, not the raw `line.card` — a mis-cased submission
-    // ("guo jia, blessed scion") would otherwise create its own separate, wrongly-cased identity
-    // bucket instead of joining the real "Guo Jia" group.
-    const name = card.name.includes(",") ? card.name.split(",")[0].trim() : card.name;
+    if (!card) continue;
+    const name = championLine(card);
+    if (!name) continue;
     const level = card.level ?? 0;
     const entry = byName.get(name) ?? { maxLevel: -1, copies: 0 };
     entry.maxLevel = Math.max(entry.maxLevel, level);
@@ -147,7 +138,7 @@ export function buildDeckSignature(
   const { classCounts, elementCounts, unmatched, cardCount } = tally([...decklist.main, ...decklist.material], cardIndex);
 
   const classes = topKeys(classCounts, 2);
-  const elements = topKeys(elementCounts, 2, new Set(["NORM"]));
+  const elements = deckElements(elementCounts);
   const championName = findChampionName(decklist.material, cardIndex);
   const spirit = findSpirit(decklist.material, cardIndex);
 

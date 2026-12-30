@@ -1,3 +1,10 @@
+import { chicagoInteraction } from "./chicagoFunnel";
+import { batchPersonalTags } from "./tag-batches";
+import { listPersonalTags, writePersonalTag } from "./personal-tags";
+import { editDirectory } from "./tag-directory";
+import { privateOutcomes } from "./privateOutcomes";
+import { eventDirectory, publicEvents } from "./eventDirectory";
+import { getEventBinder, hideEventBinder, leaveEventBinder, listBinderEvents, saveEventBinder } from "./eventBinders";
 import { createCollectionLocation, listCollectionLocations } from "./collectionLocations";
 import { listAdminUsers, saveAdminRoles } from './admin-roles';
 import { metricOperation, recordOperation } from './operation-metrics';
@@ -11,11 +18,11 @@ import { getShowcase, saveShowcase } from "./profile-showcase";
 import { getOwnedHistory, getOwnedVersion } from "./deck-queries";
 import { parseSaveInput } from "./deck-input";
 import { performImport, previewImport } from "./deck-imports";
-import { listTagOverrides, listTagProposals, submitTagProposal, reviewTagProposal } from "./card-tags";
+import { readDirectory, listTagOverrides, listTagProposals, submitArtworkTags, submitTagProposal, reviewTagProposal, reviewTagProposals } from "./card-tags";
 import { listDeckFolders, createDeckFolder, updateDeckFolder, deleteDeckFolder } from "./deck-folders";
 import { listCollectionTracking, saveCollectionTrackingBatch, saveCollectionTracking } from "./collectionTracking";
 import { authenticatedUser, bffAllowed, consumeDiscordOAuthState, consumeOAuthNonce, createDiscordOAuthState, createLocalUserSession, createOAuthNonce, createUserSession, destroyAllSessions, destroySession, discordAuthorizeUrl, exchangeDiscordCode, listAuthIdentities, normalizeDisplayName, originAllowed, recentlyAuthenticated, removeAuthIdentity, rotateCurrentSession, verifyGoogleCredential, type AuthProvider, type Env } from "./auth";
-import { createDeckVersion, deleteDeck, getDeck, getPublicDeck, listDecks, publishDeck, restoreDeckVersion, saveDeck, updateDeckDecklist, updateDeckMetadata } from "./decks";
+import { createDeckVersion, deleteDeck, getDeck, getPublicDeck, listDecks, saveDeckSignatures, publishDeck, restoreDeckVersion, saveDeck, updateDeckDecklist, updateDeckMetadata } from "./decks";
 import { ApiError, badRequest } from "./errors";
 import { copyPublishedDeck, getDeckSocialState, listBookmarks, setDeckBookmark, setDeckLike } from "./deck-social";
 import { discoverDeckSitemap, discoverDecks, discoverProfiles, getPublicProfile } from "./discovery";
@@ -29,7 +36,7 @@ import { listOfficialProductFavorites, parseOfficialProductFavorite, setOfficial
 import { deleteMatchLogRecord, listMatchLog, upsertMatchLog } from "./match-log";
 import { getAnalysisProfile, listAnalysisProfiles, upsertAnalysisProfile } from "./analysis-profiles";
 import { createComment, deleteComment, editComment, getComments, parseCommentTarget, reportComment, setBlock, setThreadLocked } from "./comments";
-import { binderMatches, counterTrade, createBinderItem, createTrade, deleteBinderItem, listTrades, myBinder, publicBinder, saveBinderSettings, updateBinderItem, updateTradeStatus } from "./trading";
+import { mergeBinderItem, binderMatches, counterTrade, createBinderItem, createTrade, deleteBinderItem, listTrades, myBinder, publicBinder, saveBinderSettings, updateBinderItem, updateTradeStatus } from "./trading";
 
 function response(env: Env, request: Request, body: unknown, status = 200, extra: HeadersInit = {}): Response {
   const origin = request.headers.get("Origin");
@@ -244,6 +251,21 @@ const handler = {
         const profile = await getPublicProfile(env, publicProfileMatch[1]);
         return profile ? response(env, request, { profile }) : response(env, request, { error: "Profile not found" }, 404);
       }
+      if (url.pathname === "/v1/trade/chicago-interaction" && request.method === "POST") {
+        if (env.EVENT_BINDERS_ENABLED !== "true") return response(env, request, { error: "Not found" }, 404);
+        const ip = request.headers.get("X-Fanofin-Client-IP") ?? "unknown";
+        if (await rateLimited(env.WRITE_RATE_LIMITER, "chicago:" + ip)) return tooManyRequests(env, request);
+        await chicagoInteraction(env, await jsonBody(request), !!await authenticatedUser(request, env));
+        return response(env, request, { success: true });
+      }
+      const directory = url.pathname.match(/^\/v1\/trade\/events(?:\/([a-zA-Z0-9_-]+)(?:\/binders\/([a-zA-Z0-9_-]+))?)?$/);
+      if (directory && request.method === "GET") {
+        if (env.EVENT_BINDERS_ENABLED !== "true") return response(env, request, { error: "Not found" }, 404);
+        const viewer = await authenticatedUser(request, env);
+        return response(env, request, directory[1]
+          ? await eventDirectory(env, viewer, directory[1], directory[2], url.searchParams)
+          : { events: await publicEvents(env, viewer) });
+      }
       const publicBinderMatch = url.pathname.match(/^\/v1\/binders\/([a-zA-Z0-9_-]{1,80})$/);
       if (publicBinderMatch && request.method === "GET") {
         const binder = await publicBinder(env, publicBinderMatch[1]);
@@ -255,7 +277,7 @@ const handler = {
         return response(env, request, await getComments(env, parseCommentTarget(commentThreadMatch[1], commentThreadMatch[2]), viewer, url.searchParams.get("sort") ?? "oldest"));
       }
 
-      if (request.method === "GET" && url.pathname === "/v1/card-tags") return response(env, request, { overrides: await listTagOverrides(env) });
+      if (request.method === "GET" && url.pathname === "/v1/card-tags") return response(env, request, { overrides: await listTagOverrides(env), directory: await readDirectory(env) });
 
       if (url.pathname === "/v1/packages" && request.method === "GET") return response(env, request, { packages: await listEditorialPackages(env, true) });
 
@@ -286,14 +308,25 @@ const handler = {
         return response(env, request, { showcase: await saveShowcase(env, user, await jsonBody(request)) });
       }
 
+      if (url.pathname === "/v1/me/art-tag-directory" && request.method === "PATCH") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        return response(env, request, await editDirectory(env, user, await jsonBody(request)));
+      }
       if (url.pathname === "/v1/me/card-tag-proposals" && request.method === "GET") {
         const offset = Number(url.searchParams.get("offset") ?? 0);
         if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) throw badRequest("Invalid offset");
-        return response(env, request, await listTagProposals(env, user, url.searchParams.get("review") === "1", offset));
+        return response(env, request, await listTagProposals(env, user, url.searchParams.get("review") === "1", offset, url.searchParams.get("status") ?? ""));
       }
       if (url.pathname === "/v1/me/card-tag-proposals" && request.method === "POST") {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
-        return response(env, request, { proposal: await submitTagProposal(env, user, await jsonBody(request)) }, 201);
+        const body = await jsonBody(request);
+        if (Array.isArray(body)) return response(env, request, { proposals: await submitArtworkTags(env, user, body) }, 201);
+        return response(env, request, { proposal: await submitTagProposal(env, user, body) }, 201);
+      }
+      if (url.pathname === "/v1/me/card-tag-proposals" && request.method === "PATCH") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        await reviewTagProposals(env, user, await jsonBody(request));
+        return response(env, request, { success: true });
       }
       const tagReviewMatch = url.pathname.match(/^\/v1\/me\/card-tag-proposals\/([a-f0-9-]{36})$/);
       if (tagReviewMatch && request.method === "PATCH") {
@@ -319,6 +352,34 @@ const handler = {
       const blockMatch = url.pathname.match(/^\/v1\/me\/blocks\/([a-zA-Z0-9_-]{1,80})$/);
       if (blockMatch && request.method === "PUT") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); await setBlock(env, user, await resolveProfileAddress(env, blockMatch[1]), (await jsonBody(request) as { blocked?: unknown }).blocked); return response(env, request, { success: true }); }
 
+      const eventBinder = url.pathname.match(/^\/v1\/me\/event-binders(?:\/([a-zA-Z0-9_-]+))?$/);
+      if (eventBinder) {
+        if (env.EVENT_BINDERS_ENABLED !== "true") return response(env, request, { error: "Not found" }, 404);
+        const eventId = eventBinder[1];
+        if (request.method === "GET") {
+          return response(env, request, eventId
+            ? { binder: await getEventBinder(env, user, eventId) }
+            : { events: await listBinderEvents(env, user) });
+        }
+        if (!eventId || !["PUT", "PATCH", "DELETE"].includes(request.method)) {
+          return response(env, request, { error: "Method not allowed" }, 405);
+        }
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        if (request.method === "PUT") await saveEventBinder(env, user, eventId, await jsonBody(request));
+        else if (request.method === "PATCH") await hideEventBinder(env, user, eventId, await jsonBody(request));
+        else await leaveEventBinder(env, user, eventId);
+        return response(env, request, { success: true });
+      }
+      if (url.pathname === "/v1/me/trade-outcomes" && ["GET","PUT"].includes(request.method)) {
+        if (request.method === "PUT" && await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        const outcomes = await privateOutcomes(env, user, url.searchParams, request.method === "PUT" ? await jsonBody(request) : undefined);
+        return response(env, request, { outcomes });
+      }
+      if (url.pathname === "/v1/me/binder/merge" && request.method === "PUT") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        await mergeBinderItem(env, user, await jsonBody(request));
+        return response(env, request, { success: true });
+      }
       if (url.pathname === "/v1/me/binder" && request.method === "GET") return response(env, request, await myBinder(env, user));
       if (url.pathname === "/v1/me/binder/settings" && request.method === "PUT") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); return response(env, request, { settings: await saveBinderSettings(env, user, await jsonBody(request)) }); }
       if (url.pathname === "/v1/me/binder/items" && request.method === "POST") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); return response(env, request, await createBinderItem(env, user, await jsonBody(request)), 201); }
@@ -495,13 +556,25 @@ const handler = {
         await setSharedCardWatch(env, user, sharedCardMatch[1], await jsonBody(request));
         return response(env, request, { success: true });
       }
+      if (request.method === "POST" && url.pathname === "/v1/me/card-tags/batch") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        return response(env, request, await batchPersonalTags(env, user.id, await jsonBody(request)));
+      }
+      const personalTag = url.pathname.match(/^\/v1\/me\/card-tags(?:\/([a-f0-9-]{36})(?:\/cards\/([a-zA-Z0-9:%-]+))?)?$/);
+      if (personalTag) {
+        if (request.method === "GET" && !personalTag[1]) return response(env, request, { userId: user.id, tags: await listPersonalTags(env, user.id) });
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        const body = request.method === "POST" || request.method === "PATCH" ? await jsonBody(request) : null;
+        const card = personalTag[2]?.replace(/%3A/i, ":");
+        return response(env, request, await writePersonalTag(env, user.id, request.method, body, personalTag[1], card));
+      }
       if (request.method === "GET" && url.pathname === "/v1/me/export") {
         const profiles = await env.ACCOUNT_DB.prepare("SELECT provider, external_identifier, display_name, last_imported_at, created_at FROM external_profiles WHERE user_id = ? ORDER BY created_at").bind(user.id).all();
         const deckSummaries = await listDecks(env, user);
         const decks = (await Promise.all(deckSummaries.map((deck) => getDeck(env, user, deck.id)))).filter((deck) => deck !== null);
         const collection = await listCollection(env, user);
         const comments = await env.ACCOUNT_DB.prepare("SELECT id, target_kind, target_id, parent_id, body, status, created_at, updated_at FROM deck_comments WHERE author_user_id=? ORDER BY created_at").bind(user.id).all();
-        return response(env, request, { exportedAt: new Date().toISOString(), showcase: await getShowcase(env, user.id), user, profiles: profiles.results, decks, deckFolders: await listDeckFolders(env, user), combos: await listCombos(env, user), collection: collection.entries, merchandise: await listMerchandise(env, user), collectionTracking: await listCollectionTracking(env, user), collectionLocations: await listCollectionLocations(env, user), collectionProgressGoals: (await listCollectionProgressGoals(env, user)).goals, matchLog: await listMatchLog(env, user), analysisProfiles: await listAnalysisProfiles(env, user), comments: comments.results, binder: await myBinder(env, user), trades: await listTrades(env, user) });
+        return response(env, request, { exportedAt: new Date().toISOString(), personalCardTags: await listPersonalTags(env, user.id), showcase: await getShowcase(env, user.id), user, profiles: profiles.results, decks, deckFolders: await listDeckFolders(env, user), combos: await listCombos(env, user), collection: collection.entries, merchandise: await listMerchandise(env, user), collectionTracking: await listCollectionTracking(env, user), collectionLocations: await listCollectionLocations(env, user), collectionProgressGoals: (await listCollectionProgressGoals(env, user)).goals, matchLog: await listMatchLog(env, user), analysisProfiles: await listAnalysisProfiles(env, user), comments: comments.results, binder: await myBinder(env, user), trades: await listTrades(env, user) });
       }
       if (request.method === "PATCH" && url.pathname === "/v1/me") {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
@@ -563,6 +636,11 @@ const handler = {
       if (decklistMatch && request.method === "PATCH") {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
         return response(env, request, await updateDeckDecklist(env, user, decklistMatch[1], await jsonBody(request)));
+      }
+      const signatureMatch = url.pathname.match(/^\/v1\/me\/decks\/([^/]+)\/signatures$/);
+      if (signatureMatch && request.method === "PUT") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        return response(env, request, await saveDeckSignatures(env, user, signatureMatch[1], await jsonBody(request)));
       }
       const publishMatch = url.pathname.match(/^\/v1\/me\/decks\/([^/]+)\/publish$/);
       if (publishMatch && request.method === "POST") {

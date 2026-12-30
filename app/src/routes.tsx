@@ -58,7 +58,8 @@ function ChampionSynergyRedirect() {
 // already shared via "Copy link" keep working through these redirects.
 function PublicDeckDetailRedirect() {
   const { publicSlug = "" } = useParams<{ publicSlug: string }>();
-  return <Navigate to={`/decks/${encodeURIComponent(publicSlug)}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/decks/${encodeURIComponent(publicSlug)}`, search, hash }} replace />;
 }
 function SharedDecksRedirect() {
   return <Navigate to="/decks/shared" replace />;
@@ -69,7 +70,8 @@ function SharedDecksRedirect() {
 // was live keep working.
 function SharedDeckDetailRedirect() {
   const { publicSlug = "" } = useParams<{ publicSlug: string }>();
-  return <Navigate to={`/decks/${encodeURIComponent(publicSlug)}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/decks/${encodeURIComponent(publicSlug)}`, search, hash }} replace />;
 }
 
 // /my-decks moved under the same /decks namespace as every other deck page – the list at
@@ -81,7 +83,8 @@ function MyDecksIndexRedirect() {
 }
 function MyDeckDetailRedirect() {
   const { deckId = "" } = useParams<{ deckId: string }>();
-  return <Navigate to={`/decks/${encodeURIComponent(deckId)}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/decks/${encodeURIComponent(deckId)}`, search, hash }} replace />;
 }
 
 // Lazy-loaded so each route's JS is a separate chunk, fetched on demand – previously the whole
@@ -101,9 +104,11 @@ const PackagesIndex = lazy(() => import("./features/cards/PackagesIndex"));
 const ThemaLeaderboard = lazy(() => import("./features/thema/ThemaLeaderboard"));
 const ThemaHistory = lazy(() => import("./features/thema/ThemaHistory"));
 const EventDetail = lazy(() => import("./features/events/EventDetail"));
+const UpcomingEvents = lazy(() => import("./features/tournaments/UpcomingEvents"));
 const TournamentsIndex = lazy(() => import("./features/tournaments/TournamentsIndex"));
 const SeasonsIndex = lazy(() => import("./features/tournaments/SeasonsIndex"));
 const SeasonDetail = lazy(() => import("./features/tournaments/SeasonDetail"));
+const Rewind = lazy(() => import("./features/rewind/Rewind"));
 const PlayersIndex = lazy(() => import("./features/players/PlayersIndex"));
 const PlayerProfile = lazy(() => import("./features/players/PlayerProfile"));
 const TeamsIndex = lazy(() => import("./features/teams/TeamsIndex"));
@@ -132,6 +137,8 @@ const DeckAnalysisIndex = lazy(() => import("./features/deck-analysis/DeckAnalys
 const DeckReviewIndex = lazy(() => import("./features/deck-review/DeckReviewIndex"));
 const ComboLabIndex = lazy(() => import("./features/combo-lab/ComboLabIndex"));
 const PublicComboDetail = lazy(() => import("./features/combo-lab/PublicComboDetail"));
+const BlogPage = lazy(() => import("./features/blog/BlogPage"));
+const LearnPage = lazy(() => import("./features/learn/LearnPage"));
 const GoldfishIndex = lazy(() => import("./features/goldfish/GoldfishIndex"));
 const MatchLogIndex = lazy(() => import("./features/match-log/MatchLogIndex"));
 const CardDiscoveryIndex = lazy(() => import("./features/card-discovery/CardDiscoveryIndex"));
@@ -141,6 +148,8 @@ const ChangelogIndex = lazy(() => import("./features/changelog/ChangelogIndex"))
 const ApiDocs = lazy(() => import("./pages/ApiDocs"));
 const StoryPage = lazy(() => import("./features/story/StoryPage"));
 const Methodology = lazy(() => import("./pages/Methodology"));
+const CommunityIndex = lazy(() => import("./features/community/formats/CommunityFormats").then(module => ({ default: module.CommunityIndex })));
+const BulkBinGuide = lazy(() => import("./features/community/formats/CommunityFormats").then(module => ({ default: module.BulkBinGuide })));
 const CommunityDecksIndex = lazy(() => import("./features/community/CommunityDecksIndex"));
 const CommunityDeckSearchIndex = lazy(() => import("./features/community/CommunityDeckSearchIndex"));
 const SimulatorIndex = lazy(() => import("./features/simulator/SimulatorIndex"));
@@ -152,6 +161,7 @@ const OfficialProductsIndex = lazy(() => import("./features/official-products/Of
 const MerchandiseIndex = lazy(() => import("./features/merchandise/MerchandiseIndex"));
 const ProductsIndex = lazy(() => import("./features/products/ProductsIndex"));
 const MediaKitIndex = lazy(() => import("./features/products/MediaKitIndex"));
+const TradeEvents = lazy(() => import("./features/looking-for/TradeEvents"));
 const LookingForIndex = lazy(() => import("./features/looking-for/LookingForIndex"));
 const DiaoReviewIndex = lazy(() => import("./features/diao-review/DiaoReviewIndex"));
 const MyDecksIndex = lazy(() => import("./features/account/MyDecksIndex"));
@@ -224,10 +234,13 @@ export default function AppRoutes() {
         <Route path="/thema" element={<ThemaLeaderboard />} />
         <Route path="/thema/:editionUuid" element={<ThemaHistory />} />
         <Route path="/events" element={<TournamentsIndex />} />
+        <Route path="/events/upcoming" element={<UpcomingEvents />} />
         <Route path="/events/:id" element={<EventDetail />} />
         <Route path="/tournaments" element={<Navigate to="/events" replace />} />
         <Route path="/seasons" element={<SeasonsIndex />} />
         <Route path="/seasons/:slug" element={<SeasonDetail />} />
+        <Route path="/rewind/:year/:id/judge" element={<Rewind judgeOnly />} />
+        <Route path="/rewind/:year?/:id?" element={<Rewind />} />
         <Route path="/players" element={<PlayersIndex />} />
         <Route path="/players/:id" element={<PlayerProfile />} />
         <Route path="/judges" element={<JudgesRedirect />} />
@@ -269,6 +282,9 @@ export default function AppRoutes() {
         <Route path="/deck-review" element={<DeckReviewIndex />} />
         <Route path="/combo-lab" element={CALCULATORS_ENABLED ? <ComboLabIndex /> : <ArchivedCalculatorRedirect />} />
         <Route path="/combos/:publicSlug" element={<PublicComboDetail />} />
+        <Route path="/blog" element={<BlogPage />} />
+        <Route path="/blog/:slug" element={<BlogPage />} />
+        <Route path="/learn" element={<LearnPage />} />
         <Route path="/goldfish" element={<GoldfishIndex />} />
         <Route path="/match-log" element={<MatchLogIndex />} />
         <Route path="/card-discovery" element={<CardDiscoveryIndex />} />
@@ -277,6 +293,8 @@ export default function AppRoutes() {
         <Route path="/changelog" element={<ChangelogIndex />} />
         <Route path="/docs/api" element={<ApiDocs />} />
         <Route path="/methodology" element={<Methodology />} />
+        <Route path="/community" element={<CommunityIndex />} />
+        <Route path="/community/formats/bulk-bin" element={<BulkBinGuide />} />
         <Route path="/community-decks" element={<CommunityDecksIndex />} />
         <Route path="/community-decks/search" element={<CommunityDeckSearchIndex />} />
         <Route path="/pantheon" element={<CommunityDecksIndex format="PANTHEON" />} />
@@ -285,6 +303,9 @@ export default function AppRoutes() {
         <Route path="/products" element={<ProductsIndex />} />
         <Route path="/merchandise" element={<MerchandiseIndex />} />
         <Route path="/media-kit" element={<MediaKitIndex />} />
+        <Route path="/trade/events" element={<TradeEvents />} />
+        <Route path="/trade/events/:slug" element={<TradeEvents />} />
+        <Route path="/trade/events/:slug/binders/:binderId" element={<TradeEvents />} />
         <Route path="/looking-for" element={<LookingForIndex />} />
         <Route path="/simulator" element={<SimulatorIndex />} />
         <Route path="/timelines" element={<TimelinesIndex />} />

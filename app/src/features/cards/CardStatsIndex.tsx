@@ -1,3 +1,5 @@
+import { signedPercent } from "../../lib/signedPercent";
+import DecayPanel from "./DecayPanel";
 import { RarityFilter } from "../../components/filters/CardRarityControls";
 import { isRaritySort, RARITY_SORT_LABELS, type RaritySort } from "./rarities";
 import { useBrowseState } from "../../lib/useBrowseState";
@@ -29,9 +31,10 @@ import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import PublishedSourceStatus from "../../components/PublishedSourceStatus";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
 
-type StatsView = "cards" | "combinations" | "keywords" | "composition";
+type StatsView = "decay" | "cards" | "combinations" | "keywords" | "composition";
 const STATS_TABS: { key: StatsView; label: string }[] = [
   { key: "cards", label: "Cards" },
+  { key: "decay", label: "Decay" },
   { key: "combinations", label: "Combinations" },
   { key: "keywords", label: "Keywords" },
   { key: "composition", label: "Composition" },
@@ -204,6 +207,7 @@ export default function CardStatsIndex() {
       />
 
       <Tabs baseId="card-stats" active={view} tabs={STATS_TABS} onChange={setView} label="Card statistics views" variant="pill" wrap />
+      <TabPanel baseId="card-stats" tab="decay" active={view}>{view === "decay" && <DecayPanel cards={catalogByName} />}</TabPanel>
       <TabPanel baseId="card-stats" tab="cards" active={view} keepMounted>
       <PublishedSourceStatus label="Card stats" status={cardsStatus} hasData={!!cardStatsData} />
       {selectedCards.length > 0 && <Button className="mt-3" onClick={() => openStatsView("combinations")}>View combination ({selectedCards.length} selected)</Button>}
@@ -265,7 +269,7 @@ export default function CardStatsIndex() {
                   {sortMode === "hot" && <div className="mt-2" aria-label="Deck inclusion change">
                     {entry.adoption ? <>
                       <div className="text-lg font-semibold tabular-nums">{(entry.adoption.prior * 100).toFixed(1)}% → {(entry.adoption.recent * 100).toFixed(1)}%</div>
-                      <div aria-label={`${(entry.adoption.change * 100).toFixed(1)} percentage points`} className="text-sm font-medium tabular-nums text-ctp-subtext1">{entry.adoption.change > 0 ? "+" : ""}{(entry.adoption.change * 100).toFixed(1)} pp</div>
+                      <div className="text-sm font-medium tabular-nums text-ctp-subtext1">{signedPercent(entry.adoption.change * 100)}</div>
                     </> : <span className="text-sm text-ctp-subtext0">Change unavailable</span>}
                   </div>}
                   <div className="mt-2 text-sm font-semibold text-ctp-text">{entry.deckCount.toLocaleString()} decks{sortMode === "hot" ? " · all time" : ""}</div>

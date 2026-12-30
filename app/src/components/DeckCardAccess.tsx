@@ -1,3 +1,4 @@
+import { signedPercent } from "../lib/signedPercent";
 import { useId, useState } from 'react';
 import { cardAccess, copyCountTradeoffs, type BasicStatRow, type Card } from '@gatcg/shared';
 import AssociatedCards from './AssociatedCards';
@@ -5,7 +6,7 @@ import DisclosureChevron from './DisclosureChevron';
 import Button from './ui/Button';
 
 const percent = (n: number) => `${(n * 100).toFixed(1)}%`;
-const gain = (n: number) => `+${(n * 100).toFixed(1)} pp`;
+const gain = (n: number) => signedPercent(n * 100);
 
 export default function DeckCardAccess({ size, groups, cardsByName, onExplore }: { onExplore?: (name: string) => void; size: number; groups: BasicStatRow[]; cardsByName: Map<string, Card> }) {
   const id = useId();

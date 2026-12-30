@@ -1,7 +1,8 @@
+import { validChampionAnalysis } from "./gao.js";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { enrichSimulatorNames, type SimulatorSummary } from "@gatcg/shared";
+import { appendGaoSnapshot, type GaoHistory, enrichSimulatorNames, type SimulatorSummary } from "@gatcg/shared";
 import { writeJsonAtomic } from "../lib/atomicWrite.js";
 
 function isFiniteNonNegative(value: unknown): value is number {
@@ -30,6 +31,13 @@ export function assertSummary(value: unknown): asserts value is SimulatorSummary
     if (!Array.isArray(rows) || rows.length !== 2 || new Set(rows.map(row => row?.sourceId)).size !== 2 || rows.some(row =>
       !row || !["gao", "clarent"].includes(row.sourceId)
       || ![row.matches, row.draws, row.decks, row.games, row.gamesWithTurns, row.firstPlayer?.games, row.firstPlayer?.wins].every(count)
+      || (row.deckCards !== undefined && (!Array.isArray(row.deckCards)
+        || new Set(row.deckCards.map(card => card?.cardId)).size !== row.deckCards.length
+        || row.deckCards.some(card => !card || typeof card.cardId !== "string" || !card.cardId.trim()
+          || ![card.matches, card.decks, card.wins].every(count)
+          || card.matches < 5 || card.matches > row.matches || card.decks < card.matches
+          || card.decks > Math.min(row.decks, 2 * card.matches) || card.wins > card.matches)))
+      || !validChampionAnalysis(row)
       || row.draws > row.matches || row.gamesWithTurns > row.games
       || row.firstPlayer.games > row.games || row.firstPlayer.wins > row.firstPlayer.games
       || (row.avgTurns !== null && !isFiniteNonNegative(row.avgTurns))
@@ -155,6 +163,14 @@ export async function exportSimulatorSummary(): Promise<void> {
   const outputDirectory = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../data/simulator");
   await mkdir(outputDirectory, { recursive: true });
   const catalog = JSON.parse(await readFile(path.join(outputDirectory, "../card-catalog.json"), "utf8")) as { cards: { uuid: string; name: string }[] };
+  const historyPath = path.join(outputDirectory, "gao-history.json");
+  const previous = await readFile(historyPath, "utf8").then(text => JSON.parse(text) as GaoHistory)
+    .catch(error => {
+      if (error.code !== "ENOENT") throw error;
+      return undefined;
+    });
+  const history = appendGaoSnapshot(previous, summary);
+  if (history && history !== previous) await writeJsonAtomic(historyPath, history);
   await writeJsonAtomic(path.join(outputDirectory, "summary.json"), enrichSimulatorNames(summary, catalog.cards));
   console.log(`simulator: published summary for ${summary.games} games`);
 }

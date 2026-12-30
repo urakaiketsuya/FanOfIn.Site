@@ -1,6 +1,9 @@
 import { canonicalMatch, type MatchSubmissionV1, type PartialMatch } from "./match-schema";
 import { sha256Hex, type Env, type IngestResult } from "./storage";
 
+// GAO's registered-deck contract uses Index card UUIDs. Stamp only newly inserted rows.
+const cardIdNamespace = (sourceId: string) => sourceId === "gao" ? "card-uuid" : null;
+
 interface StoredMatch {
   submission_id: string;
   checksum_sha256: string;
@@ -36,8 +39,8 @@ export async function ingestPartialMatch(env: Env, sourceId: string, input: Part
   const submissionId = input.submissionId ?? matchId ?? `partial-${checksum}`;
   try {
     await env.MATCH_DB.prepare(`INSERT INTO partial_match_submissions
-      (source_id, submission_id, source_match_id, received_at, checksum_sha256, payload_json)
-      VALUES (?, ?, ?, ?, ?, ?)`).bind(sourceId, submissionId, matchId, new Date().toISOString(), checksum, payloadJson).run();
+      (source_id, submission_id, source_match_id, received_at, checksum_sha256, payload_json, card_id_namespace)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(sourceId, submissionId, matchId, new Date().toISOString(), checksum, payloadJson, cardIdNamespace(sourceId)).run();
     return { submissionId, outcome: "created" as const };
   } catch (error) {
     const existing = await findMatches(env, sourceId, submissionId, matchId);
@@ -59,10 +62,10 @@ export async function ingestMatch(env: Env, sourceId: string, input: MatchSubmis
   const db = env.MATCH_DB;
   const statements = [db.prepare(`INSERT INTO submitted_matches
     (source_id, submission_id, source_match_id, source_version, received_at, started_at, completed_at,
-     format, match_type, best_of, outcome, winner_seat, seat_1_wins, seat_2_wins, checksum_sha256)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(sourceId, m.submissionId, m.source.matchId,
+     format, match_type, best_of, outcome, winner_seat, seat_1_wins, seat_2_wins, checksum_sha256, card_id_namespace)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(sourceId, m.submissionId, m.source.matchId,
     m.source.version ?? null, new Date().toISOString(), m.startedAt ?? null, m.completedAt ?? null,
-    m.format, m.matchType, m.bestOf, m.result.outcome, m.result.winnerSeat, m.result.wins["1"], m.result.wins["2"], checksum)];
+    m.format, m.matchType, m.bestOf, m.result.outcome, m.result.winnerSeat, m.result.wins["1"], m.result.wins["2"], checksum, cardIdNamespace(sourceId))];
   const matchId = "(SELECT id FROM submitted_matches WHERE source_id = ? AND submission_id = ?)";
   for (const p of m.players) {
     const identity = await sha256Hex(JSON.stringify({ main: p.deck.sections.main, material: p.deck.sections.material }));

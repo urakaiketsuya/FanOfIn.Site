@@ -21,7 +21,7 @@ Keep the key out of frontend code, repositories, and logs. The key automatically
 
 ## Example payload
 
-Save this as `match.json`. Card IDs and shortened decklists are illustrative: replace them with canonical card IDs and complete registered lists.
+Save this as `match.json`. Card IDs and shortened decklists are illustrative: replace them with Index card UUIDs and complete registered lists. Use the card’s top-level `uuid` for every `cardId`, including when a specific printing was selected. The receiver records the namespace using the authenticated GAO source. Existing submissions without a recorded namespace retain their original interpretation and ambiguous IDs are excluded from card results.
 
 ```json
 {

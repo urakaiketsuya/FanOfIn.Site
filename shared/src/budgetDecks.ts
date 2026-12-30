@@ -1,21 +1,16 @@
 import type { OmnidexDecklist } from './omnidex-types.js';
 import type { PriceData } from './pricing.js';
-import { estimatedFinishPrice, priceKey } from './pricing.js';
+import { estimatedFinishPrice, tcgcsvPriceKey } from './pricing.js';
 import { deckBuildSignature } from './collected-decks.js';
 import { shrinkWinRate } from './winRateShrinkage.js';
 
 export const BUDGET_PRICE_MAX_AGE_DAYS = 10;
 export const BUDGET_HISTORY_DAYS = 180;
 const DAY = 86_400_000;
-// Catalog set labels and TCGCSV abbreviations differ. Name-check every joined product.
-const PRICE_SET_ALIASES: Record<string, string> = {
-  DTR: 'DTR1E', 'DTR 1st': 'DTR1E', 'DTR Alter': 'DTRAE', AMB: 'AMB1E', 'AMB 1st': 'AMB1E',
-  'PTM 1st': 'PTM', 'RDO 1st': 'RDO', 'PRD 1st': 'PRD', 'ALC 1st': 'ALC', 'MRC 1st': 'MRC', 'HVN 1st': 'HVN',
-  'MRC Alter': 'MH Alter', 'ReC-AUR': 'AURR', 'ReC-BRV': 'BRLVST', 'ReC-IDY': 'IDLCRS', 'ReC-HVF': 'HVNFV',
-};
 export interface BudgetSectionPrice { total: number; missingCards: string[] }
 export interface BudgetDeckEntry {
   deckId: string; eventId: number; player: number; eventName: string; eventDate: string;
+  seasonId?: number | null; seasonName?: string | null;
   championName: string; format: 'STANDARD'; decklist: OmnidexDecklist;
   wins: number; losses: number; ties: number;
   prices: Record<'main' | 'material' | 'sideboard', BudgetSectionPrice>;
@@ -31,7 +26,7 @@ export function budgetCardPrices(cards: readonly { name: string; editions: { set
   for (const card of cards) for (const edition of card.editions) {
     const released = Date.parse(edition.releaseDate);
     if (!Number.isFinite(released) || released > now) continue;
-    const quote = data.prices[priceKey(PRICE_SET_ALIASES[edition.setPrefix] ?? edition.setPrefix, edition.collectorNumber)];
+    const quote = data.prices[tcgcsvPriceKey(edition.setPrefix, edition.collectorNumber)];
     if (!quote || (quote.cardName !== card.name && !quote.cardName.startsWith(`${card.name} (`))) continue;
     for (const amount of [estimatedFinishPrice(quote, "normal"), estimatedFinishPrice(quote, "foil")]) {
       if (amount == null || !Number.isFinite(amount) || amount < 0) continue;
@@ -66,11 +61,12 @@ export function budgetEntrySignature(entry: BudgetDeckEntry): string {
 export function budgetRegistrationEligible(entry: BudgetDeckEntry): boolean {
   return Object.values(entry.prices).every(p => !p.missingCards.length) && entry.wins > entry.losses && entry.wins + entry.losses + entry.ties >= 5;
 }
-export function recommendBudgetDecks(data: BudgetDeckData, options: { maxPrice: number; days: number; champion: string; order: BudgetOrder; now: number }): BudgetRecommendation[] {
+export function recommendBudgetDecks(data: BudgetDeckData, options: { maxPrice: number; days: number; seasonId?: number; champion: string; order: BudgetOrder; now: number }): BudgetRecommendation[] {
   if (!budgetPricesFresh(data.pricesAsOf, options.now) || !Number.isFinite(options.maxPrice) || options.maxPrice < 0 || !Number.isFinite(options.days) || options.days <= 0) return [];
   const groups = new Map<string, BudgetDeckEntry[]>();
   const seen = new Set<string>();
   for (const entry of data.entries) {
+    if (options.seasonId !== undefined && entry.seasonId !== options.seasonId) continue;
     const date = Date.parse(entry.eventDate);
     if (seen.has(entry.deckId) || !Number.isFinite(date) || date > options.now || date < options.now - Math.min(options.days, data.historyDays) * DAY || (options.champion && entry.championName !== options.champion)) continue;
     seen.add(entry.deckId);

@@ -32,3 +32,21 @@ test("optional printing filter narrows family results and clearing restores all 
   assert.equal(deckMatchesContentFilters(lines, filters, index), true);
   assert.equal(deckContentRelevance(lines, filters, index), 1);
  });
+
+test("CBL Re:Collection boxes are searchable individually and as part of CBL", async () => {
+  const { catalogSetOptions } = await import("../src/lib/previewCards");
+  const { deckMatchesContentFilters, emptyDeckContentFilters } = await import("../src/features/decks/deckContentFilters");
+  const prefixes = ["CBL 1st", "ReC-SKY", "ReC-MST", "ReC-IDY"];
+  const pool = prefixes.map(prefix => ({ uuid: prefix, name: prefix, editions: [{ set: { prefix, name: prefix } }] })) as Card[];
+  const pick = (value: string) => filterCards(pool, { ...emptyFilterState(), sets: new Set([value]) }).map(card => card.name);
+  assert.deepEqual(pick("CBL"), prefixes.slice(0, 3));
+  assert.deepEqual(pick("Re:C-SKY"), ["ReC-SKY"]);
+  assert.deepEqual(pick("rec-mst"), ["ReC-MST"]);
+  assert.deepEqual(filterCards(pool, { ...emptyFilterState(), name: 'set:"Re:C-SKY"' }).map(card => card.name), ["ReC-SKY"]);
+  assert.deepEqual(pick("-ReC-SKY"), ["CBL 1st", "ReC-MST", "ReC-IDY"]);
+  assert(catalogSetOptions(pool).some(option => option.value === "ReC-MST"));
+  const index = new Map(pool.map(card => [card.name, card]));
+  const filters = { ...emptyDeckContentFilters(), sets: new Set(["ReC-MST"]) };
+  assert.equal(deckMatchesContentFilters([{ name: "ReC-MST", quantity: 1 }], filters, index), true);
+  assert.equal(deckMatchesContentFilters([{ name: "ReC-SKY", quantity: 1 }], filters, index), false);
+});

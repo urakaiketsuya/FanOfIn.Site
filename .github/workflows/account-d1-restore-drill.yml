@@ -5,6 +5,10 @@ on:
     - cron: "41 7 15 1,4,7,10 *"
   workflow_dispatch:
     inputs:
+      rehearse_trade_binder:
+        description: Verify a pre-pilot backup and rehearse the three binder migrations on the disposable copy
+        type: boolean
+        default: false
       release_tag:
         description: Backup release tag; leave blank to use the newest recovery point
         required: false
@@ -27,9 +31,9 @@ jobs:
       GH_TOKEN: ${{ secrets.ACCOUNT_BACKUP_REPOSITORY_TOKEN }}
       BACKUP_PASSPHRASE: ${{ secrets.ACCOUNT_BACKUP_PASSPHRASE }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: npm
@@ -72,6 +76,8 @@ jobs:
 
       - name: Restore into a disposable D1 database and verify it
         working-directory: account-worker
+        env:
+          REHEARSE: ${{ inputs.rehearse_trade_binder }}
         run: |
           set -euo pipefail
           restore_db="fanofin-restore-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
@@ -86,17 +92,27 @@ jobs:
           npx wrangler d1 create "$restore_db"
           created=true
           npx wrangler d1 execute "$restore_db" --remote --yes --file ../recovery/unpacked/account-backup.sql
-          node ../scripts/account-restore-check.mjs > ../recovery/verify.sql
-          # Generated queries expose only empty schema results and orphan counts.
-          # Preserve diagnostics on failure instead of losing them with the runner.
-          if ! npx wrangler d1 execute "$restore_db" --remote --json --command "$(cat ../recovery/verify.sql)" > ../recovery/verification.json; then
-            cat ../recovery/verification.json
-            exit 1
+          verify() {
+            node ../scripts/account-restore-check.mjs "$@" > ../recovery/verify.sql
+            # Generated queries expose only empty schema results and orphan counts.
+            # Preserve diagnostics on failure instead of losing them with the runner.
+            if ! npx wrangler d1 execute "$restore_db" --remote --json --command "$(cat ../recovery/verify.sql)" > ../recovery/verification.json; then
+              cat ../recovery/verification.json
+              exit 1
+            fi
+            if ! jq --argjson expected "$(wc -l < ../recovery/verify.sql)" -e 'length == $expected and all(.[]; .success == true) and ([.[].results[] | select(has("orphan_count"))] | length > 0 and all(.[]; .orphan_count == 0))' ../recovery/verification.json; then
+              cat ../recovery/verification.json
+              exit 1
+            fi
+          }
+          if [ "$REHEARSE" = true ]; then
+            verify --before-pilot
+            node ../scripts/account-restore-check.mjs --pilot-files > ../recovery/pilot-files
+            while read -r migration; do
+              npx wrangler d1 execute "$restore_db" --remote --yes --file "migrations/$migration" </dev/null
+            done < ../recovery/pilot-files
           fi
-          if ! jq --argjson expected "$(wc -l < ../recovery/verify.sql)" -e 'length == $expected and all(.[]; .success == true) and ([.[].results[] | select(has("orphan_count"))] | length > 0 and all(.[]; .orphan_count == 0))' ../recovery/verification.json; then
-            cat ../recovery/verification.json
-            exit 1
-          fi
+          verify
 
       - name: Confirm disposable database cleanup
         if: always()

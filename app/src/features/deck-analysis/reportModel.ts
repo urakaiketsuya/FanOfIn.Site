@@ -1,4 +1,5 @@
-import { preservesRecommendationDependencies, cardLegalityStatus, availableDeckElements, isAvailableDeckRecommendation, packageReport, reportCounts, weightedJaccard, type Card, type ClusterMatchupImpact, type ReportDeck } from '@gatcg/shared';
+import { signedPercent } from "../../lib/signedPercent";
+import { resourceRanker, type ResourceDelta, computeCardImpactEntries, type CardImpactEntry, type ClusterCardImpact, preservesRecommendationDependencies, cardLegalityStatus, availableDeckElements, isAvailableDeckRecommendation, packageReport, reportCounts, weightedJaccard, type Card, type ClusterMatchupImpact, type ReportDeck } from '@gatcg/shared';
 import type { DeckBuilderRow } from '../deckbuilder/useDeckBuilderPopulation';
 import type { DeckWorkspace } from '../deckbuilder/persistence/deckWorkspace';
 import { swapMainCard } from '../../lib/deckEditing';
@@ -8,10 +9,15 @@ const dependencyLines = (deck: DeckWorkspace) => (['main', 'material', 'sideboar
 
 export function comparableReportDecks(deck: ReportDeck, rows: readonly DeckBuilderRow[], membership: Record<string, string>, clusterId: string | undefined, catalog: ReadonlyMap<string, Card>) {
   if (!clusterId) return [];
+  return sameElementReferences(deck, rows.filter(row => membership[row.deckId] === clusterId), catalog);
+}
+
+/** Caller supplies the current champion population. Keep element and recency requirements. */
+export function sameElementReferences(deck: ReportDeck, rows: readonly DeckBuilderRow[], catalog: ReadonlyMap<string, Card>) {
   const elements = (material: Iterable<string>) => [...availableDeckElements([...material].map(name => catalog.get(name)))].sort().join('|');
   const identity = elements(reportCounts(deck.material).keys());
   const counts = reportCounts([...deck.main, ...deck.material]);
-  const eligible = rows.filter(row => membership[row.deckId] === clusterId && row.main.size && row.eventDate && Number.isFinite(Date.parse(row.eventDate)) && elements(row.material.keys()) === identity);
+  const eligible = rows.filter(row => row.main.size && row.eventDate && Number.isFinite(Date.parse(row.eventDate)) && elements(row.material.keys()) === identity);
   const newest = eligible.reduce((date, row) => row.eventDate! > date ? row.eventDate! : date, '');
   if (!newest) return [];
   const cutoff = new Date(Date.parse(newest) - 180 * 86400000).toISOString().slice(0, 10);
@@ -28,10 +34,13 @@ export function referenceDifferences(deck: ReportDeck, reference: ComparableDeck
     return [...new Set([...current.keys(), ...reference[section].keys()])].map(name => ({ name, section, current: current.get(name) ?? 0, reference: reference[section].get(name) ?? 0 })).filter(row => row.current !== row.reference);
   });
 }
-export interface ReportSwap { cut: string; add: string; referenceId: string; reason: string; gain: number }
-export type SuggestionGoal = 'consistency' | 'matchup' | 'alternatives';
-export function suggestReportSwaps(deck: DeckWorkspace, references: readonly ComparableDeck[], catalog: ReadonlyMap<string, Card>, goal: SuggestionGoal, locked: ReadonlySet<string>, preservedPackage: string, matchup?: ClusterMatchupImpact) {
+export interface ReportSwap { cut: string; add: string; referenceId: string; reason: string; gain: number; balance?: number; tradeoffs?: ResourceDelta[] }
+export type SuggestionGoal = 'balanced' | 'consistency' | 'matchup' | 'alternatives';
+export function suggestReportSwaps(deck: DeckWorkspace, references: readonly ComparableDeck[], catalog: ReadonlyMap<string, Card>, goal: SuggestionGoal, locked: ReadonlySet<string>, preservedPackage: string, matchup?: ClusterMatchupImpact,
+  ranker?: ReturnType<typeof resourceRanker>) {
   if (deck.format !== 'STANDARD' || [...deck.main, ...deck.material].some(line => !catalog.has(line.name))) return [];
+  const resources = ranker === undefined && goal === 'balanced' ? resourceRanker(deck, new Map(catalog)) : ranker;
+  if (goal === 'balanced' && !resources) return [];
   const all = reportCounts([...deck.main, ...deck.material, ...deck.sideboard]);
   const elements = availableDeckElements(deck.material.map(line => catalog.get(line.name)));
   const before = packageReport(deck);
@@ -60,12 +69,37 @@ export function suggestReportSwaps(deck: DeckWorkspace, references: readonly Com
       const evidence = matchup?.myCards.find(row => row.cardName === add.name && row.role === 'main' && row.adjustedLift > 0);
       if (goal === 'consistency' && (!best || best.delta <= 1e-9 || !best.row.lineage)) continue;
       if (goal === 'matchup' && !evidence) continue;
-      const reason = goal === 'consistency' ? `${best!.row.definition.label} · +${(best!.delta * 100).toFixed(1)}pp access · 10 seen` : goal === 'matchup' ? `+${(evidence!.adjustedLift * 100).toFixed(1)}pp observed · ${evidence!.deckCountWith} with / ${evidence!.deckCountWithout} without` : `${Math.round(reference.similarity * 100)}% similar · ${reference.eventDate?.slice(0, 10)} reference`;
-      suggestions.push({ cut: cut.name, add: add.name, referenceId: reference.deckId, reason, gain: goal === 'consistency' ? best!.delta : goal === 'matchup' ? evidence!.adjustedLift : reference.similarity });
+      const comparison = resources?.compare(cut.name, next);
+      if (goal === 'balanced' && (!comparison || comparison.score <= 1e-9)) continue;
+      const reason = goal === 'balanced' ? 'Balanced resources' : goal === 'consistency' ? `${best!.row.definition.label} · ${signedPercent(best!.delta * 100)} access · 10 seen` : goal === 'matchup' ? `${signedPercent(evidence!.adjustedLift * 100)} observed · ${evidence!.deckCountWith} with / ${evidence!.deckCountWithout} without` : `${Math.round(reference.similarity * 100)}% similar · ${reference.eventDate?.slice(0, 10)} reference`;
+      suggestions.push({ cut: cut.name, add: add.name, referenceId: reference.deckId, reason, balance: comparison?.score, tradeoffs: comparison?.changes,
+        gain: goal === 'balanced' ? comparison!.score : goal === 'consistency' ? best!.delta : goal === 'matchup' ? evidence!.adjustedLift : reference.similarity });
     }
   }
-  return suggestions.sort((a, b) => b.gain - a.gain || a.add.localeCompare(b.add) || a.cut.localeCompare(b.cut)).slice(0, 3);
+  return suggestions.sort((a, b) => b.gain - a.gain || (b.balance ?? 0) - (a.balance ?? 0) || a.add.localeCompare(b.add) || a.cut.localeCompare(b.cut)).slice(0, 3);
 }
 
 export const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
 export function referenceLink(id: string) { const [event, ...player] = id.split(':'); return `/events/${encodeURIComponent(event)}?tab=decklists&player=${encodeURIComponent(player.join(':'))}`; }
+
+/** Compare card presence, never subtract two historical lifts to predict a swap. */
+export function swapEvidence(swap: ReportSwap, population: readonly DeckBuilderRow[], impact?: ClusterCardImpact, matchup?: ClusterMatchupImpact) {
+  const names = [swap.cut, swap.add];
+  const relevant = (rows: CardImpactEntry[]) => rows.filter(row => row.role === 'main' && names.includes(row.cardName));
+  if (matchup) return { label: 'Against ' + matchup.opponentClusterName, cards: relevant(matchup.myCards) };
+  if (impact) {
+    const cards = relevant(impact.cards);
+    if (cards.length) return { label: impact.clusterName, cards };
+  }
+  const rows = population.filter(row => row.hasResults && Number.isFinite(row.winRate)).map(row => ({
+    outcome: row.winRate,
+    sections: {
+      main: new Set(names.filter(n => row.main.has(n))),
+      material: new Set(names.filter(n => row.material.has(n))),
+      sideboard: new Set(names.filter(n => row.sideboard.has(n))),
+    },
+  }));
+  if (rows.length < 10) return undefined;
+  const mean = rows.reduce((sum, row) => sum + row.outcome, 0) / rows.length;
+  return { label: 'Same champion', cards: relevant(computeCardImpactEntries(rows, mean, 10, 5)) };
+}

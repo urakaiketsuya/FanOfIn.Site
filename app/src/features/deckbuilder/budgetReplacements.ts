@@ -1,6 +1,6 @@
 import { preservesRecommendationDependencies, availableDeckElements, budgetPricesFresh, cardLegalityStatus, isDeckElementCompatible, type Card } from '@gatcg/shared';
 import { intentCards, mentionsCardName, extractConsumedTokens, extractConsumedSubtypes } from '../../lib/cardIntent';
-import { effectRelatedCards, effectConcepts, statDiff } from '../../lib/cardSimilarity';
+import { budgetRelatedCards, effectConcepts, statDiff } from '../../lib/cardSimilarity';
 import { editDeck, type EditableDeck } from '../../lib/deckEditing';
 
 export interface BudgetSwap {
@@ -36,7 +36,7 @@ export function budgetReplacements(context: BudgetSwapContext, sourceName: strin
   const oldRequirements = requirements(from);
   const material = deck.material.map(line => catalog.get(line.card));
   const elements = availableDeckElements(material);
-  const related = effectRelatedCards(from, cards);
+  const related = budgetRelatedCards(from, cards);
   const roleConcepts = new Set(['draw', 'damage', 'recover', 'negate', 'glimpse', 'protection']);
   const sourceRoles = effectConcepts(from).filter(c => roleConcepts.has(c.id)).map(c => c.id);
   const candidates = [...related.exact.map(to => ({ to, rank: 0 })), ...related.core.map(to => ({ to, rank: 1 })), ...(context.includeRoleMatches && sourceRoles.length ? related.concept.filter(({ card }) => sourceRoles.every(role => effectConcepts(card).some(c => c.id === role))).map(({ card: to }) => ({ to, rank: 2 })) : [])];

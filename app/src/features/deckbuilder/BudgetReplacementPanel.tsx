@@ -10,7 +10,7 @@ export default function BudgetReplacementPanel() {
   const c = useBudgetReplacements();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [comparing, startTransition] = useTransition();
-  const named = (deck: Pick<typeof c.deck, 'main' | 'material'>) => ({ main: deck.main.map(line => ({ name: line.card, quantity: line.quantity })), material: deck.material.map(line => ({ name: line.card, quantity: line.quantity })) });
+  const named = (deck: Pick<typeof c.deck, 'main' | 'material' | 'song'>) => ({ song: deck.song?.map(line => ({ name: line.card, quantity: line.quantity })), main: deck.main.map(line => ({ name: line.card, quantity: line.quantity })), material: deck.material.map(line => ({ name: line.card, quantity: line.quantity })) });
   const sourceLine = c.deck.main.find(line => line.card === c.source);
   const blocked = c.protectedNames.has(c.source) ? 'Protected by an active package.' : sourceLine?.printings?.length ? 'Clear this card’s printing selections to find replacements.' : null;
   return <section aria-label="Budget replacements" className="space-y-3">

@@ -51,17 +51,20 @@ test('publisher includes empty known champions and preserves observed population
     const read = async (file: string) => JSON.parse(await readFile(path.join(directory, file), 'utf8'));
     const manifest = await read('manifest.json');
     const key = shortHash('Casella');
-    assert.equal(manifest[`champion-decks-${key}`], stamp);
-    assert.deepEqual(await read(`analysis/champion-decks/${key}.json`), {
-      generatedAt: stamp, cards: { generatedAt: stamp, cardNames: [], decks: [] },
-      popularity: { generatedAt: stamp, entries: [] },
-    });
+    for (const name of ['Casella', 'Lu Bu', 'Triskit']) {
+      const partition = shortHash(name);
+      assert.equal(manifest[`champion-decks-${partition}`], stamp);
+      assert.deepEqual(await read(`analysis/champion-decks/${partition}.json`), {
+        generatedAt: stamp, cards: { generatedAt: stamp, cardNames: [], decks: [] },
+        popularity: { generatedAt: stamp, entries: [] },
+      });
+    }
     const observed = await read(`analysis/champion-decks/${shortHash('Recorded champion')}.json`);
     assert.deepEqual(observed.cards, cards);
     assert.equal(observed.popularity.entries.length, 1);
     assert.equal(manifest[`champion-decks-${shortHash('Action')}`], undefined);
     assert.equal(manifest[`champion-decks-${shortHash('Spirit of Wind')}`], undefined);
-    assert.equal(Object.keys(manifest).filter(key => key.startsWith('champion-decks-')).length, 2);
+    assert.equal(Object.keys(manifest).filter(key => key.startsWith('champion-decks-')).length, 4);
     // A subsequent tournament publication replaces the empty population.
     popularity.entries[0].championName = 'Casella';
     await save('analysis/deck-popularity-index.json', popularity);

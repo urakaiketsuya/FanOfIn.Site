@@ -1,17 +1,20 @@
+import CollectionQuantityControls from "./CollectionQuantityControls";
 import { RaritySortOptions } from "../../components/filters/CardRarityControls";
 import { Select } from "../../components/ui/FormControl";
 import { useMemo, useState } from "react";
-import { collectionTotalsByCard, locationCardKey, type Card, type CollectionEntry, type DeckCollectionLine } from "@gatcg/shared";
+import { collectionTotalsByCard, locationCardKey, type Card, type CollectionEntry, type CollectionUpdateLine, type DeckCollectionLine } from "@gatcg/shared";
 import CardResult from "../../components/CardResult";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import Button from "../../components/ui/Button";
 import { applyRarity, cardRarities, isRaritySort, rarityOptions, type RaritySort } from "../cards/rarities";
 
-export default function DeckCollectionCards({ lines, entries, cardsByName, busy, onAcquire }: {
+export default function DeckCollectionCards({ lines, entries, cardsByName, busy, onUpdate, onManage, onAcquire }: {
   lines: DeckCollectionLine[];
   entries: CollectionEntry[];
   cardsByName: ReadonlyMap<string, Card>;
   busy: boolean;
+  onUpdate: (lines: CollectionUpdateLine[]) => void;
+  onManage: (uuid: string) => void;
   onAcquire: (name: string) => void;
 }) {
   const [rarity, setRarity] = useState("");
@@ -49,6 +52,7 @@ export default function DeckCollectionCards({ lines, entries, cardsByName, busy,
         <CardResult compactOnMobile card={card} name={line.card} editionUuid={selectedRarity ? card?.editions.find(edition => String(edition.rarity) === selectedRarity)?.uuid : undefined}>
           <p className="text-sm">{totals.get(locationCardKey(line.card))?.ownedQuantity ?? 0} owned · {line.required} needed</p>
           <p className={line.missing ? "text-sm text-ctp-yellow" : "text-sm text-ctp-green"}>{line.missing ? `${line.missing} missing` : "Covered"}</p>
+          {card && <CollectionQuantityControls card={card} entries={entries} busy={busy} onUpdate={onUpdate} onManage={() => onManage(card.uuid)} />}
           {line.missing > 0 && card && <Button size="sm" className="mt-2 max-w-full" disabled={busy} aria-label={`Acquired ${line.missing} missing copies of ${line.card}`} onClick={() => onAcquire(line.card)}>Acquired {line.missing}</Button>}
         </CardResult>
       </li>)}

@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useState, type PointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { gatcgApi } from "../lib/api/client";
 import { cardWithPrinting, type Card } from "@gatcg/shared";
 import { previewCardImage } from "../lib/previewCards";
 import CardImage from "./CardImage";
@@ -9,7 +11,7 @@ import CardImage from "./CardImage";
  * optional corner/tag overlays for callers that need them. Originally DecklistView's Visual
  * display mode (`VisualCardTile`); also used by TopCardsSections' grid layout and
  * ChampionSynergy's New Releases section, so "the same component" shows up everywhere a card
- * grid does. Callers still supply their own Link/CardHoverPreview wrapper and footer content
+ * grid does. Callers still supply their own Link wrapper and footer content
  * (name, count, price, combo info, etc.) since that varies per page.
  */
 export default function CardArtTile({
@@ -37,8 +39,32 @@ export default function CardArtTile({
   card = cardWithPrinting(card, editionUuid);
   const image = imagePath ?? card?.editions[0]?.image;
   const previewImage = previewCardImage(card);
+  const [preview, setPreview] = useState<{ left: number; top: number; width: number }>();
+  const src = image ? gatcgApi.imageUrl(image) : previewImage;
+
+  function handleHover(event: PointerEvent<HTMLDivElement>) {
+    // Some grids already provide a preview with face controls around the whole tile.
+    if (!src || artworkOnly || event.pointerType !== "mouse" ||
+        event.currentTarget.closest('[data-component="CardHoverPreview"]')) return;
+
+    const margin = 8;
+    const offset = 16;
+    const width = Math.min(300, (window.innerHeight - 2 * margin) * 5 / 7, window.innerWidth - 2 * margin);
+    const right = event.clientX + offset;
+    setPreview({
+      width,
+      left: right + width + margin <= window.innerWidth ? right : Math.max(margin, event.clientX - offset - width),
+      top: Math.max(margin, Math.min(event.clientY + offset, window.innerHeight - width * 7 / 5 - margin)),
+    });
+  }
+
   return (
-    <div data-component="CardArtTile" className={`relative overflow-hidden rounded bg-ctp-surface0 ${artworkOnly ? "aspect-[16/10]" : "aspect-[5/7]"}`}>
+    <div data-component="CardArtTile" onPointerEnter={handleHover} onPointerMove={handleHover} onPointerLeave={() => setPreview(undefined)} className={`relative overflow-hidden rounded bg-ctp-surface0 ${artworkOnly ? "aspect-[16/10]" : "aspect-[5/7]"}`}>
+      {preview && src && createPortal(
+        <img src={src} alt="" style={preview} onError={() => setPreview(undefined)}
+          className="pointer-events-none fixed z-50 aspect-[5/7] rounded-lg border border-ctp-surface1 bg-ctp-surface0 object-contain shadow-xl" />,
+        document.body,
+      )}
       {image ? (
         <CardImage image={image} alt={name} loading={loading} className={artworkOnly ? "absolute left-[-6%] top-[-30%] w-[112%] max-w-none" : "h-full w-full object-cover"} />
       ) : previewImage && failedPreview !== previewImage ? (

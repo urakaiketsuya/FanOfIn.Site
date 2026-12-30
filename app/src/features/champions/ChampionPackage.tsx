@@ -19,16 +19,17 @@ const optionClass = "transition-all duration-200 hover:-translate-y-0.5 hover:sh
 
 /** Cards one champion build plays together, with recent and all-time evidence kept apart.
  * Nothing reaches a deck until the Add button is pressed. */
-export default function ChampionPackage({ championName }: { championName: string }) {
+export default function ChampionPackage({ championName, scoped }: { championName: string; scoped?: ChampionPackagesData }) {
   const [params] = useSearchParams();
-  return <ChampionPackageSelection key={JSON.stringify([championName, params.get("build") ?? ""])} championName={championName} />;
+  return <ChampionPackageSelection key={JSON.stringify([championName, params.get("build") ?? ""])} championName={championName} scoped={scoped} />;
 }
 
-function ChampionPackageSelection({ championName }: { championName: string }) {
+function ChampionPackageSelection({ championName, scoped }: { championName: string; scoped?: ChampionPackagesData }) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const data = usePublishedData<ChampionPackagesData>("analysis-champion-packages", "/data/analysis/champion-packages.json");
-  const status = usePublishedDataStatus("analysis-champion-packages", "/data/analysis/champion-packages.json");
+  const regular = usePublishedData<ChampionPackagesData>("analysis-champion-packages", "/data/analysis/champion-packages.json", !scoped);
+  const data = scoped ?? regular;
+  const status = usePublishedDataStatus("analysis-champion-packages", "/data/analysis/champion-packages.json", !scoped);
   const requested = params.get("build") ?? "";
   const mine = useMemo(() => data?.packages.filter(item => item.champion === championName) ?? [], [data, championName]);
   const choices = mine.filter(item => item.championCard === (requested || null));
@@ -49,7 +50,7 @@ function ChampionPackageSelection({ championName }: { championName: string }) {
   const { notify } = useToast();
   const names = useMemo(() => pack ? [...pack.core, ...pack.options].map(card => card.name) : [], [pack]);
   const art = useCardsByNames(names);
-  if (data && !pack) return mine.length || requested ? <Section id="package" className="scroll-mt-48" heading="compact" title="Package"><InlineState className="text-sm">{requested ? "No package is available for this selection." : "No package is available for this champion yet."}</InlineState>{element && <Button onClick={() => selectPool("")}>Show full build package</Button>}</Section> : null;
+  if (data && !pack) return scoped || mine.length || requested ? <Section id="package" className="scroll-mt-48" heading="compact" title="Package"><InlineState className="text-sm">{requested ? "No package is available for this selection." : "No package is available for this champion yet."}</InlineState>{element && <Button onClick={() => selectPool("")}>Show full build package</Button>}</Section> : null;
   const variant = pack?.variants[Math.min(variantIndex, (pack?.variants.length ?? 1) - 1)];
   const packageName = pack ? `${pack.championCard ?? pack.champion}${pack.element ? ` ${pack.element}` : ""} package` : "";
   const key = (card: ChampionPackageCard) => `${card.section}:${card.name}`;

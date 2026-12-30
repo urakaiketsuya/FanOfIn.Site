@@ -77,9 +77,21 @@ Apply migration `0028_card_tag_contributions.sql` before deploying this Worker. 
 `data/community/card-tag-targets.json` alongside the app; `npm run tags:silvie --workspace=pipeline` refreshes this compact validation catalog with
 the Silvie tag import. The full card catalog is intentionally not fetched by submissions.
 
-- `/v1/card-tags` returns approved local overrides only, without contributor identities.
+- `GET /v1/card-tags` returns approved local overrides and the current art tag
+  directory without contributor or reviewer identities.
+- Apply migration `0046_art_tag_directory.sql` before updating the Worker.
+  Moderators, staff and designated tag reviewers can use `PATCH /v1/me/art-tag-directory`
+  with `{ revision, tag, action, value }`. The gallery sends the revision it displayed.
+  A stale edit returns HTTP 409. Each successful edit records a new revision.
+- Merging creates a detachable alias for the duplicate. Original assignments remain
+  intact. Portraits reference tagged printing IDs. Links and hidden relationships
+  apply in both directions. Reset restores the automatic relationship.
 - Signed-in users submit up to 50 exact printing/card targets to
-  `/v1/me/card-tag-proposals`; GET lists only their own submissions.
+  `/v1/me/card-tag-proposals`. GET lists their own submissions and supports
+  `status=pending`, `status=approved` or `status=rejected` before pagination.
+- Reviewers can PATCH the same endpoint with `{ ids, decision }` for up to 50
+  pending submissions. The batch commits together. A concurrent decision
+  cancels the batch. Approve opposing changes to one tag and target separately.
 - Existing `users.community_role` values `moderator` and `staff` can GET that endpoint
   with `review=1` and PATCH `/:id` with `{ "decision": "approved" }` or `rejected`.
 - `/cards/tagging` exposes bulk selection, correction requests, submission history, and

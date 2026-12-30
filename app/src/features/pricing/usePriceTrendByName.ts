@@ -1,5 +1,6 @@
 import { currentProductHistory } from "@gatcg/shared";
 import { useMemo } from "react";
+import { useDeckPricePrinting } from "./useDeckPricePrinting";
 import { usePriceLookup } from "./usePriceLookup";
 import { usePriceHistoryData } from "./usePriceHistory";
 
@@ -21,19 +22,12 @@ const TREND_WINDOW_POINTS = 4;
  */
 export function usePriceTrendByName(enabled = true): Map<string, PriceTrendEntry> {
   const prices = usePriceLookup(enabled);
+  const cheapestKeyByName = useDeckPricePrinting(prices, enabled);
   const priceHistoryData = usePriceHistoryData(enabled);
 
   return useMemo(() => {
     const byName = new Map<string, PriceTrendEntry>();
     if (!priceHistoryData) return byName;
-
-    const cheapestKeyByName = new Map<string, { key: string; market: number }>();
-    for (const row of prices.values()) {
-      const market = row.normal?.market ?? row.foil?.market ?? null;
-      if (market === null) continue;
-      const existing = cheapestKeyByName.get(row.cardName);
-      if (existing === undefined || market < existing.market) cheapestKeyByName.set(row.cardName, { key: row.key, market });
-    }
 
     for (const [name, { key }] of cheapestKeyByName) {
       const points = currentProductHistory(priceHistoryData.history[key] ?? [], prices.get(key)?.tcgplayerProductId);
@@ -41,11 +35,11 @@ export function usePriceTrendByName(enabled = true): Map<string, PriceTrendEntry
       const latest = points[points.length - 1];
       const priorIndex = Math.max(0, points.length - 1 - TREND_WINDOW_POINTS);
       const prior = points[priorIndex];
-      const latestPrice = latest.normalMarket ?? latest.foilMarket;
-      const priorPrice = latest.normalMarket !== null ? prior.normalMarket : prior.foilMarket;
+      const latestPrice = latest.normalMarket;
+      const priorPrice = prior.normalMarket;
       if (latestPrice === null || priorPrice === null || priorPrice === 0) continue;
       byName.set(name, { pctChange: (latestPrice - priorPrice) / priorPrice, points: points.length - priorIndex });
     }
     return byName;
-  }, [prices, priceHistoryData]);
+  }, [cheapestKeyByName, prices, priceHistoryData]);
 }

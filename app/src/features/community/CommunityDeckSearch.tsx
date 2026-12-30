@@ -1,3 +1,4 @@
+import AliceSearchArtwork from "../../components/AliceSearchArtwork";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { deckMatchesSearch } from "@gatcg/shared";
 import DeckSearchFilters from "../../components/deck-search/DeckSearchFilters";
@@ -53,8 +54,10 @@ export default function CommunityDeckSearch({ format }: { format: DeckFormat }) 
   const resetPage = () => setVisibleCount(PAGE_SIZE);
 
   return <div>
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, player, Champion, or card…" aria-label="Search community decklists" className="min-h-12 min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 py-2.5 text-sm text-ctp-text placeholder:text-ctp-subtext0 sm:col-span-2" />
+    <div className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <AliceSearchArtwork reserveSpace className="sm:col-span-2">
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, player, Champion, or card…" aria-label="Search community decklists" className="min-h-12 min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-3 py-2.5 text-sm text-ctp-text placeholder:text-ctp-subtext0" />
+      </AliceSearchArtwork>
 
       <select value={source} onChange={(event) => { setSource(event.target.value as CommunityDeckSource | ""); resetPage(); }} aria-label="Community deck source" className="min-h-12 min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-mantle px-2 py-2.5 text-sm text-ctp-text"><option value="">All sources</option>{Object.entries(SOURCE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
     </div>

@@ -33,14 +33,14 @@ test('identical decks have no changed forecasts, missing and unsupported are not
   assert.ok(computeSwapImpact(deck, deck, missing).unavailable.includes('Card data incomplete'));
   assert.ok(computeSwapImpact(deck, { main: [], material: [] }, cards).unavailable.length > 0);
 });
-test('Tonoris probabilities use percentage points and match shared progression at both turns', () => {
+test('Tonoris probabilities use signed percentages and match shared progression at both turns', () => {
   const deck = fixture('tonoris-water');
   const after = { ...deck, main: deck.main.map(l => l.name === 'Academy Guide' ? { ...l, name: 'Frostbind' } : l) };
   const result = computeSwapImpact(deck, after, cards), expected = compareTonorisDrawReports(deck, after, cards)!;
   assert.equal(expected.status, 'ready');
   for (const p of expected.points) {
     const row = result.rows.find(r => r.id === 'level' && r.turn === p.turn)!;
-    assert.equal(row.unit, 'pp'); assert.equal(row.before.median, p.before.level3 * 100); assert.equal(row.after.median, p.after.level3 * 100);
+    assert.equal(row.unit, '%'); assert.equal(row.before.median, p.before.level3 * 100); assert.equal(row.after.median, p.after.level3 * 100);
   }
 });
 

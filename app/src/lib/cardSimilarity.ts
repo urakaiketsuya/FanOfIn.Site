@@ -1,27 +1,7 @@
+import { mechanics, sharedPatterns } from "./cardMechanics";
 import type { Card, CardCost } from "@gatcg/shared";
 
-/** Below this length, a normalized template is too close to blank (a vanilla stat-stick with
- * little/no effect text) to mean anything as a "same effect shape" match – without this floor,
- * every blank-effect card in the catalog would collapse into one meaningless giant group. */
-const MIN_TEMPLATE_LENGTH = 15;
-const NUMBER_WORD_RE = /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)\b/gi;
-
-function normalizeEffectTemplate(effectRaw: string | null): string {
-  if (!effectRaw) return "";
-  return effectRaw
-    .replace(/\*\*/g, "")
-    .replace(/\d+/g, "#")
-    .replace(NUMBER_WORD_RE, "#")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
-function templateKey(card: Card): string | null {
-  const template = normalizeEffectTemplate(card.effect_raw ?? card.effect);
-  if (template.length < MIN_TEMPLATE_LENGTH) return null;
-  return `${[...card.types].sort().join(",")}|${[...card.subtypes].sort().join(",")}|${template}`;
-}
+import { templateKey, MIN_TEMPLATE_LENGTH, NUMBER_WORD_RE } from "@gatcg/shared";
 
 /**
  * Cards sharing the same type/subtype set and the same effect text once numbers are normalized
@@ -124,11 +104,28 @@ export function effectConcepts(card: Card): EffectConcept[] {
 }
 
 /** Exact template siblings plus looser core-effect siblings, without repeating exact matches. */
-export function effectRelatedCards(card: Card, catalog: Card[]): SimilarEffectCards {
+function templateMatches(card: Card, catalog: Card[]) {
   const exact = similarCards(card, catalog);
   const exactIds = new Set(exact.map((candidate) => candidate.uuid));
   const core = sameCoreEffectCards(card, catalog).filter((candidate) => !exactIds.has(candidate.uuid));
   const excludedIds = new Set([card.uuid, ...exactIds, ...core.map((candidate) => candidate.uuid)]);
+  return { exact, core, excludedIds };
+}
+
+export function effectRelatedCards(card: Card, catalog: Card[]): SimilarEffectCards {
+  const { exact, core, excludedIds } = templateMatches(card, catalog);
+  const patterns = mechanics(card).patterns;
+  const concept = patterns.length === 0 ? [] : catalog.flatMap(candidate => {
+    if (excludedIds.has(candidate.uuid)) return [];
+    const sharedConcepts = sharedPatterns(patterns, mechanics(candidate).patterns);
+    return sharedConcepts.length ? [{ card: candidate, sharedConcepts }] : [];
+  }).sort((a, b) => a.sharedConcepts[0].priority - b.sharedConcepts[0].priority || a.card.name.localeCompare(b.card.name));
+  return { exact, core, concept };
+}
+
+// Budget replacements intentionally retain the broader role-based search.
+export function budgetRelatedCards(card: Card, catalog: Card[]): SimilarEffectCards {
+  const { exact, core, excludedIds } = templateMatches(card, catalog);
   const viewedConcepts = effectConcepts(card);
   const viewedIds = new Set(viewedConcepts.map((concept) => concept.id));
   const concept = viewedConcepts.length === 0 ? [] : catalog.flatMap((candidate): SimilarConceptCard[] => {

@@ -34,21 +34,39 @@ export function playerCardPatterns(index: DeckCardIndexData, entries: DeckPopula
   const recent = metagameReport(index, playerEntries, events, scope, asOf);
   const previous = metagameReport(index, playerEntries, events, scope, new Date(start).toISOString());
   const others = metagameReport(index, entries.filter(e => e.player !== playerId), events, scope, asOf);
-  function compare(left: typeof recent, right: typeof recent, signature: boolean) {
-    return Object.fromEntries((['main', 'material', 'sideboard'] as const).map(section => {
-      const a = new Map(left.sections[section].map(r => [r.name, r.decks]));
-      const b = new Map(right.sections[section].map(r => [r.name, r.decks]));
-      const rows = left.decks >= 3 && right.decks >= (signature ? 10 : 3)
-        ? [...new Set([...a.keys(), ...b.keys()])].map(name => {
-          const leftCount = a.get(name) ?? 0, rightCount = b.get(name) ?? 0;
-          const leftPercent = 100 * leftCount / left.decks, rightPercent = 100 * rightCount / right.decks;
-          return { name, leftCount, rightCount, leftPercent, rightPercent, delta: leftPercent - rightPercent };
-        }).filter(r => signature ? r.delta >= 0.05 && r.leftCount >= 2 : Math.abs(r.delta) >= 0.05)
-          .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || b.leftCount - a.leftCount || a.name.localeCompare(b.name))
-        : [];
-      return [section, rows];
-    })) as Record<Section, { name: string; leftCount: number; rightCount: number; leftPercent: number; rightPercent: number; delta: number }[]>;
-  }
   const trends = compare(recent, previous, false), signatures = compare(recent, others, true);
   return { ...usage, peers, uniqueCards, recent, previous, others, trends, signatures, champions: all.champions, champion, newCards: [...firsts.values()].filter(r => Date.parse(r.date) > start).sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || a.name.localeCompare(b.name)), historyStart: [...firsts.values()].map(r => r.date).sort()[0] };
+}
+
+function compare(left: ReturnType<typeof metagameReport>, right: ReturnType<typeof metagameReport>, signature: boolean) {
+  return Object.fromEntries((['main', 'material', 'sideboard'] as const).map(section => {
+    const a = new Map(left.sections[section].map(r => [r.name, r.decks]));
+    const b = new Map(right.sections[section].map(r => [r.name, r.decks]));
+    const rows = left.decks >= 3 && right.decks >= (signature ? 10 : 3)
+      ? [...new Set([...a.keys(), ...b.keys()])].map(name => {
+        const leftCount = a.get(name) ?? 0, rightCount = b.get(name) ?? 0;
+        const leftPercent = 100 * leftCount / left.decks, rightPercent = 100 * rightCount / right.decks;
+        return { name, leftCount, rightCount, leftPercent, rightPercent, delta: leftPercent - rightPercent };
+      }).filter(r => signature ? r.delta >= 0.05 && r.leftCount >= 2 : Math.abs(r.delta) >= 0.05)
+        .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || b.leftCount - a.leftCount || a.name.localeCompare(b.name))
+      : [];
+    return [section, rows];
+  })) as Record<Section, { name: string; leftCount: number; rightCount: number; leftPercent: number; rightPercent: number; delta: number }[]>;
+}
+
+/** Only compute the reports needed for the Standard overview. Skip peer work for sparse histories. */
+export function overviewPatterns(index: DeckCardIndexData, entries: DeckPopularityEntry[], events: OmnidexEventSummary[], playerId: number, asOf: string) {
+  const mine = entries.filter(entry => entry.player === playerId);
+  const scope = { format: 'standard', champion: '', days: 90 };
+  const usage = metagameReport(index, mine, events, { ...scope, days: 0 }, asOf);
+  const recent = metagameReport(index, mine, events, scope, asOf);
+  const others = recent.decks >= 3
+    ? metagameReport(index, entries.filter(entry => entry.player !== playerId), events, scope, asOf)
+    : undefined;
+  return {
+    rows: usage.sections.main,
+    recent: recent.decks,
+    peers: others?.decks ?? 0,
+    signatures: others ? compare(recent, others, true).main.slice(0, 3) : [],
+  };
 }

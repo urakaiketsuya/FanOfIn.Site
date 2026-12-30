@@ -129,3 +129,15 @@ test("deck edit queries compose with printing, ownership, element and maximum co
  assert.deepEqual(filterCatalog([printed], query, filters, owned, new Set(['FIRE'])), []);
  assert.deepEqual(filterCatalog([printed], query, { ...filters, maxCost: '1' }, owned, elements), []);
 });
+
+test("personal builder search combines private expressions with deck and collection constraints", () => {
+  const personalLookup = new Map([["Singer",["combo piece","core"]],["Guard",["core"]]]);
+  const search = (text:string, personal = {personalLookup}) =>
+    filterCatalog(cards,text,emptyCatalogFilters(),undefined,undefined,personal).map(c=>c.name);
+  assert.deepEqual(search('mytag:"Combo Piece"'),["Singer"]);
+  assert.deepEqual(search('is:untagged'),["Token"]);
+  assert.deepEqual(search('mytag:core -mytag:"Combo Piece"'),["Guard"]);
+  assert.deepEqual(search('mytag:"combo piece" OR element:fire'),["Singer","Guard"]);
+  assert.deepEqual(filterCatalog(cards,'mytag:core',{...emptyCatalogFilters(),ownedOnly:true},new Map([["Singer",1]]),undefined,{personalLookup}),[cards[0]]);
+  assert.deepEqual(filterCatalog(cards,'is:untagged',emptyCatalogFilters()),[]);
+});

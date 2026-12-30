@@ -1,12 +1,15 @@
-import { deckCardIssues, isDeckElementCompatible, type DeckCardIssue } from "@gatcg/shared";
+import { cardFormatLimit, deckCardIssues, isDeckElementCompatible, type DeckCardIssue } from "@gatcg/shared";
 import type { Card, DeckFormat } from "@gatcg/shared";
 
 export type DeckValidationStatus = "Legal" | "Incomplete" | "Illegal";
 
 export interface DeckValidationResult {
   cardIssues: DeckCardIssue[];
+  cardWarnings: Map<string, string[]>;
+  deckWarnings: string[];
   status: DeckValidationStatus;
   reasons: string[];
+  constructionErrors: string[];
   unsupportedRules: string[];
 }
 
@@ -16,6 +19,7 @@ type Line = { cardName: string; quantity: number };
  * all-Regalia/Champion sideboard (5 × 3) and a 15-card all-Main-type sideboard (15 × 1) are both
  * exactly at budget; anything in between is legal too. */
 export const SIDEBOARD_POINT_BUDGET = 15;
+export const MAIN_DECK_MINIMUM = 60;
 const SIDEBOARD_MATERIAL_TYPE_POINT_COST = 3;
 
 /** Point cost for one copy of a card in the sideboard. Unknown cards use the conservative
@@ -35,9 +39,25 @@ export function validateDeck(
 ): DeckValidationResult {
   const convert = (lines: Line[]) => lines.map(line => ({ card: line.cardName, quantity: line.quantity }));
   const cardIssues = deckCardIssues({ main: convert(sections.main), material: convert(sections.material), sideboard: convert(sections.sideboard) }, cardsByName, format);
-  const illegal: string[] = cardIssues.filter(issue => issue.code === "banned").map(issue => `${issue.card} is banned in ${format === "PANTHEON" ? "Pantheon" : "Standard"} (${issue.section}).`);
+  const cardWarnings = new Map<string, string[]>();
+  function warn(name: string, message: string) {
+    const warnings = cardWarnings.get(name) ?? [];
+    if (!warnings.includes(message)) warnings.push(message);
+    cardWarnings.set(name, warnings);
+  }
+  for (const issue of cardIssues) {
+    if (issue.code === "banned") warn(issue.card, "Banned");
+    if (issue.code === "unavailable") warn(issue.card, "Unavailable");
+    if (issue.code === "unverified" && format !== "UNKNOWN") warn(issue.card, "Unverified");
+  }
+  const formatErrors = cardIssues.filter(issue => issue.code === "banned").map(issue => `${issue.card} is banned in ${format === "PANTHEON" ? "Pantheon" : "Standard"} (${issue.section}).`);
+  for (const issue of cardIssues) {
+    if (issue.code === "unavailable") formatErrors.push(`${issue.card} is unavailable in Standard (${issue.section}).`);
+  }
+  const illegal: string[] = [];
   const unverified = new Set(cardIssues.filter(issue => issue.code === "unverified").map(issue => issue.card)).size;
   const incomplete: string[] = format === "UNKNOWN" ? ["Choose a format to verify legality."] : unverified ? [`Legality unverified for ${unverified} card${unverified === 1 ? "" : "s"} without a catalog ${format} record.`] : [];
+  const deckWarnings = [...incomplete];
   const all = [...sections.main, ...sections.material, ...sections.sideboard];
   // Guo Jia's Fatestone plan can put regalia directly onto the field from Material
   // (Chosen Disciple), without materializing them through their printed element.
@@ -59,26 +79,33 @@ export function validateDeck(
   for (const [name, quantity] of totals) {
     const card = cardsByName.get(name);
     if (!card) {
+      warn(name, "Missing card data");
       incomplete.push(`${name}: card data unavailable, so legality cannot be checked.`);
       continue;
     }
-    const formatLimit = card.legality?.[format]?.limit;
+    const formatLimit = cardFormatLimit(card, format);
     const copyLimit = formatLimit ?? (format === "PANTHEON" ? 1 : 4);
     const label = format === "PANTHEON" ? "Pantheon" : "Standard";
-    if (format !== "UNKNOWN" && formatLimit !== 0 && quantity > copyLimit) illegal.push(`${name}: ${quantity} copies exceeds the ${copyLimit}-copy ${label} limit.`);
+    if (format !== "UNKNOWN" && formatLimit !== 0 && quantity > copyLimit) {
+      warn(name, `${quantity}/${copyLimit} copies`);
+      illegal.push(`${name}: ${quantity} copies exceeds the ${copyLimit}-copy ${label} limit.`);
+    }
     const materialFatestone = hasGuoJia && card.types.includes("REGALIA") && card.subtypes.includes("FATESTONE") &&
       sections.material.some(line => line.cardName === name && line.quantity > 0) &&
       ![...sections.main, ...sections.sideboard].some(line => line.cardName === name && line.quantity > 0);
     if (!materialFatestone && !card.types.includes("CHAMPION") && effectiveIdentityElements.size > 0 &&
         !isDeckElementCompatible(card, effectiveIdentityElements, activeMaterialCards)) {
+      warn(name, "Off-element");
       illegal.push(`${name} is outside the Champion/Spirit element identity.`);
     }
   }
 
+  const cardIllegalCount = illegal.length;
+  const cardIncompleteCount = incomplete.length;
   const mainTotal = sections.main.reduce((sum, line) => sum + line.quantity, 0);
   const materialTotal = sections.material.reduce((sum, line) => sum + line.quantity, 0);
   const sideboardTotal = sections.sideboard.reduce((sum, line) => sum + line.quantity, 0);
-  if (mainTotal < 60) incomplete.push(`Main deck needs ${60 - mainTotal} more card${60 - mainTotal === 1 ? "" : "s"} for ${format === "PANTHEON" ? "Pantheon" : "Standard"}.`);
+  if (mainTotal < MAIN_DECK_MINIMUM) incomplete.push(`Main deck needs ${MAIN_DECK_MINIMUM - mainTotal} more card${MAIN_DECK_MINIMUM - mainTotal === 1 ? "" : "s"} for ${format === "PANTHEON" ? "Pantheon" : "Standard"}.`);
   if (materialTotal > 12) illegal.push(`Material deck has ${materialTotal} cards; maximum supported is 12.`);
   // Sideboard is a 15-point budget, not a flat card cap: a Regalia/Champion (a Material-deck-type
   // card) costs 3 points instead of 1, so swapping one in for cheaper Main-deck-type tech costs
@@ -96,10 +123,14 @@ export function validateDeck(
   if (!materialCards.some((card) => card.types.includes("CHAMPION") && !card.subtypes.includes("SPIRIT"))) incomplete.push("Add the required Champion identity piece to the material deck.");
   if (!materialCards.some((card) => card.types.includes("CHAMPION") && card.subtypes.includes("SPIRIT"))) incomplete.push("Add a Spirit to the Material deck to complete the deck.");
 
+  const blockers = [...formatErrors, ...illegal];
   return {
     cardIssues,
-    status: illegal.length > 0 ? "Illegal" : incomplete.length > 0 ? "Incomplete" : "Legal",
-    reasons: illegal.length > 0 ? [...illegal, ...incomplete] : incomplete,
+    cardWarnings,
+    deckWarnings: [...illegal.slice(cardIllegalCount), ...deckWarnings, ...incomplete.slice(cardIncompleteCount)],
+    constructionErrors: illegal,
+    status: blockers.length > 0 ? "Illegal" : incomplete.length > 0 ? "Incomplete" : "Legal",
+    reasons: [...blockers, ...incomplete],
     unsupportedRules: [`Cards without a catalog ${format} record use a ${format === "PANTHEON" ? 1 : 4}-copy fallback limit`, "card-text deckbuilding exceptions", "event-specific registration and banlist timing", "gameplay/tournament readiness"],
   };
 }

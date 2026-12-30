@@ -185,3 +185,33 @@ export * from "./discoverySeo";
 export * from "./casellaCombat.js";
 
 export * from './jinFuelReport.js';
+export * from "./deckIdentity.js";
+
+export * from "./secretChampions.js";
+
+export * from './cardResults.js';
+export * from "./signatureCards.js";
+export * from "./matchEvidence.js";
+export * from "./gaoHistory.js";
+export * from "./personalTags.js";
+export * from "./tagDirectory.js";
+export * from "./cardDecay.js";
+export * from "./effectTemplate.js";
+export * from "./counterSimulation.js";
+export * from "./championCounters.js";
+export * from "./floatingMemory.js";
+export * from "./counterProfiles.js";
+export * from "./cardIntent.js";
+export { normalizedRules as normalizedCardRules, quantity as cardQuantityPattern, counter as championCounterPattern, resources as cardResourcesFromRules } from "./cardResources.js";
+export * from "./synergyReadiness.js";
+export * from "./glimpse.js";
+export { parseImbue, isEnabler, probabilityAtLeast, type Requirement as ImbueRequirement } from "./imbue.js";
+export { computeScavengeForecasts, computeDelugeForecasts, type ScavengeForecast, type DelugeForecast, type DelugeForecastPoint, type NamedLine as KeywordLine } from "./keywordForecast.js";
+export { keywordOdds, keywordSources, thresholdOdds, averagePayoff, type KeywordSource } from "./keywordOdds.js";
+export { dependencies as keywordDependencies, dependencyOdds, type Dependency as KeywordDependency } from "./dependencyOdds.js";
+export * from "./resourceOdds.js";
+export * from "./calculatorRegistry.js";
+export * from "./calculatorImpact.js";
+export * from "./resourceRanking.js";
+export * from "./resourceCalibration.js";
+export * from "./upcomingEvents.js";

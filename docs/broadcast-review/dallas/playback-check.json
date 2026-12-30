@@ -1,0 +1,154 @@
+{
+  "checkedOn": "2026-12-13",
+  "scope": "All published start links and play links were checked for upload and timestamp validity against the supplied transcripts. Public gameplay frames were inspected at the samples below.",
+  "sources": [
+    {
+      "videoId": "qg0EEHr1Lto",
+      "day": 1,
+      "durationSeconds": 42895.501,
+      "playCount": 152,
+      "probes": [
+        {
+          "requestedSeconds": 2772,
+          "playerSecondsOnOpen": 2772,
+          "observation": "Countern and thonky roll off with both spirits visible."
+        },
+        {
+          "requestedSeconds": 12855,
+          "playerSecondsOnOpen": 12855,
+          "observation": "BunnyPunchGaming versus Fruitcake, with Fractal of Rain featured."
+        },
+        {
+          "requestedSeconds": 17665,
+          "playerSecondsOnOpen": 17665,
+          "observation": "DuckHats has advanced to Alice, Distorted Queen."
+        },
+        {
+          "requestedSeconds": 42867,
+          "playerSecondsOnOpen": 42867,
+          "observation": "Guruthos versus ComradeCoheed in the final exchange of game 2."
+        }
+      ]
+    },
+    {
+      "videoId": "8ozHavZ3WYA",
+      "day": 2,
+      "durationSeconds": 42895.581,
+      "playCount": 154,
+      "probes": [
+        {
+          "requestedSeconds": 2368,
+          "playerSecondsOnOpen": 2368,
+          "observation": "The caster desk discusses Reciprocity before the Round 10 table appears."
+        },
+        {
+          "requestedSeconds": 2404,
+          "playerSecondsOnOpen": 2404,
+          "observation": "Round 10 starts with Jimmyle and Fallinbuu14 at the feature table."
+        },
+        {
+          "requestedSeconds": 2761,
+          "playerSecondsOnOpen": 2761.477,
+          "observation": "The Round 10 graphic shows Reciprocity behind Tactical Retreat."
+        },
+        {
+          "requestedSeconds": 25949,
+          "playerSecondsOnOpen": 25949,
+          "observation": "PuppetSoul responds with Frostbind against axis261."
+        },
+        {
+          "requestedSeconds": 34751,
+          "playerSecondsOnOpen": 34751,
+          "observation": "Superior and stevo7653 are at the semifinal table during the Lantern setup."
+        },
+        {
+          "requestedSeconds": 39581,
+          "playerSecondsOnOpen": 39581,
+          "observation": "Devouring Malice is featured during Parquer versus Superior."
+        },
+        {
+          "requestedSeconds": 42888,
+          "playerSecondsOnOpen": 42888,
+          "observation": "Grand final game 3 is still in progress near the end of the public replay."
+        }
+      ]
+    }
+  ],
+  "matchStartCorrection": {
+    "matchId": "ascent-dallas-2026-round10-fallinbuu14-jimmyle",
+    "previousSeconds": 2368,
+    "seconds": 2404
+  },
+  "corrections": [
+    {
+      "matchId": "ascent-dallas-2026-round3-bunnypunchgaming-fruitcake",
+      "gameNumber": 1,
+      "previousSeconds": 12849,
+      "seconds": 12855,
+      "evidence": "Fractal of Rain is called as it enters on the opening turn."
+    },
+    {
+      "matchId": "ascent-dallas-2026-round4-parquer-duckhats",
+      "gameNumber": 1,
+      "previousSeconds": 17647,
+      "seconds": 17665,
+      "evidence": "DuckHats advances to Alice, Distorted Queen after the opening plays."
+    },
+    {
+      "matchId": "ascent-dallas-2026-round11-superior-viewtifulkye",
+      "gameNumber": 3,
+      "previousSeconds": 9314,
+      "seconds": 9181,
+      "evidence": "Refracting Missile is played for two damage. The former cue discussed the play afterward."
+    },
+    {
+      "matchId": "ascent-dallas-2026-quarterfinal-axis261-puppetsoul",
+      "gameNumber": 2,
+      "previousSeconds": 26038,
+      "seconds": 25949,
+      "evidence": "Frostbind is played in response. The former cue showed the later concession."
+    },
+    {
+      "matchId": "ascent-dallas-2026-semifinal-superior-stevo7653",
+      "gameNumber": 2,
+      "previousSeconds": 34042,
+      "seconds": 34751,
+      "evidence": "The earlier cue is a sideboard discussion. Stevo materializes Nullifying Lantern during game 2."
+    },
+    {
+      "matchId": "ascent-dallas-2026-final-parquer-superior",
+      "gameNumber": 1,
+      "previousSeconds": 38232,
+      "seconds": 38261,
+      "evidence": "Parquer puts two cards on the bottom after the opening glimpse. The match link still starts at the introduction."
+    },
+    {
+      "matchId": "ascent-dallas-2026-final-parquer-superior",
+      "gameNumber": 1,
+      "previousSeconds": 38516,
+      "seconds": 38528,
+      "evidence": "Superior goes to Quicksilver Grail after the preceding graveyard discussion."
+    },
+    {
+      "matchId": "ascent-dallas-2026-final-parquer-superior",
+      "gameNumber": 1,
+      "previousSeconds": 39566,
+      "seconds": 39581,
+      "evidence": "Parquer brings out Devouring Malice for the closing sequence."
+    },
+    {
+      "matchId": "ascent-dallas-2026-final-parquer-superior",
+      "gameNumber": 3,
+      "previousSeconds": 42781,
+      "seconds": 42793,
+      "evidence": "Superior advances to level-three Guo Jia before the recovery and mill."
+    },
+    {
+      "matchId": "ascent-dallas-2026-round10-fallinbuu14-jimmyle",
+      "gameNumber": 1,
+      "previousSeconds": 2368,
+      "seconds": 2761,
+      "evidence": "39:28 is a hypothetical example from the caster desk. Jimmyle uses Reciprocity to make a token at 46:01."
+    }
+  ]
+}

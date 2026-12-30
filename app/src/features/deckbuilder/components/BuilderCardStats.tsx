@@ -1,3 +1,5 @@
+import { signedPercent } from "../../../lib/signedPercent";
+import { CardWinEstimate } from "./CardWinEstimate";
 import { useMemo, useState } from "react";
 import { useCardStatsByChampionData, useCardStatsData } from "../../archetypes/data";
 import { useDeckPriceByName } from "../../pricing/useDeckPriceByName";
@@ -44,14 +46,16 @@ export function useBuilderCardStats() {
     const price = prices.get(name) ?? b.priceByName.get(name) ?? globalStats.get(name)?.marketPrice;
     const trend = trends.get(name) ?? b.priceTrendByName.get(name);
     const community = communityStats.get(name) ?? b.communityInclusionByName?.get(name);
-    const simulator = b.simulatorResult.evidenceByName.get(name);
+    const estimate = b.simulatorResult.estimates.get(name);
+    const impact = b.simulatorResult.impacts.get(name);
     const decay = b.decaySignalByName?.get(name);
     const Evidence = collapsed ? "div" : "details";
     const content = <div className="my-2 space-y-1 text-xs text-ctp-subtext1" aria-label={`Statistics for ${name}`}>
+      {(estimate || impact) && <CardWinEstimate impact={impact} loaded={!!b.simulatorSummary} estimate={estimate} />}
       <p className="text-[11px] text-ctp-subtext0">{scopeLabel}</p>
       {stat ? <>
         <div className="flex flex-wrap justify-between gap-x-2"><span>Popularity</span><span className="tabular-nums">{population ? `${(stat.deckCount / population * 100).toFixed(1)}%` : `${stat.deckCount.toLocaleString()} decks`}</span></div>
-        <div className="flex flex-wrap justify-between gap-x-2"><span>Adj. win rate</span><span className="tabular-nums">{(stat.adjustedWinRate * 100).toFixed(1)}%</span></div>
+
         {population && <p className="text-ctp-subtext0">Seen in {stat.deckCount.toLocaleString()} decks</p>}
       </> : <p>{(championScope ? !champions : !global) ? "Statistics unavailable or loading." : "No tournament sample in this scope."}</p>}
       <Evidence onToggle={()=>setMoreRequested(true)}>{!collapsed && <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-1">More stats<DisclosureChevron /></summary>}<div className="space-y-2 pb-2">
@@ -61,8 +65,8 @@ export function useBuilderCardStats() {
         {stat && <p>Appearance counts include decks without reported outcomes; the win-rate sample can be smaller.</p>}
         {stat && <p>Unadjusted win rate: {(stat.avgWinRate * 100).toFixed(1)}%</p>}
         {community && <p>{b.championName} community: {(community.percentOfDecks * 100).toFixed(1)}% of decks</p>}
-        {decay && <p>Adoption change: {((decay.recentRate-decay.priorRate)*100).toFixed(1)} percentage points / 90 days</p>}
-        {simulator && <p>Simulator (all Champions): {simulator.games} games{simulator.winRate == null ? "" : ` · ${(simulator.winRate*100).toFixed(1)}% wins`}</p>}
+        {decay && <p>Adoption change: {signedPercent((decay.recentRate-decay.priorRate)*100)} / 90 days</p>}
+        {stat && <p>Adjusted tournament win rate · {(stat.adjustedWinRate * 100).toFixed(1)}%</p>}
       </div></Evidence>
     </div>;
     return collapsed ? <details className="group/card-stats" onToggle={event=>{if(event.currentTarget.open) setMoreRequested(true);}}><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm text-ctp-subtext1 focus-visible:outline-2 focus-visible:outline-ctp-blue">Card statistics<DisclosureChevron className="group-open/card-stats:rotate-180" /></summary>{content}</details> : content;

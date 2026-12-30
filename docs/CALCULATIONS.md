@@ -94,6 +94,8 @@ cases Elo does: pairings with no second side (byes), and team-format pairings (`
 team-name string, not a numeric player id, for those formats — no individual identity to attach a
 rivalry to).
 
+On player pages, win percentage is wins divided by all recorded matches, including ties in the denominator. Rivals use that percentage for display and sorting. The published rivals field `winRate` gives half credit for ties and remains unchanged for other consumers.
+
 ## Meta-wide per-card and per-keyword win-rate stats (`cardStats.ts`, `cardQuantityStats.ts`, `deckCompositionStats.ts`, `keywordStats.ts`)
 
 Four analysis modules sharing one shape: walk every event's decklists + standings, bucket by some
@@ -1134,19 +1136,26 @@ conditioning instead of ranking.
 
 ## Card-page win-rate synergy (`app/src/features/cards/useCardSynergy.ts`)
 
-A card's own detail page already had "Most used with" (`useCardCombination.ts` — ranked by raw
-co-occurrence count, split into Main/Material/Sideboard). This is a different question, asked
-directly by the user: not "what's commonly played alongside this card" but "does *also* running a
-given other card correlate with actually winning more" — a real win-rate interaction, not just
-popularity. Reuses `computeCardImpactEntries` a fourth time (general Card Impact, matchup Card
-Impact, Guided Deck Builder — see above), this time scoped globally: the population is simply every
-deck containing the page's card, with outcomes centered within each Champion population before the
-with/without calculation. This removes the most direct Champion/archetype baseline confound: a
-material Champion card should not rank merely because that Champion's decks win more overall.
-Candidates are every other card seen in the population, and only positive adjusted lift is shown.
-The card itself never appears in its own results without
-special-casing — every row in the population already contains it, so its "without" bucket is always
-empty and automatically fails the minimum-sample gate.
+Works With counts distinct deck sightings containing the viewed card and a partner in any
+section. Inclusion divides by all sightings of the viewed card, even when an outcome is missing.
+Most played sorts by this count. Each card has one row across all sections and interactions.
+
+By default, hide statistical candidates present in at least 20% of indexed decks and all Champion
+cards (including Spirits). Also hide a partner when at least 90% of its shared sightings come
+from Champions for which it appears in at least 90% of all lists (minimum 20 lists per Champion).
+Unknown Champions do not contribute to this threshold. Show staples restores these candidates.
+Explicit interactions remain eligible throughout. Filtering never changes the deck population.
+
+For win-rate lift, join outcomes by deckId. Within the viewed card's population subtract each
+Champion's mean deck win rate and add the population mean. Use the standard Card Impact difference
+of means with and without the partner, each shrunk toward the population mean with weight 10.
+Require at least five observations on each side. The lift view shows the top 15 positive
+associations after filtering. The detailed averages precede shrinkage.
+
+Recommended orders observed interactions first, then positive lifts, other partners with at
+least five shared decks, and unobserved interactions. Break ties by shared decks then name.
+Interactions includes directional rules-text matches regardless of deck counts. Compare opens
+the individual card statistics table, which uses its own Main and Material population.
 
 ## Same effect shape (`app/src/lib/cardSimilarity.ts`, `useSimilarCards.ts`)
 
@@ -1200,22 +1209,73 @@ genuinely new effect template (not just a token/tribal/named-reference relations
 look. The card detail page shows these as a separate "Same core effect" tier beneath exact-template
 matches, so the broader comparison is visible without presenting it as identical rules text.
 
-**Layered card-page discovery**: the card page presents these relationships as three explicitly
-different filters. **Text** is the existing full-template plus type/subtype match. **Mechanic** is
-the existing identical core-effect match after a conditional bonus is removed. **Concept** is a
-broader discovery aid based only on explicit phrases in printed effect text (currently draw,
-damage, recover, banish, negate, glimpse, memory, graveyard, token creation, adding counters, cost
-reduction, materialize, power increases, and protection). A concept result normally needs two
-shared concepts; a card with only one detected concept may match another card of the same broad
-card type. Exact and core matches are removed from this tier. Concept matches are therefore leads
-to read, not claims that cards are functionally interchangeable, and the UI says so directly.
+**Similar Cards** shows disjoint text, core effect and mechanic results. The mechanic tier
+requires a shared input or trigger plus a shared outcome in a linked clause. For example,
+Planted Explosive matches Radiating Assault (Prepare changes damage), then Luminous Quartz
+(counter removal pays for damage), then traps spending preparation for free activation.
+A damage spell alone does not match. The parser covers selected printed patterns only
+(see `app/src/lib/cardMechanics.ts`). Budget replacement role search retains its separate
+broader concept matching.
+
+The mechanic tier also links named self-costs, additional and optional payments, timing
+windows, Imbue, Brew and activated or triggered abilities to a recognized payoff. Standalone
+prevention, removal, retrieval, return and negate effects require a supported target or zone.
+Token names, counter types and destinations stay distinct. Quoted abilities and parenthetical
+reminders are excluded, except for numeric costs. A simple On Enter draw is suppressed when
+another recognized ability is present. Draw into memory, draw and discard, and Spirit opening
+draws have separate keys.
+
+**Conditional effects.** The parser retains thresholds such as Level 3+, the resource being
+spent and its location. It compares different amounts of the same optional payment, such as
+removing eight or ten quest counters from the Champion to wake and transform a Fatestone.
+Equestrian, Harmonize, Deluge and Cardistry link their printed conditions to specific outcomes.
+Starcalling and Ephemerate require a recognized payoff. An entry trigger with a recognized
+nested condition cannot also match an unconditional entry draw.
+
+**Choices and tables.** Ordered resolution tables require the same table type, row label and
+outcome. For example, the second Cascade step cannot match the first step or a dice result.
+For a choice menu, each unordered pair of distinct recognized options forms a key. A level
+restriction is part of the option. Cerulean Decree and Freezing Gambit share negation and
+power reduction, even though their choice counts and other restrictions differ. One shared
+option alone is insufficient. Individual bullets are excluded from the standalone matcher.
+The parser records a supported payoff per clause or branch. Nested costs, additional sentences
+and unsupported wording can still be missed.
+
+**Functional fallback.** When the mechanic parser returns no pattern, `cardFunctions.ts`
+looks for a specific shared function. The card page displays the matching input and payoff
+in the existing Mechanic list, after excluding text and core matches. Cards that already
+have a pattern keep their original interpretation, even if it currently has no peers.
+Budget role matching and Works With do not use the fallback.
+
+- Protection separates preventing the entire next hit, leaving one damage, and preventing
+  a fixed amount. Wake-up restrictions distinguish a target unit from multiple allies.
+- Ally Link requires the same attachment restriction and stat package. Automaton-only
+  attachments stay separate. Additional abilities can still differ.
+- Kindle damage keeps the target category. Boons require the same acquisition effect.
+  Moving your champion to distant is distinct from checking whether it is already distant.
+- Draw/discard exchanges keep their order and amounts. Graveyard transfers keep the
+  destination and card restriction. Floating Memory payments retain the resulting benefit.
+- Discounts, board requirements, optional payments and scaling effects need the specific
+  condition or counted resource and its payoff. Variable payments match the adjacent
+  “this way” clause only. A shared discount, keyword or damage effect alone is insufficient.
+
+Run `node --import tsx scripts/audit-card-mechanics.mjs` from the repository root to measure
+coverage on the published catalog. Add `--unrecognized` to review remaining rules text.
+Recognized counts cards with a parsed pattern, including singletons. Matched counts cards with
+at least one mechanic recommendation after template and core exclusions. Recommendations
+counts directed results across all card pages. These counts measure coverage, not accuracy.
 
 ## Intent cards (`app/src/lib/cardIntent.ts`, `useIntentCards.ts`)
 
-A different relationship than "same effect shape": not near-identical cards, but cards **designed
-to work together** — one card produces a resource/condition, another's text explicitly consumes or
-cares about that same thing. Three detection tracks, all validated against the real card corpus
-before building (2,495 cards, `pipeline/.cache/cards.json`):
+Works With also detects directional interactions. A card putting a named counter on your
+Champion enables cards removing that counter from your Champion. Prepare spends preparation
+counters, including where the reminder is omitted. Merely spending the same resource does not
+create a producer relationship. The same direction applies to activating Melody actions for
+Harmonize, Glimpse for Starcalling, creating omens, and supplying static on controlled objects,
+sheen on Fractured Memories or haunt on Phantasmagoria. A placement on an unrelated target
+does not supply those location-specific costs. These signals include optional modes and
+conditional sources, so they describe possibilities rather than guaranteed plays.
+Other tracks include named references, Empower and the following.
 
 - **Named token economies**: `extractProducedTokens` case-insensitively matches `**Summon**`
   followed by a fixed or open quantity (`a`/`an`/N, number words, `any number of`, or `that many`)
@@ -2201,6 +2261,8 @@ every other per-deck stat).
 
 ### Direct-damage forecast
 
+The homepage uses the first-player forecast for the three newest tournament lists with distinct champions, ordered by event date, placement, then deck ID. It rotates among complete lists with positive expected upper damage at any checkpoint. Rotation advances at midnight UTC, counted from the newest event’s UTC date so repeated publications of the same results keep the same order. If none qualify, the newest deck remains visible without a forecast.
+
 Deck pages supplement Aggro with an experimental, non-scoring **Direct damage forecast** at 7, 10,
 15, and 20 cards seen. It uses an exact multivariate hypergeometric distribution over the shuffled
 Main Deck: each distinct fixed champion-damage value is a category, non-damage cards are a zero
@@ -2350,13 +2412,28 @@ its Fast Activation class bonus does not gate the counter. Future entrants are n
 
 **Forese deployment.** `shared/src/foreseForecast.ts` separately models the first use of Forese,
 Fervid Cantor at 7/10/15/20 cards seen. Targets are non-advanced-element Resonator Allies with a
-printed reserve cost ≤3. Main only, using the actual listed deck size, is partitioned into disjoint
+printed reserve cost ≤3. Forese herself is always excluded by name. Without supported setup
+effects, the exact calculation partitions the listed Main deck into disjoint
 Forese copies F, Melody/Harmony copies S, targets T and other cards O. For each possible drawn
 composition (f,s,t,o) totaling n, weight is C(F,f)C(S,s)C(T,t)C(O,o)/C(N,n).
 Access sums weights with f≥1 and s≥1. Deployment sums those same weights multiplied by
 1−C(N−n−(T−t), min(5,N−n))/C(N−n,min(5,N−n)); an empty remaining deck has zero hit chance.
 Thus targets already drawn cannot also be scavenged. Missing catalog entries or overlapping
 categories disable the forecast instead of silently treating them as misses.
+
+With supported setup effects, the dedicated forecast uses 8,192 seeded shuffles. Combat uses
+the same setup policy on its own samples. The checkpoint counts initial draws. Before the
+first activation, resolve available non-song Actions with fixed draw-only text (including
+unconditional prefixes before bracketed bonuses) and no discard. Hand draws can supply
+another action or combo piece. Memory draws only deplete the library. A fixed Glimpse
+immediately followed by such a draw places misses ahead of targets for that draw.
+
+Assume Allen, Beast Beckoner in Material enters once at the checkpoint after those draws.
+Glimpse 3 puts a visible song first for Allen to take, keeps targets on top and bottoms
+misses in reveal order. If all three go to the bottom, Allen checks the new top.
+Then resolve standalone fixed Glimpse Actions, keeping targets and bottoming misses.
+Scavenge checks the resulting top five before the triggering song resolves. This scenario
+omits conditional draws, variable Glimpse, other compound effects and earlier turn sequencing.
 
 This measures access plus an eligible first Scavenge hit, conditional on being able to put Forese
 in play awake and activate a song. Forese rests for the ability, the chosen ally goes onto the
@@ -3116,21 +3193,56 @@ source where `pillarBias`, the community nudge, and the decay penalty combine in
 Not available for Pantheon (no Standard tournament dataset to rank against — Pantheon always
 resolves to Community, same as it always has).
 
-### Simulator source — experimental (`app/src/features/deckbuilder/useSimulatorSuggestedBuild.ts`)
+### Card win estimates in Suggested cards
 
-Simulator telemetry is exposed as a third Standard deck-builder source, but deliberately does not
-pretend to be a complete deck population. The published summary currently contains anonymous,
-sample-gated per-card activity and win rate, not submitted decklists or Champion-to-card membership;
-its `cardId` may also remain a Clarent/TCGEngine-internal identifier. A simulator-only legal build
-therefore cannot be derived honestly from the available grain.
+The Standard builder, decklists and card grids pool completed match outcomes
+from Omnidex, GAO and Clarent. Each eligible match counts once per card,
+regardless of copies or games in the series. Use main and material only.
 
-The experimental mode uses the selected Champion's blended-community build as its disclosed legal
-shell. Simulator card rows that resolve to a catalog UUID or slug reorder cards already supported by
-that shell; unresolved internal IDs are ignored. Ranking uses a neutral ten-game prior around 50%
-before game count and draw/activation activity break ties. It never fabricates Card Impact,
-with-versus-without removal advice, quantity optimization, or Champion-scoped simulator claims. The
-UI always shows total recorded games, the number of catalog-resolved qualifying cards, and a warning
-that an empty simulator sample leaves the community shell unchanged.
+- Omnidex uses completed two-player round pairings linked to registered lists
+  by event and player. Skip byes, unavailable rounds, duplicate pairings, team
+  events and malformed results. Only known lists supply observations.
+- Each simulator uses source-scoped registered matches with unique submission
+  and match IDs. Resolve print IDs and slugs before counting. Publish a card
+  after five Standard matches per simulator. Never substitute all-format
+  deck totals, standings rates or game telemetry. Older summaries may lack
+  these records. Independent sources do not share a cross-service match ID.
+
+### Card performance in decklists
+
+The **Card impact and estimated win rate** display setting applies to lists,
+rows and grids. Expand **How it’s calculated** or **Why this card?** to see the
+tournament and combined simulator counts. The all-champion estimate is
+
+    (5 + wins + 0.5 × (draws + shared-card matches)) / (10 + matches)
+
+A card registered on both sides earns one neutral half point, including when
+the match is drawn. The four outcome categories (win, loss, draw, shared) are
+disjoint. Pool counts before adding five wins and five losses once. With no
+evidence, show a 50% baseline after both datasets load. For example, the
+December 17 Omnidex snapshot for Dungeon Guide has 38,724 wins, 7,640 draws
+and 53,641 shared-card matches across 136,480 pairings, giving 50.8%.
+
+### Card impact in Suggested cards
+
+Compare registrations for the same champion and canonical Spirit, excluding
+known champion mirrors. When filtering by archetype, include only Omnidex
+registrations in that build. The simulator exports have no matching build ID.
+For each card, the Worker publishes a comparison only when both groups have
+at least five matches. Missing buckets never count as evidence of absence.
+
+Pool the matches with the card separately from those without it. Each group
+needs five matches. Compute (5 + wins + 0.5 × draws) / (10 + matches) once in
+each group. Impact is 50 plus the difference in percentage points (with minus
+without), bounded to 0–100. With 40 matches per group, 24 wins versus 20
+scores 58. This measures association and does not establish causation.
+
+Recommendation order respects legality, exclusions, selected candidate sources and
+collection preferences. Within an ownership tier, rank by impact, then estimated
+win rate, then the existing popularity ranking. A missing impact shows a dash
+and ranks at neutral 50. Missing win evidence ranks at the 50% baseline.
+The “Why this card?” comparison shows match points and sample sizes.
+Explicit catalog sorts remain available. Pantheon keeps its community ranking.
 
 ## Guo Jia Material Fatestones (`app/src/features/deckbuilder/validateDeck.ts`)
 
@@ -3498,7 +3610,15 @@ Estimated USD value sums each physical inventory row's owned quantity × market 
 
 Collection ownership remains authoritative. Binder listings express intent and do not reserve copies; accepted, sent and disputed trades reserve physical copies from their accepted revision. Disputes retain reservations until resolved. Deck assignments, outstanding loans and trade reservations share pooled physical ownership; proxies never increase trade capacity. Available public listings are capped deterministically by free pooled copies and by their exact printing (or unspecified inventory) pool. Adding a listing subtracts existing listings as well as deck assignments and loans, avoiding double-listing the same capacity. Playset extras subtract the collection playset target and existing listings, then cap against listable copies.
 
-The collection review reads saved inventory, requires explicit quantities/printings and an explicit add action, and states whether the binder is public. It never publishes a private binder automatically. Partial saves retain completed rows so retries add only remaining rows. Wanted cards are independent of ownership and default to any printing.
+Each event selection references a general listing. Its visible quantity is `min(event cap, max(0, effective listing quantity − reserved quantity))`. The effective listing includes reserved copies. Subtract them once before applying the cap. Wanted listings have no reservations. Zero quantities are hidden while the owner’s selection remains saved. The same copy can be shown at multiple events because only an accepted trade consumes availability. Cancellation restores it everywhere, subject to current ownership, loans, assignments and other reservations.
+
+Event matching runs independently in each direction for each pair of published binders. The two sides of the matching graph are the offering trader’s available lines and the other trader’s wants. Capacities are the event quantities above. An edge requires the same card UUID, the specified finish if any, and the specified printing unless alternatives are accepted. Maximum flow assigns each copy once per comparison and allows a flexible want to use another printing when necessary. The displayed quantity is the flow through that available listing. Each direction with positive flow counts toward mutuality. Rank mutual pairs first, then more distinct card UUIDs across both directions, then ascending binder ID. Results are independent suggestions across traders. Sending a proposal does not reserve copies.
+
+The collection review reads saved inventory, requires explicit quantities/printings and an explicit add action, and states whether the binder is public. It never publishes a private binder automatically. Partial saves retain completed rows so retries add only remaining rows. Wanted cards are independent of ownership. An explicit printing creates an exact want. Existing listing preferences are retained.
+
+Shortcuts use target totals per card, kind, printing and finish. A general target at or below the existing quantity is skipped. For an event target above the saved cap, the new general quantity is `max(previous, event target + reserved)`. Existing unreserved copies are reused first. The saved event cap equals the target. Each row checks the reviewed quantities and visibility, then commits the general listing, optional event entry and retry receipt in one batch. Zero skips a row. Reductions belong in My binder.
+
+Private outcomes are separate from trade status and all quantity calculations. Formal responses are keyed by participant and trade. In-person exchanges use a new reference for each exchange with a published binder. Editing a response keeps its reference.
 
 Account migration `0024_trade_allocations.sql` must be applied before deploying this integration. Database triggers check accepted reservations atomically against ownership, loans and deck assignments, protect reserved binder identity/quantity, and reject conflicting inventory reductions. Optimistic trade status/revision checks prevent stale counteroffers from releasing accepted reservations. Completion retains the existing transactional inventory transfer and idempotent receipt behavior.
 
@@ -5765,7 +5885,8 @@ The pipeline publishes `analysis/budget-decks.json`; `pipeline/scripts/rebuild-b
 rebuilds just this artifact and its manifest entry from published local inputs.
 
 - Scope: completed Standard events in the last 180 days, measured against generation time.
-  The UI defaults to 90 days and offers 30/90/180, measured against the current time. Future,
+  Budget Picks defaults to all available seasons. A selected Omnidex season filters registrations
+  before grouping, ranking and price selection. Older seasons can have partial coverage. Future,
   invalid and out-of-window dates are excluded. Catalog-resolved cards, a known champion,
   at least 60 Main cards, 1–12 Material cards, supported catalog copy limits and at most 15
   sideboard points are required. Unknown legality and banned cards are excluded. These are
@@ -6943,6 +7064,7 @@ Reviewed source contracts (catalog snapshots in `defense-contracts.json`):
 
 | Card | Paid response |
 | --- | --- |
+| Searing Rebuke | Reserve 2, Fire access. Prevent the next three champion damage. |
 | Veiling Breeze | Reserve 1, Wind access; reveal actual Wind cards in memory after its payment. Each paid copy grants a turn-long per-event reduction. The source itself is excluded; Wind deck composition never substitutes for memory. |
 | Crystallized Destiny | Reserve 3; one whole next event per paid copy, scheduled on separate events. No Fatestone/Fatebound objects exist in these supported trajectories, so no discount is claimed. The opponent activation tax is not valued. |
 | Aenean Ward | Reserve 1; a finite two-damage shield on the champion. No class/level restriction on prevention itself. |
@@ -7462,6 +7584,818 @@ not the event median. Thin lines retain the actual minimum and maximum, not Tuke
 whiskers. Identical quartiles render a narrow band. If quartiles themselves span
 0–100%, that spread remains visible; no observations are trimmed or suppressed.
 
+### GAO registered cards
+
+Each completed match contributes one deck per seat. Count a card once per seat across main and material, regardless of copies. Publish only cards in at least five distinct matches from that source. Deck share divides appearances by all submitted decks for the source. Match win rate divides winning appearances by appearances, including draws in the denominator. A mirror contributes two appearances and at most one win. These results measure deck performance and do not establish whether the card was played.
+
+### Simulator first player and opponent records
+
+Compare GAO submitted games with known first seat and Clarent game telemetry separately. Divide first-player wins by reported games and use a 95% Wilson interval (z = 1.96). The interval assumes independent games. Repeated players, draws and differences in game populations limit interpretation. The 50% marker is a reference, not a causal estimate. Average turns uses games reporting length.
+
+For a selected Clarent champion, combine both seat orders by opponent. Show wins and losses from the selected seat and divide wins by games from five games onward. Mirrors count once toward games and have no directional record.
+
+### GAO champion records
+
+Process each registered seat once, resolving main and material card UUIDs, slugs and
+edition aliases against the bundled catalog. An unknown or ambiguous ID in either section
+makes the seat unresolved. Group non-Spirit material champions by canonical name before
+the comma, combining levels. Zero lines are unresolved. More than one distinct line counts
+as multi-champion. Neither group receives a forced identity. These are registrations,
+not observations of which levels were played.
+
+Deck share includes both seats of a mirror and divides by all submitted GAO decks.
+Report mirrors once per match and exclude them from directional results. Overall records
+include identified seats facing unidentified opponents. Opponent rows require two identified
+lines. Match win rate divides wins by matches including draws. For known first seats, count
+individual game wins by play order. Average turns uses only games reporting turns.
+Every performance breakdown requires five distinct matches, including game-based measures.
+Subthreshold game samples are represented by zero published games and shown as a dash.
+
+Element combinations group the two most frequent non-NORM elements by copies across main
+and material, falling back to NORM. Reviewed archetype cores require all named cards of
+a reviewed core or alternate core for that champion. Cores can overlap. Card inclusion
+divides registrations with that card by the champion's non-mirror matches. Combine copies
+across main and material. Quantity suggestions compare the unique most frequent count with
+other observed counts using the existing eight-match minimum per count, non-overlapping
+95% Wilson intervals and Standard copy cap. Associations can reflect different builds,
+formats and opponents. No tournament records enter these comparisons.
+### Secret Champion cohorts
+
+Lu Bu and Triskit use `analysis/secret-champions.json` and their champion deck partitions. A qualifying event/player decklist contributes to one Secret Champion cohort as well as its registered champion's existing cohort. Lu Bu requires a positive main-deck count and a Diao Chan card in material. Triskit requires a positive main-deck count. If both qualify, the deck goes to Lu Bu. The regular archetype, metagame, and battle datasets retain registered champion identities.
+
+Secret Champion pages use the standard champion card, Spirit, season, matchup, and package calculations on the qualifying population. The season weighted-share denominator counts the registered-champion population once. Matchup results use published pairings where both deck identities are known and the standard minimum sample applies. Exact builds group main and material lists and rank by distinct players. Similarity reuses recorded deck similarities for qualifying lists. These results measure decks and matches associated with those lists. Match records do not establish whether an in-game conversion occurred.
+
+## Deck card results
+
+The initial card result covers Seething Intercession in a Jin lineage with Spirit of Fire.
+It uses 512 deterministic Jin engine samples over five turns, going first with seven cards,
+no mulligan and no opposing interaction. The engine prioritizes its reviewed discard and
+level-up plays while prioritizing one copy of the selected card during payments and discards.
+Unreviewed plays and material utilities are omitted. The selected card is observed from hand
+without resolving its effect, so the forecast measures access, not the cards subsequently
+played from banishment. Widen coverage by reviewing the activation rules and sequencing
+policy for each additional target.
+
+Drawn and playable are cumulative over legal Main phase windows. First playable is
+counted once per sample. Each turn's influence distribution takes the first eligible
+window that turn in each sample where one exists, before the selected card leaves hand.
+Reserve excludes the selected card. The Jin Bonus threshold uses influence after that
+card leaves hand, because paying reserve moves cards to memory and preserves influence.
+Level distributions and engine usage are through the selected turn. Blocker percentages
+use the samples that have drawn the target but have yet to find any eligible window.
+The model uses physical graveyard copies for Floating Memory payments, and Dungeon Guide
+uses two random memory cards for its separate level-up effect. The regression deck is the
+committed event 56404 entry for player 24614.
+
+For other main-deck cards, Card Results shows the exact probability of drawing at
+least one copy without replacement. It uses the selected deck's main-deck size
+and copy count, the starting Spirit's printed opening draw when available (seven
+cards by default), and normal draws going first. Extra draws and mulligans are
+excluded. These odds do not estimate whether the card can be played. Material,
+Sideboard, and Song cards are excluded from normal main-deck draw odds.
+
+Advanced and Exalted main-deck cards with a printed reserve cost also have a
+general sequencing estimate. It selects a contiguous printed champion route
+that enables the selected card's element when one is available. It uses the
+starting Spirit's fixed draw and tracks physical hand, memory, and graveyard
+zones. Reviewed setup effects, fixed draw/discard Actions, and simple Allies
+fund materialization. Dungeon Guide advances the chosen route by spending
+random memory cards, and modeled Floating Memory can pay materialization costs
+from the graveyard. Ambiguous opening Spirits and non-fixed opening draws fall
+back to baseline draw odds. Changing the selected card can change the route and
+which copy is retained in hand.
+
+General results require the card in hand, elemental eligibility, and enough
+reserve at the same window. Recognized standalone reserve clauses include
+Efficiency, fixed discounts, and discounts per damage counter. Printed class,
+champion, level, and damage requirements apply to the simulated state at that
+window. Printed elemental bypasses with reserve surcharges, such as
+Lightning’s Premonition and Flourishing Restoration, are evaluated as
+alternative access. Other discounts, additional costs, targeting, alternate
+activation zones, and opponent interaction remain outside this policy.
+Seething Intercession retains its reviewed Jin sequence.
+
+The reserve and influence curves show the median and 10th–90th percentile at
+the first modeled Main phase window of each turn. Reserve counts hand cards
+after holding one back for the selected card, and influence counts hand plus
+memory. The affordability curve measures the share of those windows that can
+cover the modeled reserve cost, independently of draw and element access. When a printed modifier is recognized, the table also displays the required reserve distribution.
+
+Card Results reports the share of sequences in which each tracked Guide has
+affected play by the selected turn. Academy Guide counts when its discount is
+used in a successful champion materialization. Liminal Guide counts when it
+returns from the graveyard on a level-up. Dungeon Guide and Flagrant Guide
+count successful level-ups. Flagrant Guide's unpreventable self-damage uses the
+incoming champion's base level, and the policy takes the line only if that
+champion can survive it through the end phase.
+
+Heavenly Guide's optional opposing-lineage assumption is stored in the result
+URL. It allows the trigger whenever the player has level 2+ and can advance.
+The scenario assumes the opponent already has a non-Spirit champion with an
+unplayed card on top of its lineage at the moment of entry. Baseline results
+leave this assumption off. Ovation Guide and Morgan, Soul Guide are listed
+when present. Their opponent-choice and glimpse or combat effects are outside
+the sequence model.
+
+For Water routes that include Lacunarity Guide, the policy plays a reviewed set
+of Fractal phantasias at printed reserve. Awake Fractals with Reservable
+contribute one reserve each and rest when used. Hindered Fractals enter rested
+and wake on the following turn. Fractal objects contribute to reserve but not
+to influence. If a champion materialization cannot be paid from memory and
+Floating Memory, a fielded Lacunarity Guide may pay by sacrificing two distinct
+Fractals from the field. The simulation records the payment and removes both
+objects before proceeding so they cannot fund another level or reserve payment.
+The policy preserves Fractals when ordinary materialization is affordable,
+and omits token creation, opponent interference, and optional Fractal abilities.
+
+Card Results can observe alternate activation windows for two reviewed effects.
+Seething Intercession banishes three physical cards from the next draws and
+grants permission to activate those copies while they remain banished. The
+estimate checks the additional two unpreventable champion damage and applies
+the Jin Bonus discount in the turn that qualifies. Avatar of Harmonia grants
+same-turn activation from memory to Harmony and Melody cards and discounts the
+next three Harmony or Melody activations. Modeled support activations consume
+those discounts. Alternate-zone payments use the full hand for reserve because
+the selected card is outside the hand. A simulated banishment is access, not
+a draw. The modal reports the chance of a qualifying window from each modeled
+zone separately. The policy observes the selected play's costs without
+resolving its effects or spending those resources on the selected play.
+
+Card Results also models Channeling Stone, Focusing Gem, Horn of Beastcalling,
+Slime Nexus, and Gearstride Gloves when their Material list and selected target
+allow them. The policy prioritizes champion advancement, then pays printed
+memory costs for one eligible Regalia on a spare materialization, starting on
+turn two. Payment uses eligible Floating Memory before cards in memory. Focusing
+Gem becomes ready on a later turn because it enters rested. The model holds
+each eligible reduction for the selected activation, applies target and class
+requirements, and floors reserve at zero. The modal reports how often each
+Regalia is ready at the first Main phase window. It assumes no opponent removal
+and does not optimize which turn to materialize a Regalia.
+
+### Player art tags
+
+The Cards tab ranks the six most frequent community tags outside the Gameplay category by copies across the filtered public lists in the selected section. Omnidex omits editions, so each card uses its lowest-rarity printing with eligible tags, breaking ties in catalog order. This can favor tagged variants and cannot establish which artwork a player chose. Each tag gets the full copy count once per card. Bars show shares of tagged copies and can sum above 100%. Coverage includes unmatched and untagged copies in the denominator.
+
+### Player overview highlights and linked art
+
+Highlights use Standard across all champions. Signature cards show the three largest qualifying main-deck inclusion differences in percentage points against other players over the latest 90 days. Art tags cover all recorded Standard main-deck copies with the same estimated edition selection as the full report. All-time card rankings sort by lowest rank, highest score, then card name.
+
+Linked art tags count matching printings carrying both tags after gallery filters. Gameplay labels are excluded. A circular thumbnail represents a tagged printing from the catalog, preferring a card named for the subject and fewer competing tags. The thumbnail is independent of the player's estimated printing.
+## Card usage decay and performance
+
+Card Stats → Decay, the Decks tab of a card, Deck Stats → Compare and the editor's Card decay
+action read `analysis/card-decay.json`. This report is independent of the older "Potential meta
+gaps" heuristic and its balanced-build ranking adjustment. No new decay score changes projected
+win rates or edits a deck.
+
+### Population and time
+
+Use the latest UTC Standard event day with a recorded result as day 0. Compare days 179–90
+before that date against days 89–0, inclusive. The six chart points cover non-overlapping
+30-day blocks on this same calendar. Season and set labels indicate boundaries within each
+block. There is no imputation for periods with no decks.
+
+Join published, nonempty main decks to Standard results by deck ID. Require a recorded match.
+Each deck contributes once per group. Main and Material have separate comparisons. Sum
+duplicate quantities within each section. Sideboards are excluded from decay analysis.
+Exclude Champion cards, unknown cards, current Standard bans and cards whose known earliest
+release falls after the start of the baseline. A newly released alternative can appear in a
+swap comparison. Current legality cannot reconstruct all historic ban intervals.
+
+Groups cover all Champions, individual Champions, Champion with canonical Spirit, and named
+archetype membership. The default deck view prefers a known build, then Champion with Spirit,
+then Champion, then all. The selector names the active group. At least 30 decks in each window
+and five prior appearances are required. Usage is deck inclusion, regardless of copy count.
+Copies are the average among lists that include the card. These records cannot establish
+whether a player drew, played or boarded in a card.
+
+### Calculations and interpretation
+
+- Absolute decline is prior usage minus recent usage. The UI displays signed usage change
+  in percentage points. Relative decay is one minus recent usage divided by prior usage.
+  Negative values indicate growth. The decline bands begin at 10%, 25%, 50% and 75%.
+  Short-term velocity is the change in inclusion across the final two 30-day blocks.
+- Each deck's event win rate counts ties as half wins. Shrink both group means toward their
+  pooled mean using the same weight, n / (n + 10), where n is the smaller group. This preserves
+  zero impact when raw means are equal. Impact is adjusted mean with minus adjusted mean without.
+  Each group needs ten observations. Change is recent minus prior impact if both exist.
+- For sample size n, win-rate sum S and sum of squares Q, estimate mean variance as
+  `(Q + 1 − (S + 1)² / (n + 2)) / (n × (n + 1))`. Adding one zero and one one regularizes
+  constant samples. Multiply the square root of the summed mean variances by 1.96 and the
+  same comparison weight used for impact. This is an approximate screening margin. It assumes independent decks
+  and does not correct for multiple comparisons, repeat pilots, card packages or matchups.
+- Directional labels require absolute current impact above the margin. Improving means a
+  positive impact change. Rank declining cards by relative decay × absolute impact in points
+  × max(0, 1 − margin / absolute impact), with zero weight for unavailable or zero impact.
+  Review prioritizes negative signals and hidden gems prioritize positive signals.
+- Consider alternatives rising at least five points with ten recent decks in the same section.
+  Prefer the largest rise among matching effect templates, then among identical type, element
+  and cost profiles. Compare neither, original only, alternative only and both separately,
+  suppressing rates below ten decks and using a shared weight based on the smallest qualifying
+  group. Profile matches do not establish strategic
+  equivalence, legal fit in an individual list or an actual swap.
+
+### Forecast audit
+
+Run `npm run audit:card-decay --workspace=pipeline` against published data. Six consecutive
+90-day target periods each use the preceding 180 days for features. Fit on earlier target
+periods and evaluate the final three in sequence. The baseline uses historical Champion and
+pilot performance and mean within-Champion lift of main and material cards. The second
+logistic regression adds decay, its interaction with lift, impact change, short-term velocity
+and copy change. Current taxonomy and legality are omitted to avoid future information.
+Metrics weight matches, split ties equally and measure calibration in ten probability bins.
+
+| Period ending | Decks | Brier, baseline → decay | Log loss | Calibration error |
+| --- | ---: | --- | --- | --- |
+| 2026-06-23 | 9,115 | .242785 → .243181 | .678673 → .679522 | .020400 → .021466 |
+| 2026-09-21 | 3,152 | .243824 → .243775 | .681022 → .680924 | .020008 → .019141 |
+| 2026-12-20 | 5,237 | .243346 → .243365 | .679693 → .679732 | .013655 → .012769 |
+
+Lower is better. Results are mixed. Reassess on future held-out periods before changing forecasts.
+
+## Grand Archive Rewind
+
+`scripts/build-rewind.mjs` runs before app development and production builds.
+It groups completed individual Omnidex events by the UTC calendar year of the
+event, through the index snapshot. Attendance counts distinct roster entries
+per event, including players without a recorded match. Attendance rank is the
+percentage of players with at least as many events, rounded up (ties included).
+Best finish uses the lowest positive final placement, then the larger field.
+
+Matches use `competitionMatches` in event date, event ID and published round
+order. Streaks span events and end at a recorded loss or draw. Percentage won
+is wins divided by all recorded matches including draws. A rival requires two
+meetings. Ties favor the first opponent encountered.
+
+Champion counts use deck popularity identities with unambiguous metadata as
+fallback. Elements use public metadata or level-zero material champions.
+Signature cards count appearances in visible main decks, once per list.
+Exclude cards present in at least 10% of that year's visible main decks
+or at least 25% of lists for any champion the player registered that year
+(minimum five published lists per champion). Omit the slide if none qualify.
+Equal counts use alphabetical order. Champion popularity uses the year's
+known champion registrations across formats.
+
+An Omnidex twin shares the player's top champion that year. Rank other players
+by champion set intersection over union (40%), smaller divided by larger event
+count (30%), same known leading element (20%), and one minus the absolute gap
+in win fractions (10%, zero points if either has no matches). Lower ID breaks
+ties. Matches need not be mutual. Skip the slide if there is no candidate.
+
+Twin similarity rounds the weighted score to a percentage. Shared signature
+picks must occur in both players’ filtered lists and be a signature for at
+least one of them. Meetings use only the selected season.
+
+Compare only consecutive calendar years with records. Win rates count draws
+in the denominator. Rank opposing champions with three or more recorded
+matches by win fraction, breaking ties by sample size then encounter order.
+Show the pair only when the rates differ. Rarest picks use the same staple
+exclusions as signatures, ordered by fewest published main decks that year,
+then most personal appearances and alphabetical name. Show every tie for the rarest pick and every other
+choice below 1% usage. These are deck frequencies, not print rarities.
+
+Show a rival whenever there are repeated meetings. Choose one additional highlight below four events, otherwise up to two. Wins at events
+take priority, followed by high streaks, top finishes and
+element loyalty according to their counts. Five or more champions or the
+Off-Meta Menace badge moves deck choices ahead of matchup results. Player
+card foil is Curio for a tournament win, Silver for another top-eight finish
+and Azure otherwise.
+
+The first qualifying title is primary. Up to three more appear as badges.
+
+- Champion requires a first place.
+- Rising Star requires a gain of 20 percentage points from the first half
+  of matches to the second, at least ten each, omitting any middle match.
+- Off-Meta Menace requires at least three events and half of all entries
+  on champions under 1% popularity.
+- Gatekeeper requires 65% wins across ten or more matches against champions
+  with at least 5% popularity.
+- Specialist requires 70% wins across 15 or more matches with one champion.
+- Hot Hand requires five straight wins. Traveler requires three host countries.
+- Loyalist requires at least three registrations on one champion and 80%
+  of events with that champion. Brewer requires five different champions.
+- Grinder requires ten events and top 10% attendance.
+- Otherwise Rookie marks a first recorded year and Contender a returning player.
+
+Run `npm run prebuild --workspace=app` followed by
+`node scripts/test/rewind.test.mjs` to check the generated seasons.
+
+### Rewind sharing
+
+The app build publishes a static HTML page and a 600 × 315 JPEG for each
+recorded player season at `/rewind/{year}/{id}/`. The Open Graph and Twitter
+tags work without JavaScript. Pages use public results and are marked
+`noindex`. Copying a player link includes the Omnidex ID in the URL.
+Hiding the ID applies only to the PNG. Social platforms may cache older images.
+
+The illustration comes from a bundled printing of the top champion, with
+a landscape for seasons without a known champion. The public preview uses
+the same player, title and match totals as the recap. Check the generated
+pages after the app build with `node scripts/test/rewind-pages.test.mjs`.
+
+### Judge Rewind and welcome slide
+
+Full year includes judging highlights. Judges can open their separate recap at
+`/rewind/{year}/{id}/judge/` and share a judge card. People who only judged
+that season go straight to the judging recap. Count each published Omnidex
+judge assignment once per completed event through the data cutoff, including
+team events. Entries sum event player counts, so repeat attendees count at
+each event. Days count distinct UTC event start dates. The largest field
+wins ties by lowest event ID. Host counts use the published host name.
+Judging alone does not affect player ranks, badges, twins or prior-year totals.
+
+The welcome slide appears only when the selected year matches the year of
+the Omnidex data cutoff and the person has no other season as player or judge.
+
+## Champion counters at a checkpoint
+
+Deck Report and saved deck probabilities share `championCounterForecast`. Each supported
+Material entry enables its own scenario. Assume the named lineage is active. The default
+checkpoint sees 10 Main cards, resolves up to two sources in draw order and allows one
+Specter ally death. Sliders change those assumptions. The model conditions on the selected
+plays being legal and paid for. It does not simulate a turn schedule, element unlocking,
+opponent decisions, extra draws, repeated activations or graveyard replay.
+
+Aggregate Main copies by name and sample without replacement using 4,096 seeded partial
+Fisher–Yates shuffles. Material choices are separate from the draw pool. Missing Main
+records block the result. Each sample starts with an empty balance, records all gains
+including entry, and rejects unaffordable payments in full. Report means of gross gains,
+spending and final balance, plus the fraction of samples ending at or above each threshold.
+
+### Diao Chan, Enchantress
+
+Start with two glimmer. Subtract the selected prior spend (0–2), then optionally banish a
+listed Scepter of Fascination for two. Count the first N Phantasias seen as still in play.
+With Dreaming Wish, refill to max(current balance, controlled Phantasias) at end phase.
+Resolve each controlled Firebloom Flourish afterwards for one when influence is four or
+less. End phase gain includes both effects. After setting aside controlled
+Phantasias, take the first selected number of remaining sampled cards as memory.
+Use the reviewed Spirit element and listed Diao Chan level, including Tera at three.
+Missing Spirit access defaults to Norm. Apply the Frostnip Pirouette and Frostlorn
+Caress discounts and the off-element Flourishing Restoration surcharge. Otherwise
+use printed numeric costs assuming targets and other activation conditions hold.
+A rested champion needs the selected Scepter to wake. Optionally pay once for the
+cheapest affordable memory Reaction Spell during the opponent's turn.
+
+The shared defense window separately tests the same pre-payment memory and glimmer
+against a seven-damage hit or nine existing damage with two opposing allies. Each
+alternative allows one reviewed memory response, in sample order, with no hand
+payments. Searing Rebuke prevents three and its retaliation is outside this metric.
+The independent turn-by-turn defense report still uses two entry glimmer when
+no simulated balance is supplied.
+
+### Alice, Distorted Queen
+
+Start Phantasmagoria with two haunt. Optionally resolve a listed Oneiric Key for one.
+Resolve the first N direct Main sources once each. Drifting Abysshell, Drown in Sorrow
+and Overflow the Barrow each add one, Remnant of Will adds two. Separately add one per
+seen Specter ally assumed to die, up to the death limit. A skipped Abysshell cannot die.
+Rosewinged Hollow's conditional graveyard activation and Overflow's additional mill
+are outside this scenario. Before the graveyard reset, optionally replay one
+resolved Remnant of Will for one reserve or Drown in Sorrow for two, preferring
+Remnant. No replay uses cards from the subsequent mill. Cap mill at unseen Main
+size, excluding recycled cards at the bottom. For each sample average the expected
+Specter count (mill × unseen Specter fraction) and the hypergeometric chance of
+at least one unseen Specter with Ephemerate text. The latter measures access only.
+A Curse seen does not enter lineage automatically. With Phantom Monarch report
+the chance of seeing any advanced card while unprotected. Each such play would
+cause seven unpreventable damage. Thresholds 3/6/7 correspond to Countercurrent Raider,
+Rosewinged Hollow and maximum Poitier discount. Average Poitier's cost per sample as
+10 − min(7, haunt). Neither the discount nor the mastery consumes counters.
+
+### Additional champion counter scenarios
+
+These profiles use the same seeded checkpoint sampler. Each listed champion in Material
+enables its relevant forecast. Treat selected entry choices, windows and activations as
+available. Source limits are upper bounds on the first eligible copies seen. Main cards
+used once are not replayed. The threshold bars measure the final balance after selected
+payments. Metrics average the individual sample outcomes, including zeroes. The source
+lists below are intentionally bounded and do not model every conditional card interaction.
+
+| Champion | Checkpoint sequence and payoffs |
+|---|---|
+| Casella | Convert both selected entry Empowers and fixed leading Main Empower effects. Check Wistful Refrain at five before payments. Compare each Song's cost with this balance. Count direct Main Sing effects separately from the optional extra Sing and paid Sky's Cantatrice activations. Exclude conditional Forese and multi-Sing Finale Ultimo. Start face down, pay cheapest first (name breaks ties), then try new Songs in order or repeat the cheapest. Stop at the first failed payment. Skyward Requiem converts two on Premiere only while Volant remains. Banish Wistful first, then Volant. Four distinct Premieres enable Finale. |
+| Merlin, Memorite Vassal | Add Quiet Refraction's entry two and Molten Echo's one directly to Fractured Memories. Assume a single opposing champion receives one per complete recollection group of three, two from Amethyst's Glow and three per Seep Into the Mind. On a selected hit move that stack once, dealing three if at least three moved. Glow costs max(0, 9 − mastery sheen). |
+| Guo Jia | Count optional Blessed Scion (+2), Heaven's Favored (+3) and Portentous Tanggu (+1), Main sources and the active Fatestone below. Pay for Clash of Fates before testing transformation. |
+| Rai | Add optional Jewel and Endura gains to two entry counters. Reserve selected Arcane Mage Spells for Storm Seer before plays. Each adds one level. Gain one for the first Mage action on each selected Archmage turn. Optionally draw for three before a copy, check Mana Weaver for four on the stack, then resolve the copy and original without another activation trigger. Careful Study adds five, Peer into Mana adds two plus level, reviewed single-gain sources include Zephyr Assistant's entry only. Optionally buy one final draw and measure Crystal of Argus on remaining counters. Assume legal plays and paid reserve. New draws stay outside the sample. |
+| Tristan | Choose Underhanded's one, then resolve preparation sources. Hired Blade checks two and four before Shadowdancer. Alternatively Grim Stalker gains one per selected awake end phase and can pay three on an ally hit. Shadowdancer adds one and can pay two to redirect a qualifying attack. |
+| Zander | Prepared Scout adds one, then resolve preparation sources. Deft Executor adds two and may spend one for an eligible Assassin action or attack in the graveyard. Corhazi's Chosen adds one afterwards. |
+| Lorraine | Arclight Saber gets LV plus up to seven seen Arcane cards assumed banished. Reserve selected Charge Static copies for casting at LV before allocating banishment. Each cast targets Lorraine. Optionally spend one after combat damage. Apply one Onslaught discount per remaining pair, capped at four. |
+| Ciel | Each available card can fund one omen. Use selected Unforgotten Will activations first, then Loyal Valet end phases and optional Condemned Trinket. Servile Possessions gives +1/+2/+3 at 1/3/5 omens and draws into memory at five. Count two damage per new omen only if Mirage's Grave was active throughout. |
+| Nico | Restrict the existing Floating Memory classifier to Nico and Guardian. Assume up to the specified number of qualifying seen cards reached the graveyard and were banished. Each grants one lash, with one optional Magebane Lash entry. Multiply the result by subsequent champion hits for potential mill. |
+| Merlin, Memory Thief and Kingslayer | Combine other starting counters and Memory Thief gains before Kingslayer recollections. Count new even totals as floor(final / 2) − floor(start / 2). Only a final even recollection gives the latest attack bonus. |
+| Silvie | Wilds Whisperer buffs one Animal or Beast ally by one. With the Pack checks the retained board. Slime Sovereign buffs a separate Slime ally by two. |
+| Beatrice | Combine deployed Automaton allies and existing Automaton tokens. A paid Master Directive activation adds two Servitors before testing seven. If met, each Automaton receives one buff. |
+
+Shared preparation sources give three from Accepted Contract, two from Elucidate Plans or Uncover the Plot,
+and one from Mark the Target, Set the Traps, Blackmarket Broker, Corhazi Outlook, Corhazi Trapper, Drifting Rogue,
+Strategic Planning, Sinister Composure or Winbless Lookout. Only base effects count.
+
+### Beatrice compile ratio and joint readiness
+
+The compile ratio is Main copies with subtype PROGRAM divided by all Main copies.
+Cards mentioning compilation are not necessarily Programs. For n cards seen (default
+seven), compute the exact probabilities of zero, one and two or more Programs without
+replacement. After i draws from N copies with K Programs, transfer P(0) × K/(N−i)
+from zero to one and P(1) × (K−1)/(N−i) from one to two or more simultaneously.
+These are access odds, independent of the selected compile limit.
+
+For one Program Architect entry, assume seen Programs are held in hand or memory.
+Compile up to the chosen limit (0–2) with one memory draw per card. Do not use
+replacement draws in the same entry. Master Directive uses the same sample for
+Programs and deployed Automaton allies. Add other available compiled cards and
+subtract earlier uses, floored at zero. Only an enabled activation with at least
+one compiled card consumes one, summons two Servitors and checks the seven-ally
+threshold. Without Program Architect, all fuel must come from the other compiled
+cards setting. Later entries, graveyard compilation, Scavenge and activation costs
+are not independently simulated.
+
+### Champion resource access and conversion
+
+For each displayed pool, count matching Main copies K among N. The exact chance of
+seeing at least one in n draws is 1 − C(N−K,n)/C(N,n), via fixtureAccess. Overlapping
+pools can each count the same card. Joint results use the same physical copies in
+each of the 4,096 seeded samples. The scenarios condition on successful plays,
+legal targets and the selected board or graveyard state.
+
+**Guo Jia.** Select the lowest-cost Fabled Fatestone in Material. Assume it is active
+with Chosen Disciple unless disabled. Without Disciple, opt in to that stone. Direct
+sources are Journey's Beginning, Searing Truth, Whirlwind Threads and Fatestone of
+Progress. Process the first eligible sources in sample order up to the resolution
+limit. A single Searing Truth can grant one printed counter and one Ruby trigger.
+The trigger pool covers the following reviewed events.
+
+| Stone | Transform | Main effects counted |
+|---|---:|---|
+| Ruby | 7 | One Fire noncombat damage event per Searing Truth, Vermilion Decree, Blazing Throw, Demolition or Fiery Interference resolving against a unit. |
+| Emerald | 8 | One suppression per Zephyr, Winds of Destiny, Verdigris Decree, Cyclonic Fatestone, Baby Green Slime or Aella, Zephyr's Hand. |
+| Sapphire | 9 | One self-mill event per Tidestone Bovine, Fractal of Rain, Fractal of Polar Depths, Primordial Ritual or Set the Traps, regardless of positive batch size. |
+| Azurite | 10 | Two memory cards banished per successful Dungeon Guide. |
+
+Count the stone's own triggers and other successful events separately, both zero
+by default. Emerald's own suppression is once only. Other events exclude those
+already counted. Transform chance measures quest affordability before optional
+transformation payment, assuming the stone can rest. Clash delays transformation
+when it spends the last counter needed. The final balance includes both payments.
+
+**Zander.** Check Assassin class and Action or Attack type independently of printed
+preparation. Eligible preparation cards resolved before Deft Executor go to the
+graveyard once. Other eligible copies can enter via the separate graveyard limit
+(default one), without granting preparation. Allies are never return targets.
+
+**Merlin.** Count unconditional and compatible Mage or Merlin Floating Memory for
+Memory Thief. Move up to the selected number of seen eligible cards to the graveyard,
+preferring non-attacks. Add explicit eligible opponent targets. Gain one counter
+per available activation and distinct target, capped by the smaller count. A card
+sent to the graveyard cannot supply the attack check. The bonus with attack card
+requires an even final recollection and a remaining seen Attack, excluding new draws.
+
+**Silvie.** Maximize Animal and Beast coverage among seen allies kept for With the
+Pack (zero to two slots). One dual-type ally satisfies both conditions. Duplicate
+copies of only one type still yield one draw. The board may include the earlier
+Wilds Whisperer recipient. Reserve non-Slimes first when equivalent. An ally kept
+for With the Pack cannot also enter later for Slime Sovereign. The forecast excludes
+cards newly drawn by With the Pack from the same sample.
+
+**Lorraine.** Count Main Attack copies per Material regalia weapon and show
+Sword-subtype attacks separately. Wandering Warrior counts printed zero-memory
+weapons. Durability is a whole-list budget across Material Swords, assuming each
+is used once. Subtract the requested usage up to that budget. Spirit Ruler assumes
+one of the selected banished weapons is a Sword costing at most one memory when
+the return is enabled and an eligible copy exists. Add three durability and remove
+one weapon from Crux Knight's bonus. Honed Operative checks the first up to three
+sampled cards as random replacements, including misses. Each advanced hit adds
+one durability and one temporary power assuming an equipped Sword. Blademaster
+uses confirmed attack kills on the entry turn. These are conditional scenarios,
+without a timeline of equips or durability losses.
+
+**Diana.** Assume the selected entry costs can be paid. Judgment's Arrow uses up
+to two seen Aethercharges assumed available in hand or memory with an equipped
+Aetherwing or a successful distant Dilettante entry. Each draws once into memory.
+Additional resolved loads use remaining charges with printed Load text. Firing
+spends the whole stack. Gun loads count sequential uses of seen loadable Bullets
+and materialized Bullets, one per shot with an unloaded Gun available. Duelist
+takes one first. Cursebreaker at four or more lineage Curses banishes all and
+takes up to two remaining Bullets. No Renewable recycling is assumed. Main Curse
+access does not establish lineage. The distant power estimate sums inherited
+Ranged on the listed line, assuming a common distance state for entry and attack.
+
+**Arisanna.** Each Herbalist Prodigy and Master Alchemist entry gathers twice.
+Resolve selected fixed Gather effects in sample order and enter variable gathers
+separately. For n independent uniform Herbs, pair probability is one minus
+the product of (6 − i)/6 for i from 0 through n − 1, guaranteed from seven.
+Average this probability over samples. For the remaining balance, compare each
+sample's midpoint quantile against its pair probability and optionally spend
+two Herbs once at end phase with Master Alchemist. Zenith uses the highest
+printed numeric Starcalling cost in the glimpsed prefix of seen cards once per
+turn, assuming a legal activation. Arbiter assumes three reserve and rest are
+available and uses matching printed reserve copies divided by Main size for
+a fresh random reveal, independent of the Glimpse scenario.
+
+### Champion resource checkpoints
+
+These eight reports use Main copies and the listed Material path. Each is a
+conditional estimate. Selected effects assume their timing, targets and costs
+are satisfied except where a budget is shown. Entry searches use a fresh Main
+deck. Scenario controls do not change a deck or its independent turn simulations.
+
+**Dante.** Scavenge 10 uses exact access to at least one Aenean Spell among
+the first ten cards. Elysian upkeep counts each seen Elysian once as a card
+in hand or memory or a controlled object, plus the optional retained Test
+Subject. Spend one per Hematic Overdrive end phase until exhausted. Aura
+availability is checked before spending. Hemomancer trades 1–4 damage for
+equal Empower (zero skips it). Allow two recovery per confirmed first damage
+source. Overdrive has seven recovery capacity per damaged turn ending. These
+are separate stages. Divine Comedy's first activation is free, then four reserve
+each, on separate turns.
+
+**Allen.** Exact Glimpse 3 access is the chance of finding a Harmony or Melody
+within three, assuming it can be put on top. Exclude blind reveals beyond the
+three. Put up to the requested number of seen Animal or Beast allies into
+play, count each once, then subtract losses. Two survivors raise level two
+to four.
+
+**Kongming.** Start North. Alternate North and South using selected Landscape
+Corsair, Solar Providence, Usurp the Winds, Fan of Seven Debts and end phases.
+Only direct North-to-South changes draw through Ascetic Vice. Fel Eidolon
+can then move clockwise once per selected Spell activation. Erudite Strategist
+instead sets aside the first four sampled positions in North, East, South,
+West order. Count positions whose direction was visited, with one end phase
+at most. This measures direction access without paying to play those cards.
+For Fel Eidolon entry recovery assume the assigned Tera cards remain banished
+alongside the specified other Tera cards.
+
+**Vanitas.** Add one per selected seen Spell to the next unarmed Convergent
+Ruin hit. Test seven on that hit alone. Add earlier damage dealt to other
+champions only for Dominus Rex. Its cost is max(0, 3 − floor(total / 3)).
+Use a listed Wind Spirit for Obliviate Schemer's other Wind lineage card.
+
+**Mordred.** Inspect the first sampled position for Burnished Avenger. If
+taken, assume that Attack is activated first with up to two reserve saved
+and exclude it from graveyard supply. Optionally set aside Striking Tides
+for a hit. From the selected graveyard Attacks spend floating memory first,
+then a separate card to wake on hit, preserving the cheapest numeric replay.
+Luminary may pay printed reserve to replay one remaining Attack and draw
+two on a subsequent same-level transition to Regent. Direct Regent skips
+Luminary's abilities. Luxem access indicates delevel exposure on activation.
+
+**Polkhawk.** Pay cheapest seen Ranger Reactions first. Bombastic Shot reduces
+each printed cost by one to a minimum of zero. Boisterous Riot checks for
+a Fire Spirit and a Ranger ally. Only that ally enters distant. For the
+champion, use the selected distance or a separately paid Tinderflare Pivot
+which adds Ranged 1 to any existing Ranged 2.
+
+**Jin.** Use Polearm Attack cards first, then one printed Material Polearm
+durability per additional attack. Assume weapons can be equipped in sequence.
+Each supported attack triggers Fate Defiant once with an available Horse or
+Human ally. Maverick's entry bonus and wake apply only to the first attack.
+
+**Tonoris.** Count resolved fixed token effects in sample order from the
+reviewed list in championCheckpoints.ts. Genesis Aegis adds one distinct
+Obelisk per recollection, capped at three. Count each as a Domain alongside
+selected Main Domains. Activate once each from a shared reserve budget in
+Armaments, Fabrication, Protection order or move Protection first. Subtract
+Domains from costs 5, 6 and 4, floored at zero. The first two each produce
+one token and Protection offers two prevention. Creation's Will instead
+replaces all selected summons with Greatswords. Each sacrifice transfers
+three printed power to a separate weapon assumed available.
+
+### Compile chains and alternate lineages
+
+These optional scenarios share the same Main sample as each champion's baseline.
+They do not resample replacement draws or infer legal turns, costs or targets.
+
+- Beatrice retains the exact Program access distribution. After one Architect
+  entry, a deployed CPU Bot can compile one only if stock is empty. Each
+  Instantiation in compile mode can take one further unused Program. Both draw
+  into memory. Assume deployed Automatons in sampled order up to the board cap
+  (all seen for Architect alone). For Directive, treat earlier spending as
+  compiled Programs sent to the graveyard, capped by stock including prior
+  Programs. Each deployed Hiemal Droid can then recompile one distinct spent
+  Program before Directive pays. Neither recovery nor Servitors add memory draws.
+- With Rapture's Embrace and a compatible Water Spirit, reserve the first two
+  seen cards for Nico's entry. Put at most one qualifying Floating Memory in
+  the graveyard and exclude the bottomed card. Whiplash still requires an
+  actual banishment for lash. Turn off entry for another Spirit or opening.
+- Ciel allocates up to the selected number of omens before Omenbringer. Cap
+  its memory draws at available discards. Only later omens trigger Mirage
+  damage. Six total omens measures the release threshold, before activation.
+- Tristan can enter Shadowdancer directly or follow Shadowreaver with it.
+  Only the latter grants two same-level draws. Stopping at Shadowreaver
+  skips both the preparation gain and redirect.
+
+### Deck calculator registry
+
+Call `calculatorRegistry(deck, catalog)` from `@gatcg/shared` for the active calculations, a reverse
+`byCard` index of calculator IDs, and `missing` catalog names. The registry evaluates all applicable
+rules independently. It neither selects one strategy nor runs turn simulations. Rebuild it on both
+sides of a proposed swap, including when a new card activates a previously absent calculation.
+
+| Engine | Activation and card dependencies |
+| --- | --- |
+| Universal | Positive Main size enables draw access, opening hand, element, cost and combat inputs. Main supplies the draw population. Material is recorded separately for deck composition and combat. |
+| Champion | `championCalculators` uses the exact Material gates from the counter profiles and Glimmer/Haunt engines. Stable IDs survive changes in display title and level. Main contributions follow the forecast's source scores and visible pools. Material records the trigger, lineage context, equipment and selected Fatestone. Aria uses payable Song costs. |
+| Keyword | Each recognized Main, Material or Song effect gets its own Imbue, Glimpse, Scavenge, Look, Reveal or Memory entry. One resolving Main copy is removed before testing targets. Imbue uses printed, named or advanced elements. A generic Glimpse leaves target choice open. Variable amounts require scenario input. |
+| Dependency | Prepare groups consumers by threshold with weighted generators. Empower pairs grants with level-scaled damage Spells. Load groups ammunition by compatible weapon family. Missing support stays visible. Material copies never enter Main draw odds. |
+| Resource | Floating Memory checks class and named bonuses, Reservable uses direct keywords, and Deluge tracks its payoff, matching element and self-mill. Resource odds exclude a held Main payoff. |
+| Synergy | Token and subtype groups reuse the deck builder's producer and consumer rules, including its confidence labels. |
+| Scenario and report | Card scenarios and effect pools use existing rule tables. Forese requires the card in Main. Reviewed draw, damage, fuel, defense, recursion and Casella combat policies retain their lineage and card requirements. |
+
+Only positive whole copies count. Duplicate lines combine within a section. Sideboard is excluded.
+A missing Main or Material record suppresses catalog-dependent discovery outside the champion
+panels, which retain their own missing-data messages. One card can occupy several roles or pools.
+Do not sum role rows for deck size. A source is a modeled input, not necessarily a net resource gain.
+Input and lineage links indicate context, not a positive contribution. The reverse index identifies
+direct links, not all changes to probability denominators or historical win-rate lift.
+
+### Card Impact and individual swaps
+
+Deck Analysis offers a one-copy Main preview for Standard lists. The picker reuses the reference
+swap checks (section, limit, element, printing and dependency constraints). Only applying the
+preview writes a local draft. Suggested swaps and the picker use the same comparison component.
+
+- Historical Card Impact is adjusted win-rate lift for lists with versus without each card.
+  Matchup suggestions use the player's recorded side of that matchup. Otherwise use the matched
+  build when it has relevant Main evidence, falling back to the loaded champion population with
+  recorded results, prior weight 10 and at least five observations in each bucket. The display
+  keeps one cohort per preview. Presence data cannot estimate the effect of an additional copy.
+  Never add or subtract these lifts to produce a projected win rate.
+- `compareCalculatorImpact` resolves both registries independently. Join the union of calculator
+  IDs and metric labels. New and removed entries have an absent value on one side. Disappearing
+  cost and element bins count as zero copies. Suppress changes below 0.05 percentage points or
+  0.005 units. Unknown cards block comparison. Orders and duplicate Main lines are normalized.
+- Opening and draw access use seven and ten cards respectively, capped by actual population.
+  Combat access uses ten. Counter profiles use their default controls (including seven for
+  Beatrice). Seeded counter and combat samples align common copies first, then the changed slots,
+  so changing the alphabetical position of a card does not perturb unchanged sources.
+- Keyword effects condition on one resolving source. Imbue tests six other cards with the printed
+  reserve cost where known. Glimpse models one activation. Generic selection tracks the changed
+  names. Variable amounts use the registry's displayed scenario value. Resources start empty,
+  drawing up to ten with a one-copy goal or the Deluge threshold. Prepare, Empower and Load use
+  joint access by ten with eligible Material support assumed ready. Synergies show separate
+  producer and consumer access. Card scenarios use default inputs.
+- Reviewed reports show source access alongside the existing turn 3 and 5 comparisons where
+  supported. Forese uses ten seen, Jin uses turn 3 and 5 checkpoints, and Casella shows median
+  power by turn. The compact preview compares selected default outputs per engine. Full scenario
+  controls remain in the underlying calculators.
+
+### Resource bottlenecks and balanced recommendations
+
+Opening **Suggest improvements** checks the current Standard list independently of tournament
+data. When tournament evidence arrives, the report recalculates using the strategy targets below.
+A bottleneck is a supported outcome at least 0.05 percentage points below its target. This is a prioritization heuristic. Checkpoints differ by outcome and are
+shown with each result. Conditional effects assume their default scenario and do not predict wins.
+
+- The registry contributes fixed-target keyword hits, resource thresholds, joint dependency
+  access, validated synergy sources, reviewed effect pools, champion source access and selected
+  positive champion outcomes such as two Programs, an affordable Reaction or Fatestone
+  transformation. Packages contribute joint access at ten seen for applicable lineages.
+  Variable keyword amounts, hazards, raw spending and counters left after payments are excluded
+  from scoring. An absent optional champion pool alone does not establish intent.
+- Compare each eligible one-copy swap against the original outcomes with paired sampling.
+  A lost outcome gets zero readiness for ranking. Newly introduced outcomes are visible in
+  the preview and earn no credit until the player adopts the new strategy.
+- For each original probability p, target t and candidate probability q, the contribution is
+  `min(q - p, max(0, t - p))`. Changes smaller than 0.05 percentage points are ignored.
+  Average within each calculator family, then average across families. Multiple payoffs
+  sharing a keyword, dependency or resource kind share its weight. Each champion profile,
+  validated synergy, effect family and package has its own weight. The score ranks swaps
+  and has no win-rate interpretation.
+- Use the twelve closest eligible reference lists. If the matched build has no references,
+  balanced ranking can use the same champion population with identical available elements
+  and the same 180-day window relative to its latest eligible list. Card locks, package
+  protection, printing allocations, legality, copy limits and dependency checks still apply.
+  Return up to three positive balanced scores, breaking ties by added and removed card name.
+  Other goals keep their primary ordering and use balance to break ties. The result cards
+  show the largest gain toward a shortfall and largest loss. Full comparisons remain opt-in.
+
+### Tournament calibration by strategy
+
+For each readiness outcome, the target is the **median modeled probability** among successful
+peer lists in the first qualifying group. Use the midpoint of the two central values for even
+samples. This measures how successful lists are built. It does not estimate an optimal threshold
+or the causal effect of increasing that resource. An outcome with insufficient evidence retains
+the 80% default. The report sorts by shortfall and shows sample and event counts. The same targets
+stay fixed while comparing candidate swaps.
+
+1. Use the loaded champion tournament population and the latest event date for that champion
+   as the end of a 180-day window. Require the same available elements, at least four recorded
+   matches and a published win rate of at least 60%. Ignore unknown cards, the exact current
+   Main plus Material list, duplicate lists and repeat players within a strategy. Sideboards
+   never contribute. The historical index lacks Song lists, so Song-specific outcomes cannot
+   borrow support from unrelated metrics.
+2. Use the taxonomy's strategy ID, even when names coincide. Prefer the matched build, then
+   its parent strategy. Additional plans can qualify with at least two defining Main cards,
+   at least 75% defining-card coverage and Main weighted Jaccard of at least 0.45. For unmatched
+   lists, unclassified peers need at least 0.60 Main similarity and form a separate group.
+   Keep at most 24 peers per group, favoring the matched build then higher similarity, and
+   evaluate at most three groups. Strategy names may include a distinguishing defining card.
+3. Run the same default readiness calculators on those lists. Each outcome needs five distinct
+   qualifying lists across at least three events in one group. Missing outcomes are excluded.
+   A second plan can supply a target when a more specific group lacks support for that outcome.
+   No probabilities are pooled across strategy IDs. New measurements replace the default only
+   for matching calculator and metric IDs. Historical Card Impact remains a separate comparison.
+
+### Historical check of balanced swaps
+
+Run `node --import tsx scripts/validate-resource-swaps.mjs > /tmp/swap-audit.json` from a
+full checkout. The JSON includes seed IDs, suggested changes, exact matches and paired deck
+IDs with win-rate differences. The script reads two pinned Git snapshots without checking
+them out.
+
+- Use the October 31, 2026 snapshot for cards, strategy membership, calibration and references.
+  Walk builds by descending popularity, up to two per champion. Take the latest two distinct
+  Main lists from different pilots per build since May 5, stopping at 24 lists. Require known
+  Main and Material cards, at least 60 Main cards, Material and four matches. Exclude the
+  seed pilot from peers. Run today's balanced ranker with historical build membership and
+  no locks. Freeze up to three suggestions per list before reading results.
+- From the December 23 snapshot consider November 1 through December 23 events absent from
+  training. Exclude the seed pilot. Require four matches, 60+ Main cards, known Material,
+  matching champion and available elements, and Main weighted Jaccard ≥ 0.50. Count exact
+  Main and Material matches separately for the starting and one-copy changed lists.
+- For each suggestion and event compare the closest list increasing the addition and
+  decreasing the cut against the closest list keeping both quantities. Use combined Main
+  and Material similarity to the seed, with deck ID breaking event ties. Average recorded
+  win-rate differences across events for each suggestion, then equally across supported
+  suggestions. Missing pairs contribute no estimate.
+
+The first run produced 60 suggestions from 20 of 24 seeds spanning 12 builds. No exact
+changed list appeared. Three suggestions had an exact original list. Directional comparisons
+covered nine seeds and 21 events, with 54 comparisons using 43 distinct ordered pairs.
+
+| Sample | Paired suggestions | Positive | Negative | Mean difference |
+| --- | ---: | ---: | ---: | ---: |
+| All 60 | 21 | 12 | 9 | +5.6 pp |
+| First choice per seed | 7 of 20 | 5 | 2 | +9.5 pp |
+| At least two paired events | 13 | 7 | 6 | +2.4 pp |
+
+These are retrospective associations. Pilots, sideboards and other cards differ. Pairs can
+recur across suggestions, popular builds dominate, and current calculator definitions were
+developed after the sample period. The small, selective sample cannot validate individual
+swaps or establish a ranking advantage. Keep these results out of ranking and predicted wins.
+
+### Rolling comparison against other swaps
+
+Run each month separately from the repository root. Omitting the month reproduces the
+original 24-list audit above.
+
+```sh
+for month in October November December; do
+  node --import tsx scripts/validate-resource-swaps.mjs "$month" > "/tmp/$month.json"
+done
+node --test scripts/swap-comparisons.test.mjs
+```
+
+Use up to 48 starting lists per period with the same sampling rules and a rolling 180-day
+seed window. The first available catalog was committed September 28. Freeze rankings with
+the September 29, October 31 and November 30 snapshots respectively. Evaluate against
+non-overlapping calendar months in the December 23 snapshot, ending December 23 inclusive.
+Each month excludes events in its own training snapshot. Earlier test events can inform
+later rankings.
+
+Compare the first displayed balanced swap separately against two sets of choices.
+
+- **Lower ranks** include the second and third balanced swaps, including score ties resolved
+  by the production sort.
+- **Reference alternatives** use the report's comparable alternatives goal on matched-build
+  references. Remove every swap already in the balanced top three. Do not backfill overlaps
+  or substitute a different build when no distinct choice remains.
+
+For each set, keep lists following the first pick only or any other choice in that set only,
+using the same cut and addition directions and similarity filters as above. Skip lists following
+both or neither. Within each event, take the nearest list to the seed per side, with different
+pilots. Subtract the other list's win rate from the first pick list's win rate. Average within
+each seed, then equally over paired seeds. A positive gap favors the first pick. Unsupported
+seeds contribute no score. The JSON records the comparison choices and zero-based choice
+index for each pair. The original unchanged-count comparisons remain separate in `audit`.
+
+#### October–December 2026 results
+
+The 144 seed-period observations yielded 112 first picks and 334 balanced recommendations
+in total. No exact changed Main and Material list appeared. Counts below are paired seeds
+over eligible seeds. Gaps are percentage points of recorded win rate.
+
+| Period | Lower ranks | Gap | Reference alternatives | Gap |
+| --- | ---: | ---: | ---: | ---: |
+| October | 6/38 | +5.5 | 8/39 | +8.6 |
+| November | 2/35 | +5.2 | 5/35 | +11.6 |
+| December 1–23 | 5/38 | −9.2 | 9/38 | +3.5 |
+| Pooled by seed-period | 13/111 | −0.2 | 22/112 | +7.2 |
+
+The first pick beat lower ranks on 8 seeds and trailed on 5 across 27 comparisons at
+16 events. Against reference alternatives, 13 led, 6 trailed and 3 tied across 61 comparisons
+at 39 events. For the pooled estimates, concatenate the monthly `comparisons` arrays and
+call `summarizeComparisons` from `scripts/swap-comparisons.mjs`. Requiring at least two
+pairs per seed for the relevant comparator leaves four seeds against lower ranks (−2.9 pp)
+and eight against reference alternatives (+3.6 pp).
+
+Only one event supplied December's lower-rank comparisons and three supplied its reference
+comparisons. The positive monthly averages against reference alternatives merit further
+testing. The order within the balanced list showed no consistent advantage. The groups cover
+different seeds, events and pilots, and each comparison allows unrelated deck changes.
+Neither estimate isolates a one-copy effect. Keep ranking weights unchanged pending a
+larger independent sample.
+
 ## Seasonal contextual staples
 
 The analysis build writes `data/analysis/seasonal-staples.json` after constructing
@@ -7681,13 +8615,13 @@ Run from the repository root. The [comparison](BUILD_REPLAY.md) is an offline
 experiment. It reads the published assignments and never writes site data.
 
 ```sh
-node --import tsx pipeline/scripts/replay-builds.ts > docs/BUILD_REPLAY.md
-node --import tsx pipeline/scripts/replay-builds.ts --json
+node --import tsx pipeline/scripts/replay-builds.ts --current
+node --import tsx pipeline/scripts/replay-builds.ts --current --json
 ```
 
 The JSON output includes the proposed destination for each reassigned deck.
 The 22 manual cases are keyed by build IDs from the December 6 snapshot.
-The script fails on missing case membership to prevent silent case drift.
+The December 6 reports are historical. By default the script rejects missing case membership. With `--current` it lists missing cases and marks new groups unreviewed. Only exact matches qualify for manual agreement.
 
 1. Recompute every same-champion pair's weighted main-deck similarity using
    average copies per appearance on or after each card's release. Exclude a card

@@ -1,9 +1,14 @@
+import { GaoActivity } from "./GaoActivity";
+import { ClarentTurns } from "./ClarentEvidence";
+import { GaoChampions } from "./GaoChampions";
+import FirstPlayerComparison from "./FirstPlayerComparison";
+import { opponentResults, cardMeasures } from "./results";
 import type { Card } from "@gatcg/shared";
 import { useCardCatalog } from "../cards/useCardCatalog";
 import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
 import { usePublishedDataStatus } from "../../lib/sync/usePublishedData";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Tabs, { TabPanel } from "../../components/ui/Tabs";
 import PageHeader from "../../components/ui/PageHeader";
 import { useTabParam } from "../../lib/useTabParam";
@@ -34,7 +39,8 @@ function formatAvg(value: number): string {
 }
 
 const VIEWS = ["overview", "cards", "turns"] as const;
-const CARD_METRICS = ["Games", "Win rate", "Avg drawn", "Avg materialized", "Avg activated", "Avg discarded", "Avg reserved", "Attacks", "Avg damage dealt", "Lethal hits"];
+const CARD_KEYS = Object.keys(cardMeasures) as (keyof typeof cardMeasures)[];
+const CARD_METRICS = [...Object.values(cardMeasures), "Win rate"];
 const TURN_METRICS = ["Games", "Avg cards played", "Avg memory spent", "Avg reserve spent", "Avg damage dealt", "Avg damage taken", "Avg healed", "Avg level", "Avg HP"];
 
 function SimulatorMetrics({ title, labels, rows }: {
@@ -69,6 +75,47 @@ function SimulatorMetrics({ title, labels, rows }: {
   </>;
 }
 
+const deckShare = new Intl.NumberFormat("en", { style: "percent", maximumSignificantDigits: 3 });
+
+type MatchSource = NonNullable<NonNullable<ReturnType<typeof useSimulatorSummaryData>>["matchSources"]>[number];
+
+function DeckCardResults({ source, cards }: { source: MatchSource; cards: Map<string, Card> }) {
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("decks");
+  const [limit, setLimit] = useState(20);
+  const results = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const rows = (source.deckCards ?? []).filter(({ cardId }) =>
+      cardId.toLowerCase().includes(query) || cards.get(cardId)?.name.toLowerCase().includes(query));
+    return rows.sort((a, b) => (sort === "wins" ? b.wins / b.decks - a.wins / a.decks : 0) || b.decks - a.decks);
+  }, [source, search, cards, sort]);
+
+  return <Section className="mt-6" heading="dense" title="GAO deck cards">
+    {!source.deckCards ? <InlineState>Card results aren’t included in this snapshot.</InlineState>
+      : !source.deckCards.length ? <InlineState>No cards across five or more matches yet.</InlineState>
+      : <>
+        <p className="mt-2 text-sm text-ctp-subtext1">Main and material · At least 5 matches per card</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input type="search" aria-label="Search cards" placeholder="Search cards" value={search}
+            className="min-h-control min-w-0 flex-1 basis-48 rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue"
+            onChange={event => { setSearch(event.target.value); setLimit(20); }} />
+          <select aria-label="Sort cards" value={sort} onChange={event => { setSort(event.target.value); setLimit(20); }}
+            className="min-h-control rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue">
+            <option value="decks">Most popular</option>
+            <option value="wins">Highest win rate</option>
+          </select>
+        </div>
+        {!results.length ? <InlineState>No matching cards.</InlineState> :
+          <SimulatorMetrics title="Card" labels={["Decks", "Deck share", "Match wins", "Match win rate"]}
+            rows={results.slice(0, limit).map(({ cardId, decks, wins }) => ({
+              id: cardId, identity: <SimulatorCard id={cardId} cards={cards} />,
+              values: [decks, deckShare.format(decks / source.decks), wins, formatPercent(wins / decks)],
+            }))} />}
+        {limit < results.length && <Button className="mt-3" onClick={() => setLimit(limit + 20)}>Show more cards</Button>}
+      </>}
+  </Section>;
+}
+
 export default function SimulatorIndex() {
   useDocumentTitle("Simulator Data", "Match statistics from GAO and Clarent.");
   const data = useSimulatorSummaryData();
@@ -90,29 +137,61 @@ export default function SimulatorIndex() {
 
   const champions = useMemo(() => [...(data?.champions ?? [])].sort((a, b) => b.games - a.games), [data]);
   const matchups = useMemo(() => [...(data?.matchups ?? [])].sort((a, b) => b.games - a.games), [data]);
-  const cardStats = useMemo(() => [...(data?.cardStats ?? [])].sort((a, b) => b.games - a.games), [data]);
+  const selected = params.get("clarentChampion") ?? "";
+  function setSelected(id: string) {
+    const next = new URLSearchParams(params);
+    if (id) next.set("clarentChampion", id);
+    else next.delete("clarentChampion");
+    setParams(next);
+  }
+  const opponents = useMemo(() => opponentResults(matchups, selected), [matchups, selected]);
+  const query = params.get("card") ?? "";
+  const [sort, setSort] = useState<keyof typeof cardMeasures>("games");
+  const cardStats = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return (data?.cardStats ?? []).filter(({ cardId }) => {
+      const card = cards.get(cardId);
+      return [cardId, card?.name, card?.slug].some(value => value?.toLowerCase().includes(term));
+    }).sort((a, b) => b[sort] - a[sort] || b.games - a.games);
+  }, [data, query, cards, sort]);
   const weapons = useMemo(() => [...(data?.weapons ?? [])].sort((a, b) => b.games - a.games), [data]);
   const turnStats = useMemo(() => [...(data?.turnStats ?? [])].sort((a, b) => a.turn - b.turn), [data]);
 
   return (
     <PageLayout data-component="SimulatorIndex">
       <PageHeader title="Simulator Data" />
-      <label className="mt-4 flex max-w-xs flex-col gap-1 text-sm text-ctp-text">
-        Source
-        <select aria-label="Source" value={source}
-          className="min-h-12 rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-blue"
-          onChange={event => { const next = new URLSearchParams(params); next.set("source", event.target.value); setParams(next); }}>
-          <option value="clarent">Clarent</option>
-          <option value="gao">GAO</option>
-        </select>
-      </label>
+      <div role="group" aria-label="Simulator source" className="mt-4 grid max-w-lg grid-cols-2 gap-2">
+        {(["gao", "clarent"] as const).map(id => {
+          const matches = data?.matchSources?.find(row => row.sourceId === id)?.matches;
+          return <button type="button" key={id} aria-pressed={source === id}
+            className="min-h-12 rounded-xl border border-ctp-surface1 px-4 py-2 text-left focus-visible:outline-2 focus-visible:outline-ctp-blue aria-pressed:border-ctp-blue aria-pressed:bg-ctp-blue/10"
+            onClick={() => {
+              if (source === id) return;
+              const next = new URLSearchParams(params);
+              next.set("source", id);
+              setParams(next);
+            }}>
+            <span className="block font-semibold">{id === "gao" ? "GAO" : "Clarent"}</span>
+            <span className="block text-xs text-ctp-subtext1">{id === "gao"
+              ? matches === undefined ? "Match history" : matches.toLocaleString() + " matches"
+              : "Cards and turns"}</span>
+          </button>;
+        })}
+      </div>
 
       <p className="mt-3 text-sm text-ctp-subtext1">Experimental data · <Link to="/methodology#simulator-data" className="inline-flex min-h-control items-center text-ctp-blue hover:underline">Data coverage</Link></p>
 
       {status.phase === "error" && <div role="alert" className="mt-6 text-sm text-ctp-red"><p>{data ? "Showing saved data. " : ""}{status.error}</p><Button className="mt-2" onClick={status.retry}>Retry loading</Button></div>}
       {!data && status.phase !== "error" && <InlineState className="mt-6">Loading…</InlineState>}
 
-      {data && (source === "gao" || (submitted?.matches ?? 0) > 0) && (
+      {source === "gao" && data && <GaoActivity data={data} />}
+      {source === "gao" && submitted && <GaoChampions source={submitted} />}
+
+      {data && (source === "gao" || view === "overview") && <FirstPlayerComparison data={data} />}
+
+      {source === "gao" && submitted?.deckCards && submitted.matches > 0 && <DeckCardResults source={submitted} cards={cards} />}
+
+      {data && (source === "gao" ? !submitted?.matches : (submitted?.matches ?? 0) > 0) && (
         <Section className="mt-6" heading="dense" title={`${sourceLabel} match submissions`}>
           {!submitted ? <InlineState>Source statistics are not available in this published snapshot yet.</InlineState>
             : submitted.matches === 0 ? <InlineState>No {sourceLabel} matches submitted yet.</InlineState>
@@ -132,31 +211,42 @@ export default function SimulatorIndex() {
           <Tabs baseId="simulator-view" label="Simulator statistics" active={view} onChange={setView} variant="pill" wrap
             tabs={[{ key: "overview", label: "Overview" }, { key: "cards", label: "Cards and weapons" }, { key: "turns", label: "Turns" }]} />
           <TabPanel baseId="simulator-view" tab="overview" active={view} className="mt-4 space-y-6">
-          <div className="rounded-lg border border-ctp-surface1 p-4">
-            <Section heading="dense" title="Clarent game telemetry">
-            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              <div>
-                <span className="text-ctp-subtext1">Games recorded: </span>
-                <span className="font-medium text-ctp-text">{data.games}</span>
-              </div>
-              <div>
-                <span className="text-ctp-subtext1">First-player win rate: </span>
-                <span className="font-medium text-ctp-text">
-                  {formatPercent(data.firstPlayer.winRate)} ({data.firstPlayer.wins}/{data.firstPlayer.games})
-                </span>
-              </div>
-              <div>
-                <span className="text-ctp-subtext1">Avg game length: </span>
-                <span className="font-medium text-ctp-text">
-                  {/* `typeof` guard, not `=== null` – a cached/stale published file from before
-                      avgTurns existed leaves it `undefined`, not `null`; formatAvg(undefined)
-                      would throw. See TopDecksList.tsx for the same pre-refresh-window pattern. */}
-                  {typeof data.avgTurns === "number" ? `${formatAvg(data.avgTurns)} turns` : "–"}
-                </span>
-              </div>
-            </div>
-            </Section>
-          </div>
+          <Section heading="dense" title="Clarent matchups">
+            <label className="mt-2 flex max-w-sm flex-col gap-1 text-sm">
+              Champion
+              <select aria-label="Champion" value={selected} onChange={event => setSelected(event.target.value)}
+                className="min-h-control w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue">
+                <option value="">All champions</option>
+                {champions.map(c => <option key={c.championId} value={c.championId}>
+                  {cards.get(c.championId)?.name ?? c.championName ?? c.championId}
+                </option>)}
+              </select>
+            </label>
+            {matchups.length === 0 || (selected && !opponents.length) ? (
+              <InlineState className="mt-2 text-sm">No matchup data yet.</InlineState>
+            ) : selected ? (
+              <SimulatorMetrics title="Opponent" labels={["Games", "Wins", "Losses", "Win rate"]}
+                rows={opponents.map(row => ({
+                  id: row.id,
+                  identity: row.id === selected ? "Mirror match" : <SimulatorCard id={row.id} name={row.name} cards={cards} />,
+                  values: row.id === selected ? [row.games, "–", "–", "–"]
+                    : [row.games, row.wins, row.losses, row.games >= 5 ? formatPercent(row.wins / row.games) : "<5 games"],
+                }))} />
+            ) : (
+              <ul className="mt-2 space-y-1 text-sm">
+                {matchups.map((m) => (
+                  <li key={`${m.champion1}__${m.champion2}`} className="flex flex-wrap items-center gap-2">
+                    <SimulatorCard id={m.champion1} name={m.champion1Name} cards={cards} />
+                    <span className="text-ctp-subtext0">vs</span>
+                    <SimulatorCard id={m.champion2} name={m.champion2Name} cards={cards} />
+                    <span className="text-ctp-subtext1">
+                      – {m.champion1Wins}-{m.champion2Wins} across {m.games} game{m.games === 1 ? "" : "s"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
 
           <Section
             heading="dense"
@@ -194,36 +284,32 @@ export default function SimulatorIndex() {
             )}
           </Section>
 
-          <Section heading="dense" title="Matchups">
-            {matchups.length === 0 ? (
-              <InlineState className="mt-2 text-sm">No matchup data yet.</InlineState>
-            ) : (
-              <ul className="mt-2 space-y-1 text-sm">
-                {matchups.map((m) => (
-                  <li key={`${m.champion1}__${m.champion2}`} className="flex flex-wrap items-center gap-2">
-                    <SimulatorCard id={m.champion1} name={m.champion1Name} cards={cards} />
-                    <span className="text-ctp-subtext0">vs</span>
-                    <SimulatorCard id={m.champion2} name={m.champion2Name} cards={cards} />
-                    <span className="text-ctp-subtext1">
-                      – {m.champion1Wins}-{m.champion2Wins} across {m.games} game{m.games === 1 ? "" : "s"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
+
 
           </TabPanel>
           <TabPanel baseId="simulator-view" tab="cards" active={view} className="mt-4 space-y-6">
             <Section heading="dense" title="Card stats" description="5-game minimum">
-              {cardStats.length === 0 ? <InlineState>No card has reached 5 games yet.</InlineState> : (
+              <div className="my-3 flex flex-wrap gap-2 text-sm">
+                <input type="search" aria-label="Search Clarent cards" placeholder="Search Clarent cards" value={query}
+                  className="min-h-control min-w-0 flex-1 basis-48 rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue"
+                  onChange={event => {
+                    const next = new URLSearchParams(params);
+                    if (event.target.value) next.set("card", event.target.value);
+                    else next.delete("card");
+                    setParams(next, { replace: true });
+                  }} />
+                <select aria-label="Sort Clarent cards" value={sort} onChange={e => setSort(e.target.value as keyof typeof cardMeasures)}
+                  className="min-h-control max-w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 focus-visible:outline-2 focus-visible:outline-ctp-blue">
+                  {Object.entries(cardMeasures).map(([key, label]) => <option key={key} value={key}>{label} ↓</option>)}
+                </select>
+              </div>
+              {cardStats.length === 0 ? <InlineState>{query ? "No matching Clarent cards." : "No card has reached 5 games yet."}</InlineState> : (
                 <SimulatorMetrics title="Card" labels={CARD_METRICS} rows={cardStats.map(card => ({
                   id: card.cardId,
                   identity: <SimulatorCard id={card.cardId} cards={cards} />,
                   values: [
-                    card.games, formatPercent(card.winRate), formatAvg(card.avgDrawn), formatAvg(card.avgMaterialized),
-                    formatAvg(card.avgActivated), formatAvg(card.avgDiscarded), formatAvg(card.avgReserved),
-                    card.attackEvents, formatAvg(card.avgDamageDealt), card.lethalHits,
+                    ...CARD_KEYS.map(key => key.startsWith("avg") ? card[key].toFixed(2) : card[key]),
+                    formatPercent(card.winRate),
                   ],
                 }))} />
               )}
@@ -239,6 +325,7 @@ export default function SimulatorIndex() {
             </Section>
           </TabPanel>
           <TabPanel baseId="simulator-view" tab="turns" active={view} className="mt-4">
+            <ClarentTurns rows={turnStats} />
             <Section heading="dense" title="Turn stats" description="5-game minimum per turn">
               {turnStats.length === 0 ? <InlineState>No turn has reached 5 games yet.</InlineState> : (
                 <SimulatorMetrics title="Turn" labels={TURN_METRICS} rows={turnStats.map(turn => ({

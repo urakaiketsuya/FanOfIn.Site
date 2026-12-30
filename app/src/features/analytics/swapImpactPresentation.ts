@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import type { DrawRange } from '@gatcg/shared';
 import type { ImpactRow } from './swapImpact';
 
@@ -11,8 +12,9 @@ export function impactChange(row: ImpactRow): string {
     const rangeChanged = row.before.low !== row.after.low || row.before.high !== row.after.high;
     return rangeChanged ? 'Range changed' : row.probability ? 'Same chance' : 'Same median';
   }
+  if (row.probability) return rounded === 0 ? `${delta > 0 ? '+' : '−'}<0.1%` : signedPercent(delta);
   const amount = rounded === 0 ? '<0.1' : number(Math.abs(delta));
-  return `${delta > 0 ? '+' : '−'}${amount} ${row.unit}${row.probability ? '' : ' median'}`;
+  return `${delta > 0 ? '+' : '−'}${amount} ${row.unit} median`;
 }
 
 export function impactValue(row: ImpactRow, value: DrawRange): string {

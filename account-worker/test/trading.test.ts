@@ -1,8 +1,9 @@
+import { getEventBinder, saveEventBinder, hideEventBinder } from "../src/eventBinders";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { counterTrade, updateTradeStatus, createBinderItem, updateBinderItem } from "../src/trading";
+import { myBinder, publicBinder, saveBinderSettings, counterTrade, updateTradeStatus, createBinderItem, updateBinderItem } from "../src/trading";
 import type { Env, AuthUser } from "../src/auth";
 
 function fixture(printing = false, copies = 4, binderCount = 2, finish = "unspecified") {
@@ -50,6 +51,27 @@ for (const printing of [false, true]) test(`completion aggregates duplicate ${pr
     assert.equal(f.count("collection_transactions"), 2);
     for (const row of f.db.prepare("SELECT changes_json FROM collection_transactions").all()) assert.equal(JSON.parse(String(row.changes_json)).length, 1);
     assert.equal(f.db.prepare(`SELECT proxy_quantity FROM ${f.table} WHERE user_id='a'`).get()!.proxy_quantity, 2);
+  } finally { f.db.close(); }
+});
+
+test("event rollout preserves a legacy trade and applies old-client receipts once", async () => {
+  const f = fixture(false, 4, 1);
+  try {
+    const snapshot = () => ["binder_items", "trade_revisions", "collection_entries", "trade_card_reservations"]
+      .map(table => f.db.prepare("SELECT * FROM " + table).all());
+    const before = snapshot();
+    for (const name of ["0045_event_binders", "0046_trade_event_context", "0047_binder_shortcuts"]) {
+      f.db.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), "utf8"));
+    }
+    assert.deepEqual(snapshot(), before);
+    assert.equal(f.db.prepare("SELECT event_context FROM trades WHERE id='t'").get()!.event_context, null);
+    assert.equal(f.count("event_binders"), 0);
+    await f.receive("a");
+    await f.receive("b");
+    await f.receive("b");
+    assert.deepEqual(f.quantities(), [3, 1]);
+    assert.equal(f.count("collection_transactions"), 2);
+    assert.equal(f.count("private_trade_outcomes"), 0);
   } finally { f.db.close(); }
 });
 
@@ -190,4 +212,173 @@ test('binder mutations persist finish and enforce the exact owned finish pool',a
  assert.equal(f.db.prepare('SELECT finish FROM binder_items WHERE id=?').get(wanted.id)!.finish,'nonfoil');
  await assert.rejects(createBinderItem(f.env,{id:'a'} as AuthUser,{...item,finish:'shiny'}),/finish/);
  }finally{f.db.close();}
+});
+
+test("accepting one of three listed copies leaves two available", async () => {
+  const f = fixture(false, 3, 1);
+  try {
+    f.db.exec("UPDATE trades SET status='sent'");
+    await updateTradeStatus(f.env, { id: "b" } as AuthUser, "t", "accepted");
+    const { items } = await myBinder(f.env, { id: "a" } as AuthUser);
+    assert.equal(items.length, 1);
+    assert.equal(items[0].quantity, 3);
+    assert.equal(items[0].reservedQuantity, 1);
+    assert.equal(items[0].quantity - items[0].reservedQuantity, 2);
+    assert.deepEqual(f.quantities(), [3]);
+  } finally { f.db.close(); }
+});
+
+test("public preview requires both publication and profile discovery", async () => {
+  const f = fixture(false, 3, 1);
+  try {
+    f.db.exec(`
+      ALTER TABLE users ADD COLUMN profile_slug TEXT;
+      ALTER TABLE users ADD COLUMN display_name TEXT;
+      ALTER TABLE users ADD COLUMN profile_discoverable INTEGER DEFAULT 0;
+      CREATE TABLE profile_aliases(slug TEXT PRIMARY KEY, user_id TEXT);
+      UPDATE users SET profile_slug='alice', display_name='Alice' WHERE id='a';
+    `);
+    const owner = { id: "a" } as AuthUser;
+    const settings = { public: true, tradeMethod: "local", notes: "Meet at the venue" };
+    await saveBinderSettings(f.env, owner, settings);
+    assert.equal(await publicBinder(f.env, "alice"), null);
+    f.db.exec("UPDATE users SET profile_discoverable=1 WHERE id='a'");
+    const published = await publicBinder(f.env, "alice");
+    assert.ok(published);
+    assert.equal(published.settings.notes, settings.notes);
+    assert.equal(published.items.length, 1);
+    assert.equal("ownedQuantity" in published.items[0], false);
+    await saveBinderSettings(f.env, owner, { ...settings, public: false });
+    assert.equal(await publicBinder(f.env, "alice"), null);
+    assert.equal((await myBinder(f.env, owner)).items.length, 1);
+  } finally { f.db.close(); }
+});
+
+test("a rejected quantity can be corrected and retried without changing ownership or reservations", async () => {
+  const f = fixture(false, 3, 1);
+  try {
+    const owner = { id: "a" } as AuthUser;
+    const [listing] = (await myBinder(f.env, owner)).items;
+    const save = (quantity: number) => updateBinderItem(f.env, owner, listing.id, { ...listing, quantity });
+    await assert.rejects(save(4), /collection quantity/);
+    assert.equal((await myBinder(f.env, owner)).items[0].quantity, 3);
+    await save(2);
+    await save(2);
+    const { items } = await myBinder(f.env, owner);
+    assert.deepEqual(items.map(item => [item.quantity, item.reservedQuantity]), [[2, 1]]);
+    assert.deepEqual(f.quantities(), [3]);
+  } finally { f.db.close(); }
+});
+
+function eventFixture(copies: number) {
+  const f = fixture(true, copies, 1, "foil");
+  f.db.exec(readFileSync(new URL("../migrations/0045_event_binders.sql", import.meta.url), "utf8"));
+  f.db.exec("UPDATE trades SET status='sent'; UPDATE trade_event_catalog SET publication_state='published' WHERE city IN ('Chicago','Auckland')");
+  const owner = { id: "a" } as AuthUser;
+  const read = (id = "2027-03") => getEventBinder(f.env, owner, id);
+  const save = (quantity: number, id = "2027-03") => saveEventBinder(f.env, owner, id, {
+    title: "Event", visibility: "public", entries: [{ listingId: "item0", quantity }],
+  });
+  return { ...f, owner, read, save };
+}
+
+test("event caps apply after reservations, not before, and don't multiply inventory", async t => {
+  const f = eventFixture(3);
+  t.after(() => f.db.close());
+  await f.save(1);
+  await f.save(3, "2027-01");
+  await updateTradeStatus(f.env, { id: "b" } as AuthUser, "t", "accepted");
+  assert.equal((await f.read()).items[0].quantity, 1);
+  assert.equal((await f.read("2027-01")).items[0].quantity, 2);
+  assert.deepEqual(f.quantities(), [3]);
+  await updateTradeStatus(f.env, f.owner, "t", "cancelled");
+  assert.equal((await f.read("2027-01")).items[0].quantity, 3);
+  f.db.exec("UPDATE binder_items SET quantity=1");
+  assert.equal((await f.read("2027-01")).items[0].quantity, 1);
+  assert.equal((await f.read("2027-01")).entries[0].quantity, 3);
+});
+
+test("a concurrent reservation rolls back event publication and selection replacement", async t => {
+  const f = eventFixture(1);
+  t.after(() => f.db.close());
+  await saveEventBinder(f.env, f.owner, "2027-03", { entries: [], title: "Draft" });
+  const original = await f.read();
+  f.beforeBatch(() => f.db.exec("UPDATE trades SET status='accepted'"));
+  await assert.rejects(f.save(1), /changed/);
+  assert.deepEqual(await f.read(), original);
+  await updateTradeStatus(f.env, f.owner, "t", "cancelled");
+  await f.save(1);
+  assert.equal((await f.read()).id, original.id);
+  f.beforeBatch(() => f.db.exec("UPDATE trade_event_catalog SET publication_state='archived'"));
+  await assert.rejects(f.save(1), /changed/);
+  await assert.rejects(hideEventBinder(f.env, f.owner, "2027-03", { visibility: "private" }), /not found/);
+  assert.equal((await f.read()).visibility, "public");
+});
+
+test("wanted entries need no inventory, and invalid updates cannot publish or erase them", async t => {
+  const f = eventFixture(1);
+  t.after(() => f.db.close());
+  const { id: listingId } = await createBinderItem(f.env, f.owner, {
+    kind: "wanted", cardUuid: "other", cardName: "Other", quantity: 4,
+  });
+  const entry = { listingId, quantity: 2 };
+  const save = (value: unknown) => saveEventBinder(f.env, f.owner, "2027-01", value);
+  await save({ entries: [entry] });
+  const original = await f.read("2027-01");
+  assert.equal(original.items[0].quantity, 2);
+  assert.equal(original.items[0].kind, "wanted");
+  for (const entries of [[entry, entry], [{ listingId, quantity: 1.5 }], [{ listingId, quantity: 0 }], [{ listingId, quantity: 5 }], []]) {
+    await assert.rejects(save({ entries, visibility: "public" }));
+  }
+  await assert.rejects(save({ entries: [entry], title: "x".repeat(81) }));
+  await assert.rejects(save({ entries: [entry], title: "Sh1t" }));
+  assert.deepEqual(await f.read("2027-01"), original);
+});
+
+test("Chicago conversion credits successful inserts once, never edits, retries or failed saves", async t => {
+  const { chicagoInteraction, chicagoOutcome } = await import("../src/chicagoFunnel");
+  const f = eventFixture(3);
+  t.after(() => f.db.close());
+  f.env.EVENT_BINDERS_ENABLED = "true";
+  f.db.exec(readFileSync(new URL("../migrations/0048_chicago_funnel.sql", import.meta.url), "utf8"));
+  const visit = { chicagoVisit: crypto.randomUUID(), stage: "visit" };
+  const totals = () => Object.values(f.db.prepare("SELECT count(*),count(signed_in),count(started),count(created),count(published),count(proposed) FROM chicago_funnel").get()!);
+  const save = (visibility: string, quantity: number, key = visit.chicagoVisit) =>
+    saveEventBinder(f.env, f.owner, "2027-03", { chicagoVisit: key, visibility, entries: [{ listingId: "item0", quantity }] });
+  await assert.rejects(chicagoInteraction(f.env, { ...visit, stage: "created" }, true));
+  await assert.rejects(chicagoInteraction(f.env, { ...visit, chicagoVisit: "invalid" }, true));
+  await chicagoInteraction(f.env, visit, false);
+  await chicagoInteraction(f.env, visit, false);
+  await chicagoInteraction(f.env, { ...visit, stage: "start" }, false);
+  assert.deepEqual(totals(), [1,0,0,0,0,0]);
+  await chicagoInteraction(f.env, { ...visit, stage: "start" }, true);
+  await assert.rejects(save("public", 99));
+  assert.deepEqual(totals(), [1,1,1,0,0,0]);
+  await save("private", 1);
+  await save("private", 1);
+  assert.deepEqual(totals(), [1,1,1,1,0,0]);
+  await save("public", 1);
+  await chicagoOutcome(f.env, visit, "proposal");
+  const other = { ...visit, chicagoVisit: crypto.randomUUID() };
+  await chicagoInteraction(f.env, other, true);
+  await save("public", 1, other.chicagoVisit);
+  assert.deepEqual(totals(), [2,2,1,1,1,1]);
+  await chicagoInteraction(f.env, { ...visit, chicagoVisit: crypto.randomUUID() }, false, Date.now()+3*86400000);
+  assert.deepEqual(totals(), [1,0,0,0,0,0]);
+});
+
+test("pilot funnel report uses unique converting browsers and bounds late outcomes", t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("../migrations/0048_chicago_funnel.sql", import.meta.url), "utf8"));
+  const sql = readFileSync(new URL("../../scripts/chicago-funnel.sql", import.meta.url), "utf8")
+    .replace("unixepoch('now')", "unixepoch('2026-12-30')");
+  const report = () => db.prepare(sql).get()!;
+  assert.equal(report().creation_pct, null);
+  const end = Date.parse("2026-12-29T17:56:06Z");
+  const add = db.prepare("INSERT INTO chicago_funnel(visit,visited,created) VALUES(?,?,?)");
+  add.run("a", end-6000000, end-500);
+  add.run("b", end-10000, end+1000);
+  add.run("c", end+1000, null);
+  assert.deepEqual(Object.values(report()), [2,0,0,1,0,0,50,1,1]);
 });

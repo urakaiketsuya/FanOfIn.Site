@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import type { Card } from "@gatcg/shared";
 import { Link } from "react-router-dom";
 import CardArtTile from "../../components/CardArtTile";
-import DisclosureChevron from "../../components/DisclosureChevron";
 import Button from "../../components/ui/Button";
 import Panel from "../../components/ui/Panel";
 import Section from "../../components/ui/Section";
@@ -39,6 +38,5 @@ export default function ConditionalHandPressure({ mainLines, materialLines, cata
     <p className="mt-4 text-sm font-semibold">{summary.conditionalCopies} copies across {summary.conditionalNames} detected cards</p>
     <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{summary.rows.slice(0, limit).map((row) => { const card = catalogByName.get(row.name); return <article key={row.name} className="min-w-0 rounded-xl border border-ctp-surface1 p-3">{card ? <Link to={`/cards/${card.slug}`} target="_blank" rel="noreferrer" className="block rounded focus-visible:outline-2 focus-visible:outline-ctp-blue"><CardArtTile card={card} name={row.name} cornerBadge={`${row.copies}×`} /><span className="mt-2 block break-words text-sm font-medium">{row.name}</span><span className="sr-only">Opens details in a new tab</span></Link> : <><CardArtTile card={card} name={row.name} /><p>{row.name}</p></>}<p className="mt-2 text-xs text-ctp-subtext1">{row.reasons.join(" · ")}</p></article>; })}</div>
     {summary.rows.length > limit && <Button className="mt-3" onClick={() => setLimit(limit + 6)}>Show more cards</Button>}
-    <details className="mt-2 text-[10px] leading-4 text-ctp-subtext0"><summary className="flex min-h-12 cursor-pointer items-center gap-2"><DisclosureChevron />How this is calculated</summary><p className="mt-1">Exact without-replacement draw odds; no mulligan. This conservatively flags printed bonus, Champion, board, graveyard, and opponent requirements. It does not prove a card is dead or evaluate whether its condition is enabled.</p></details>
   </Section></Panel>;
 }

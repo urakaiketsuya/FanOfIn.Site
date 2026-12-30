@@ -62,9 +62,12 @@ const cases = [
   ["1v45d6g 1vr12k3","all"], ["1ff9ke9 y58r4y","keep"],
 ];
 const key = (ids:string[]) => [...ids].sort().join(" ");
-const results = cases.map(([ids,expected],index) => {
-  const g = result.groups.find(x => key(x.group) === key(ids.split(" ")));
-  assert.ok(g,"Missing reviewed membership " + ids);
+const missing = cases.filter(([ids]) => !result.groups.some(x => key(x.group) === key(ids.split(" ")))).map(([ids]) => ids);
+if (!process.argv.includes("--current")) {
+  assert.deepEqual(missing,[],"Reviewed membership changed. Use --current to report unmatched groups explicitly.");
+}
+const results = result.groups.map((g,index) => {
+  const expected = cases.find(([ids]) => key(g.group) === key(ids.split(" ")))?.[1] ?? "unreviewed";
   const {group,merges,splits} = g;
   const actual = [
     ...merges.map(m => m.length === group.length ? "all" : key(m)),
@@ -77,7 +80,7 @@ const results = cases.map(([ids,expected],index) => {
     assert.equal(s.assignments.length+s.held,source.size);
     assert.ok(s.assignments.every(a => source.has(a.deck) && (a.target === s.left || a.target === s.right)));
   }
-  const status = expected !== actual ? "differs" : held ? "partial" : "matches";
+  const status = expected === "unreviewed" ? "unreviewed" : expected !== actual ? "differs" : held ? "partial" : "matches";
   return {number:index+1,expected,actual,status,held,g};
 });
 const removed = result.groups.reduce((sum,g) => sum + g.merges.reduce((n,m) => n+m.length-1,0) +
@@ -89,7 +92,7 @@ const agreed = results.reduce((sum,{expected,g}) => sum + g.merges.reduce((n,m) 
 const pct = (x:number) => Math.round(x*1000)/10 + "%";
 const name = (id:string) => builds.get(id)!.name;
 if (process.argv.includes("--json")) {
-  console.log(JSON.stringify({ ...result, validation:results.map(({g,...r}) => r),removed,agreed }));
+  console.log(JSON.stringify({ ...result, missing, validation:results.map(({g,...r}) => r),removed,agreed }));
 } else {
   console.log("# Build consolidation replay\n");
   console.log("Standard through " + report.generatedAt.slice(0,10) + ". " + rows.size + " builds, " +
@@ -100,6 +103,7 @@ if (process.argv.includes("--json")) {
     " entries, leaving " + (rows.size-agreed) + ". Keep disputed pairs separate pending review.\n");
   console.log("The reviewed groups informed package selection. This measures agreement on those examples, not independent accuracy. " +
     "See [the method](CALCULATIONS.md#build-consolidation-replay) and [original build labels](BUILD_CONSOLIDATION.md).\n");
+  if (missing.length) console.log("Missing original groups (membership changed or absent) — " + missing.join(", ") + ". New groups are unreviewed.\n");
   console.log("All means one combined build. Keep means no merge. Listed IDs indicate just the builds to merge, or the source of a split. See the ID key below.\n");
   console.log("| Group | Champion | Reviewed | Replay | Agreement |\n|---|---|---|---|---|");
   for (const r of results) console.log("|",r.number,"|",builds.get(r.g.group[0])!.champion,"|",r.expected,"|",r.actual,"|",r.status,"|");

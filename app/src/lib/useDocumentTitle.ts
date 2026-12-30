@@ -53,7 +53,7 @@ export function useDocumentTitle(title?: string | null, description?: string | n
     const staleStructured = structured && structured.getAttribute("data-canonical") !== canonical;
     if (staleStructured) structured.remove();
     if (socialSrc || !structured || staleStructured) {
-      const image = socialSrc ?? "https://fanofin.site/media/social/fan-of-insight-v1.jpg";
+      const image = socialSrc ?? "https://fanofin.site/media/social/fan-of-insight-v1.jpg?v=2";
       setMetaByAttr("property", "og:image", image);
       setMetaByAttr("name", "twitter:image", image);
       setMetaByAttr("property", "og:image:alt", socialAlt ?? SITE_NAME);
