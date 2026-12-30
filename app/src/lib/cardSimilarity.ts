@@ -1,3 +1,4 @@
+import { mechanics, sharedPatterns } from "./cardMechanics";
 import type { Card, CardCost } from "@gatcg/shared";
 
 import { templateKey, MIN_TEMPLATE_LENGTH, NUMBER_WORD_RE } from "@gatcg/shared";
@@ -103,11 +104,28 @@ export function effectConcepts(card: Card): EffectConcept[] {
 }
 
 /** Exact template siblings plus looser core-effect siblings, without repeating exact matches. */
-export function effectRelatedCards(card: Card, catalog: Card[]): SimilarEffectCards {
+function templateMatches(card: Card, catalog: Card[]) {
   const exact = similarCards(card, catalog);
   const exactIds = new Set(exact.map((candidate) => candidate.uuid));
   const core = sameCoreEffectCards(card, catalog).filter((candidate) => !exactIds.has(candidate.uuid));
   const excludedIds = new Set([card.uuid, ...exactIds, ...core.map((candidate) => candidate.uuid)]);
+  return { exact, core, excludedIds };
+}
+
+export function effectRelatedCards(card: Card, catalog: Card[]): SimilarEffectCards {
+  const { exact, core, excludedIds } = templateMatches(card, catalog);
+  const patterns = mechanics(card).patterns;
+  const concept = patterns.length === 0 ? [] : catalog.flatMap(candidate => {
+    if (excludedIds.has(candidate.uuid)) return [];
+    const sharedConcepts = sharedPatterns(patterns, mechanics(candidate).patterns);
+    return sharedConcepts.length ? [{ card: candidate, sharedConcepts }] : [];
+  }).sort((a, b) => a.sharedConcepts[0].priority - b.sharedConcepts[0].priority || a.card.name.localeCompare(b.card.name));
+  return { exact, core, concept };
+}
+
+// Budget replacements intentionally retain the broader role-based search.
+export function budgetRelatedCards(card: Card, catalog: Card[]): SimilarEffectCards {
+  const { exact, core, excludedIds } = templateMatches(card, catalog);
   const viewedConcepts = effectConcepts(card);
   const viewedIds = new Set(viewedConcepts.map((concept) => concept.id));
   const concept = viewedConcepts.length === 0 ? [] : catalog.flatMap((candidate): SimilarConceptCard[] => {

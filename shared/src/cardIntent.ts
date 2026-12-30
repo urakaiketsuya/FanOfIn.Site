@@ -1,3 +1,4 @@
+import { cardResources, resourceLabel } from "./cardResources.js";
 import { benefitsFromEmpower, extractsEmpowerGrant } from "./empower.js";
 export { benefitsFromEmpower, extractsEmpowerGrant };
 import type { Card } from "./api-types.js";
@@ -253,6 +254,7 @@ export function intentCards(card: Card, catalog: Card[]): IntentCards {
   }
   const tokenSubtypes = tokenSubtypesByName(catalog);
 
+  const mine = cardResources(card);
   const myProducedTokens = extractProducedTokens(card);
   const myProducedSubtypes = extractProducedSubtypes(card, tokenSubtypes);
   const myConsumedTokens = extractConsumedTokens(card);
@@ -292,11 +294,20 @@ export function intentCards(card: Card, catalog: Card[]): IntentCards {
   for (const other of catalog) {
     if (other.uuid === card.uuid) continue;
 
+    if (mine.produced.size || mine.consumed.size) {
+      const partner = cardResources(other);
+      for (const resource of mine.produced) {
+        if (partner.consumed.has(resource)) feeds.push({ card: other, via: `uses ${resourceLabel(resource)}`, tier: "validated" });
+      }
+      for (const resource of mine.consumed) {
+        if (partner.produced.has(resource)) poweredBy.push({ card: other, via: `provides ${resourceLabel(resource)}`, tier: "validated" });
+      }
+    }
     const otherConsumedTokens = extractConsumedTokens(other);
     for (const t of myProducedTokens) {
       if (otherConsumedTokens.has(t)) feeds.push({ card: other, via: t, tier: "validated" });
     }
-    const otherConsumedSubtypes = extractConsumedSubtypes(other, knownSubtypes);
+    const otherConsumedSubtypes = extractConsumedSubtypes(other, myProducedSubtypes);
     for (const s of myProducedSubtypes) {
       const tier = otherConsumedSubtypes.get(s);
       if (tier) feeds.push({ card: other, via: s, tier });
