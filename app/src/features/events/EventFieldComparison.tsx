@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { compareEventFields, computeEventReport, precedingEventCandidates, isCompletedPrecedingEvent, EVENT_CATEGORY_LABELS, type EventReport, type OmnidexEvent } from '@gatcg/shared';
@@ -62,7 +63,7 @@ export default function EventFieldComparison({ event, report }: { event: Omnidex
       <p className="mt-2 text-xs text-ctp-subtext0">{report.entrants} entrants here · {comparison.entrants} across 3 earlier events</p>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{comparison.champions.map(row => <article key={row.name} className="rounded-xl bg-ctp-mantle p-4">
         <CardIdentity name={row.cardName} card={catalog.get(row.cardName)} />
-        <p className="mt-3 text-sm font-semibold tabular-nums">{row.change > 0 ? '+' : ''}{Number(row.change.toFixed(1))} pp</p>
+        <p className="mt-3 text-sm font-semibold tabular-nums">{signedPercent(row.change)}</p>
         <div className="mb-1 mt-3 flex justify-between gap-2"><span className="text-xs">Earlier field</span><span className="font-semibold tabular-nums">{percent(row.previousShare)}</span></div>
         <Bar value={row.previousShare} label={`${row.name} earlier field share`} blue />
         <div className="mb-1 mt-3 flex justify-between gap-2"><span className="text-xs">This event</span><span className="font-semibold tabular-nums">{percent(row.currentShare)}</span></div>

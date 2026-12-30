@@ -1,3 +1,4 @@
+import { signedPercent } from "../lib/signedPercent";
 import { cardImagePath } from "../lib/previewCards";
 import { Link } from "react-router-dom";
 import type { Card, CardImpactEntry } from "@gatcg/shared";
@@ -54,8 +55,7 @@ export default function CardImpactTable({
                 <td className="py-1.5 pr-6 text-ctp-subtext1">{(c.avgWinRateWith * 100).toFixed(0)}%</td>
                 <td className="py-1.5 pr-6 text-ctp-subtext1">{(c.avgWinRateWithout * 100).toFixed(0)}%</td>
                 <td className={`py-1.5 pr-6 font-semibold ${c.adjustedLift >= 0 ? "text-ctp-green" : "text-ctp-red"}`}>
-                  {c.adjustedLift >= 0 ? "+" : ""}
-                  {(c.adjustedLift * 100).toFixed(1)}pp
+                  {signedPercent(c.adjustedLift * 100)}
                 </td>
                 <td className="py-1.5 text-xs text-ctp-subtext0">
                   {c.deckCountWith} vs {c.deckCountWithout}

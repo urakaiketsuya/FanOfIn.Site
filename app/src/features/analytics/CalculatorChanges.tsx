@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { useState } from 'react';
 import type { CalculatorChange, CardImpactEntry, compareCalculatorImpact } from '@gatcg/shared';
 import DisclosureChevron from '../../components/DisclosureChevron';
@@ -13,7 +14,7 @@ export function HistoricalImpact({ evidence, names }: { evidence?: SwapEvidence;
     <p className="break-words text-xs text-ctp-subtext1">{evidence?.label} · adjusted win-rate lift</p>
     {rows.map(row => <div className="rounded-lg bg-ctp-mantle p-3" key={row.cardName}>
       <div className="flex flex-wrap justify-between gap-1"><span className="break-words">{row.cardName}</span>
-        <strong className="tabular-nums">{row.adjustedLift > 0 ? '+' : ''}{(100 * row.adjustedLift).toFixed(1)} pp</strong></div>
+        <strong className="tabular-nums">{signedPercent(100 * row.adjustedLift)}</strong></div>
       <p className="text-xs text-ctp-subtext1">{row.deckCountWith} with · {row.deckCountWithout} without</p>
     </div>)}
   </section>;
@@ -26,7 +27,7 @@ function Change({ metric }: { metric: CalculatorChange['metrics'][number] }) {
   return <li className="flex flex-wrap items-baseline justify-between gap-x-2 py-2">
     <span className="min-w-0 break-words">{metric.label}</span>
     <span className="tabular-nums">{format(metric.before)} → {format(metric.after)}
-      {delta != null && <strong className="ml-2 inline-block text-ctp-blue">{delta > 0 ? '+' : ''}{probability ? (100 * delta).toFixed(1) + ' pp' : +delta.toFixed(2)}</strong>}
+      {delta != null && <strong className="ml-2 inline-block text-ctp-blue">{probability ? signedPercent(100 * delta) : `${delta > 0 ? '+' : ''}${+delta.toFixed(2)}`}</strong>}
     </span>
   </li>;
 }

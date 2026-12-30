@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { useMemo } from 'react';
 import { effectAccessReport, type AnalyticsDeck, type Card } from '@gatcg/shared';
 import AssociatedCards from '../../components/AssociatedCards';
@@ -26,7 +27,7 @@ export default function EffectAccessReport({ deck, cardsByName, baseline }: { de
           const a = previous?.points[i], b = row?.points[i];
           const delta = ((b?.access ?? 0) - (a?.access ?? 0)) * 100;
           return <div key={p.seen}>
-            <div className="flex flex-wrap justify-between gap-2 text-xs"><span>{p.seen} seen</span><strong>{baseline ? `${((a?.access ?? 0) * 100).toFixed(1)}% → ` : ''}{((b?.access ?? 0) * 100).toFixed(1)}% to find{baseline ? ` · ${delta >= 0 ? '+' : ''}${delta.toFixed(1)} pp` : ''}</strong></div>
+            <div className="flex flex-wrap justify-between gap-2 text-xs"><span>{p.seen} seen</span><strong>{baseline ? `${((a?.access ?? 0) * 100).toFixed(1)}% → ` : ''}{((b?.access ?? 0) * 100).toFixed(1)}% to find{baseline ? ` · ${signedPercent(delta)}` : ''}</strong></div>
             <div className="my-1 h-1.5 overflow-hidden rounded bg-ctp-surface1" aria-hidden="true"><div className="h-full bg-ctp-teal" style={{ width: `${(b?.access ?? 0) * 100}%` }} /></div>
             <p className="text-xs text-ctp-subtext1">{baseline ? `${a?.median ?? 0} (${a?.low ?? 0}–${a?.high ?? 0}) → ` : ''}{b?.median ?? 0} copies · {b?.low ?? 0}–{b?.high ?? 0}</p>
           </div>;

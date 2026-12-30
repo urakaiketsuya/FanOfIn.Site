@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import type { Card, CardImpactEntry, PackageCandidateEvidence } from "@gatcg/shared";
 import { Link } from "react-router-dom";
 import { InlineState } from "../../components/ui/ContentState";
@@ -84,7 +85,7 @@ export default function CardPartnersPanel({ catalog, packages, feeds, poweredBy,
         const summary = <>
           {labels && <div className="text-ctp-teal">{[...labels].join(" · ")}</div>}
           {!!count && stats && <span>{count.toLocaleString()} decks · {(100 * count / stats.total).toFixed(1)}% together</span>}
-          {impact && <span className="text-ctp-green"> · +{(100 * impact.adjustedLift).toFixed(1)} pp lift</span>}
+          {impact && <span className="text-ctp-green"> · {signedPercent(100 * impact.adjustedLift)} lift</span>}
         </>;
         const build = evidence?.archetypeSources?.[0]?.buildName;
         const detail = (impact || evidence) && <>

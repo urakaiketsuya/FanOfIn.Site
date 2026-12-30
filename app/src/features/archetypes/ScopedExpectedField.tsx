@@ -62,8 +62,8 @@ export default function ScopedExpectedField({ enabled }: { enabled: boolean }) {
       <p className="mt-1 text-sm text-ctp-subtext1">Previous {backtest.windowDays} days per event · published shares · all available test dates</p>
       {backtest.evaluated > 0 ? <>
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <div><p className="text-sm text-ctp-subtext1">Field score error</p><p className="text-xl font-semibold">{(backtest.expectedFieldMae! * 100).toFixed(1)} pp</p></div>
-          <div><p className="text-sm text-ctp-subtext1">Historical score error</p><p className="text-xl font-semibold">{(backtest.historicalMae! * 100).toFixed(1)} pp</p></div>
+          <div><p className="text-sm text-ctp-subtext1">Field score error</p><p className="text-xl font-semibold">{(backtest.expectedFieldMae! * 100).toFixed(1)}%</p></div>
+          <div><p className="text-sm text-ctp-subtext1">Historical score error</p><p className="text-xl font-semibold">{(backtest.historicalMae! * 100).toFixed(1)}%</p></div>
         </div>
         <p className="mt-2 text-xs text-ctp-subtext0">Lower is better · {((backtest.meanFieldCoverage ?? 0) * 100).toFixed(1)}% mean field coverage · {backtest.evaluated.toLocaleString()} Champion/event comparisons across {backtest.testedEvents} events · {backtest.skipped.toLocaleString()} skipped for incomplete evidence · {backtest.excludedOutcomes.toLocaleString()} unsupported player-match outcomes excluded</p>
       </> : <p className="mt-2 text-sm text-ctp-subtext1">Not enough earlier matchup coverage to compare predictions.</p>}

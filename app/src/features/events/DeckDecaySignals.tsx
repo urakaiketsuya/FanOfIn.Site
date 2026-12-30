@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { cardImagePath } from "../../lib/previewCards";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -64,7 +65,7 @@ export default function DeckDecaySignals({ decklist, cardsByName }: { decklist: 
                   <span className="text-ctp-text">{signal.cardName}</span>
                 )}
                 <span className="ml-auto shrink-0 text-xs text-ctp-yellow">
-                  -{(signal.decay * 100).toFixed(0)}pp adoption
+                  {signedPercent(-signal.decay * 100)} adoption
                 </span>
                 <span className="shrink-0 text-xs text-ctp-subtext0">
                   ({(signal.adjustedWinRate * 100).toFixed(0)}% win rate, {signal.deckCount} decks)
@@ -81,7 +82,7 @@ export default function DeckDecaySignals({ decklist, cardsByName }: { decklist: 
                   ) : (
                     <span className="text-ctp-text">{signal.replacement.cardName}</span>
                   )}{" "}
-                  (+{(signal.replacement.rise * 100).toFixed(0)}pp) – not proof of a swap.
+                  ({signedPercent(signal.replacement.rise * 100)}) – not proof of a swap.
                 </p>
               )}
             </li>

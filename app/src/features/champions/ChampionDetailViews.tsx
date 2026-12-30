@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { useState } from "react";
 import DeckPreviewCard from "../../components/DeckPreviewCard";
 import Button from "../../components/ui/Button";
@@ -28,7 +29,7 @@ export function ChampionSeasonSection({ seasons, trend }: { seasons: ChampionSea
       </dl>
       <p className="mt-4 text-sm text-ctp-subtext1">Share of all registered champions’ weighted placement scores this season.</p>
       {latest.deckCount === 0 && <p className="mt-3 text-sm text-ctp-subtext1">No recorded decks for this champion this season.</p>}
-      {trend && <p className="mt-3 text-sm font-medium text-ctp-text">{trendLabels[trend.trend]}{trend.trendDeltaPct !== null && trend.trend !== "insufficient-data" && <span className="font-normal text-ctp-subtext1"> · {trend.trendDeltaPct > 0 ? "+" : ""}{trend.trendDeltaPct.toFixed(1)} percentage points of share compared with the previous season</span>}</p>}
+      {trend && <p className="mt-3 text-sm font-medium text-ctp-text">{trendLabels[trend.trend]}{trend.trendDeltaPct !== null && trend.trend !== "insufficient-data" && <span className="font-normal text-ctp-subtext1"> · {signedPercent(trend.trendDeltaPct)} of share compared with the previous season</span>}</p>}
       <details className="group mt-5 border-t border-ctp-surface1">
         <summary className="flex min-h-control cursor-pointer list-none items-center justify-between gap-3 rounded text-sm text-ctp-blue focus-visible:outline-2">Season results and history<DisclosureChevron className="group-open:rotate-180" /></summary>
         <ul className="divide-y divide-ctp-surface1">{seasons.toReversed().map((season) => <li key={season.seasonId} className="py-4">

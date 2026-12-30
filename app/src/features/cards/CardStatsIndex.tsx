@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import DecayPanel from "./DecayPanel";
 import { RarityFilter } from "../../components/filters/CardRarityControls";
 import { isRaritySort, RARITY_SORT_LABELS, type RaritySort } from "./rarities";
@@ -268,7 +269,7 @@ export default function CardStatsIndex() {
                   {sortMode === "hot" && <div className="mt-2" aria-label="Deck inclusion change">
                     {entry.adoption ? <>
                       <div className="text-lg font-semibold tabular-nums">{(entry.adoption.prior * 100).toFixed(1)}% → {(entry.adoption.recent * 100).toFixed(1)}%</div>
-                      <div aria-label={`${(entry.adoption.change * 100).toFixed(1)} percentage points`} className="text-sm font-medium tabular-nums text-ctp-subtext1">{entry.adoption.change > 0 ? "+" : ""}{(entry.adoption.change * 100).toFixed(1)} pp</div>
+                      <div className="text-sm font-medium tabular-nums text-ctp-subtext1">{signedPercent(entry.adoption.change * 100)}</div>
                     </> : <span className="text-sm text-ctp-subtext0">Change unavailable</span>}
                   </div>}
                   <div className="mt-2 text-sm font-semibold text-ctp-text">{entry.deckCount.toLocaleString()} decks{sortMode === "hot" ? " · all time" : ""}</div>

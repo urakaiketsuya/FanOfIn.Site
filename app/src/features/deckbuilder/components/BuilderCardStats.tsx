@@ -1,3 +1,4 @@
+import { signedPercent } from "../../../lib/signedPercent";
 import { CardWinEstimate } from "./CardWinEstimate";
 import { useMemo, useState } from "react";
 import { useCardStatsByChampionData, useCardStatsData } from "../../archetypes/data";
@@ -64,7 +65,7 @@ export function useBuilderCardStats() {
         {stat && <p>Appearance counts include decks without reported outcomes; the win-rate sample can be smaller.</p>}
         {stat && <p>Unadjusted win rate: {(stat.avgWinRate * 100).toFixed(1)}%</p>}
         {community && <p>{b.championName} community: {(community.percentOfDecks * 100).toFixed(1)}% of decks</p>}
-        {decay && <p>Adoption change: {((decay.recentRate-decay.priorRate)*100).toFixed(1)} percentage points / 90 days</p>}
+        {decay && <p>Adoption change: {signedPercent((decay.recentRate-decay.priorRate)*100)} / 90 days</p>}
         {stat && <p>Adjusted tournament win rate · {(stat.adjustedWinRate * 100).toFixed(1)}%</p>}
       </div></Evidence>
     </div>;

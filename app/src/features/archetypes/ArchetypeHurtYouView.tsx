@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { cardImagePath } from "../../lib/previewCards";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -146,7 +147,7 @@ export default function ArchetypeHurtYouView({ taxonomy }: { taxonomy: Archetype
                         </CardHoverPreview>
                       </td>
                       <td className="py-1.5 pr-6 text-ctp-subtext1">{ROLE_LABEL[row.role]}</td>
-                      <td className="py-1.5 pr-6 font-semibold text-ctp-red">{(row.adjustedLift * 100).toFixed(1)}pp</td>
+                      <td className="py-1.5 pr-6 font-semibold text-ctp-red">{signedPercent(row.adjustedLift * 100)}</td>
                       <td className="py-1.5 pr-6 text-xs text-ctp-subtext0">
                         {row.deckCountWith} vs {row.deckCountWithout}
                       </td>

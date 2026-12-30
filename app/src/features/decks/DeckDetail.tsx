@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { cardImagePath } from "../../lib/previewCards";
 import DeckSightingSummary from "./DeckSightingSummary";
 import DecklistActions from "../events/DecklistActions";
@@ -376,8 +377,7 @@ export default function DeckDetail() {
                       deckTestResult.performance.trend.winRateChangePct > 0 ? "text-ctp-green" : deckTestResult.performance.trend.winRateChangePct < 0 ? "text-ctp-red" : ""
                     }
                   >
-                    {deckTestResult.performance.trend.winRateChangePct > 0 ? "+" : ""}
-                    {deckTestResult.performance.trend.winRateChangePct.toFixed(1)}pp win rate
+                    {signedPercent(deckTestResult.performance.trend.winRateChangePct)} win rate
                   </span>
                 </p>
               )}

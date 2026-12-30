@@ -1,3 +1,4 @@
+import { signedPercent } from "../lib/signedPercent";
 import RateBar from "./RateBar";
 import { cardImagePath } from "../lib/previewCards";
 import { useState } from "react";
@@ -18,7 +19,7 @@ export interface ChampionWinRateContext { adjustedWinRate: number; deckCount: nu
 function WinRateSignal({ value }: { value: ChampionWinRateContext }) {
   const delta = value.adjustedWinRate - value.baselineWinRate;
   const width = Math.min(50, Math.abs(delta) * 500);
-  return <div className="min-w-24" title={`${value.deckCount} Champion decks; Champion baseline ${(value.baselineWinRate * 100).toFixed(0)}%`}><div className="flex items-center justify-between gap-2 text-[10px]"><span className="tabular-nums text-ctp-text">{(value.adjustedWinRate * 100).toFixed(0)}%</span><span className={delta >= 0 ? "text-ctp-green" : "text-ctp-red"}>{delta >= 0 ? "+" : ""}{(delta * 100).toFixed(0)}pp</span></div><div className="relative mt-1 h-px bg-ctp-surface1"><span className={`absolute top-0 h-0.5 ${delta >= 0 ? "bg-ctp-green" : "bg-ctp-red"}`} style={delta >= 0 ? { left: "50%", width: `${width}%` } : { right: "50%", width: `${width}%` }} /></div><div className="mt-1 text-[9px] text-ctp-subtext0">n={value.deckCount}</div></div>;
+  return <div className="min-w-24" title={`${value.deckCount} Champion decks; Champion baseline ${(value.baselineWinRate * 100).toFixed(0)}%`}><div className="flex items-center justify-between gap-2 text-[10px]"><span className="tabular-nums text-ctp-text">{(value.adjustedWinRate * 100).toFixed(0)}%</span><span className={delta >= 0 ? "text-ctp-green" : "text-ctp-red"}>{signedPercent(delta * 100)}</span></div><div className="relative mt-1 h-px bg-ctp-surface1"><span className={`absolute top-0 h-0.5 ${delta >= 0 ? "bg-ctp-green" : "bg-ctp-red"}`} style={delta >= 0 ? { left: "50%", width: `${width}%` } : { right: "50%", width: `${width}%` }} /></div><div className="mt-1 text-[9px] text-ctp-subtext0">n={value.deckCount}</div></div>;
 }
 
 function CardRow({ card: topCard, resolved, winRate }: { card: PlayerTopCard; resolved: Card | undefined; winRate: ChampionWinRateContext | undefined }) {

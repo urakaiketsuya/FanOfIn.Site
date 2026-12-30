@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { useState } from 'react';
 import { READINESS_TARGET, resourceTarget, type ResourceDelta, type ResourceOutcome } from '@gatcg/shared';
 import Button from '../../components/ui/Button';
@@ -42,6 +43,6 @@ export function SwapTradeoffs({ changes }: { changes: ResourceDelta[] }) {
   return <ul className="mt-2 space-y-2 text-sm">{visible.map(c => <li key={c.id} className="break-words">
     <span className="block">{c.label} · Target {pct(resourceTarget(c))}</span>
     <span className="tabular-nums">{pct(c.chance)} → {pct(c.after)} <strong className={c.delta < 0 ? 'text-ctp-yellow' : 'text-ctp-teal'}>
-      {c.delta > 0 ? '+' : ''}{(100 * c.delta).toFixed(1)} pp</strong></span>
+      {signedPercent(100 * c.delta)}</strong></span>
   </li>)}</ul>;
 }

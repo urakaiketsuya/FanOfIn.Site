@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { archetypeMetadata, discoverySocial } from "@gatcg/shared";
 import { cardImagePath } from "../../lib/previewCards";
@@ -467,7 +468,7 @@ export default function ArchetypeDetail() {
                                   </CardHoverPreview>
                                 </td>
                                 <td className="py-1.5 pr-6 text-ctp-subtext1 capitalize">{a.role}</td>
-                                <td className="py-1.5 pr-6 font-semibold text-ctp-green">+{(a.mitigation * 100).toFixed(1)}pp</td>
+                                <td className="py-1.5 pr-6 font-semibold text-ctp-green">{signedPercent(a.mitigation * 100)}</td>
                                 <td className="py-1.5 pr-6 text-xs text-ctp-subtext0">
                                   {a.sampleWithAnswer} vs {a.sampleWithoutAnswer}
                                 </td>

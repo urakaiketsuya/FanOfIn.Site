@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fixedTargetCoverage, packageReport, reportAccess, reportCounts, type Card, type ClusterMatchupImpact } from '@gatcg/shared';
@@ -46,7 +47,7 @@ export function MatchupCoverageReport({ deck, matchups, cards, loading, error, o
         return <section key={threat.cardName} className="mt-4 border-t border-ctp-surface1 pt-3"><h3 className="font-semibold">Against {threat.cardName}</h3><ReportCards names={[threat.cardName, ...verified.map(row => row.name), ...present.map(row => row.cardName)]} cards={cards} />
           {verified.length > 0 && <div className="mt-3"><h4 className="text-sm font-semibold">Verified targets</h4>{verified.map(row => <p key={row.name} className="mt-2 text-sm">{row.name}: {row.detail} · {main.has(row.name) ? `${pct(reportAccess(size, main.get(row.name)!, 10))} access at 10 seen` : 'Material available'}</p>)}<p className="mt-2 text-xs">Target eligibility · before costs/resolution</p></div>}
           {!present.length ? <p className="mt-2 text-sm">0 observed candidates in Main / Material</p> : <><h4 className="mt-3 text-sm font-semibold">Observed Main candidates</h4><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">{[7, 10, 15, 20].map(seen => <div key={seen} className="rounded-lg bg-ctp-base p-2"><p className="text-xs">{seen} seen</p><p className="mt-1 font-semibold tabular-nums">{pct(reportAccess(size, copies, seen))}</p></div>)}</div>{present.some(row => material.has(row.cardName)) && <p className="text-sm">Material · available before activation</p>}
-          {present.map(row => <p className="mt-2 text-xs" key={row.cardName}>{row.cardName} · {row.role} · {row.scope === 'champion' ? 'Champion' : 'Build'} · {row.sampleWithAnswer} with / {row.sampleWithoutAnswer} without · +{(row.mitigation * 100).toFixed(1)}pp observed</p>)}</>}
+          {present.map(row => <p className="mt-2 text-xs" key={row.cardName}>{row.cardName} · {row.role} · {row.scope === 'champion' ? 'Champion' : 'Build'} · {row.sampleWithAnswer} with / {row.sampleWithoutAnswer} without · {signedPercent(row.mitigation * 100)} observed</p>)}</>}
         </section>;
       })}
     </>}
