@@ -1,3 +1,4 @@
+import RateBar from "../../components/RateBar";
 import { cardLegalityStatus } from "@gatcg/shared";
 import type { Card, CardQuantityBucket, CardStat } from "@gatcg/shared";
 import { Link } from "react-router-dom";
@@ -14,11 +15,9 @@ export function CardTournamentResults({ cardStat, metaShare, loading = false }: 
 }) {
   return <Section className="mt-4" heading="dense" title="Tournament results">
     {loading ? <p role="status" className="mt-2 text-sm text-ctp-subtext0">Loading tournament stats…</p> : cardStat ? (
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Metric label="Adjusted win rate" value={`${(cardStat.adjustedWinRate * 100).toFixed(0)}%`} />
-        <Metric label="Tournament inclusion" value={metaShare === null ? '—' : `${(metaShare * 100).toFixed(1)}%`} />
-        <Metric label="Recorded lists" value={cardStat.deckCount.toLocaleString()} />
-        <Metric label="Events" value={cardStat.eventCount.toLocaleString()} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <RateBar label="Adjusted win rate" rate={cardStat.adjustedWinRate} detail={`${cardStat.eventCount.toLocaleString()} events`} />
+        <RateBar label="Tournament inclusion" rate={metaShare} accent="bg-ctp-blue" detail={`${cardStat.deckCount.toLocaleString()} recorded lists`} />
       </div>
     ) : <p className="mt-2 text-sm text-ctp-subtext0">No recorded tournament stats.</p>}
   </Section>;
@@ -55,16 +54,10 @@ export function CardCopyDistribution({ buckets }: { buckets: Pick<CardQuantityBu
   const total = buckets.reduce((sum, bucket) => sum + bucket.deckCount, 0);
   return <Section className="mt-4" heading="dense" title="Copies played">
     {total > 0 ? <>
-      <p className="mt-1 text-xs text-ctp-subtext0">{total.toLocaleString()} recorded {total === 1 ? 'list' : 'lists'} playing this card · Main + Material</p>
+      <p className="sr-only">{total.toLocaleString()} recorded {total === 1 ? 'list' : 'lists'} playing this card · Main + Material</p>
       <div className="mt-3 space-y-3">{[...buckets].sort((a, b) => a.quantity - b.quantity).map(bucket => {
-        const share = bucket.deckCount / total * 100;
-        return <div key={bucket.quantity}>
-          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-            <span>{bucket.quantity} {bucket.quantity === 1 ? 'copy' : 'copies'}</span>
-            <span><strong className="text-ctp-text">{share.toFixed(1)}%</strong> <span className="text-xs text-ctp-subtext0">· {bucket.deckCount.toLocaleString()} {bucket.deckCount === 1 ? 'list' : 'lists'}</span></span>
-          </div>
-          <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-ctp-surface0"><div className="h-full rounded-full bg-ctp-teal" style={{ width: `${share}%` }} /></div>
-        </div>;
+        return <RateBar key={bucket.quantity} label={`${bucket.quantity} ${bucket.quantity === 1 ? "copy" : "copies"}`}
+          rate={bucket.deckCount / total} detail={`${bucket.deckCount} of ${total} lists`} />;
       })}</div>
     </> : <p className="mt-2 text-sm text-ctp-subtext0">Copy distribution unavailable.</p>}
   </Section>;

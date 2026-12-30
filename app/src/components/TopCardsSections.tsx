@@ -1,3 +1,4 @@
+import RateBar from "./RateBar";
 import { cardImagePath } from "../lib/previewCards";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -59,6 +60,7 @@ type TopCardsSectionsProps = {
   winRateByName?: Map<string, ChampionWinRateContext>;
   /** Keep the first screen scannable while retaining the full set on demand. Grid layout only. */
   initialVisible?: number;
+  population?: number;
 };
 
 /** Card usage split by deck section – main/material/sideboard are structurally different card pools, so lumping them together buries a defining material-deck piece among 40-card mainboard staples. */
@@ -97,7 +99,7 @@ function ListTopCardsSections({ topCards, cardImages, mainOverride, winRateByNam
  * community data itself (gated the same way DecklistView gates them) rather than in the "list"
  * layout, so pages using the plain text-list layout don't pay for stats they don't show.
  */
-function GridTopCardsSections({ topCards, cardImages, mainOverride, winRateByName, initialVisible }: TopCardsSectionsProps) {
+function GridTopCardsSections({ topCards, cardImages, mainOverride, winRateByName, initialVisible, population }: TopCardsSectionsProps) {
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const priceByName = useDeckPriceByName();
   const priceTrendByName = usePriceTrendByName();
@@ -137,10 +139,11 @@ function GridTopCardsSections({ topCards, cardImages, mainOverride, winRateByNam
                       fields={fields}
                     />
                     <p className="mt-2 text-sm font-medium text-ctp-text">{c.name}</p>
+                    {population ? <RateBar label="Paired" rate={c.deckCount / population} detail={`${c.deckCount} of ${population} decks`} /> :
                     <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs text-ctp-subtext1">
                       <span>Popularity</span>
                       <span className="text-ctp-text">{c.deckCount} decks</span>
-                    </div>
+                    </div>}
                     {winRateByName?.get(c.name) && <div className="mt-1"><WinRateSignal value={winRateByName.get(c.name)!} /></div>}
                   </div>
                 ))}

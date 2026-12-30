@@ -2,7 +2,6 @@ import type { DecayEntry } from "@gatcg/shared";
 
 const percent = (v: number | null) => v == null ? "—" : (v * 100).toFixed(1) + "%";
 const points = (v: number) => (v > 0 ? "+" : "") + (v * 100).toFixed(1) + " pp";
-const count = (v: number) => v.toLocaleString("en-US");
 const tile = "min-w-0 rounded-lg bg-ctp-mantle p-3 space-y-2";
 
 function Bars({ rows, scale, copies = false }: {
@@ -47,7 +46,7 @@ function Impact({ entry }: { entry: DecayEntry }) {
   </div>;
 }
 
-export default function CardTrendSummary({ entry, decks }: { entry: DecayEntry; decks: number }) {
+export default function CardTrendSummary({ entry }: { entry: DecayEntry }) {
   const { prior, recent, history, decay } = entry;
   const previous = history[4][0];
   const latest = history[5][0];
@@ -63,7 +62,7 @@ export default function CardTrendSummary({ entry, decks }: { entry: DecayEntry; 
         </h4>
         <Bars rows={[["Prior 90 days", prior.usage], ["Recent 90 days", recent.usage]]} scale={Math.max(prior.usage ?? 0, recent.usage ?? 0, .001)} />
         <p className="text-xs">{percent(Math.abs(decay))} {decay < 0 ? "relative growth" : "relative decline"}</p>
-        {latest != null && previous != null && <p className="text-xs">Last 30 days {points(latest - previous)}</p>}
+        {latest != null && previous != null && <p className="text-xs">30-day change {points(latest - previous)}</p>}
       </div>
       <div className={tile}>
         <h4 className="font-semibold">Average copies</h4>
@@ -71,7 +70,7 @@ export default function CardTrendSummary({ entry, decks }: { entry: DecayEntry; 
       </div>
       <div className={tile}>
         <h4 className="font-semibold">Win rate · recent 90 days</h4>
-        <Bars rows={[[`With · ${count(recent.count)} decks`, recent.withCard], [`Without · ${count(decks - recent.count)} decks`, recent.without]]} scale={1} />
+        <Bars rows={[["With card", recent.withCard], ["Without card", recent.without]]} scale={1} />
       </div>
       {recent.lift == null ? <p className={tile}>Too few outcomes to estimate impact.</p> : <Impact entry={entry} />}
     </div>
