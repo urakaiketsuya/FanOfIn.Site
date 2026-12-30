@@ -1,4 +1,5 @@
-import { computeSeasonalStaples } from "./seasonalStaples.js";
+import { computeSeasonalEvidence } from "./seasonalEvidence.js";
+import { computeSeasonalStaples, type SeasonalList } from "./seasonalStaples.js";
 import { computeObservedMatchups } from "./observedMatchups.js";
 import { computeBestPlayers, withBestPlayerAchievements } from '@gatcg/shared';
 import { writeRegionalStrength } from "./regionalStrength.js";
@@ -245,9 +246,6 @@ export async function buildAnalysis(allBundles: OmnidexEventBundle[]): Promise<v
     "utf-8",
   );
 
-  await writeJsonAtomic(path.join(DATA_DIR, "seasonal-staples.json"),
-    computeSeasonalStaples({ cardNames: deckCardIndexNames, decks: deckCardIndex }, deckSightings, cardIndex, new Date().toISOString()), 0);
-
   const bestPlayers = computeBestPlayers({ generatedAt: new Date().toISOString(), cardNames: deckCardIndexNames, decks: deckCardIndex }, deckSightings, new Date().toISOString());
   await writeFile(path.join(DATA_DIR, "best-players.json"), JSON.stringify(bestPlayers), "utf-8");
   await writeFile(path.join(DATA_DIR, "achievements.json"), JSON.stringify(withBestPlayerAchievements(achievements, bestPlayers)), "utf-8");
@@ -267,6 +265,14 @@ export async function buildAnalysis(allBundles: OmnidexEventBundle[]): Promise<v
   );
   attachPackageApprovalEvidence(packageCandidates, deckCardIndex, deckCardIndexNames, new Map(deckSightings.flatMap((s) => s.championName ? [[s.deckId, s.championName] as const] : [])), catalog);
   await writeFile(path.join(DATA_DIR, "package-candidates.json"), JSON.stringify(packageCandidates), "utf-8");
+  {
+    const lists: SeasonalList[] = [];
+    const staples = computeSeasonalStaples({ cardNames: deckCardIndexNames, decks: deckCardIndex },
+      deckSightings, cardIndex, new Date().toISOString(), list => lists.push(list));
+    await writeJsonAtomic(path.join(DATA_DIR, "seasonal-staples.json"), staples, 0);
+    await writeJsonAtomic(path.join(DATA_DIR, "seasonal-evidence.json"),
+      computeSeasonalEvidence(lists, staples, archetypeTaxonomy, packageCandidates.candidates), 0);
+  }
 
   await writeFile(path.join(DATA_DIR, "observed-matchups.json"), JSON.stringify(computeObservedMatchups(completed, archetypeTaxonomy)), "utf-8");
 

@@ -1,9 +1,10 @@
 /** Replay the published tournament snapshot without reclassifying any decks. */
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import type { Card, DeckCardIndexData, DeckSightingsData } from "@gatcg/shared";
+import type { ArchetypeTaxonomyData, PackageCandidatesData, Card, DeckCardIndexData, DeckSightingsData } from "@gatcg/shared";
 import { buildCardIndex } from "../src/cards/catalog.js";
-import { computeSeasonalStaples } from "../src/analysis/seasonalStaples.js";
+import { computeSeasonalEvidence } from "../src/analysis/seasonalEvidence.js";
+import { computeSeasonalStaples, type SeasonalList } from "../src/analysis/seasonalStaples.js";
 import { writeJsonAtomic } from "../src/lib/atomicWrite.js";
 
 const data = new URL("../../data/", import.meta.url);
@@ -19,6 +20,13 @@ const catalog = buildCardIndex(cards.map(card => ({
 })));
 const index = await read<DeckCardIndexData>("analysis/deck-card-index.json");
 const { generatedAt, sightings } = await read<DeckSightingsData>("analysis/deck-sightings.json");
-const report = computeSeasonalStaples(index, sightings, catalog, generatedAt);
+const lists: SeasonalList[] = [];
+const report = computeSeasonalStaples(index, sightings, catalog, generatedAt, list => lists.push(list));
 await writeJsonAtomic(fileURLToPath(new URL("analysis/seasonal-staples.json", data)), report, 0);
 console.log(report.decks, "decks in", report.cohorts.length, "cohorts");
+
+const taxonomy = await read<ArchetypeTaxonomyData>("analysis/archetype-taxonomy.json");
+const { candidates } = await read<PackageCandidatesData>("analysis/package-candidates.json");
+const evidence = computeSeasonalEvidence(lists, report, taxonomy, candidates);
+await writeJsonAtomic(fileURLToPath(new URL("analysis/seasonal-evidence.json", data)), evidence, 0);
+console.log(evidence.contexts.length, "seasonal evidence contexts");

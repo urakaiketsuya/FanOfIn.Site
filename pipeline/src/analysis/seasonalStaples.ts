@@ -2,7 +2,7 @@ import { decodeCardLines, type DeckCardIndexData, type DeckSighting } from "@gat
 import { resolveCard, type CardSignature } from "../cards/catalog.js";
 import { topChampionCard } from "./cardStaples.js";
 
-type Observation = Pick<DeckSighting, "deckId" | "seasonId" | "seasonName" | "eventDate" | "eventId" | "player" | "format" | "championName">;
+export type Observation = Pick<DeckSighting, "deckId" | "seasonId" | "seasonName" | "eventDate" | "eventId" | "player" | "format" | "championName">;
 type Scope = "overall" | "level" | "class" | "element" | "champion" | "printing" | "printingElement";
 type Count = { decks: number; copies: number };
 type Group = {
@@ -10,7 +10,7 @@ type Group = {
   observations: Observation[]; counts: Map<number, Count>;
 };
 type History = { rate: number; streak: number };
-const criteria = { minDecks: 20, minPlayers: 5, minEvents: 3, inclusion: 0.75, persistentSeasons: 3 };
+export const criteria = { minDecks: 20, minPlayers: 5, minEvents: 3, inclusion: 0.75, persistentSeasons: 3 };
 
 // Internally even keys represent main and odd keys represent material.
 type Row = [cardIndex: number, decks: number, eligible: number, copies: number, changePP: number | null, stapleSeasons: number];
@@ -21,9 +21,14 @@ function population(observations: Observation[]) {
   return { decks: observations.length, players, events };
 }
 
+export type SeasonalList = {
+  sighting: Observation; season: number; level: number; printing: string | null;
+  elements: Set<string>; cards: Set<number>;
+};
+
 /** Independent of cluster assignments, including sightings that have no published build. */
 export function computeSeasonalStaples(index: Pick<DeckCardIndexData, "decks" | "cardNames">,
-  sightings: Observation[], catalog: Map<string, CardSignature>, generatedAt: string) {
+  sightings: Observation[], catalog: Map<string, CardSignature>, generatedAt: string, collect?: (list: SeasonalList) => void) {
   const sources = index.cardNames.map(name => resolveCard(catalog, name));
   const cards = index.cardNames.map((name, i) => {
     const card = sources[i];
@@ -63,9 +68,9 @@ export function computeSeasonalStaples(index: Pick<DeckCardIndexData, "decks" | 
     const level = Math.max(0, ...line.map(c => c.level ?? 0));
     if (level) add("level", String(level));
     for (const cls of new Set(line.filter(c => c.level === level).flatMap(c => c.classes))) add("class", cls);
+    const printing = o.championName ? topChampionCard(material, o.championName, catalog) : null;
     if (o.championName) {
       add("champion", o.championName);
-      const printing = topChampionCard(material, o.championName, catalog);
       if (printing) {
         add("printing", printing);
         for (const e of elements) add("printingElement", printing, e);
@@ -80,6 +85,14 @@ export function computeSeasonalStaples(index: Pick<DeckCardIndexData, "decks" | 
         const key = 2 * id + Number(section === "material");
         quantities.set(key, (quantities.get(key) ?? 0) + qty);
       }
+    }
+    if (collect && o.championName) {
+      const ids = new Set<number>();
+      for (const key of quantities.keys()) {
+        const id = Math.floor(key / 2);
+        if (!sources[id]?.types.includes("CHAMPION")) ids.add(id);
+      }
+      collect({ sighting: o, season: seasonId, level, printing, elements, cards: ids });
     }
     for (const group of groups) for (const [key, qty] of quantities) {
       const count = group.counts.get(key) ?? { decks: 0, copies: 0 };

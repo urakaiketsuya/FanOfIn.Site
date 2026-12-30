@@ -7520,3 +7520,78 @@ Slime Sovereign resolves to Loved by All.
 
 These are individual card trends. Joint adoption and same-event comparisons
 are still needed to test package identities before any taxonomy change.
+
+## Seasonal card distinctiveness and package persistence
+
+The seasonal replay and validation commands above also produce and check
+`data/analysis/seasonal-evidence.json`. It reads existing assignments and
+candidate packages downstream of clustering. No score changes taxonomy.
+The unit is one named Standard sighting in the seasonal population. A card
+counts once across main and material together. Champion and Spirit cards
+are excluded from evidence. Sideboards and pre-release lines do not count.
+
+Each context compares with the rest of the same season, excluding itself.
+
+| Context fields | Peer population |
+| --- | --- |
+| champion only | Other named Champions |
+| champion, printing, level, element | Other printing contexts with the same highest level and Spirit element |
+| above plus build ID | All other lists in the exact parent context, including unclassified lists |
+
+Multi-element lists contribute once to each distinct Spirit element. Do not
+sum across overlapping contexts. A level and element comparison can still
+reflect class or legality differences. The selection of builds on these same
+cards makes the results descriptive, not independent classifier accuracy.
+
+Each history entry reports full sample sizes. For each observed single card
+the compact row is `[card ID, hits, eligible, peer hits, peer eligible, gap, flag]`.
+IDs index the report's cards array. Gap is local inclusion minus peer inclusion
+in percentage points rounded to one decimal. Either pool below 20 decks, five
+players or three events yields null. The exploratory flag requires 70% local
+inclusion and a gap of at least 30 points before rounding. An absent single
+has no row. Compare level and element baselines before treating a flag as
+strategy evidence.
+
+Package rows are aligned with the context's `tracked` ID arrays. They omit
+the leading ID and replace the flag with consecutive qualifying seasons.
+Candidates include existing package candidates, strategy identity sets, the
+review's explicit Merlin/Silvie hypotheses, and pairs among the five largest
+positive single-card gaps per season meeting 50% inclusion and a 30-point
+gap. Ties use card index. This bounded search is not exhaustive. The union
+of sets observed together at least once is measured across every observed
+season, regardless of when nominated. This retrospective selection should
+not be used as a forecast.
+
+Count all members in the same list, with both denominators restricted to
+the latest member release. A zero denominator means unavailable. A streak
+requires at least 50% joint inclusion in each supported local season, resets
+on gaps, sparse seasons or nonqualification, and reaches persistence at three
+seasons. A missing peer comparison does not erase local persistence. A common
+pair may simply reflect two staples. Check peer gaps and overlapping packages
+before inferring separate strategies. Historical ban windows remain unknown.
+
+### December 6, 2026 evidence replay
+
+The replay covers 21 Champions and 339 existing build IDs. The validation
+script independently counts Merlin Kingslayer FIRE and Silvie Slime Sovereign
+FIRE and NORM lists, using the Staples dictionary for material identity.
+It checks raw card and joint counts, release denominators, and build peers.
+The following are observations, not classification rules.
+
+- Fire Merlin's Ghosts of Pendragon and Incarnate Majesty pair qualifies
+  across all eight seasons. Three of Hearts with Cheshire Cat qualifies
+  in build 1dqf0hl in seasons 5–7. Flared Iridescence with Topsy Decree
+  qualifies in 4kaauv in seasons 6–8. In season 8, 65/125 lists contain
+  all four cards, including 65 of the 72 playing the Cheshire pair.
+  Keep the packages searchable within one family. Reprogram's gap in
+  4kaauv falls from 59.3 to 24.7 points from seasons 6 to 8.
+- Fire Silvie's Storm Slime, Limitless Slime and Slime Eruption qualify in
+  all seven observed seasons. Baby Silver Slime with Undeniable Truth
+  qualifies from seasons 6–8. In season 7 the gap in 6g51xi was 34.9
+  points for the pair versus 3.4 for Baby Silver Slime alone. Only 11
+  peers remain in season 8. Red Slime with Escape the Wreckage qualified
+  in seasons 2–3 only in the parent.
+- In NORM Silvie, Green Slime with Slime's Blessing in 1lmkh5z exceeded
+  peers by 72.4, 73.1 and 90.2 points in seasons 2, 3 and 6 respectively.
+  This is repeated evidence for a distinct package, with no three-season
+  streak in those observations.
