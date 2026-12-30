@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { CALCULATORS_ENABLED } from "../../lib/archivedCalculators";
 import DamageStatisticalReport from "../analytics/DamageStatisticalReport";
 import CombatAccessReport from "../analytics/CombatAccessReport";
@@ -49,12 +50,8 @@ function changeTone(change: ComparisonCardChange): string {
   return change.kind === "added" ? "text-ctp-blue" : change.kind === "removed" ? "text-ctp-yellow" : "text-ctp-mauve";
 }
 
-function signed(value: number, digits = 0): string {
-  return `${value > 0 ? "+" : ""}${value.toFixed(digits)}`;
-}
-
 function ProfileStat({ label, baseline, target, delta }: { label: string; baseline: string; target: string; delta?: string | null }) {
-  const changed = delta != null && delta !== "0" && delta !== "+0";
+  const changed = delta != null && delta !== "0" && delta !== "+0" && delta !== "0.0%";
   return <div className="flex min-w-0 items-baseline gap-2 text-sm">
     <span className="text-xs text-ctp-subtext0">{label}</span>
     <span className="tabular-nums text-ctp-subtext1">{baseline}</span>
@@ -69,7 +66,7 @@ function DeckProfile({ baseline, target }: { baseline: ComparisonDeckStats; targ
   const winDelta = baseline.winRate !== null && target.winRate !== null ? target.winRate - baseline.winRate : null;
   return <div className="flex flex-wrap gap-x-6 gap-y-1.5">
     <ProfileStat label="Price" baseline={baseline.price > 0 ? formatUsd(baseline.price) : "–"} target={target.price > 0 ? formatUsd(target.price) : "–"} delta={priceDelta === null ? null : `${priceDelta >= 0 ? "+" : "−"}${formatUsd(Math.abs(priceDelta))}`} />
-    <ProfileStat label="Win rate" baseline={baseline.winRate === null ? "–" : `${(baseline.winRate * 100).toFixed(0)}%`} target={target.winRate === null ? "–" : `${(target.winRate * 100).toFixed(0)}%`} delta={winDelta === null ? null : `${signed(winDelta * 100)}pp`} />
+    <ProfileStat label="Win rate" baseline={baseline.winRate === null ? "–" : `${(baseline.winRate * 100).toFixed(0)}%`} target={target.winRate === null ? "–" : `${(target.winRate * 100).toFixed(0)}%`} delta={winDelta === null ? null : signedPercent(winDelta * 100)} />
   </div>;
 }
 

@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { cardImagePath } from "../../lib/previewCards";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -64,8 +65,7 @@ function EvidenceRow({ entry, cardsByName, tone }: { entry: CardImpactEntry; car
       )}
       <span className="rounded-full border border-ctp-surface1 px-1.5 text-[10px] text-ctp-subtext0">{ROLE_LABEL[entry.role]}</span>
       <span className={`ml-auto shrink-0 text-xs ${tone === "add" ? "text-ctp-green" : "text-ctp-yellow"}`}>
-        {entry.adjustedLift >= 0 ? "+" : ""}
-        {(entry.adjustedLift * 100).toFixed(0)}pp
+        {signedPercent(entry.adjustedLift * 100)}
       </span>
       <span className="shrink-0 text-xs text-ctp-subtext0">
         ({entry.deckCountWith} with vs {entry.deckCountWithout} without)

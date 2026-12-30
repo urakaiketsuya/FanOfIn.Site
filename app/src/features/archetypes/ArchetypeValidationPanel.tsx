@@ -35,7 +35,7 @@ export default function ArchetypeValidationPanel({ data }: { data: ArchetypeTaxo
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ctp-subtext1">
           Decks are grouped by recurring main-deck and material-deck strategy cards, excluding Champion and Spirit cards.
-          Element and plurality Champion are applied afterward as readable labels. A package below 5 percentage points of
+          Element and plurality Champion are applied afterward as readable labels. A package with less than 5%
           separation is flagged as overlapping: the current model may be splitting variants of one strategy rather than finding distinct archetypes.
         </p>
       </Panel>

@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { RecursionComparison } from './RecursionReport';
 import { DefenseComparison } from './DefenseReport';
 import { RaiDamageComparison } from './RaiDamageReport';
@@ -121,7 +122,7 @@ function ComparisonContent({ baseline, target, cardsByName, baselineLabel, targe
             {scenarioConditions(row, own.state) && <p className="mt-2 text-xs text-ctp-subtext1">{scenarioConditions(row, own.state)}</p>}
             <AssociatedCards lines={comparisonLines(delta.before?.lines, delta.after?.lines)} cardsByName={cardsByName} label={row.name} />
             {row.group === 'packages' && <div className="mt-3"><p className="mb-2 text-xs font-medium">Supporting cards · either version</p><AssociatedCards lines={comparisonLines(delta.before?.support, delta.after?.support)} cardsByName={cardsByName} label={`${row.name} enablers`} /></div>}
-            {(accessA != null || accessB != null) && <p className="mt-2 text-xs">Find in {own.state.seen}: {((accessA ?? 0) * 100).toFixed(1)}% → {((accessB ?? 0) * 100).toFixed(1)}% ({accessDelta >= 0 ? '+' : ''}{(accessDelta * 100).toFixed(1)} pp)</p>}
+            {(accessA != null || accessB != null) && <p className="mt-2 text-xs">Find in {own.state.seen}: {((accessA ?? 0) * 100).toFixed(1)}% → {((accessB ?? 0) * 100).toFixed(1)}% ({signedPercent(accessDelta * 100)})</p>}
           </article>;
         })}
       </div>

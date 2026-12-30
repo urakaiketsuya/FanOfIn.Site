@@ -231,7 +231,7 @@ const descriptions: Record<string, string> = {
     "You won at least 65% of your matches against popular champions.",
   Champion: "You won a tournament.",
   "Rising Star":
-    "Your win rate rose by at least 20 percentage points in the second half of your season.",
+    "Second-half win rate change was +20% or higher.",
   Specialist: "You won at least 70% of your matches with one champion.",
   "Hot Hand": "You won five or more matches in a row.",
   Traveler: "You played in events hosted by at least three countries.",

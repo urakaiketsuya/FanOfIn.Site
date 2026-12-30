@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import ArtTagIcon from '../cards/ArtTagIcon';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -81,7 +82,7 @@ export default function PlayerHighlights({ playerId }: { playerId: number }) {
       <Highlight view="signatures" scope="Main · 90-day inclusion vs. other players">
         {report && report.signatures.length > 0 && <p className="text-xs text-ctp-subtext1">{report.recent} decks vs. {report.peers.toLocaleString()} peers’ decks</p>}
         {report && (report.signatures.length ? report.signatures.map(row =>
-          <CardRow key={row.name} name={row.name} card={cards.get(row.name)} value={`+${row.delta.toFixed(1)} pp`} />)
+          <CardRow key={row.name} name={row.name} card={cards.get(row.name)} value={signedPercent(row.delta)} />)
           : <p>{report.recent < 3 ? `${report.recent}/3 recent decks required`
             : report.peers < 10 ? 'Too few other decks to compare.' : 'No standout choices.'}</p>)}
       </Highlight>

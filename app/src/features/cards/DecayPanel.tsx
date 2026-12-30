@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import RateBar from "../../components/RateBar";
 import { useMemo, useState, useTransition } from "react";
 import { Link } from "react-router-dom";
@@ -10,7 +11,7 @@ import { usePublishedData, usePublishedDataStatus } from "../../lib/sync/usePubl
 const key = "analysis-card-decay";
 const url = "/data/analysis/card-decay.json";
 const pct = (v: number | null) => v == null ? "—" : (100 * v).toFixed(1) + "%";
-const points = (v: number | null) => v == null ? "—" : (v > 0 ? "+" : "") + (100 * v).toFixed(1) + " pp";
+const points = (v: number | null) => v == null ? "—" : signedPercent(v * 100);
 const control = "min-h-12 min-w-0 max-w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-sm";
 const ranks = ["Review priority", "Fastest decline", "Impact decline", "Hidden gems", "Recovering", "Rising alternatives", "All cards"];
 function rank(e: DecayEntry, sort: string): number | null {
@@ -43,7 +44,7 @@ function History({ entry, through }: { entry: DecayEntry; through: string }) {
       {values.map((v, i) => {
         const day = new Date(Date.parse(through) - (months - i - 1) * 30 * 86400000).toISOString().slice(0, 10);
         const height = Math.abs(v ?? 0) / max * (metric === 4 ? 50 : 100);
-        const label = metric === 1 ? v?.toFixed(1) ?? "—" : metric === 4 ? points(v).replace(" pp", "") : pct(v);
+        const label = metric === 1 ? v?.toFixed(1) ?? "—" : metric === 4 ? points(v) : pct(v);
         return <div className="min-w-0 flex-1 text-center text-[11px] sm:text-xs" key={day}>
           <div>{label}</div>
           <div aria-hidden="true" className="relative my-1 h-24 rounded bg-ctp-surface0/50">
@@ -55,7 +56,7 @@ function History({ entry, through }: { entry: DecayEntry; through: string }) {
         </div>;
       })}
     </div>
-    <p className="mt-1 text-xs text-ctp-subtext0">30-day periods ending · MM/DD{metric === 4 && " · percentage points"}</p>
+    <p className="mt-1 text-xs text-ctp-subtext0">30-day periods ending · MM/DD</p>
   </div>;
 }
 
@@ -111,7 +112,7 @@ export default function DecayPanel({ cards, name, deck, champion, build }: Props
             <p>{e.decay < 0 ? "Growth" : "Decay"} {pct(Math.abs(e.decay))} · Copies {e.prior.copies?.toFixed(1) ?? "—"} → {r.copies?.toFixed(1) ?? "—"}</p>
             {r.lift == null ? <p className="text-ctp-subtext1">Limited outcomes · {r.count} with / {scope.recent-r.count} without</p> : <>
               <p className="mt-2">With {pct(r.withCard)} ({r.count}) · Without {pct(r.without)} ({scope.recent-r.count})</p>
-              <p className={e.strong ? (r.lift < 0 ? "text-ctp-peach" : "text-ctp-green") : "text-ctp-subtext1"}>Impact {points(r.lift)} ± {((r.margin ?? 0)*100).toFixed(1)} pp</p>
+              <p className={e.strong ? (r.lift < 0 ? "text-ctp-peach" : "text-ctp-green") : "text-ctp-subtext1"}>Impact {points(r.lift)} ± {((r.margin ?? 0)*100).toFixed(1)}%</p>
               {e.change != null && <p>Prior {points(e.prior.lift)} · Change {points(e.change)}</p>}
             </>}
           </>}

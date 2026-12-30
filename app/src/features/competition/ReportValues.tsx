@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { Link } from 'react-router-dom';
 import { recordPercent, recordSize, type RecordCount, type ReportValue } from '@gatcg/shared';
 import { Bar, CardIdentity } from '../events/EventReportVisuals';
@@ -16,6 +17,6 @@ export default function ReportValues({ rows, labels, champions = false, countLab
     <CardIdentity name={row.champion ?? row.name} card={(champions ? championCards : cards).get(row.champion ?? row.name)} />
     {row.href && <Link className="flex min-h-control items-center break-words rounded text-sm font-medium text-ctp-blue focus-visible:outline-2 focus-visible:outline-ctp-blue" to={row.href}>{row.name}</Link>}
     {labels.map((label, i) => <div key={label}><div className="flex flex-wrap justify-between gap-x-2 text-sm"><span className="text-ctp-subtext1">{label}</span><strong className="tabular-nums">{percentage(row.values[i])}</strong></div>{row.values[i] !== null && <Bar value={row.values[i]} label={`${row.name}, ${label}`} blue={i === 0 && labels.length > 1} />}<p className="text-xs text-ctp-subtext0">{row.counts[i]} {countLabel}</p></div>)}
-    {row.values.length === 2 && row.values.every(v => v !== null) && <p className="text-sm font-semibold tabular-nums">{row.values[1]! - row.values[0]! > 0 ? '+' : ''}{(row.values[1]! - row.values[0]!).toFixed(1)} pp</p>}
+    {row.values.length === 2 && row.values.every(v => v !== null) && <p className="text-sm font-semibold tabular-nums">{signedPercent(row.values[1]! - row.values[0]!)}</p>}
   </article>)}</div>;
 }

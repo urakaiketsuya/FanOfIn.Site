@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import type { Card, ConstructionReport, EditorialPackage, PackageCandidatesData, PackageResearchReview, SharedPackageCard, WinRatePackagesData } from '@gatcg/shared';
 import { SHARED_PACKAGE_LIMITS } from '@gatcg/shared';
 import { getRegisteredDeckPackageCatalog } from '../deckbuilder/packageGuardrails';
@@ -44,7 +45,7 @@ export async function researchFindings(kind: ResearchKind, raw: unknown): Promis
     return Promise.all(data.results.map(f => make([f.cohort, [...f.cards].sort()], f, {
       name: f.cards.join(' + '), cards: f.cards, initialCards: f.cards,
       summary: `${f.champion} · ${f.season} · ${f.status.replaceAll('-', ' ')}`,
-      evidence: [`Discovery: ${f.discovery.complete.decks} decks across ${f.discovery.complete.events} events.`, `Later events: ${f.validation.complete.decks} decks; ${f.validation.sufficient ? 'sufficient comparison' : 'limited comparison'}.`, `Observed win-rate difference: ${f.discovery.lift === null ? 'unavailable' : `${(f.discovery.lift * 100).toFixed(1)} percentage points`}.`],
+      evidence: [`Discovery: ${f.discovery.complete.decks} decks across ${f.discovery.complete.events} events.`, `Later events: ${f.validation.complete.decks} decks; ${f.validation.sufficient ? 'sufficient comparison' : 'limited comparison'}.`, `Observed win-rate difference: ${f.discovery.lift === null ? 'unavailable' : signedPercent(f.discovery.lift * 100)}.`],
     })));
   }
   if (kind === 'experimental') {

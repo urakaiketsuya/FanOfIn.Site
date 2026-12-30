@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { resourceRanker, type ResourceDelta, computeCardImpactEntries, type CardImpactEntry, type ClusterCardImpact, preservesRecommendationDependencies, cardLegalityStatus, availableDeckElements, isAvailableDeckRecommendation, packageReport, reportCounts, weightedJaccard, type Card, type ClusterMatchupImpact, type ReportDeck } from '@gatcg/shared';
 import type { DeckBuilderRow } from '../deckbuilder/useDeckBuilderPopulation';
 import type { DeckWorkspace } from '../deckbuilder/persistence/deckWorkspace';
@@ -70,7 +71,7 @@ export function suggestReportSwaps(deck: DeckWorkspace, references: readonly Com
       if (goal === 'matchup' && !evidence) continue;
       const comparison = resources?.compare(cut.name, next);
       if (goal === 'balanced' && (!comparison || comparison.score <= 1e-9)) continue;
-      const reason = goal === 'balanced' ? 'Balanced resources' : goal === 'consistency' ? `${best!.row.definition.label} · +${(best!.delta * 100).toFixed(1)}pp access · 10 seen` : goal === 'matchup' ? `+${(evidence!.adjustedLift * 100).toFixed(1)}pp observed · ${evidence!.deckCountWith} with / ${evidence!.deckCountWithout} without` : `${Math.round(reference.similarity * 100)}% similar · ${reference.eventDate?.slice(0, 10)} reference`;
+      const reason = goal === 'balanced' ? 'Balanced resources' : goal === 'consistency' ? `${best!.row.definition.label} · ${signedPercent(best!.delta * 100)} access · 10 seen` : goal === 'matchup' ? `${signedPercent(evidence!.adjustedLift * 100)} observed · ${evidence!.deckCountWith} with / ${evidence!.deckCountWithout} without` : `${Math.round(reference.similarity * 100)}% similar · ${reference.eventDate?.slice(0, 10)} reference`;
       suggestions.push({ cut: cut.name, add: add.name, referenceId: reference.deckId, reason, balance: comparison?.score, tradeoffs: comparison?.changes,
         gain: goal === 'balanced' ? comparison!.score : goal === 'consistency' ? best!.delta : goal === 'matchup' ? evidence!.adjustedLift : reference.similarity });
     }

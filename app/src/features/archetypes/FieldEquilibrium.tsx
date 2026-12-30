@@ -50,7 +50,7 @@ export default function FieldEquilibrium({ field, chart, valid, description }: {
             {artwork(row.champion)}<div className="min-w-0 flex-1"><h3 className="break-words font-semibold">{row.champion}</h3><p className="text-xl tabular-nums">{percent(row.conservativeShare)}</p><p className="text-xs text-ctp-subtext1">Strategy share</p><div aria-hidden="true" className="mt-2 h-2 rounded bg-ctp-surface1"><div className="h-full rounded bg-ctp-blue" style={{ width: percent(row.conservativeShare) }} /></div></div>
           </article>)}
         </div>
-        <p className="mt-3 text-xs text-ctp-subtext1">Numerical gap: {(result.benchmark.pessimistic.gap * 100).toFixed(2)} percentage points. Statistical confidence is unvalidated.</p>
+        <p className="mt-3 text-xs text-ctp-subtext1">Numerical gap: {(result.benchmark.pessimistic.gap * 100).toFixed(2)}%. Statistical confidence is unvalidated.</p>
         <h3 className="mt-5 font-semibold">Outside the pool · {result.pool.excluded.length} Champions</h3>
         <p className="mt-1 text-sm text-ctp-subtext1">Scores below test excluded Champions against this strategy. Above 50% can expose a weakness outside the pool.</p>
         {!result.pool.excluded.length ? <p className="mt-2 text-sm">All Champions in this scope are included.</p> : <div className="mt-3 grid gap-3 sm:grid-cols-2">

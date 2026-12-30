@@ -31,7 +31,7 @@ export function CardWinEstimate({ impact, estimate, loaded, estimateOnly, sugges
       <summary className="min-h-12 cursor-pointer content-center rounded text-ctp-blue focus-visible:outline-2">{suggestion ? "Why this card?" : "How it’s calculated"}</summary>
       <div className="space-y-2 border-l border-ctp-surface2 pl-2 pb-2">
         {suggestion && <p>{suggestion}</p>}
-        {!estimateOnly && <p>Impact is 50 plus the adjusted win-rate difference in percentage points for the same champion and Spirit. Each group needs five matches. Known champion mirrors are excluded.</p>}
+        {!estimateOnly && <p>Impact is 50 plus the adjusted win-rate difference on a 100-point scale for the same champion and Spirit. Each group needs five matches. Known champion mirrors are excluded.</p>}
         {!estimateOnly && !impact && <p>No qualifying comparison available.</p>}
         {(["tournament", "simulated"] as const).map(key => {
           const pair = impact?.[key];

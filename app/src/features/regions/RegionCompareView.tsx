@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { cardImagePath } from "../../lib/previewCards";
 import { useMemo, useState, useTransition } from "react";
 import { Link } from "react-router-dom";
@@ -150,8 +151,7 @@ function CardDiffList({ rows, labelA, labelB, sign }: { rows: CardDiffRow[]; lab
               <span className="rounded-full border border-ctp-surface1 px-1.5 text-[10px] text-ctp-subtext0">{formatUsd(r.marketPrice)}</span>
             )}
             <span className={`ml-auto shrink-0 text-xs ${sign === "positive" ? "text-ctp-green" : "text-ctp-red"}`}>
-              {r.diff >= 0 ? "+" : ""}
-              {(r.diff * 100).toFixed(1)}pp
+              {signedPercent(r.diff * 100)}
             </span>
             <span className="shrink-0 text-xs text-ctp-subtext0">
               {(r.rateA * 100).toFixed(0)}% {labelA} vs {(r.rateB * 100).toFixed(0)}% {labelB}

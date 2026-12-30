@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { cardImagePath } from "../../lib/previewCards";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -13,7 +14,7 @@ function LiftSummary({ lift, sign, regionRate, globalRate }: { lift: number; sig
   return (
     <div className="mt-auto pt-2">
       <div className={`text-sm font-semibold ${sign === "positive" ? "text-ctp-green" : "text-ctp-red"}`}>
-        {lift >= 0 ? "+" : ""}{(lift * 100).toFixed(1)}pp
+        {signedPercent(lift * 100)}
       </div>
       <div className="text-[11px] text-ctp-subtext0">{(regionRate * 100).toFixed(0)}% here · {(globalRate * 100).toFixed(0)}% overall</div>
     </div>

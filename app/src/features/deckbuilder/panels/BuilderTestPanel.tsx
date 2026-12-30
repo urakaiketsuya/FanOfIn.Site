@@ -1,3 +1,4 @@
+import { signedPercent } from "../../../lib/signedPercent";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Card } from "@gatcg/shared";
@@ -99,8 +100,7 @@ export default function BuilderTestPanel({
                       </span>{" "}
                       ·{" "}
                       <span className={performance.trend.winRateChangePct > 0 ? "text-ctp-green" : performance.trend.winRateChangePct < 0 ? "text-ctp-red" : ""}>
-                        {performance.trend.winRateChangePct > 0 ? "+" : ""}
-                        {performance.trend.winRateChangePct.toFixed(1)}pp win rate
+                        {signedPercent(performance.trend.winRateChangePct)} win rate
                       </span>
                     </p>
                   )}
@@ -190,7 +190,7 @@ export default function BuilderTestPanel({
                             {a.answers
                               .map(
                                 (ans) =>
-                                  `${ans.cardName} (${ans.mitigation >= 0 ? "+" : ""}${(ans.mitigation * 100).toFixed(0)}pp${ans.scope === "champion" ? ", Champion-wide" : ""})`,
+                                  `${ans.cardName} (${signedPercent(ans.mitigation * 100)}${ans.scope === "champion" ? ", Champion-wide" : ""})`,
                               )
                               .join(", ")}
                           </li>

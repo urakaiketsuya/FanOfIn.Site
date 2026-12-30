@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import PlayerArtTags from './PlayerArtTags';
 import { useMemo, useState, useTransition } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -97,7 +98,7 @@ export default function PlayerCardPatterns({ playerId, view }: { playerId: numbe
             : !group.rows.length ? <p>{group.signature ? 'No standout choices in this section.' : 'No inclusion changes in this section.'}</p> : null}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{group.rows.slice(0, 6).map(row => <article key={row.name} className="min-w-0 space-y-3 rounded-xl border border-ctp-surface0 p-4">
             <CardIdentity name={row.name} card={cards.get(row.name)} />
-            <strong className="block">{row.delta > 0 ? '+' : '−'}{Math.abs(row.delta).toFixed(1)} pp {group.signature ? 'vs. others' : row.delta > 0 ? 'increase' : 'decrease'}</strong>
+            <strong className="block">{signedPercent(row.delta)} {group.signature ? 'vs. others' : row.delta > 0 ? 'increase' : 'decrease'}</strong>
             {[
               { label: 'Recent decks', percent: row.leftPercent, count: row.leftCount, total: report.recent.decks, blue: true },
               { label: group.label, percent: row.rightPercent, count: row.rightCount, total: group.other.decks, blue: false },

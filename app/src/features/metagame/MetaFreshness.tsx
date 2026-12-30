@@ -1,3 +1,4 @@
+import { signedPercent } from "../../lib/signedPercent";
 import { useMemo, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { metaFreshness, seasonalMetaFreshness } from '@gatcg/shared';
@@ -19,7 +20,7 @@ export function SeasonTrends({ history, selected, onSelect }: { history: History
     <div className="grid gap-3 lg:grid-cols-3">{[
       { title: 'Returning builds', unit: '%', max: 100, read: (r: Report) => r.returning },
       { title: 'Top 5 build share', unit: '%', max: 100, read: (r: Report) => r.current.concentration },
-      { title: 'Card turnover', unit: ' pp', max: Math.max(10, ...rows.map(r => r.report.cardChange ?? 0)), read: (r: Report) => r.cardChange },
+      { title: 'Card turnover', unit: '%', max: Math.max(10, ...rows.map(r => r.report.cardChange ?? 0)), read: (r: Report) => r.cardChange },
     ].map(metric => <figure className="min-w-0 rounded-xl bg-ctp-mantle p-3" key={metric.title}>
       <figcaption className="text-sm font-semibold">{metric.title}</figcaption>
       <svg viewBox="0 0 360 155" className="w-full" role="img" aria-label={`${metric.title} by season. ${rows.map(r => `${r.season.name}: ${metricValue(metric.read(r.report),metric.unit)}`).join('; ')}`}>
@@ -44,7 +45,7 @@ export function SeasonTrends({ history, selected, onSelect }: { history: History
 
 function ChangePlot({ before, after, maximum = 100 }: { before: number | null; after: number | null; maximum?: number }) {
   return <div className="space-y-1">
-    <p className="text-sm">{metricValue(before)} → <strong>{metricValue(after)}</strong><span className="float-right">{before !== null && after !== null ? `${after-before>0?'+':''}${metricValue(after-before,' pp')}` : 'Unavailable'}</span></p>
+    <p className="text-sm">{metricValue(before)} → <strong>{metricValue(after)}</strong><span className="float-right">{before !== null && after !== null ? signedPercent(after - before) : 'Unavailable'}</span></p>
     <svg viewBox="0 0 300 20" className="h-5 w-full" aria-hidden="true">
       <line x1="5" x2="295" y1="10" y2="10" className="stroke-ctp-surface1"/>
       {before !== null && after !== null && <line x1={5+before/maximum*290} x2={5+after/maximum*290} y1="10" y2="10" className="stroke-ctp-blue" strokeWidth="3"/>}
@@ -83,7 +84,7 @@ export default function MetaFreshness({ report, buildId, onBuild, section, onSec
       <p className="text-sm text-ctp-subtext1">{selected?.name ?? (buildId ? 'Selected build has no observations in this scope' : 'All builds in scope')} · {report.cardDecks.previous} → {report.cardDecks.current} public decks</p>
       <Tabs baseId="meta-cards" label="Card section" tabs={['main','material','sideboard'].map(key=>({key,label:key[0].toUpperCase()+key.slice(1)}))} active={section} onChange={onSection} wrap/>
       <TabPanel baseId="meta-cards" tab={section} active={section} className="space-y-3">
-        <p className="text-xs text-ctp-subtext1">Inclusion: previous → current · change bars: −100 to +100 pp</p>
+        <p className="text-xs text-ctp-subtext1">Inclusion: previous → current · change bars: −100% to +100%</p>
         {section==='sideboard' && <p className="text-xs text-ctp-subtext1">With sideboards: {report.sideboards.previous} → {report.sideboards.current} decks</p>}
         {!rows.length && <p>No cards in this scope.</p>}
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{rows.slice(0,cardLimit).map(r=><article key={r.name} className="min-w-0 space-y-3 rounded-xl border border-ctp-surface0 p-4"><CardIdentity name={r.name} card={cards.get(r.name)}/><ChangePlot before={r.previous} after={r.current}/>{r.change !== null && <div aria-hidden="true" className="relative h-2 rounded bg-ctp-surface0"><div className="absolute left-1/2 h-full border-l border-ctp-subtext1"/><div className="absolute h-full rounded bg-ctp-blue" style={{left:`${r.change<0?50+r.change/2:50}%`,width:`${Math.abs(r.change)/2}%`}}/></div>}</article>)}</div>

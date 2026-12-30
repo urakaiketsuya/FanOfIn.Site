@@ -1,7 +1,8 @@
+import { signedPercent } from "../../lib/signedPercent";
 import type { DecayEntry } from "@gatcg/shared";
 
 const percent = (v: number | null) => v == null ? "—" : (v * 100).toFixed(1) + "%";
-const points = (v: number) => (v > 0 ? "+" : "") + (v * 100).toFixed(1) + " pp";
+const points = (v: number) => signedPercent(v * 100);
 const tile = "min-w-0 rounded-lg bg-ctp-mantle p-3 space-y-2";
 
 function Bars({ rows, scale, copies = false }: {
@@ -29,7 +30,7 @@ function Impact({ entry }: { entry: DecayEntry }) {
     {rows.map(([label, { lift, margin }]) => <div key={label}>
       <div className="flex flex-wrap justify-between gap-x-2 text-xs">
         <span>{label}</span>
-        <span>{lift == null ? "—" : points(lift)}{margin != null && ` ± ${(100 * margin).toFixed(1)} pp`}</span>
+        <span>{lift == null ? "—" : points(lift)}{margin != null && ` ± ${(100 * margin).toFixed(1)}%`}</span>
       </div>
       <div aria-hidden="true" className="relative my-1 h-4">
         <div className="absolute inset-x-0 top-1/2 border-t border-ctp-surface1" />
