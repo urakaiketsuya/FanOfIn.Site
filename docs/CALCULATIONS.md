@@ -1234,6 +1234,24 @@ option alone is insufficient. Individual bullets are excluded from the standalon
 The parser records a supported payoff per clause or branch. Nested costs, additional sentences
 and unsupported wording can still be missed.
 
+**Functional fallback.** When the mechanic parser returns no pattern, `cardFunctions.ts`
+looks for a specific shared function. The card page displays the matching input and payoff
+in the existing Mechanic list, after excluding text and core matches. Cards that already
+have a pattern keep their original interpretation, even if it currently has no peers.
+Budget role matching and Works With do not use the fallback.
+
+- Protection separates preventing the entire next hit, leaving one damage, and preventing
+  a fixed amount. Wake-up restrictions distinguish a target unit from multiple allies.
+- Ally Link requires the same attachment restriction and stat package. Automaton-only
+  attachments stay separate. Additional abilities can still differ.
+- Kindle damage keeps the target category. Boons require the same acquisition effect.
+  Moving your champion to distant is distinct from checking whether it is already distant.
+- Draw/discard exchanges keep their order and amounts. Graveyard transfers keep the
+  destination and card restriction. Floating Memory payments retain the resulting benefit.
+- Discounts, board requirements, optional payments and scaling effects need the specific
+  condition or counted resource and its payoff. Variable payments match the adjacent
+  “this way” clause only. A shared discount, keyword or damage effect alone is insufficient.
+
 Run `node --import tsx scripts/audit-card-mechanics.mjs` from the repository root to measure
 coverage on the published catalog. Add `--unrecognized` to review remaining rules text.
 Recognized counts cards with a parsed pattern, including singletons. Matched counts cards with

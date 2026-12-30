@@ -1,3 +1,4 @@
+import { functionalPatterns } from "./cardFunctions";
 import { normalizedCardRules as normalizedRules, cardQuantityPattern as quantity, championCounterPattern as counter, cardResourcesFromRules as resources } from "@gatcg/shared";
 import type { Card } from "@gatcg/shared";
 
@@ -243,6 +244,7 @@ export function mechanics(card: Card) {
   if (removal) patterns.push({ input: removal[1], mode: "", outcome: "Destroy" });
   // A common entry draw should not swamp a more distinctive second
   // ability, e.g. Focusing Round loading into a Gun.
+  if (!patterns.length) patterns.push(...functionalPatterns(rules, card.name));
   const distinctive = patterns.filter(p => !(p.input === "on enter" && p.outcome.startsWith("Draw")));
   return { produced, consumed, patterns: distinctive.length ? distinctive : patterns };
 }
