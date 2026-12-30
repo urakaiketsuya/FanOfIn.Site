@@ -1,12 +1,11 @@
 import { useMemo } from "react";
-import { computeCardImpactEntries, decodeCardLines, type CardImpactEntry, type CardSectionRow, type DeckSections } from "@gatcg/shared";
+import { summarizeCardImpact, decodeCardLines, type CardImpactEntry, type CardSectionRow, type DeckSections } from "@gatcg/shared";
 import { useDeckCardPresenceIndex } from "./useDeckCardPresenceIndex";
 import { useDeckPopularityIndexData } from "../topdecks/data";
 
 /** Mirrors pipeline/src/config.ts's defaults – see useChampionCardImpact.ts for why these are plain literals here. */
 const PRIOR_WEIGHT = 10;
 const MIN_SAMPLE_SIZE = 5;
-const MAX_RESULTS = 15;
 
 export interface CardSynergyRow extends CardSectionRow {
   championName: string | null;
@@ -28,13 +27,37 @@ export function computeChampionAdjustedSynergy(rows: CardSynergyRow[]): CardImpa
     bucket.count += 1;
     byChampion.set(key, bucket);
   }
-  const adjustedRows = rows.map((row): CardSectionRow => {
-    const bucket = byChampion.get(row.championName ?? "__unknown__")!;
-    return { sections: row.sections, outcome: row.outcome - bucket.sum / bucket.count + baseline };
-  });
-  return computeCardImpactEntries(adjustedRows, baseline, PRIOR_WEIGHT, MIN_SAMPLE_SIZE)
-    .filter((entry) => entry.adjustedLift > 0)
-    .slice(0, MAX_RESULTS);
+  // Accumulate once per sighting. Scanning every deck for each possible partner
+  // can otherwise block the card page for seconds on popular cards.
+  const partners = new Map<string, {
+    withSum: number; withN: number; mainCount: number; materialCount: number; sideboardCount: number;
+  }>();
+  for (const { championName, outcome, sections } of rows) {
+    const bucket = byChampion.get(championName ?? "__unknown__")!;
+    const adjusted = outcome - bucket.sum / bucket.count + baseline;
+    const seen = new Set<string>();
+    for (const section of ["main", "material", "sideboard"] as const) {
+      for (const name of sections[section]) {
+        let entry = partners.get(name);
+        if (!entry) {
+          entry = { withSum: 0, withN: 0, mainCount: 0, materialCount: 0, sideboardCount: 0 };
+          partners.set(name, entry);
+        }
+        entry[`${section}Count` as const]++;
+        if (seen.has(name)) continue;
+        seen.add(name);
+        entry.withSum += adjusted;
+        entry.withN++;
+      }
+    }
+  }
+  // Centering preserves the total. Ignore floating-point noise around zero lift.
+  return Array.from(partners).flatMap(([name, counts]) => {
+    const impact = summarizeCardImpact(name, {
+      ...counts, withoutSum: baseline * rows.length - counts.withSum, withoutN: rows.length - counts.withN,
+    }, baseline, PRIOR_WEIGHT, MIN_SAMPLE_SIZE);
+    return impact && impact.adjustedLift > 1e-10 ? [impact] : [];
+  }).sort((a, b) => b.adjustedLift - a.adjustedLift);
 }
 
 export interface CardSynergyResult {
@@ -46,7 +69,7 @@ export interface CardSynergyResult {
 /**
  * For every deck running this card, does *also* running a given other card correlate with a
  * higher win rate than running this card without it? Global, champion-agnostic version of the
- * same with/without/shrink core used everywhere else (`computeCardImpactEntries`) – the population
+ * same with/without/shrink core used everywhere else (`summarizeCardImpact`) – the population
  * here is simply "every deck containing this card" rather than a Champion, Champion+Spirit, or
  * named-build cluster. The card itself never appears in its own results: every row in this
  * population already has it, so its own "without" bucket is always empty and fails the sample bar

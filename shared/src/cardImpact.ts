@@ -50,6 +50,14 @@ export function computeSingleCardImpact(rows: CardSectionRow[], cardName: string
     }
   }
 
+  return summarizeCardImpact(cardName, { withSum, withN, withoutSum, withoutN, mainCount, materialCount, sideboardCount }, baseline, prior, minSample);
+}
+
+export function summarizeCardImpact(cardName: string, counts: {
+  withSum: number; withN: number; withoutSum: number; withoutN: number;
+  mainCount: number; materialCount: number; sideboardCount: number;
+}, baseline: number, prior: number, minSample: number): CardImpactEntry | null {
+  const { withSum, withN, withoutSum, withoutN, mainCount, materialCount, sideboardCount } = counts;
   if (withN < minSample || withoutN < minSample) return null;
 
   const shrunkWith = (withSum + prior * baseline) / (withN + prior);

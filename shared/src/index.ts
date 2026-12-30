@@ -202,6 +202,7 @@ export * from "./championCounters.js";
 export * from "./floatingMemory.js";
 export * from "./counterProfiles.js";
 export * from "./cardIntent.js";
+export { normalizedRules as normalizedCardRules, quantity as cardQuantityPattern, counter as championCounterPattern, resources as cardResourcesFromRules } from "./cardResources.js";
 export * from "./synergyReadiness.js";
 export * from "./glimpse.js";
 export { parseImbue, isEnabler, probabilityAtLeast, type Requirement as ImbueRequirement } from "./imbue.js";
