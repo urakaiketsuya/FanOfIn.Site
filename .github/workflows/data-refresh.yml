@@ -57,7 +57,7 @@ jobs:
         # now run daily, rather than growing the file 7x or shrinking its real coverage to ~7 weeks.
         run: echo "is_monday=$([ "$(date -u +%u)" = "1" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
-      - name: Run pipeline (incremental)
+      - name: Refresh tournament data and audit build consolidation
         run: npm run pipeline
         env:
           GATCG_SKIP_PRICING: ${{ steps.day.outputs.is_monday == 'true' && '0' || '1' }}
