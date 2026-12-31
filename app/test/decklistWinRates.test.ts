@@ -31,8 +31,7 @@ for (const layout of ['list', 'rows', 'grid'] as const) {
     assert.equal((html.match(/Card impact ·/g) ?? []).length, 2);
     assert.match(html, /Card impact · 0.0/);
     assert.match(html, /Estimated win rate · 52.0%/);
-    assert.match(html, /<details[^>]*>.*Simulators.*5 matches · 3 wins.*<\/details>/);
-    assert.match(html, /Omnidex.*10 matches · 5 wins/);
+    assert.doesNotMatch(html, /How it.s calculated|Simulators.*5 matches · 3 wins|Omnidex.*10 matches · 5 wins/);
     assert.doesNotMatch(html, /Clarent|GAO/);
     assert.match(html, /Card impact · —/);
     assert.match(html, /50% baseline/);
