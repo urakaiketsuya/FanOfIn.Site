@@ -9,6 +9,7 @@ function fixture() {
     ['/', { body: '<div id="root"></div><script src="/assets/app.js"></script>', type: 'text/html' }],
     ['/assets/app.js', { body: 'console.log("loaded")', type: 'text/javascript' }],
     ['/release.json', { body: { revision, dirty: false, builtAt: timestamp } }],
+    ['/data/analysis/build-membership-audit.json', { body: { generatedAt: timestamp, status: 'clear', errors: [] } }],
     ['/data/manifest.json', { body: {} }],
     ['/api/health', { body: { success: true, schema: { ready: true, requiredVersion: expectedAccountSchemaVersion } } }],
   ]);
@@ -35,6 +36,8 @@ test('accepts a clean matching release and ready public account service', async 
   assert.equal(await fixture().run(), revision);
 });
 for (const [name, mutate, error] of [
+  ['stale audit', r => { r.get('/data/analysis/build-membership-audit.json').body.generatedAt = 'old'; }, /Stale membership audit/],
+  ['failed audit', r => { r.get('/data/analysis/build-membership-audit.json').body.status = 'failed'; }, /Invalid membership audit/],
   ['dirty build', r => { r.get('/release.json').body.dirty = true; }, /uncommitted/],
   ['wrong revision', r => { r.get('/release.json').body.revision = 'b'.repeat(40); }, /differs/],
   ['missing build timestamp', r => { delete r.get('/release.json').body.builtAt; }, /build timestamp/],

@@ -10,6 +10,8 @@ on:
 permissions:
   contents: write
   actions: write
+  checks: read
+  statuses: read
   pull-requests: write
 
 # Don't let a slow run overlap with the next day's — later one waits instead of racing it.
@@ -22,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     # Omnidex has no bulk-listing endpoint (see pipeline/src/omnidex/bounds.ts) — an incremental
     # scan plus per-event deep-fetches, each politely rate-limited, can run long.
-    timeout-minutes: 230
+    timeout-minutes: 260
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,6 +62,8 @@ jobs:
       - name: Refresh tournament data and audit build consolidation
         run: npm run pipeline
         env:
+          # Similarity scoring exceeded the default 4 GiB V8 heap on a full refresh.
+          NODE_OPTIONS: --max-old-space-size=8192
           GATCG_SKIP_PRICING: ${{ steps.day.outputs.is_monday == 'true' && '0' || '1' }}
           GATCG_CRUXSIGHT_PRICING: '1'
           # Optional until the Worker is provisioned. When set as a repository variable, the
@@ -77,9 +81,10 @@ jobs:
             git commit -m "chore: daily data refresh $(date -u +%Y-%m-%d)"
           fi
 
-      - name: Open refresh PR and wait for merge
+      - name: Verify refresh PR, merge and wait for Pages
         env:
           GH_TOKEN: ${{ github.token }}
+          REFRESH_PR_TOKEN: ${{ secrets.REFRESH_PR_TOKEN }}
         run: bash scripts/publish-refresh.sh
 
   publish-api:

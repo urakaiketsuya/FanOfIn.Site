@@ -9,6 +9,8 @@ on:
 permissions:
   contents: write
   actions: write
+  checks: read
+  statuses: read
   pull-requests: write
 
 # Serialize with the daily data job; the publisher also retries other concurrent pushes.
@@ -19,7 +21,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,7 +39,8 @@ jobs:
           # The repository variable can override this for staging or a future custom domain.
           GATCG_SIMULATOR_API_URL: ${{ vars.GATCG_SIMULATOR_API_URL || 'https://fanofin-match-ingestion-production.fanofin-match-ingestion-worker.workers.dev' }}
 
-      - name: Open refresh PR and wait for merge
+      - name: Verify refresh PR, merge and wait for Pages
         env:
           GH_TOKEN: ${{ github.token }}
+          REFRESH_PR_TOKEN: ${{ secrets.REFRESH_PR_TOKEN }}
         run: bash scripts/publish-refresh.sh
