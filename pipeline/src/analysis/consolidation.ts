@@ -45,7 +45,7 @@ export function completeGroups(edges: Edge[]) {
   return [...new Set(groups.values())].filter(g => g.size > 1).map(g => [...g].sort());
 }
 
-export function computeConsolidation(clusters: ArchetypeCluster[], decks: DeckCardIndexEntry[],
+export function computeConsolidation(clusters: Pick<ArchetypeCluster, "id" | "deckIds" | "championName" | "name" | "confidence">[], decks: DeckCardIndexEntry[],
   lists: SeasonalList[], catalog: Map<string, CardSignature>, staples: Staples, evidence: Evidence) {
   const { cards, contexts, settings } = evidence;
   const spiritNames = buildSpiritCanonicalNames([...catalog.values()]);

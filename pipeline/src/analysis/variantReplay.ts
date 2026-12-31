@@ -41,7 +41,7 @@ export function balancedComparison(targets:Row[], other:Row[], mask:Set<number>)
 }
 
 export function adoption(pool:Row[], ids:number[], cards:{release:string|null}[]) {
-  const release=ids.map(id=>cards[id].release??"").sort().at(-1)!;
+  const release=ids.map(id=>cards[id]?.release??"").sort().at(-1)!;
   const eligible=pool.filter(x=>x.day>=release);
   const hits=eligible.filter(x=>ids.every(id=>x.present.has(id)));
   return {release,hits:hits.length,n:eligible.length,pilots:new Set(hits.map(x=>x.player)).size,

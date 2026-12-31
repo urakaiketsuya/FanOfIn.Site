@@ -45,3 +45,24 @@ test("named Spirit alters share the base build, material counts and route withou
   assert.deepEqual(route.spiritBreakdown, [{ name: water[0], deckCount: 12, playerCount: 6 }]);
   assert.ok(data.clusters.some(c => c.materialDeckAverageCards.some(a => a.name === serene)));
 });
+
+test("redistribution splits exact lists by appearance and retains a one-player historical seed", () => {
+  const f = taxonomyScenario();
+  const compute = (destinations?: Map<string,string>) =>
+    computeArchetypeTaxonomy(f.bundles, f.ctx, f.sightings, f.prices, { destinations });
+  const [source, anchor] = compute().clusters;
+  const excluded = source.deckIds[0];
+  const destinations = new Map([...source.deckIds, ...anchor.deckIds].map(id => [id, anchor.id]));
+  destinations.set(excluded, source.id);
+  const result = compute(destinations);
+  assert.deepEqual(result.clusters.find(c => c.id === source.id)?.deckIds, [excluded]);
+  const merged = result.clusters.find(c => c.id === anchor.id)!;
+  assert.equal(merged.deckCount, destinations.size - 1);
+  assert.equal(merged.playerCount, 12);
+  assert.equal(new Set(merged.deckIds).size, merged.deckCount);
+  assert.equal(result.coverage.classifiedDeckCount, destinations.size);
+  destinations.set(excluded, anchor.id);
+  const retired = compute(destinations);
+  assert.equal(retired.clusters.length, 1);
+  assert.equal(retired.clusters[0].id, anchor.id);
+});

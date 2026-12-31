@@ -106,17 +106,29 @@ export default function ArchetypeDetail() {
 
   const resolvedId = data?.aliases?.[id] ?? id;
   const cluster = data?.clusters.find((c) => c.id === resolvedId);
+  const secondary = useMemo(() => {
+    const groups = new Map<string, { names: string[]; count: number }>();
+    if (cluster && data?.secondaryPackages) for (const id of cluster.deckIds) {
+      for (const names of data.secondaryPackages[id] ?? []) {
+        const key = JSON.stringify(names);
+        const group = groups.get(key) ?? { names, count: 0 };
+        group.count++;
+        groups.set(key, group);
+      }
+    }
+    return [...groups.values()];
+  }, [cluster, data]);
   const materialArchetype = data?.materialArchetypes?.find((route) => route.id === cluster?.materialArchetypeId);
   const strategyArchetype = data?.strategyArchetypes?.find((strategy) => strategy.id === cluster?.strategyArchetypeId);
   const evolutionBuilds = useMemo(() => cluster ? data!.clusters.filter(build => strategyArchetype ? build.strategyArchetypeId === strategyArchetype.id : build.id === cluster.id) : [], [data, cluster, strategyArchetype]);
   const siblingBuilds = materialArchetype
     ? materialArchetype.buildIds.map((buildId) => data?.clusters.find((candidate) => candidate.id === buildId)).filter((candidate): candidate is NonNullable<typeof cluster> => !!candidate)
     : [];
-  const impact = cardImpactData?.clusters.find((c) => c.clusterId === id);
+  const impact = cardImpactData?.clusters.find((c) => c.clusterId === resolvedId);
   const clusterMatchups = useMemo(() => {
     if (!matchupCardImpactData) return [];
-    return matchupCardImpactData.matchups.filter((m) => m.clusterId === id).sort((a, b) => b.games - a.games);
-  }, [matchupCardImpactData, id]);
+    return matchupCardImpactData.matchups.filter((m) => m.clusterId === resolvedId).sort((a, b) => b.games - a.games);
+  }, [matchupCardImpactData, resolvedId]);
   const selectedMatchup = opponentClusterId === "all" ? null : clusterMatchups.find((m) => m.opponentClusterId === opponentClusterId) ?? null;
 
   // "myCards" is either the general (all-opponents) table or, with a matchup selected, that
@@ -252,6 +264,11 @@ export default function ArchetypeDetail() {
           />
           <div className="max-w-lg"><ArchetypePreview names={cluster.namingCards ?? cluster.definingCards.slice(0, 3).map((card) => card.name)} cardImages={cardImages} /></div>
           <Link className="mt-3 inline-flex min-h-control items-center text-ctp-blue" to={`/archetypes/mine?build=${cluster.id}`}>Curate this build</Link>
+          {data?.standardSuccessors?.[cluster.id]?.map(target => (
+            <Link key={target} className="flex min-h-control items-center text-ctp-blue" to={`/archetypes/${target}`}>
+              Standard · {data.clusters.find(c => c.id === target)?.name ?? target}
+            </Link>
+          ))}
           <ReviewedStrategyRelationships buildId={cluster.id} />
           <StaleDataNotice generatedAt={[data?.generatedAt]} />
           <div className="mt-4 sm:mt-6">
@@ -524,6 +541,18 @@ export default function ArchetypeDetail() {
             </Section>
           )}
 
+          {surface === "more" && moreTab === "variants" && secondary.length > 0 && (
+            <Section className="mt-6" heading="compact" title="Secondary packages in this build">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {secondary.map(({ names, count }) => (
+                  <div key={JSON.stringify(names)}>
+                    <ArchetypePreview names={names} cardImages={cardImages} />
+                    <p className="mt-2 text-sm">{count} tagged {count === 1 ? "deck" : "decks"}</p>
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
           {surface === "more" && moreTab === "variants" && (
             <Section
               className="mt-6"

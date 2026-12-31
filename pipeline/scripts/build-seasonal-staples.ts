@@ -21,16 +21,26 @@ const catalog = buildCardIndex(cards.map(card => ({
 })));
 const index = await read<DeckCardIndexData>("analysis/deck-card-index.json");
 const { generatedAt, sightings } = await read<DeckSightingsData>("analysis/deck-sightings.json");
+const taxonomy = await read<ArchetypeTaxonomyData>("analysis/archetype-taxonomy.json");
+const saved = taxonomy.standardSuccessors ? await read<ReturnType<typeof computeConsolidation> & {
+  candidateDeckIds: Record<string, string[]>; candidatePackages: string[][];
+}>("analysis/build-consolidation.json") : null;
+const clusters = saved ? saved.builds.map(b => ({
+  id: b.id, name: b.name, confidence: b.confidence, championName: b.champion, deckIds: saved.candidateDeckIds[b.id],
+})) : taxonomy.clusters;
 const lists: SeasonalList[] = [];
 const report = computeSeasonalStaples(index, sightings, catalog, generatedAt, list => lists.push(list));
 await writeJsonAtomic(fileURLToPath(new URL("analysis/seasonal-staples.json", data)), report, 0);
 console.log(report.decks, "decks in", report.cohorts.length, "cohorts");
 
-const taxonomy = await read<ArchetypeTaxonomyData>("analysis/archetype-taxonomy.json");
 const { candidates } = await read<PackageCandidatesData>("analysis/package-candidates.json");
-const evidence = computeSeasonalEvidence(lists, report, taxonomy, candidates);
+const evidence = saved
+  ? computeSeasonalEvidence(lists, report, { clusters, strategyArchetypes: saved.candidatePackages.map(identityCards => ({ identityCards })) }, [])
+  : computeSeasonalEvidence(lists, report, taxonomy, candidates);
 await writeJsonAtomic(fileURLToPath(new URL("analysis/seasonal-evidence.json", data)), evidence, 0);
 console.log(evidence.contexts.length, "seasonal evidence contexts");
 
-const consolidation = computeConsolidation(taxonomy.clusters, index.decks, lists, catalog, report, evidence);
-await writeJsonAtomic(fileURLToPath(new URL("analysis/build-consolidation.json", data)), consolidation, 0);
+const consolidation = computeConsolidation(clusters, index.decks, lists, catalog, report, evidence);
+await writeJsonAtomic(fileURLToPath(new URL("analysis/build-consolidation.json", data)), saved
+  ? { ...consolidation, candidatePackages: saved.candidatePackages, candidateDeckIds: saved.candidateDeckIds }
+  : consolidation, 0);

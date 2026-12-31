@@ -8720,6 +8720,31 @@ below 50% similarity with one of them. Among the current lists, one Merlin
 and 54 Fire Lorraine appearances remain unresolved. No production build,
 identifier or redirect depends on these recommendations.
 
+## Published build membership
+
+The pipeline first clusters exact main and material signatures and evaluates seasonal
+evidence against those candidates. It runs the comparison below before publishing
+the taxonomy. Review labels and the historical CSV never enter this calculation.
+The consolidation report keeps the input deck IDs and package hypotheses so a
+second replay starts from the same candidates. Seasonal evidence describes that
+input population. The site uses the regrouped taxonomy for concrete build statistics,
+card usage, package candidates and matchups.
+
+The publication step applies a decision per appearance, then rebuilds exact groups,
+pilot counts, champion breakdowns, seasons and family summaries under the original
+seed IDs. A deck outside the comparison keeps its source. The minimum player and
+defining card thresholds apply to initial discovery. A surviving historical group
+can fall below them. Fully absorbed IDs resolve through aliases. A group with
+remaining excluded decks keeps its route and links to its Standard successors.
+Secondary packages are recorded by appearance and can overlap.
+
+For the December 23 snapshot the regression test checks the pre-transfer membership
+digest from PR #90, applies only the committed CSV decisions, then checks every
+published appearance once. Run it from the root with
+`node --import tsx --test pipeline/src/analysis/productionMembership.test.ts`.
+The 349 published groups include 341 with Standard appearances and eight with
+only excluded decks. These counts apply to this snapshot alone.
+
 ## Offline membership comparison
 
 This optional second pass consumes the original pair replay without modifying

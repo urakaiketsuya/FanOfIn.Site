@@ -1,3 +1,4 @@
+import { classifyMembership, verifyMembership } from "./productionMembership.js";
 import { computeConsolidation } from "./consolidation.js";
 import { computeSeasonalEvidence } from "./seasonalEvidence.js";
 import { computeSeasonalStaples, type SeasonalList } from "./seasonalStaples.js";
@@ -39,7 +40,7 @@ import { computePlayerDeckProfiles } from "./playerDecks.js";
 import { computeDeckSightings } from "./deckSightings.js";
 import { computeChampionTrends } from "./championTrends.js";
 import { computeDeckCardIndex } from "./deckCardIndex.js";
-import { applyArchetypeLineageAliases, computeArchetypeTaxonomy } from "./archetypeTaxonomy.js";
+import { applyArchetypeLineageAliases, prepareTaxonomy } from "./archetypeTaxonomy.js";
 import type { ArchetypeTaxonomyData } from "@gatcg/shared";
 import { computeCardImpact } from "./cardImpact.js";
 import { computeMatchupCardImpact } from "./matchupCardImpact.js";
@@ -234,15 +235,40 @@ export async function buildAnalysis(allBundles: OmnidexEventBundle[]): Promise<v
   } catch {
     // First analysis run: there is no lineage to preserve yet.
   }
-  const archetypeTaxonomy = applyArchetypeLineageAliases(
-    computeArchetypeTaxonomy(completed, ctx, deckSightings, priceByName),
-    previousTaxonomy,
+  const { cardNames: deckCardIndexNames, entries: deckCardIndex } = await computeDeckCardIndex(completed, ctx);
+  const summarize = prepareTaxonomy(completed, ctx, deckSightings, priceByName);
+  const candidates = summarize();
+  const champions = new Map(deckSightings.flatMap(s => s.championName ? [[s.deckId, s.championName] as const] : []));
+  const packagesFor = (taxonomy: ArchetypeTaxonomyData) => computePackageCandidates(
+    deckCardIndex, deckCardIndexNames, champions,
+    [...namedRulesTextSeeds(catalog), ...subtypeRulesTextSeeds(catalog), ...archetypeOverlapSeeds(taxonomy.clusters)],
   );
+  const seedPackages = packagesFor(candidates);
+  const lists: SeasonalList[] = [];
+  const staples = computeSeasonalStaples({ cardNames: deckCardIndexNames, decks: deckCardIndex },
+    deckSightings, cardIndex, new Date().toISOString(), list => lists.push(list));
+  const evidence = computeSeasonalEvidence(lists, staples, candidates, seedPackages.candidates);
+  const report = computeConsolidation(candidates.clusters, deckCardIndex, lists, cardIndex, staples, evidence);
+  const plan = classifyMembership(candidates, report, deckCardIndex, lists, staples, evidence);
+  const published = verifyMembership(summarize(plan.destinations), plan);
+  const archetypeTaxonomy = applyArchetypeLineageAliases(
+    applyArchetypeLineageAliases(published, candidates), previousTaxonomy,
+  );
+  // Preserve pre-transfer inputs for independent replay, even on repeated runs.
+  await writeJsonAtomic(path.join(DATA_DIR, "seasonal-staples.json"), staples, 0);
+  await writeJsonAtomic(path.join(DATA_DIR, "seasonal-evidence.json"), evidence, 0);
+  await writeJsonAtomic(path.join(DATA_DIR, "build-consolidation.json"), {
+    ...report,
+    candidatePackages: [
+      ...candidates.strategyArchetypes.map(a => a.identityCards ?? []),
+      ...seedPackages.candidates.map(p => [p.anchorCard, ...p.memberCards]),
+    ],
+    candidateDeckIds: Object.fromEntries(candidates.clusters.map(c => [c.id, c.deckIds])),
+  }, 0);
   await writeFile(path.join(DATA_DIR, "archetype-taxonomy.json"), JSON.stringify(archetypeTaxonomy), "utf-8");
 
   const achievements = computeAchievements(completed, ctx, ratings, upsets, deckScores, deckSightings);
 
-  const { cardNames: deckCardIndexNames, entries: deckCardIndex } = await computeDeckCardIndex(completed, ctx);
   await writeFile(path.join(DATA_DIR, "homepage.json"), JSON.stringify(buildHomepage(deckSightings, archetypeTaxonomy, { cardNames: deckCardIndexNames, decks: deckCardIndex })), "utf-8");
   await writeFile(
     path.join(DATA_DIR, "deck-card-index.json"),
@@ -262,25 +288,9 @@ export async function buildAnalysis(allBundles: OmnidexEventBundle[]): Promise<v
   const cardImpact = computeCardImpact(archetypeTaxonomy.clusters, { cardNames: deckCardIndexNames, entries: deckCardIndex }, deckSightings);
   await writeFile(path.join(DATA_DIR, "card-impact.json"), JSON.stringify(cardImpact), "utf-8");
 
-  const packageCandidates = computePackageCandidates(
-    deckCardIndex,
-    deckCardIndexNames,
-    new Map(deckSightings.flatMap((s) => s.championName ? [[s.deckId, s.championName] as const] : [])),
-    [...namedRulesTextSeeds(catalog), ...subtypeRulesTextSeeds(catalog), ...archetypeOverlapSeeds(archetypeTaxonomy.clusters)],
-  );
-  attachPackageApprovalEvidence(packageCandidates, deckCardIndex, deckCardIndexNames, new Map(deckSightings.flatMap((s) => s.championName ? [[s.deckId, s.championName] as const] : [])), catalog);
+  const packageCandidates = packagesFor(archetypeTaxonomy);
+  attachPackageApprovalEvidence(packageCandidates, deckCardIndex, deckCardIndexNames, champions, catalog);
   await writeFile(path.join(DATA_DIR, "package-candidates.json"), JSON.stringify(packageCandidates), "utf-8");
-  {
-    const lists: SeasonalList[] = [];
-    const staples = computeSeasonalStaples({ cardNames: deckCardIndexNames, decks: deckCardIndex },
-      deckSightings, cardIndex, new Date().toISOString(), list => lists.push(list));
-    await writeJsonAtomic(path.join(DATA_DIR, "seasonal-staples.json"), staples, 0);
-    const evidence = computeSeasonalEvidence(lists, staples, archetypeTaxonomy, packageCandidates.candidates);
-    await writeJsonAtomic(path.join(DATA_DIR, "seasonal-evidence.json"), evidence, 0);
-    await writeJsonAtomic(path.join(DATA_DIR, "build-consolidation.json"),
-      computeConsolidation(archetypeTaxonomy.clusters, deckCardIndex, lists, cardIndex, staples, evidence), 0);
-  }
-
   await writeFile(path.join(DATA_DIR, "observed-matchups.json"), JSON.stringify(computeObservedMatchups(completed, archetypeTaxonomy)), "utf-8");
 
   const matchupCardImpact = computeMatchupCardImpact(completed, ctx, archetypeTaxonomy.clusters);

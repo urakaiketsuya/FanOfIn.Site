@@ -70,9 +70,9 @@ export function winRateWilsonInterval(wins: number, matches: number): { low: num
 export function applyArchetypeLineageAliases(current: ArchetypeTaxonomyData, previous: ArchetypeTaxonomyData | null): ArchetypeTaxonomyData {
   if (!previous) return current;
   const currentIds = new Set(current.clusters.map((cluster) => cluster.id));
-  const aliases: Record<string, string> = {};
+  const aliases: Record<string, string> = { ...current.aliases };
   for (const oldCluster of previous.clusters) {
-    if (currentIds.has(oldCluster.id)) continue;
+    if (currentIds.has(oldCluster.id) || aliases[oldCluster.id]) continue;
     const oldDecks = new Set(oldCluster.deckIds);
     let bestId: string | null = null;
     let bestOverlap = 0;
@@ -89,7 +89,7 @@ export function applyArchetypeLineageAliases(current: ArchetypeTaxonomyData, pre
   }
   for (const [retiredId, formerTarget] of Object.entries(previous.aliases ?? {})) {
     const target = aliases[formerTarget] ?? (currentIds.has(formerTarget) ? formerTarget : null);
-    if (target) aliases[retiredId] = target;
+    if (target && !currentIds.has(retiredId)) aliases[retiredId] = target;
   }
   return { ...current, aliases };
 }
@@ -316,7 +316,7 @@ function collectTaxonomyDecks(bundles: OmnidexEventBundle[], ctx: AnalysisContex
   return allDecks;
 }
 
-function clusterTaxonomyDecks(allDecks: CardDeck[], clusterThreshold: number) {
+function exactGroups(allDecks: CardDeck[]) {
   // Group into exact-signature "builds" by cards alone — same convention as
   // useDeckPopularity.ts's canonicalSignature, but global rather than scoped to one Champion, so
   // the exact same 40-card list played under two different Champions still lands in one group
@@ -334,6 +334,11 @@ function clusterTaxonomyDecks(allDecks: CardDeck[], clusterThreshold: number) {
     groups.set(sig, g);
   }
 
+  return groups;
+}
+
+function clusterTaxonomyDecks(allDecks: CardDeck[], clusterThreshold: number) {
+  const groups = exactGroups(allDecks);
   const sortedGroups = Array.from(groups.entries())
     .sort(([signatureA, a], [signatureB, b]) => b.players.size - a.players.size || signatureA.localeCompare(signatureB));
   const seedGroups = sortedGroups.filter(([, group]) => group.players.size >= MIN_GROUP_PLAYERS);
@@ -399,6 +404,31 @@ function clusterTaxonomyDecks(allDecks: CardDeck[], clusterThreshold: number) {
   // Consolidate after singleton assignment so the centroids represent the entire observed
   // population, then rebuild the candidate index used by quality/margin reporting below.
   rawClusters = consolidateNearDuplicateClusters(rawClusters);
+  return { rawClusters, candidateClusters, seedClustersByCard };
+}
+
+// Partition appearances before regrouping exact lists. Identical lists can have
+// different decisions by season, pilot, or format. Keep the original seed ID.
+function redistributeClusters(raw: Cluster[], decks: CardDeck[], destinations: Map<string, string>) {
+  const byId = new Map(decks.map(d => [d.deckId, d]));
+  const buckets = new Map<string, CardDeck[]>();
+  for (const c of raw) {
+    const source = shortHash(c.seedSignature);
+    for (const group of c.members) for (const id of group.deckIds) {
+      const target = destinations.get(id) ?? source;
+      const bucket = buckets.get(target) ?? [];
+      bucket.push(byId.get(id)!);
+      buckets.set(target, bucket);
+    }
+  }
+  return raw.flatMap(c => {
+    const pool = buckets.get(shortHash(c.seedSignature));
+    if (!pool) return [];
+    return [{ ...c, members: [...exactGroups(pool).values()], players: new Set(pool.map(d => d.player)) }];
+  });
+}
+
+function reindexSeeds(rawClusters: Cluster[], seedClustersByCard: Map<string, Cluster[]>) {
   seedClustersByCard.clear();
   for (const cluster of rawClusters) {
     for (const name of cluster.seedCards.keys()) {
@@ -407,11 +437,9 @@ function clusterTaxonomyDecks(allDecks: CardDeck[], clusterThreshold: number) {
       seedClustersByCard.set(name, indexed);
     }
   }
-
-  return { rawClusters, candidateClusters };
 }
 
-function summarizeTaxonomyClusters(allDecks: CardDeck[], rawClusters: Cluster[], candidateClusters: (cards: Map<string, number>) => Cluster[], sightingByDeckId: Map<string, DeckSighting>, ctx: AnalysisContext, priceByName: Map<string, number>) {
+function summarizeTaxonomyClusters(allDecks: CardDeck[], rawClusters: Cluster[], candidateClusters: (cards: Map<string, number>) => Cluster[], sightingByDeckId: Map<string, DeckSighting>, ctx: AnalysisContext, priceByName: Map<string, number>, published?: Set<string>) {
   // Global card prevalence (across ALL decks, not just multi-player groups) — the denominator for
   // "is this card actually discriminating, or just a staple" now that there's no single Champion
   // to compare a cluster against.
@@ -430,7 +458,7 @@ function summarizeTaxonomyClusters(allDecks: CardDeck[], rawClusters: Cluster[],
   const clusterSummaries: ArchetypeCluster[] = [];
   const mainPresenceByClusterId = new Map<string, Map<string, number>>();
   for (const cluster of rawClusters) {
-    if (cluster.players.size < MIN_PUBLISHED_PLAYERS) continue;
+    if (cluster.players.size < MIN_PUBLISHED_PLAYERS && !published?.has(shortHash(cluster.seedSignature))) continue;
 
     const deckIds = cluster.members.flatMap((g) => g.deckIds);
     const clusterDeckTotal = deckIds.length;
@@ -457,7 +485,7 @@ function summarizeTaxonomyClusters(allDecks: CardDeck[], rawClusters: Cluster[],
       .filter((c) => (globalPresence.get(c.name) ?? 0) / globalDeckCount < DEFINING_MAX_GLOBAL_PRESENCE)
       .sort((a, b) => b.prevalence - a.prevalence);
 
-    if (definingCards.length === 0) continue; // nothing to name or justify this cluster with
+    if (!definingCards.length && !published?.has(shortHash(cluster.seedSignature))) continue;
     const mainDefiningCards = Array.from(inClusterMainPresence.entries())
       .map(([name, deckCount]) => ({ name, prevalence: deckCount / clusterDeckTotal }))
       .filter((c) => c.prevalence >= DEFINING_MIN_IN_CLUSTER)
@@ -488,7 +516,7 @@ function summarizeTaxonomyClusters(allDecks: CardDeck[], rawClusters: Cluster[],
     const element = dominantElement(definingCards, ctx.cardIndex);
     const championDeckTotal = championBreakdown.reduce((sum, champion) => sum + champion.deckCount, 0);
     const hasChampionMajority = championBreakdown[0].deckCount / championDeckTotal >= 0.6;
-    const name = hasChampionMajority
+    const name = !definingCards.length ? championName : hasChampionMajority
       ? element
         ? `${element} ${championName}`
         : `${championName} — ${definingCards[0].name}`
@@ -835,18 +863,35 @@ export function computeArchetypeTaxonomy(
   ctx: AnalysisContext,
   deckSightings: DeckSighting[],
   priceByName: Map<string, number>,
-  options: { clusterThreshold?: number } = {},
+  options: { clusterThreshold?: number; destinations?: Map<string, string> } = {},
 ): ArchetypeTaxonomyData {
-  if (config.fastMode) return { generatedAt: new Date().toISOString(), clusters: [], materialArchetypes: [], strategyArchetypes: [], engineArchetypes: [], historicalEngineArchetypes: [], coverage: { classifiedDeckCount: 0, totalDeckCount: 0, classificationRate: 0 }, aliases: {}, cardClusterIndex: {} };
-  const clusterThreshold = options.clusterThreshold ?? CLUSTER_THRESHOLD;
+  return prepareTaxonomy(bundles, ctx, deckSightings, priceByName, options.clusterThreshold)(options.destinations);
+}
 
-  const sightingByDeckId = new Map(deckSightings.map((s) => [s.deckId, s]));
-
+/** Share the expensive seed search across the candidate and published summaries. */
+export function prepareTaxonomy(
+  bundles: OmnidexEventBundle[], ctx: AnalysisContext, deckSightings: DeckSighting[],
+  priceByName: Map<string, number>, clusterThreshold = CLUSTER_THRESHOLD,
+): (destinations?: Map<string, string>) => ArchetypeTaxonomyData {
+  if (config.fastMode) return () => ({ generatedAt: new Date().toISOString(), clusters: [], materialArchetypes: [], strategyArchetypes: [], engineArchetypes: [], historicalEngineArchetypes: [], coverage: { classifiedDeckCount: 0, totalDeckCount: 0, classificationRate: 0 }, aliases: {}, cardClusterIndex: {} });
   const allDecks = collectTaxonomyDecks(bundles, ctx);
+  const seeds = clusterTaxonomyDecks(allDecks, clusterThreshold);
+  return destinations => summarizeTaxonomy(allDecks, seeds, deckSightings, ctx, priceByName, destinations);
+}
 
-  const { rawClusters, candidateClusters } = clusterTaxonomyDecks(allDecks, clusterThreshold);
+function summarizeTaxonomy(
+  allDecks: CardDeck[], seeds: ReturnType<typeof clusterTaxonomyDecks>, deckSightings: DeckSighting[],
+  ctx: AnalysisContext, priceByName: Map<string, number>, destinations?: Map<string, string>,
+): ArchetypeTaxonomyData {
+  const sightingByDeckId = new Map(deckSightings.map(s => [s.deckId, s]));
+  const { candidateClusters } = seeds;
+  const rawClusters = destinations
+    ? redistributeClusters(seeds.rawClusters, allDecks, destinations)
+    : seeds.rawClusters;
+  reindexSeeds(rawClusters, seeds.seedClustersByCard);
 
-  const { clusterSummaries, mainPresenceByClusterId } = summarizeTaxonomyClusters(allDecks, rawClusters, candidateClusters, sightingByDeckId, ctx, priceByName);
+  const { clusterSummaries, mainPresenceByClusterId } = summarizeTaxonomyClusters(allDecks, rawClusters, candidateClusters, sightingByDeckId, ctx, priceByName,
+    destinations && new Set(destinations.values()));
 
   nameTaxonomyClusters(clusterSummaries, mainPresenceByClusterId);
 
