@@ -2,7 +2,7 @@
 
 Standard through 2026-12-23 · 360 builds · 4468 pairs · 52851 classified appearances.
 
-The simulation leaves 343 Standard builds. 2988 appearances change IDs. 16 uncertain appearances stay at their source. No published IDs change.
+The simulation leaves 341 Standard builds. 3081 appearances change IDs. 2 uncertain appearances stay at their source. No published IDs change.
 
 The largest Standard member supplies each merged ID. The comparison excludes 1199 other appearances. A zero below means empty in Standard only.
 
@@ -14,7 +14,7 @@ See the [per-deck decisions](BUILD_MEMBERSHIP.csv) and [method](CALCULATIONS.md#
 |---|---|---:|---:|---:|---|
 | zwvyrd | Tristan — Calming Breeze / Purifying Thurible | 1702 | 2440 | 28 | — |
 | 1dqf0hl | Merlin — Three of Hearts / Cheshire Cat, Impish Grin | 1078 | 1119 | 0 | — |
-| 6g51xi | Silvie — Baby Gray Slime / Ghastly Slime | 892 | 1342 | 10 | — |
+| 6g51xi | Silvie — Baby Gray Slime / Ghastly Slime | 892 | 1369 | 10 | — |
 | 1f7gr44 | Lorraine — Resolute Stand / Votive Runeblade | 707 | 353 | 0 | 354 → e0ums8 |
 | 11bse2z | Tristan — Zephyr / Grand Crusader's Ring | 738 | 0 | 3 | 738 → zwvyrd |
 | 1o5qmyg | Merlin — Resolute Stand / Library Witch | 563 | 627 | 6 | — |
@@ -33,6 +33,7 @@ See the [per-deck decisions](BUILD_MEMBERSHIP.csv) and [method](CALCULATIONS.md#
 | i0h19q | Rai — Disorienting Winds / Three Visits | 336 | 396 | 2 | — |
 | 1cmxnkn | Merlin — Creative Tinder / Tune Up | 139 | 0 | 0 | 139 → 4kaauv |
 | 1vc4r48 | Nico — Gentle Respite / Vaporjet Shield | 136 | 181 | 1 | — |
+| 11rtwz6 | Rai — Mnemonic Charm / Lost Providence | 125 | 191 | 2 | — |
 | vkxs7e | Merlin — Unmake Duality / Varuckan Acolyte | 91 | 0 | 1 | 50 → 4kaauv, 41 → 1dqf0hl |
 | x2a0il | Arisanna — Scout the Land / Orbiting Cosmos | 120 | 0 | 0 | 120 → 98sn27 |
 | 13975v6 | Lorraine — Arthur, Young Heir / Rending Flames | 75 | 0 | 7 | 75 → 1egrq8k |
@@ -41,10 +42,12 @@ See the [per-deck decisions](BUILD_MEMBERSHIP.csv) and [method](CALCULATIONS.md#
 | pqxw54 | Silvie — Verdant Scepter / Backup Charger | 68 | 0 | 4 | 68 → 6g51xi |
 | 1e9vmwz | Diana — Krustallan Archer / Flash Grenade | 69 | 0 | 2 | 69 → 5dawg7 |
 | 1kgurpl | Nico — Conniving Plans / Frostbind | 45 | 0 | 8 | 45 → 1vc4r48 |
+| cobs7w | Rai — Safeguard Amulet / Mnemonic Charm | 66 | 0 | 1 | 66 → 11rtwz6 |
 | 4l6gz0 | Silvie — Fluffy Shopkeep / Liminal Guide | 88 | 0 | 0 | 88 → 6g51xi |
 | 1f4pj19 | Rai — Arcane Elemental / Disorienting Winds | 60 | 0 | 0 | 60 → i0h19q |
 | txhuxc | Arisanna — Scry the Stars / Backup Charger | 49 | 0 | 0 | 49 → 17p29c0 |
 | qewruj | Lorraine — Sudden Steel / Resolute Stand | 35 | 0 | 0 | 35 → 18cqwza |
+| 1njlh2u | Silvie — Baby Silver Slime / Safeguard Amulet | 27 | 0 | 0 | 27 → 6g51xi |
 
 ## Review history
 
@@ -74,7 +77,7 @@ All means combine the whole group. A list of IDs means combine only those member
 | 20 | carryover | 1itaadx 1pxurjv | keep | keep | matches |
 | 21 | refreshed | 10d58pi 1p20wie | keep | keep | matches |
 | 22 | refreshed | 1kgurpl 1vc4r48 | all | all | matches |
-| 23 | carryover | 11rtwz6 cobs7w | all | keep | differs |
+| 23 | carryover | 11rtwz6 cobs7w | all | all | matches |
 
 ## Additional pairs
 
@@ -109,6 +112,18 @@ Counts give joint adoption in the shared season in left and right order. A suppo
 - 2wu9wb links 1fa7t0z and ecyfx using Fairy Whispers + Beseeched Fatestone versus Veiling Breeze + Turbo Charge — 89 first only, 170 second only, 59 both, 173 neither. Hold the center.
 - 2wu9wb links 1fa7t0z and ecyfx using Fairy Whispers + Beseeched Fatestone versus Veiling Breeze + Backup Charger — 89 first only, 173 second only, 59 both, 170 neither. Hold the center.
 
+## Historical and variant checks
+
+Margins show mean preference for the source after balancing pilots, by season and within 30 days. Parentheses give eligible appearances.
+
+- 11rtwz6 — Shattering Discharge since 2025-03-07 118/123, Mnemonic Charm + Tome of Sorcery since 2024-10-11 79/125 — 0.84 pp (91) / 3.88 pp (47)
+- cobs7w — Shattering Discharge since 2025-03-07 32/32, Mnemonic Charm + Tome of Sorcery since 2024-10-11 34/41 — -0.49 pp (38) / 2.48 pp (21)
+- 1njlh2u — Limitless Slime + Slime Eruption + Storm Slime + Creative Shock + Cremation Ritual 25/27 and Red Slime + Forest Cake 24/27 with historical support from 1du7lgw — 2.54 pp (24) / 2.84 pp (20)
+  - 13 lists carry at least one secondary package. Counts overlap.
+  - Slime King + Verdant Slime 10/27 across 7 pilots and 5 seasons.
+  - Vampiric Slime + Twilight Slime 8/27 across 6 pilots and 4 seasons.
+  - Slime King + Convoking Slime 5/27 across 3 pilots and 3 seasons.
+
 ## Monthly support among exclusive references
 
 Counts compare source and destination strategies before hybrid assignments. Each month requires five pilots per side. These checks are descriptive.
@@ -120,14 +135,14 @@ Counts compare source and destination strategies before hybrid assignments. Each
 
 ## Assignment reasons
 
-- unchanged — 49510
+- unchanged — 49417
 - retain — 301
 - move — 352
 - hybrid left — 28
-- hybrid hold — 14
+- hybrid retained — 14
 - hybrid sword support — 8
 - neither hold — 2
 - hybrid right — 2
-- merge — 2543
+- merge — 2636
 - split — 90
 - positive signature — 1

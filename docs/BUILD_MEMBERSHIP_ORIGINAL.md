@@ -2,7 +2,7 @@
 
 Standard through 2026-12-06 · 330 builds · 3940 pairs · 47152 classified appearances.
 
-The simulation leaves 314 Standard builds. 2472 appearances change IDs. 0 uncertain appearances stay at their source. No published IDs change.
+The simulation leaves 312 Standard builds. 2563 appearances change IDs. 0 uncertain appearances stay at their source. No published IDs change.
 
 The largest Standard member supplies each merged ID. The comparison excludes 1193 other appearances. A zero below means empty in Standard only.
 
@@ -12,7 +12,7 @@ The largest Standard member supplies each merged ID. The comparison excludes 119
 |---|---|---:|---:|---:|---|
 | zwvyrd | Tristan — Calming Breeze / Purifying Thurible | 1582 | 2317 | 28 | — |
 | 1dqf0hl | Merlin — Three of Hearts / Cheshire Cat, Impish Grin | 1042 | 1082 | 0 | — |
-| 6g51xi | Silvie — Baby Gray Slime / Ghastly Slime | 736 | 1165 | 10 | — |
+| 6g51xi | Silvie — Baby Gray Slime / Ghastly Slime | 736 | 1191 | 10 | — |
 | 11bse2z | Tristan — Zephyr / Grand Crusader's Ring | 735 | 0 | 3 | 735 → zwvyrd |
 | 17p29c0 | Arisanna — Nullifying Lantern / Lunar Seer | 626 | 898 | 33 | — |
 | 1egrq8k | Lorraine — Flame Sweep / Flame-Rune Swordsman | 431 | 506 | 36 | — |
@@ -27,18 +27,21 @@ The largest Standard member supplies each merged ID. The comparison excludes 119
 | sirzpy | Rai — Disorienting Winds / Three Visits | 291 | 350 | 2 | — |
 | 1k7dgyd | Rai — Safeguard Amulet / Advent of the Stormcaller | 150 | 0 | 11 | 150 → fnmnx9 |
 | 8lhdee | Nico — Vaporjet Shield / Gentle Respite | 120 | 158 | 1 | — |
+| 11rtwz6 | Rai — Mnemonic Charm / Safeguard Amulet | 104 | 169 | 2 | — |
 | vkxs7e | Merlin — Unmake Duality / Stalwart Shieldmate | 90 | 0 | 1 | 50 → 4kaauv, 40 → 1dqf0hl |
 | 13975v6 | Lorraine — Arthur, Young Heir / Rending Flames | 75 | 0 | 7 | 75 → 1egrq8k |
 | x2a0il | Arisanna — Scout the Land / Orbiting Cosmos | 114 | 0 | 0 | 114 → 98sn27 |
 | 1vr12k3 | Alice — Backup Charger / Unyielding Wraithguard | 62 | 118 | 0 | — |
 | 1v45d6g | Alice — Candlelight Hourglass / Nocturne's Oblivion | 56 | 0 | 0 | 56 → 1vr12k3 |
 | pqxw54 | Silvie — Verdant Scepter / Backup Charger | 66 | 0 | 4 | 66 → 6g51xi |
+| cobs7w | Rai — Safeguard Amulet / Mnemonic Charm | 65 | 0 | 1 | 65 → 11rtwz6 |
 | 1f4pj19 | Rai — Arcane Elemental / Disorienting Winds | 59 | 0 | 0 | 59 → sirzpy |
 | 1kgurpl | Nico — Conniving Plans / Acquiescing Rejection | 38 | 0 | 8 | 38 → 8lhdee |
 | 1mb6d7u | Ciel — Gentle Respite / Crystallized Destiny | 56 | 0 | 0 | 56 → grpxrm |
 | 4l6gz0 | Silvie — Fluffy Shopkeep / Liminal Guide | 71 | 0 | 0 | 71 → 6g51xi |
 | o52jb7 | Rai — Tariff Ring / Peaceful Reunion | 41 | 0 | 0 | 41 → fnmnx9 |
 | txhuxc | Arisanna — Scry the Stars / Backup Charger | 48 | 0 | 0 | 48 → 17p29c0 |
+| 1njlh2u | Silvie — Baby Silver Slime / Forest Cake | 26 | 0 | 0 | 26 → 6g51xi |
 
 ## Review history
 
@@ -58,7 +61,7 @@ All means combine the whole group. A list of IDs means combine only those member
 | 10 | original | 1lpfm3r himcq0 | all | all | matches |
 | 11 | original | 19h1w8z 1l3a0tb 1mb6d7u grpxrm | 1mb6d7u grpxrm | 1mb6d7u grpxrm | matches |
 | 12 | original | 1k7dgyd fnmnx9 o52jb7 | all | all | matches |
-| 13 | original | 11rtwz6 cobs7w | all | keep | differs |
+| 13 | original | 11rtwz6 cobs7w | all | all | matches |
 | 14 | original | 18z8aa1 cbqvw4 | keep | keep | matches |
 | 15 | original | 3nno6k rf669v | keep | keep | matches |
 | 16 | original | 1itaadx 1pxurjv | keep | keep | matches |
@@ -101,9 +104,21 @@ Counts give joint adoption in the shared season in left and right order. A suppo
 - 1ff9ke9 y58r4y — Enrage + Mend Flesh + Hemorrhaging Rend 34/34, 39/39 within the candidate group and 840/1111 in other classified lists for this champion. No override.
 - S3 Red Slime + Escape the Wreckage in group order — 100/120, 0/0, 20/39, 2/2.
 
+## Historical and variant checks
+
+Margins show mean preference for the source after balancing pilots, by season and within 30 days. Parentheses give eligible appearances.
+
+- 11rtwz6 — Shattering Discharge since 2025-03-07 98/102, Mnemonic Charm + Tome of Sorcery since 2024-10-11 67/104 — 0.63 pp (88) / -5.31 pp (30)
+- cobs7w — Shattering Discharge since 2025-03-07 31/31, Mnemonic Charm + Tome of Sorcery since 2024-10-11 34/40 — -0.38 pp (37) / 2.48 pp (21)
+- 1njlh2u — Limitless Slime + Slime Eruption + Storm Slime + Creative Shock + Cremation Ritual 25/26 and Red Slime + Forest Cake 23/26 with historical support from 1du7lgw — 2.52 pp (24) / 2.81 pp (20)
+  - 13 lists carry at least one secondary package. Counts overlap.
+  - Slime King + Verdant Slime 10/26 across 7 pilots and 5 seasons.
+  - Vampiric Slime + Twilight Slime 8/26 across 6 pilots and 4 seasons.
+  - Slime King + Convoking Slime 5/26 across 3 pilots and 3 seasons.
+
 ## Assignment reasons
 
-- unchanged — 44680
-- merge — 2382
+- unchanged — 44589
+- merge — 2473
 - split — 89
 - positive signature — 1

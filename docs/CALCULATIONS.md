@@ -8776,12 +8776,36 @@ each snapshot. The previous reports document the earlier scoring pass.
    in both windows, excluding the pilot with five other pilots per side.
    Report support packages with 20 or more hits on either exclusive side
    by shared calendar month with five pilots per side. These counts do not
-   assign decks. Hold remaining close calls, sparse samples and lists with
+   assign decks. Retain an undecided hybrid at its source when both margins
+   exist. Its two signatures remain explicit. Hold sparse comparisons and lists with
    neither package. For an otherwise unsupported split, require the positive
    package, exactly one anchor with at least 95% adoption among 20 or more
    same-season appearances and a masked margin above 0.05 comparing lists
    with and without the package inside that anchor. No inference from absence.
-5. Retain the largest Standard cluster's ID in each merge (ID order breaks
+5. For a held succession with the same parent and path, sufficient replay
+   similarity and no separation, check both builds after card release.
+   Require Shattering Discharge in at least 90% and Mnemonic Charm together
+   with Tome of Sorcery in at least 60% (20 eligible lists per test and
+   five pilots with the pair). Require the balanced test below in both directions.
+6. Test emerging Fire variants against an intact historical Slime group only.
+   Every edge must share parent and path, meet the similarity floor, have
+   insufficient support and lack separation. Exclude mixed or grouped sources.
+   Require 90% joint adoption of the five-card package across at least five
+   pilots and two seasons. Require Red Slime with Forest Cake in at least
+   80% of the variant and one family member during the variant's seasons.
+   Each rate needs 20 eligible lists. Compare the variant to the pooled
+   family before adding it. Skip competing attachments. JSON records
+   overlapping secondary packages per appearance, even when none qualify.
+7. For steps 5 and 6, mask reported Spirits and named elemental equivalents.
+   Compute weighted Jaccard on main copies and unit material presence, excluding
+   the target player and keeping each other player's best match per side.
+   Take the smaller pilot count k (at least two) and compute the exact expected
+   maximum for k uniformly sampled pilots without replacement per side.
+   The margin is the source maximum minus the alternative maximum in expectation.
+   Require at least 20 usable target appearances and mean source advantage
+   at most five percentage points in each window (same season, then same
+   season within 30 calendar days). Negative values favor the alternative.
+8. Retain the largest Standard cluster's ID in each merge (ID order breaks
    ties), resolving any transfers to that final destination. A held deck
    remains in its original cluster. Do not issue redirects or reassign
    appearances outside the scored Standard population. Snapshot tests check
@@ -8790,7 +8814,7 @@ each snapshot. The previous reports document the earlier scoring pass.
 
 ### Review of proposed membership
 
-The first round matches 21 of 22 decisions. Among the nine refreshed cases,
+The first round matches 22 of 22 decisions. Among the nine refreshed cases,
 seven match, one is partial (Fire Lorraine) and one differs from the initial
 review (Wind Guo Jia). The six additional pair decisions agree with the
 follow-up review. The 14 carryovers repeat earlier cases.
@@ -8798,20 +8822,21 @@ follow-up review. The 14 carryovers repeat earlier cases.
 - Fire Silvie combines 294 historical appearances with 1,048 others.
   The five-card package occurs in 1,252 of 1,342 appearances and 26 of
   2,309 outside the group. This supports continuity across seasons but
-  does not distinguish every Fire variant. The separate 27-list build
-  accounts for 25 of the 26 outside hits and remains outside the merge.
+  does not distinguish every Fire variant. The emerging build accounts for 25
+  of the 26 outside hits and joins as a 27-list variant, bringing the
+  total to 1,369. Its 30-day check has exactly 20 usable appearances.
 - Wind Guo Jia stays separate as recommended on re-review. Fatestone of
   Heaven, Reclaim and Benediction Angel appear together in 255 of 491
   center lists versus 0 of 56 and 8 of 82 neighboring lists in season 7.
   The original merge label remains visible for comparison.
-- Fire Rai still lacks a shared supported season. Keep the two IDs.
-- Eight of 24 Lorraine holds gain supporting sword evidence for retention.
-  The 14 other hybrids and two incomplete lists remain unresolved. The
-  354 outbound Lorraine assignments are unchanged. Rile the Abyss with
-  Evercurrent Raider appeared in all 15 August Ascension references and
-  none of the 149 October references.
-- Relative to the previous simulation the only new transfers are the 294
-  historical Silvie appearances. The projection falls from 344 to 343
-  Standard builds. Seven of the 17 emptied IDs retain 46 excluded
-  appearances, leaving 350 IDs in use across formats. The split source
-  vkxs7e retains one excluded appearance and has two Standard destinations.
+- Fire Rai combines 125 and 66 appearances. Shattering Discharge appears in
+  118 of 123 and 32 of 32 eligible lists. The second side has just 21 usable
+  30-day comparisons. Convergence supports a historical merge without
+  establishing that the earliest lists played the later package.
+- Lorraine retains 14 hybrids after eight sword-supported decisions. The
+  two incomplete lists remain held. All 354 outgoing transfers stand.
+- Against the prior simulation, only 66 Rai and 27 Silvie appearances change
+  destinations. The projection falls from 343 to 341 Standard builds. Eight
+  of the 19 emptied IDs retain 47 excluded appearances, leaving 349 IDs in
+  use across formats. The split source vkxs7e retains one excluded appearance
+  and has two Standard destinations. No production assignments change.

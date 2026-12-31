@@ -41,16 +41,20 @@ export function membershipReport(report:Report, sim:Simulation, cases:Case[], al
     assert.equal(outside.length,extra.length);
     for (const e of outside) assert.equal(e.actual,e.expected,e.left);
     assert.equal(ledger.length,52851);
-    assert.equal(changed.length,2988);
-    assert.equal(remaining,343);
-    assert.equal(held.length,16);
-    assert.deepEqual(["hybrid left","hybrid right","hybrid sword support","hybrid hold","neither hold"].map(reason=>
+    assert.equal(changed.length,3081);
+    assert.equal(remaining,341);
+    assert.equal(held.length,2);
+    assert.deepEqual(["hybrid left","hybrid right","hybrid sword support","hybrid retained","neither hold"].map(reason=>
       ledger.filter(x=>x.reason===reason).length),[28,2,8,14,2]);
     assert.equal(ledger.find(x=>x.deck==="32068:376")?.to,"1dqf0hl");
   }
   if (current || report.generatedAt==="2026-12-06T15:52:20.198Z") {
+    for (const [from,to,n] of [["cobs7w","11rtwz6",current?66:65],
+        ["1njlh2u","6g51xi",current?27:26]] as const) {
+      assert.equal(ledger.filter(x=>x.from===from && x.to===to).length,n);
+    }
     const deviations = validation.filter(v=>v.status!=="matches").map(v=>key(v.group)).sort();
-    const expected = ["11rtwz6 cobs7w"];
+    const expected:string[] = [];
     if (current) expected.push("1f7gr44 e0ums8","2wu9wb ecyfx");
     assert.deepEqual(deviations,expected.sort());
   }
@@ -93,6 +97,25 @@ export function membershipReport(report:Report, sim:Simulation, cases:Case[], al
     print("- S"+o.season,"Red Slime + Escape the Wreckage in group order —",o.counts.map(t=>t.join("/")).join(", ")+".");
   for (const b of bridges) print("-",b.center,"links",b.left,"and",b.right,"using",b.a,"versus",b.b,"—",
     b.counts.left,"first only,",b.counts.right,"second only,",b.counts.both,"both,",b.counts.neither,"neither. Hold the center.");
+  const formatWindows = (check:Simulation["variants"][number]["check"])=>check.windows.map(w=>
+    w.mean===null?"unavailable":(100*w.mean).toFixed(2)+" pp ("+w.n+")").join(" / ");
+  if (sim.historical.length || sim.variants.length) {
+    print("\n## Historical and variant checks\n");
+    print("Margins show mean preference for the source after balancing pilots, by season and within 30 days. Parentheses give eligible appearances.\n");
+    for (const h of sim.historical) {
+      for (const [i,side] of h.rates.entries()) print("-",[h.left,h.right][i],"—",
+        side.map(r=>r.names.join(" + ")+" since "+r.release+" "+r.hits+"/"+r.n).join(", "),
+        "—",formatWindows(h.checks[i]));
+    }
+    for (const v of sim.variants) {
+      print("-",v.source,"—",v.core.names.join(" + "),v.core.hits+"/"+v.core.n,
+        "and",v.variant.names.join(" + "),v.variant.hits+"/"+v.variant.n,
+        "with historical support from",v.anchors.join(", "),"—",formatWindows(v.check));
+      print("  -",v.tags.filter(t=>t.packages.length).length,"lists carry at least one secondary package. Counts overlap.");
+      for (const t of v.secondary) print("  -",t.names.join(" + "),t.hits+"/"+t.n,
+        "across",t.pilots,"pilots and",t.seasons,"seasons.");
+    }
+  }
   if (sim.supportChecks.length) {
     print("\n## Monthly support among exclusive references\n");
     print("Counts compare source and destination strategies before hybrid assignments. Each month requires five pilots per side. These checks are descriptive.\n");
