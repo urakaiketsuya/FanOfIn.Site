@@ -96,7 +96,7 @@ export interface SuggestedCard {
   /** "matching population" = no quantity override, just the modal count. "narrowed population" = overridden using a significance-tested comparison scoped to this build's own ranking population (Champion/Spirit/lock-conditioned, or a selected archetype's own decks) – a real quantity effect within *this* context, not confounded by which archetypes happen to run the card at which count. "global" = the same test, but only the flat meta-wide fallback cleared it. */
   quantityEvidence: { source: "matching population" | "narrowed population" | "global"; sampleSize: number };
   /** "spirit" = the viewer's own Spirit pick. "staple" = a structural Champion print. "identity-staple" = a card explicitly tied to the selected Champion by its rules text and supported by observed prevalence, or a deterministic Champion+Spirit identity card. "observed-core" = at least 90% inclusion in ten matching lists, without a lift claim. "ranked" = a normal lift-ranked suggestion. */
-  reason: "spirit" | "staple" | "identity-staple" | "observed-core" | "ranked";
+  reason: "spirit" | "staple" | "identity-staple" | "observed-core" | "ranked" | "synergy";
   /** Active construction packages this card helps stabilize. These are deterministic readiness
    * checks (Imbue/enabler or producer/consumer), kept separate from the observed win-rate lift. */
   readinessReasons?: string[];

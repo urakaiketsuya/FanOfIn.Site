@@ -1,3 +1,4 @@
+import { synergyReview } from "./synergyReview";
 import { reviewWorkspace } from './reviewWorkspace';
 import { reviewSelections } from './reviewSelections';
 import { toSuggested } from '../deckbuilder/suggestedBuild/cardScoringAndQuantities';
@@ -225,7 +226,9 @@ export default function DeckReviewIndex() {
     rows, spiritFilter, engineLocked.cards, rejectedCards, populationLoading, engineLocked.sections, cardQuantityStatsData, championCard,
     null, communityInclusionByName, decayingCardBoost,
   );
-  const rankedBuild = populationSource === "tournament" ? tournamentBuild : balancedBuild;
+  const tournamentResult = populationSource === "tournament" ? tournamentBuild : balancedBuild;
+  const rankedBuild = useMemo(() => synergyReview(tournamentResult, lockedCards, lockedSections, rejectedCards, catalogByName, deckFormat),
+    [tournamentResult, lockedCards, lockedSections, rejectedCards, catalogByName, deckFormat]);
   const build = useMemo(() => ({
     ...rankedBuild,
     sideboard: [...rankedBuild.sideboard.filter(c => !splitSideboard.has(c.cardName)), ...Array.from(splitSideboard, ([name, quantity]) => toSuggested(name, quantity, true, undefined, 'ranked', 'sideboard'))],
@@ -489,7 +492,7 @@ export default function DeckReviewIndex() {
           </div>
 
           <TabPanel baseId="deck-review" tab="review" active={tab}>
-            <BuilderReviewPanel
+            {build.loading ? <InlineState>Checking recommendations…</InlineState> : <BuilderReviewPanel
               decklist={keptDecklist}
               build={build}
               effectivePopulationSource={populationSource}
@@ -524,7 +527,7 @@ export default function DeckReviewIndex() {
               hurtYouCardImages={new Map<string, Card>()}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
-            />
+            />}
           </TabPanel>
 
           <TabPanel baseId="deck-review" tab="matchups" active={tab}>

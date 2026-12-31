@@ -8840,3 +8840,9 @@ follow-up review. The 14 carryovers repeat earlier cases.
   of the 19 emptied IDs retain 47 excluded appearances, leaving 349 IDs in
   use across formats. The split source vkxs7e retains one excluded appearance
   and has two Standard destinations. No production assignments change.
+
+### Improve Deck synergy fallback
+
+When ranking has finished without pending additions or ordinary cuts, Improve Deck can offer up to eight one-copy Main trials. The list needs a known Material champion and Spirit. The fallback checks format legality, element access, section, class and champion bonuses, previously selected or rejected names, and recommendation dependencies. Song cards stay outside the ranking population.
+
+Each matching token, validated subtype or Empower relationship earns one point per supported deck card (at most one per card). Floating Memory for a reviewed consumer, Casella's Empower conversion and singing with a Song deck each contribute one point. A named champion bonus contributes two points. Printed opening Empower with a numeric amount earns one additional point for Casella. Ties sort by name. This ordering estimates neither performance nor optimal quantity. Accepting a trial adds a copy without choosing a cut.
