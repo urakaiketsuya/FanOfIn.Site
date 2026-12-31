@@ -1,3 +1,4 @@
+import { coversSwapRoles, swapRoles } from "../src/features/deck-review/swapRoles";
 import { pairSynergySwaps } from '../src/features/deck-review/synergySwaps';
 import { deriveReviewGroups } from '../src/features/deckbuilder/engine/builderSelectors';
 import { reviewSwapPreview } from '../src/features/deckbuilder/model/reviewSwapPreview';
@@ -84,4 +85,35 @@ test('full Casella deck pairs spare copies once and previews a size-neutral swap
   const dismissed = pairSynergySwaps(groups, build, catalog, new Set([cut]));
   assert.ok(!dismissed.pairs.some(p => p.removal.cardName === cut));
   assert.equal(pairSynergySwaps(groups, { ...build, main: build.main.slice(1) }, catalog, new Set()), groups);
+});
+
+test('draw destinations and payments are distinct and a shared role cannot mask a loss', () => {
+  const roles = (name: string) => swapRoles(catalog.get(name)!);
+  const shopkeep = roles('Fluffy Shopkeep');
+  assert.deepEqual(shopkeep, new Set(['Defense', 'Memory draw']));
+  assert.equal(coversSwapRoles(shopkeep, roles('Amped Bandmate')), false);
+  assert.equal(coversSwapRoles(shopkeep, roles('Library Witch')), false);
+  assert.equal(coversSwapRoles(roles('Amped Bandmate'), shopkeep), true);
+  assert.ok(roles("Casella's Poise").has('Memory payment'));
+  assert.ok(roles('Fairy Whispers').has('Glimpse'));
+  assert.ok(roles('Fairy Whispers').has('Hand access'));
+  const printed = (effect: string) => swapRoles({ ...catalog.get('Dream Fairy')!, effect, effect_raw: effect });
+  assert.equal(coversSwapRoles(printed('Reservable'), printed('Active Memory')), false);
+  assert.equal(coversSwapRoles(printed('Put an enlighten counter on your champion.'), printed('Put an aria counter on your champion.')), false);
+  assert.equal(printed('Whenever you draw a card, target opponent may draw a card. (Draw two cards.)').size, 0);
+});
+
+test('Casella replaces a Wind defense source without sacrificing draw or Imbue support', () => {
+  const build = synergyReview(empty, cards, sections, new Set(), catalog, 'STANDARD');
+  const bandmate = build.suggestions.find(line => line.cardName === 'Amped Bandmate')!;
+  const proposals = deriveReviewGroups([], [bandmate]);
+  const match = pairSynergySwaps(proposals, build, catalog, new Set());
+  assert.equal(match.pairs[0].removal.cardName, 'Dream Fairy');
+  assert.ok(match.pairs[0].removal.readinessReasons?.some(reason => reason.includes('Defense')));
+  const blocked = pairSynergySwaps(proposals, build, catalog, new Set(['Dream Fairy']));
+  assert.deepEqual(blocked.unpairedSuggestions, [bandmate]);
+  assert.equal(blocked.pairs.length, 0);
+  const offWind = new Map(catalog);
+  offWind.set(bandmate.cardName, { ...catalog.get(bandmate.cardName)!, elements: ['NORM'] });
+  assert.equal(pairSynergySwaps(proposals, build, offWind, new Set()).pairs.length, 0);
 });
