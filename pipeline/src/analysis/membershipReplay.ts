@@ -1,4 +1,5 @@
 /** Offline only. No dependency from the production classifier or analysis writer. */
+import { adoption, balancedComparison } from "./variantReplay.js";
 import assert from "node:assert/strict";
 import { completeGroups, similarity } from "./consolidation.js";
 import { type Report, type Row, type replay } from "./buildReplay.js";
@@ -166,12 +167,29 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
       return [{...spec,season,a,b,n:x.length,m:y.length}];
     }));
   };
+  const mask = new Set(ids(report.builds.flatMap(b=>b.spirits).filter(n=>index.has(n))));
+  const spiritMask = new Set([...mask,...cards.flatMap((c,i)=>
+    /, Spirit of (Fire|Wind|Water)$/.test(c.name)?[i]:[])]);
+  const measure = (pool:Row[],names:string[])=>({names,...adoption(pool,ids(names),cards)});
+  const historical = result.pairs.flatMap(e=>{
+    const p=profiles.get(pairKey(e.left,e.right))!;
+    if (e.prior!=="succession" || e.decision!=="hold" || !p.sameParent ||
+        !p.samePath || p.separation.length || e.adjusted<report.rules.minSimilarity) return [];
+    const sides=[get(e.left),get(e.right)];
+    const rates=sides.map(pool=>[measure(pool,["Shattering Discharge"]),
+      measure(pool,["Mnemonic Charm","Tome of Sorcery"])]);
+    if (!rates.every(([spell,books])=>spell.n>=20 && spell.hits/spell.n>=.90 &&
+        books.n>=20 && books.hits/books.n>=.60 && books.pilots>=5)) return [];
+    const checks=sides.map((pool,i)=>balancedComparison(pool,sides[1-i],spiritMask));
+    return [{left:e.left,right:e.right,rates,checks,pass:checks.every(c=>c.pass)}];
+  });
   const candidates = result.pairs.filter(e=>e.decision==="combine" || result.groups.some(g=>g.edges.includes(e)));
   const assessed = candidates.map(e=>{
     const {left,right,adjusted} = e;
     const internal = result.groups.some(g=>g.group.includes(left) && g.group.includes(right));
     const signals = evidence(left,right);
-    const override = engineChecks.some(c=>c.pass && c.group.includes(left) && c.group.includes(right));
+    const override = historical.some(h=>h.left===left && h.right===right && h.pass) ||
+      engineChecks.some(c=>c.pass && c.group.includes(left) && c.group.includes(right));
     const decision = signals.some(s=>s.role==="strategy") ? "strategy" :
       protectedSources.has(left) || protectedSources.has(right) ? "mixed source" :
       e.decision!=="combine" && !(override && ["below","hold"].includes(e.decision)) ? e.decision :
@@ -202,6 +220,45 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
     }
   }
   const merges = completeGroups([...eligible.values()].filter(e=>!blocked.has(e.left)&&!blocked.has(e.right)));
+  // A new variant must independently qualify against a complete reviewed
+  // family. Never use an attachment to qualify another build.
+  const grouped = new Set(merges.flat());
+  const variants = engineChecks.flatMap(engine=>{
+    if (!engine.overlap.length) return [];
+    const group=merges.find(m=>pairList(m)===pairList(engine.group));
+    if (!group) return [];
+    const family=group.flatMap(get);
+    return report.builds.flatMap(b=>{
+      if (b.confidence!=="emerging" || grouped.has(b.id) || blocked.has(b.id) ||
+          protectedSources.has(b.id) || b.element!=="FIRE" || !group.every(id=>{
+            const p=profiles.get(pairKey(id,b.id));
+            return p?.sameParent && p.samePath && p.decision==="insufficient" &&
+              !p.separation.length && p.adjusted>=report.rules.minSimilarity;
+          })) return [];
+      const pool=get(b.id);
+      const core=measure(pool,engine.names);
+      const variant=measure(pool,["Red Slime","Forest Cake"]);
+      const seasons=new Set(pool.map(x=>x.season));
+      const anchors=group.filter(id=>{
+        const a=measure(get(id).filter(x=>seasons.has(x.season)),variant.names);
+        return a.n>=20 && a.hits/a.n>=.80;
+      });
+      if (core.n<20 || core.hits/core.n<.90 || core.pilots<5 || core.seasons<2 ||
+          variant.n<20 || variant.hits/variant.n<.80 || !anchors.length) return [];
+      const secondary=[["Slime King","Verdant Slime"],["Vampiric Slime","Twilight Slime"],
+        ["Slime King","Convoking Slime"]].map(names=>measure(pool,names));
+      const tags=pool.map(x=>({deck:x.id,packages:secondary.filter(s=>has(x,ids(s.names))).map(s=>s.names)}));
+      const check=balancedComparison(pool,family,spiritMask);
+      return [{source:b.id,family:[...group],anchors,core,variant,secondary,tags,check}];
+    });
+  });
+  for (const v of variants) {
+    const candidates=variants.filter(t=>t.check.pass && t.source===v.source);
+    const group=merges.find(m=>pairList(m)===pairList(v.family));
+    if (v.check.pass && candidates.length===1 && group &&
+        variants.filter(t=>t.check.pass && pairList(t.family)===pairList(v.family)).length===1)
+      group.push(v.source);
+  }
   const target = new Map<string,string>();
   for (const group of merges) {
     group.sort((a,b)=>get(b).length-get(a).length || a.localeCompare(b));
@@ -212,7 +269,6 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
     assert.ok(!changes.has(row.id),"Conflicting assignments for "+row.id);
     changes.set(row.id,{to:target.get(to) ?? to,reason,full,month});
   };
-  const mask = new Set(ids(report.builds.flatMap(b=>b.spirits).filter(n=>index.has(n))));
   const supportChecks = [];
   for (const g of result.groups) {
     for (const s of g.splits) {
@@ -265,6 +321,10 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
           record(x,m.source,"hybrid sword support",full,month);
           continue;
         }
+        if (action==="hybrid" && vote==="hold" && full!==null && month!==null) {
+          record(x,m.source,"hybrid retained",full,month);
+          continue;
+        }
         record(x,vote==="right"?m.target:m.source,action+" "+vote,full,month);
       }
     }
@@ -283,5 +343,5 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
   for (const x of ledger) counts.set(x.to,(counts.get(x.to) ?? 0)+1);
   const totals = report.builds.map(b=>({id:b.id,name:b.name,before:get(b.id).length,after:counts.get(b.id) ?? 0}));
   assert.equal(totals.reduce((n,x)=>n+x.after,0),ledger.length);
-  return {ledger,totals,supportChecks,merges,bridges,engineChecks,assessed,remaining:counts.size};
+  return {ledger,totals,historical,variants,supportChecks,merges,bridges,engineChecks,assessed,remaining:counts.size};
 }
