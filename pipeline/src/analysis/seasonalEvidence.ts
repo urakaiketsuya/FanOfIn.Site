@@ -111,7 +111,10 @@ function evaluate(context: Context, seasons: Map<number, Season>, peers: (id: nu
 }
 
 export function computeSeasonalEvidence(lists: SeasonalList[], staples: { generatedAt: string; cards: Card[] },
-  taxonomy: Pick<ArchetypeTaxonomyData, "clusters" | "strategyArchetypes">, candidates: PackageCandidatesData["candidates"]) {
+  taxonomy: {
+    clusters: Pick<ArchetypeTaxonomyData["clusters"][number], "id" | "deckIds">[];
+    strategyArchetypes: { identityCards?: string[] }[];
+  }, candidates: Pick<PackageCandidatesData["candidates"][number], "anchorCard" | "memberCards">[]) {
   const { cards, generatedAt } = staples;
   const ids = new Map(cards.map((c,i) => [c.name, i]));
   const packages = [...probes, ...taxonomy.strategyArchetypes.map(a => a.identityCards ?? []),

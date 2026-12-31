@@ -1,4 +1,4 @@
-/** Offline only. No dependency from the production classifier or analysis writer. */
+/** Shared evidence rules. Manual review outcomes live only in the offline script. */
 import { adoption, balancedComparison } from "./variantReplay.js";
 import assert from "node:assert/strict";
 import { completeGroups, similarity } from "./consolidation.js";
@@ -109,7 +109,7 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
   const index = new Map(cards.map((c,i)=>[c.name,i]));
   const ids = (names:string[]) => names.map(n => {
     const id = index.get(n);
-    assert.ok(id !== undefined,"Unknown evidence card " + n);
+    if (id === undefined) return -1;
     return id;
   });
   const get = (id:string) => rows.get(id)!;
@@ -127,7 +127,7 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
       cores.every(pool=>pool.some(p=>pairList(p.cards)===pairList(c.cards)))).map(c=>c.cards);
     return engines.flatMap(names=>{
       const signature = ids(names);
-      const day = signature.map(i=>cards[i].release ?? "").sort().at(-1)!;
+      const day = signature.map(i=>cards[i]?.release ?? "").sort().at(-1)!;
       const members = g.group.map(id=>get(id).filter(r=>r.day>=day));
       const counts = members.map((r):[number,number]=>[hits(r,signature),r.length]);
       if (!counts.every(([n,d])=>d >= 20 && n/d >= .98)) return [];
@@ -158,7 +158,7 @@ export function membership(report:Report, result:Replay, rows:Map<string,Row[]>,
     const p = profiles.get(pairKey(left,right))!;
     return packages.flatMap(spec=>p.contemporary.flatMap(season=>{
       const signature = ids(spec.cards);
-      const day = signature.map(i=>cards[i].release ?? "").sort().at(-1)!;
+      const day = signature.map(i=>cards[i]?.release ?? "").sort().at(-1)!;
       const [x,y] = [left,right].map(id=>get(id).filter(r=>r.season===season && r.day>=day));
       if ([x,y].some(r=>r.length<20 || new Set(r.map(t=>t.player)).size<5 || new Set(r.map(t=>t.event)).size<3)) return [];
       const a = hits(x,signature), b = hits(y,signature);

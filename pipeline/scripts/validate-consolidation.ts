@@ -7,8 +7,10 @@ import type { computeConsolidation } from "../src/analysis/consolidation.js";
 async function read<T>(name: string): Promise<T> {
   return JSON.parse(await readFile(new URL("../../data/analysis/" + name + ".json", import.meta.url), "utf8"));
 }
-const report = await read<ReturnType<typeof computeConsolidation>>("build-consolidation");
-const { clusters } = await read<ArchetypeTaxonomyData>("archetype-taxonomy");
+const report = await read<ReturnType<typeof computeConsolidation> & { candidateDeckIds?: Record<string,string[]> }>("build-consolidation");
+const clusters = report.candidateDeckIds
+  ? report.builds.map(b => ({ id: b.id, championName: b.champion, deckIds: report.candidateDeckIds![b.id] }))
+  : (await read<ArchetypeTaxonomyData>("archetype-taxonomy")).clusters;
 const { sightings } = await read<DeckSightingsData>("deck-sightings");
 const { decks, cardNames } = await read<DeckCardIndexData>("deck-card-index");
 const { cards } = await read<{ cards: {name:string;release:string|null}[] }>("seasonal-staples");

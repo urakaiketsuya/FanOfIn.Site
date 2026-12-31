@@ -28,7 +28,10 @@ const taxonomy = await read<ArchetypeTaxonomyData>("archetype-taxonomy");
 assert.deepEqual(evidence.cards, report.cards);
 assert.equal(evidence.generatedAt, report.generatedAt);
 assert.deepEqual(new Set(evidence.contexts.map(c => c.champion)), new Set(champions.map(c => c.value)));
-const membership = new Map(taxonomy.clusters.map(c => [c.id, new Set(c.deckIds)]));
+const { candidateDeckIds } = await read<{ candidateDeckIds?: Record<string, string[]> }>("build-consolidation");
+const membership = new Map(candidateDeckIds
+  ? Object.entries(candidateDeckIds).map(([id, decks]) => [id, new Set(decks)] as const)
+  : taxonomy.clusters.map(c => [c.id, new Set(c.deckIds)] as const));
 let verified = 0;
 let checked = 0;
 for (const [name, element] of [

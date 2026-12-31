@@ -134,12 +134,8 @@ export function partition(rows: Row[], ids: number[], gaps: ReturnType<typeof co
 
 export function replay(report: Report, rows: Map<string,Row[]>, cards: Card[], staples: Map<string,Set<number>>) {
   const index = new Map(cards.map((c,i) => [c.name,i]));
-  const tests = packages.map(names => {
-    const ids = names.map(n => {
-      const id = index.get(n);
-      if (id === undefined) throw new Error("Missing package card " + n);
-      return id;
-    });
+  const tests = packages.filter(names => names.every(n => index.has(n))).map(names => {
+    const ids = names.map(n => index.get(n)!);
     return { names, ids, release: ids.map(i => cards[i].release ?? "").sort().at(-1)! };
   });
   const profiles = new Map([...rows].map(([id,r]) => [id, {

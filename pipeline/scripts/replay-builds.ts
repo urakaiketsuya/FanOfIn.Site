@@ -11,8 +11,10 @@ import type { computeSeasonalStaples } from "../src/analysis/seasonalStaples.js"
 async function read<T>(name: string): Promise<T> {
   return JSON.parse(await readFile(process.env.REPLAY_ANALYSIS_DIR ? resolve(process.env.REPLAY_ANALYSIS_DIR,name+".json") : new URL("../../data/analysis/" + name + ".json", import.meta.url), "utf8"));
 }
-const report = await read<Report>("build-consolidation");
-const { clusters } = await read<ArchetypeTaxonomyData>("archetype-taxonomy");
+const report = await read<Report & { candidateDeckIds?: Record<string, string[]> }>("build-consolidation");
+const clusters = report.candidateDeckIds
+  ? report.builds.map(({id}) => ({id,deckIds:report.candidateDeckIds![id],deckCount:report.candidateDeckIds![id].length}))
+  : (await read<ArchetypeTaxonomyData>("archetype-taxonomy")).clusters;
 const { sightings } = await read<DeckSightingsData>("deck-sightings");
 const { decks, cardNames } = await read<DeckCardIndexData>("deck-card-index");
 const { cards, cohorts, criteria } = await read<ReturnType<typeof computeSeasonalStaples>>("seasonal-staples");

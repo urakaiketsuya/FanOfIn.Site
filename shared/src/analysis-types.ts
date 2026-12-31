@@ -740,6 +740,9 @@ export interface ArchetypeClusterTrend {
 }
 
 export interface ArchetypeTaxonomyData {
+  /** Standard successors of historical builds with remaining excluded appearances. */
+  standardSuccessors?: Record<string, string[]>;
+  secondaryPackages?: Record<string, string[][]>; // keyed by appearance
   /** Reviewed overlapping cores; historical observations, not a legality or naming decision. */
   reviewedRelationships?: import("./reviewedRelationships.js").ReviewedRelationship[];
   generatedAt: string;
