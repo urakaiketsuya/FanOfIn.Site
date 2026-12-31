@@ -20,10 +20,10 @@ export default function ReviewCardProposal({ card, cardInfo, intent, unitPrice, 
     <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-3">
       <CardResult card={cardInfo} name={card.cardName} newTab />
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">{adding ? "Suggested addition" : "Suggested cut"}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-ctp-subtext0">{card.reason === "synergy" ? "Synergy" : adding ? "Suggested addition" : "Suggested cut"}</p>
         <p className="mt-2 text-ctp-text"><strong className="text-3xl tabular-nums">{card.quantity}</strong> {card.quantity === 1 ? "copy" : "copies"}</p>
         <p className="text-sm capitalize text-ctp-subtext0">{card.section}</p>
-        <p className="mt-3 text-sm text-ctp-subtext1">{adding ? "Accept this card into your working list." : card.locked ? "Review before removing this card from your working list." : "Exclude this recommendation from future suggestions."}</p>
+        <p className="mt-3 text-sm text-ctp-subtext1">{card.reason === "synergy" ? "Try one copy in your working list." : adding ? "Accept this card into your working list." : card.locked ? "Review before removing this card from your working list." : "Exclude this recommendation from future suggestions."}</p>
         {visibleFields.price && unitPrice !== undefined && <p className="mt-2 text-xs text-ctp-subtext0">{formatUsd(unitPrice * card.quantity)} estimated for {copies}</p>}
       </div>
     </div>

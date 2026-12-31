@@ -1,0 +1,20 @@
+{
+  "material": {
+    "Spirit of Wind": 1, "Casella, Volant Songstress": 1, "Casella, Wistful Refrain": 1,
+    "Casella, Sky's Cantatrice": 1, "Half Angel's Echo": 1, "Lost Providence": 1,
+    "Sapiential Codex": 1, "Smoke Bombs": 1, "Purifying Thurible": 1, "Arcanist's Prism": 1,
+    "Electra, Stormlight Beacon": 1, "Sonic Boom, Thunder's Echo": 1
+  },
+  "song": { "Chromatic": 1, "Skyward Requiem": 1, "Sweet Pink Parfait": 1, "Let My Thunder Be Heard": 1 },
+  "main": {
+    "Avatar of Harmonia": 3, "Dungeon Guide": 4, "Fluffy Shopkeep": 4, "Forest Cake": 2,
+    "Kizuna AI, Virtual Artist": 4, "Magus Initiate": 4, "Opening Refrain": 4,
+    "Aella, Zephyr's Hand": 2, "Blessed Clergy": 2, "Calming Breeze": 2, "Casella's Indomitable Hymn": 2,
+    "Dream Fairy": 2, "Enjoining Melody": 4, "Fairy Whispers": 4, "Volant Song's Call": 4,
+    "Scherzo Prestissimo": 4, "Shockbreaker Escort": 3, "Thunderbolt Oratorio": 2, "Voxilis Progression": 4
+  },
+  "sideboard": {
+    "Viridian Protective Trinket": 1, "Brackish Lutist": 3, "In Vitro Nostalgia": 1,
+    "Silence the Soul": 3, "Sinister Divulgence": 3, "Verdigris Decree": 2
+  }
+}

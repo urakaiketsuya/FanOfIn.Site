@@ -44,7 +44,8 @@ export function useDeckBuilderData({ championName, format, includeDecodedDecks, 
   const { collection, collectionLoaded, collectionError, retryCollection } = useSavedCollection();
   const collectionOwnedByName = useMemo(() => { const totals = new Map<string, number>(); for (const entry of collection) totals.set(entry.cardName, (totals.get(entry.cardName) ?? 0) + entry.ownedQuantity); return totals; }, [collection]);
 
-  const population = useDeckBuilderPopulation(championName);
+  const absent = popularityIndex?.entries && !popularityIndex.entries.some(entry => entry.championName === championName);
+  const population = useDeckBuilderPopulation(absent ? null : championName);
   const cardQuantityStats = useCardQuantityStatsData(hasChampion);
   const compositionWinRates = useCompositionWinRateData(hasChampion && needs.composition === true);
   const archetypeTaxonomy = useArchetypeTaxonomyData(hasChampion && needs.archetypes === true);
