@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-31T02:31:34.957Z",
+  "generatedAt": "2026-12-31T17:36:01.050Z",
   "baselineAt": "2026-12-31T02:31:34.957Z",
-  "evidenceAt": "2026-12-23T17:07:23.613Z",
+  "evidenceAt": "2026-12-31T17:35:43.893Z",
   "status": "clear",
   "counts": {
     "builds": 341,
-    "standard": 52851,
+    "standard": 52858,
     "excluded": 1199,
     "transfers": 3081,
-    "added": 0,
+    "added": 7,
     "reassigned": 0,
     "removed": 0
   },
@@ -54,7 +54,10 @@
         }
       ],
       "warnings": [],
-      "previous": null
+      "previous": {
+        "minimum30Days": 21,
+        "worstMargin": 0.038810914753054315
+      }
     },
     {
       "name": "Fire Silvie",
@@ -84,7 +87,10 @@
         }
       ],
       "warnings": [],
-      "previous": null
+      "previous": {
+        "minimum30Days": 20,
+        "worstMargin": 0.028354333936777006
+      }
     }
   ],
   "errors": []
