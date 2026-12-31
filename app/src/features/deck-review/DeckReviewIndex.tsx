@@ -1,3 +1,5 @@
+import { pairSynergySwaps } from "./synergySwaps";
+import { reviewSwapPreview } from "../deckbuilder/model/reviewSwapPreview";
 import { synergyReview } from "./synergyReview";
 import { reviewWorkspace } from './reviewWorkspace';
 import { reviewSelections } from './reviewSelections';
@@ -243,8 +245,12 @@ export default function DeckReviewIndex() {
     () => [...build.removalSuggestions, ...(showProtectedCuts ? build.protectedRemovalSuggestions : [])].filter((card) => !dismissedReviewCards.has(card.cardName)),
     [build, dismissedReviewCards, showProtectedCuts],
   );
-  const reviewGroups = useMemo(() => deriveReviewGroups(reviewRemovals, reviewSuggestions), [reviewRemovals, reviewSuggestions]);
-  const reviewRemovalNames = useMemo(() => new Set(reviewRemovals.map((card) => card.cardName)), [reviewRemovals]);
+  const activeWorkspace = loadActiveDeckWorkspace(sessionStorage);
+  const reviewGroups = useMemo(() => pairSynergySwaps(
+    deriveReviewGroups(reviewRemovals, reviewSuggestions), build, catalogByName, dismissedReviewCards, activeWorkspace?.printings,
+  ), [reviewRemovals, reviewSuggestions, build, catalogByName, dismissedReviewCards, activeWorkspace?.printings]);
+  const reviewRemovalNames = useMemo(() => new Set([...reviewRemovals, ...reviewGroups.pairs.map(pair => pair.removal)]
+    .map(card => card.cardName)), [reviewRemovals, reviewGroups]);
   const reviewItemCount = reviewGroups.pairs.length + reviewGroups.unpairedRemovals.length + reviewGroups.unpairedSuggestions.length;
   const reviewComplete = reviewItemCount === 0;
 
@@ -342,6 +348,18 @@ export default function DeckReviewIndex() {
   }
 
   function applyRecommendationSwap(removal: SuggestedCard, addition: SuggestedCard) {
+    if (removal.reason === "synergy") {
+      if (!reviewGroups.pairs.some(pair => pair.removal === removal && pair.addition === addition)) return;
+      const preview = reviewSwapPreview(keptDecklist, removal, addition);
+      const remaining = preview.main.find(line => line.card === removal.cardName)?.quantity;
+      if (!remaining || lockedCards.has(addition.cardName)) return;
+      startTransition(() => {
+        setLockedCards(prev => new Map(prev).set(removal.cardName, remaining).set(addition.cardName, 1));
+        setLockedSections(prev => new Map(prev).set(addition.cardName, "main"));
+        dismissReview(removal.cardName, addition.cardName);
+      });
+      return;
+    }
     startTransition(() => {
       setLockedCards((prev) => {
         const next = new Map(prev);
@@ -404,7 +422,7 @@ export default function DeckReviewIndex() {
   if (requestedDeck.error) return <PageLayout data-component="DeckReviewIndex"><PageHeader title="Improve Deck" description="The selected deck could not be opened." /><Panel className="mt-6"><InlineState tone="danger">{requestedDeck.error}</InlineState><button type="button" onClick={requestedDeck.retry} className="mt-4 rounded-md bg-ctp-blue px-3 py-2 text-sm font-medium text-ctp-base">Try again</button></Panel></PageLayout>;
 
   const nearestDeckCompareLink = (_deck: NearestDeck) => "/compare";
-  const activeWorkspace = loadActiveDeckWorkspace(sessionStorage);
+
   const reviewSetup = <DeckReviewSetup championName={championName} spiritFilter={spiritFilter} spiritElement={spiritElement} champions={championsPresent} spiritElements={spiritElements} spirits={spiritsForElement} catalogByName={catalogByName} spiritCatalogByName={liveCatalogByName} populationSource={populationSource} pending={isPending} onChampionChange={(value) => { setChampionName(value); setSpiritFilter(null); setSpiritElement(null); }} onSpiritChange={(value) => startTransition(() => setSpiritFilter(value))} onElementChange={(value) => { setSpiritElement(value); if (spiritFilter && value && !liveCatalogByName.get(spiritFilter)?.elements.includes(value)) setSpiritFilter(null); }} onPopulationSourceChange={setPopulationSource} onStartOver={startOver} onLoadWorkspace={loadWorkspace} spiritLabel={spiritOptionLabel} />;
 
   return (

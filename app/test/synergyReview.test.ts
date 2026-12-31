@@ -1,3 +1,6 @@
+import { pairSynergySwaps } from '../src/features/deck-review/synergySwaps';
+import { deriveReviewGroups } from '../src/features/deckbuilder/engine/builderSelectors';
+import { reviewSwapPreview } from '../src/features/deckbuilder/model/reviewSwapPreview';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -52,4 +55,33 @@ test('waits for rankings, preserves ranked suggestions and handles another champ
   assert.ok(fallback.suggestions.some(c => c.readinessReasons?.some(reason => reason.includes('Floating Memory'))));
   const ranked = [{ ...fallback.suggestions[0], reason: 'ranked' as const, adjustedLift: 0.03 }];
   assert.equal(review({ ...fallback, rankingPopulationSize: 12, suggestions: ranked }).suggestions, ranked);
+});
+
+test('full Casella deck pairs spare copies once and previews a size-neutral swap', () => {
+  const build = synergyReview(empty, cards, sections, new Set(), catalog, 'STANDARD');
+  const groups = deriveReviewGroups([], build.suggestions);
+  const paired = pairSynergySwaps(groups, build, catalog, new Set());
+  assert.ok(paired.pairs.length);
+  assert.equal(new Set(paired.pairs.map(p => p.removal.cardName)).size, paired.pairs.length);
+  assert.equal(paired.pairs.length + paired.unpairedSuggestions.length, groups.unpairedSuggestions.length);
+  const lines = (key: 'main' | 'material' | 'sideboard' | 'song') =>
+    deck[key]!.map(({ name, quantity }) => ({ card: name, quantity }));
+  const baseline = { main: lines('main'), material: lines('material'), sideboard: lines('sideboard'), song: lines('song') };
+  for (const { removal, addition } of paired.pairs) {
+    assert.equal(removal.quantity, 1);
+    assert.ok(!['Dungeon Guide', 'Magus Initiate', 'Opening Refrain', 'Kizuna AI, Virtual Artist'].includes(removal.cardName));
+    const next = reviewSwapPreview(baseline, removal, addition);
+    assert.equal(next.main.reduce((n, line) => n + line.quantity, 0), 60);
+    assert.equal(next.main.find(line => line.card === removal.cardName)?.quantity, cards.get(removal.cardName)! - 1);
+    assert.equal(next.main.find(line => line.card === addition.cardName)?.quantity, 1);
+    for (const key of ['material', 'sideboard', 'song'] as const) assert.deepEqual(next[key], baseline[key]);
+  }
+  const cut = paired.pairs[0].removal.cardName;
+  const allocated = pairSynergySwaps(groups, build, catalog, new Set(), {
+    main: { [cut]: [{ editionUuid: 'selected', quantity: 1 }] },
+  });
+  assert.ok(!allocated.pairs.some(p => p.removal.cardName === cut));
+  const dismissed = pairSynergySwaps(groups, build, catalog, new Set([cut]));
+  assert.ok(!dismissed.pairs.some(p => p.removal.cardName === cut));
+  assert.equal(pairSynergySwaps(groups, { ...build, main: build.main.slice(1) }, catalog, new Set()), groups);
 });
