@@ -8745,6 +8745,38 @@ published appearance once. Run it from the root with
 The 349 published groups include 341 with Standard appearances and eight with
 only excluded decks. These counts apply to this snapshot alone.
 
+### Recurring consolidation audit
+
+Both `npm run pipeline` (including the scheduled and manually dispatched daily
+refresh) and `npm run pipeline:analysis` run `npm run pipeline:build-audit` after
+a successful rebuild. Fast mode omits the taxonomy and skips this audit.
+The comparison uses the checked-out commit's taxonomy as the last publication,
+before the refresh commits any changes. The report lives in
+`data/analysis/build-membership-audit.json`. Git history retains earlier results.
+GitHub Actions displays the summary and annotates warnings on the refresh run.
+
+- **Failed** stops publication. The auditor independently replays the current
+  candidate lists and checks the published destination of every appearance,
+  including excluded decks at their sources. Duplicate, missing or extra
+  associations and replay mismatches are errors.
+- **Review** allows publication. A previously classified appearance changing ID
+  or disappearing, an old route no longer resolving, or a secondary tag dropping
+  merits inspection even if the current replay agrees. The report lists affected
+  IDs. Newly classified decks and the replay's total candidate transfers are
+  informational. Neither is a count of changes since the previous refresh.
+- **Clear** means neither condition occurred. No fixed build count applies.
+
+The Fire Rai monitor checks both directions between `11rtwz6` and `cobs7w`.
+The Fire Silvie monitor checks the `1njlh2u` attachment to the `6g51xi` Slime
+family and verifies that all five reviewed IDs remain together. Each check stores
+the same-season and ±30-day windows in that order, using the existing balanced
+pilot comparison. Each window needs at least 20 scored appearances and a mean
+own-group advantage at most 0.05. These are evidence thresholds, not probability
+estimates. The summary shows the smallest 30-day sample and largest window mean.
+Review flags cover missing comparisons, a failed window, a family breaking apart,
+or a 30-day minimum below the previous refresh or December reference (21 for Rai,
+20 for Silvie). These monitors do not influence classification.
+
 ## Offline membership comparison
 
 This optional second pass consumes the original pair replay without modifying

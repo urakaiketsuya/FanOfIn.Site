@@ -1,0 +1,91 @@
+{
+  "generatedAt": "2026-12-31T02:31:34.957Z",
+  "baselineAt": "2026-12-31T02:31:34.957Z",
+  "evidenceAt": "2026-12-23T17:07:23.613Z",
+  "status": "clear",
+  "counts": {
+    "builds": 341,
+    "standard": 52851,
+    "excluded": 1199,
+    "transfers": 3081,
+    "added": 0,
+    "reassigned": 0,
+    "removed": 0
+  },
+  "changes": [],
+  "lostRoutes": [],
+  "lostTags": [],
+  "monitors": [
+    {
+      "name": "Fire Rai",
+      "family": [
+        "11rtwz6",
+        "cobs7w"
+      ],
+      "merged": true,
+      "minimum30Days": 21,
+      "worstMargin": 0.038810914753054315,
+      "checks": [
+        {
+          "windows": [
+            {
+              "n": 91,
+              "mean": 0.008398453982480847
+            },
+            {
+              "n": 47,
+              "mean": 0.038810914753054315
+            }
+          ],
+          "pass": true
+        },
+        {
+          "windows": [
+            {
+              "n": 38,
+              "mean": -0.0049163467591877225
+            },
+            {
+              "n": 21,
+              "mean": 0.02479155127769435
+            }
+          ],
+          "pass": true
+        }
+      ],
+      "warnings": [],
+      "previous": null
+    },
+    {
+      "name": "Fire Silvie",
+      "family": [
+        "6g51xi",
+        "1du7lgw",
+        "4l6gz0",
+        "pqxw54",
+        "1njlh2u"
+      ],
+      "merged": true,
+      "minimum30Days": 20,
+      "worstMargin": 0.028354333936777006,
+      "checks": [
+        {
+          "windows": [
+            {
+              "n": 24,
+              "mean": 0.025389216933589535
+            },
+            {
+              "n": 20,
+              "mean": 0.028354333936777006
+            }
+          ],
+          "pass": true
+        }
+      ],
+      "warnings": [],
+      "previous": null
+    }
+  ],
+  "errors": []
+}
