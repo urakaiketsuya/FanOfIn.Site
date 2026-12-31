@@ -44,15 +44,30 @@ fs.writeFileSync('data/simulator/gao-history.json','new-history');
 fs.writeFileSync('data/manifest.json',JSON.stringify({simulator:'fresh',other:fs.readFileSync('data/other.json','utf8')}));
 `, { mode: 0o755 });
   if (mode === 'denied') writeFileSync(join(remote, 'hooks/pre-receive'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const check = { name: 'verify', workflowName: 'Release checks', status: 'COMPLETED', conclusion: mode === 'failed' ? 'FAILURE' : 'SUCCESS' };
+  const state = { state: 'OPEN', mergeStateStatus: mode === 'blocked' ? 'BLOCKED' : 'CLEAN',
+    statusCheckRollup: mode === 'empty' ? [] : [check] };
+  writeFileSync(join(bin, 'sleep'), '#!/bin/bash\nexit 1\n', {mode: 0o755});
   writeFileSync(join(bin, 'gh'), `#!/bin/bash
 echo "$*" >> calls.log
+if [[ "$1 $2" == "pr create" ]]; then
+  [[ "$GH_TOKEN" == "test-pr-token" ]] || exit 2
+else
+  [[ "$GH_TOKEN" == "test-token" ]] || exit 2
+fi
 case "$1 $2" in
   "pr create") echo https://example.org/pr/1 ;;
-  "run list") echo ${mode === 'failed' ? 'failure' : 'success'} ;;
+  "pr view")
+    if [[ "$*" == *mergeCommit* ]]; then git rev-parse HEAD
+    else echo '${JSON.stringify(state)}' | jq --arg head "${mode === 'changed' ? 'different' : '$(git rev-parse HEAD)'}" '.headRefOid=$head'
+    fi ;;
+  "api "*) echo 12345 ;;
+  "run watch") exit ${mode === 'deploy-failed' ? 1 : 0} ;;
+  "run view") git rev-parse HEAD ;;
 esac
 `, { mode: 0o755 });
   const publisher = resolve('scripts/publish-refresh.sh');
-  const result = spawnSync('bash', ['-ec', 'bash "$1" && bash "$2"', 'test', script, publisher], { cwd: runner, encoding: 'utf8', env: { ...process.env, GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '1',
+  const result = spawnSync('bash', ['-ec', 'bash "$1" && bash "$2"', 'test', script, publisher], { cwd: runner, encoding: 'utf8', env: { ...process.env, GH_TOKEN: 'test-token', REFRESH_PR_TOKEN: 'test-pr-token', GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '1',
     GITHUB_SERVER_URL: 'https://example.org', GITHUB_REPOSITORY: 'test/repo', GITHUB_ACTIONS: 'true', PATH: `${bin}:${process.env.PATH}` } });
   const calls = result.stdout && result.stdout.includes('https://example.org/pr/1')
     ? readFileSync(join(runner, 'calls.log'), 'utf8') : '';
@@ -67,10 +82,11 @@ test('rebuilds a conflicting manifest after a competing data push', t => {
   assert.deepEqual(JSON.parse(f.git(f.remote, 'show', 'automation/refresh-123-1:data/manifest.json')), {simulator:'fresh',other:'new-other-1'});
   assert.equal(f.git(f.remote, 'show', 'main:data/simulator/summary.json'), 'old');
   const sha = f.git(f.runner, 'rev-parse', 'HEAD');
-  assert.ok(f.calls.includes('workflow run release-check.yml --ref automation/refresh-123-1'));
-  assert.ok(f.calls.includes('--commit ' + sha));
+  assert.match(f.calls, /statusCheckRollup/);
+  assert.doesNotMatch(f.calls, /--admin|release-check.yml/);
   assert.ok(f.calls.includes('--match-head-commit ' + sha));
-  assert.match(f.calls, /workflow run deploy.yml --ref main/);
+  assert.match(f.calls, /deploy.yml\/dispatches.*ref=main/);
+  assert.match(f.calls, /run watch 12345 .*--exit-status/);
 });
 test('unchanged snapshots succeed without a commit', t => {
   const f = fixture(t, 'noop');
@@ -91,9 +107,17 @@ test('continued competing pushes stop after five attempts without overwriting re
   assert.equal(f.git(f.remote, 'show', 'main:data/simulator/summary.json'), 'old');
 });
 
-test('failed verification prevents merge and deployment', t => {
-  const f = fixture(t, 'failed');
+for (const mode of ['failed', 'changed', 'empty', 'blocked']) {
+  test(mode + ' PR verification prevents merge and deployment', t => {
+    const f = fixture(t, mode);
+    assert.notEqual(f.result.status, 0);
+    assert.match(f.calls, /pr view/);
+    assert.doesNotMatch(f.calls, /pr merge|deploy.yml/);
+  });
+}
+
+test('failed Pages deployment fails the refresh', t => {
+  const f = fixture(t, 'deploy-failed');
   assert.notEqual(f.result.status, 0);
-  assert.match(f.calls, /run list/);
-  assert.doesNotMatch(f.calls, /pr merge|deploy.yml/);
+  assert.match(f.calls, /run watch 12345/);
 });

@@ -45,6 +45,9 @@ for (const champion of Object.keys(SECRET_CHAMPIONS)) {
   }
 }
 const taxonomy = await read('analysis/archetype-taxonomy.json');
+const audit = await read('analysis/build-membership-audit.json');
+assert.equal(audit.generatedAt, taxonomy.generatedAt, 'Stale build membership audit');
+assert.ok(['clear', 'review'].includes(audit.status) && audit.errors?.length === 0, 'Invalid build membership audit');
 const builds = new Map<string, ArchetypeCluster>(taxonomy.clusters.map((build: ArchetypeCluster) => [build.id, build]));
 assert.equal(builds.size, taxonomy.clusters.length, 'Duplicate concrete build IDs');
 for (const build of builds.values()) {
