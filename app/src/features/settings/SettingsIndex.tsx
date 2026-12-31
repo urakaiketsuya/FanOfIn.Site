@@ -8,7 +8,7 @@ function ToggleRow({ label, description, checked, onChange }: { label: string; d
   return (
     <label
       title={description}
-      className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] ${checked ? "border-ctp-blue/60 bg-ctp-blue/10 font-semibold text-ctp-blue shadow-sm" : "border-ctp-surface1 bg-ctp-mantle text-ctp-subtext1"}`}
+      className={`flex min-h-control focus-within:outline-2 focus-within:outline-ctp-blue cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] ${checked ? "border-ctp-blue/60 bg-ctp-blue/10 font-semibold text-ctp-blue shadow-sm" : "border-ctp-surface1 bg-ctp-mantle text-ctp-subtext1"}`}
     >
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
       <span>{label}<span className="sr-only">. {description}</span></span>
@@ -40,8 +40,14 @@ export default function SettingsIndex() {
       <Section className="mt-6" title="Decklist stats" heading="compact">
         <div className="grid gap-2 sm:grid-cols-2">
           <ToggleRow
+            label="Deck win rate"
+            description="Show the deck’s event win rate and record or its average win rate across events."
+            checked={prefs.deckWinRate}
+            onChange={prefs.setDeckWinRate}
+          />
+          <ToggleRow
             label="Card impact and estimated win rate"
-            description="Compare cards in Standard decklists and expand their tournament and simulator results. Tournament decklists also show their recorded event result."
+            description="Compare cards in Standard decklists and expand their tournament and simulator results."
             checked={prefs.winRate}
             onChange={prefs.setWinRate}
           />

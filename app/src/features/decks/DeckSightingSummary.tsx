@@ -1,3 +1,4 @@
+import { useDecklistDisplayPrefs } from "../../lib/decklistDisplayPrefs";
 import { useBrowseState } from "../../lib/useBrowseState";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -10,6 +11,7 @@ const linkClass = "inline-flex min-h-control items-center rounded px-1 text-ctp-
 export default function DeckSightingSummary({ sightings, playerName, eventNameById, avgWinRate }: {
   sightings: Sighting[]; playerName: (id: number) => string; eventNameById: Map<number, string>; avgWinRate: number;
 }) {
+  const { deckWinRate } = useDecklistDisplayPrefs();
   const [list, setList] = useState<"players" | "events" | null>(null);
   const [query, setQuery] = useBrowseState('decks/DeckSightingSummary.query', "");
   const players = [...new Set(sightings.map(s => s.player))].map(id => ({
@@ -29,7 +31,7 @@ export default function DeckSightingSummary({ sightings, playerName, eventNameBy
       <span aria-hidden="true">·</span>
       {events.length === 1 ? <Link className={linkClass} to={`/events/${events[0].id}`} aria-label={`1 event: ${events[0].name}`}>1 event</Link> : events.length ? <Button variant="ghost" className="!px-1 !text-ctp-blue underline underline-offset-4" aria-haspopup="dialog" onClick={() => open("events")}>{events.length} events</Button> : <span>0 events</span>}
       {best && <><span aria-hidden="true">·</span><Link className={linkClass} to={`/events/${best.eventId}?tab=decklists&player=${best.player}`} aria-label={`Best finish #${best.placement} at ${eventNameById.get(best.eventId) ?? `Event #${best.eventId}`}`}>Best finish #{best.placement}</Link></>}
-      <span>· {(avgWinRate * 100).toFixed(0)}% avg win rate</span>
+      {deckWinRate && <span>· {(avgWinRate * 100).toFixed(0)}% avg win rate</span>}
     </span>
     {list && <DialogSheet title={list === "players" ? `Players (${players.length})` : `Events (${events.length})`} onDismiss={() => setList(null)}>
       {(list === "players" ? players.length : events.length) > 8 && <label className="mb-3 block text-sm">Search {list}<input type="search" value={query} onChange={event => setQuery(event.target.value)} className="mt-1 min-h-control w-full rounded border border-ctp-surface1 bg-ctp-mantle px-3" /></label>}

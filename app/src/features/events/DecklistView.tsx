@@ -198,7 +198,7 @@ export default function DecklistView({
       {customizing && <DeckDisplaySettings prefs={displayPrefs} layout={layout} onLayoutChange={setLayout}
         onDismiss={() => setCustomizing(false)}
         onOverview={compactToolbar ? () => { setCustomizing(false); setOverview(true); } : undefined}
-        priceSorting={priceSorting} canShowWinRates={format !== "PANTHEON"} canShowTuning={showAnalysis && format !== "PANTHEON"}
+        priceSorting={priceSorting} canShowDeckWinRate={showDeckStats && !!deckId} canShowWinRates={format !== "PANTHEON"} canShowTuning={showAnalysis && format !== "PANTHEON"}
         canShowMetaGaps={showMetaGaps} />}
       {showPrices && <div className="mb-3 text-sm text-ctp-subtext1"><span className="font-medium text-ctp-text">Estimated price: {formatUsd(deckPrice.total + sideboardPrice.total)}</span><span className="ml-2 text-xs">Main + Material {formatUsd(deckPrice.total)} · Sideboard {formatUsd(sideboardPrice.total)}</span>{missingCount > 0 && <span className="ml-2 text-xs">{missingCount} card{missingCount === 1 ? "" : "s"} without prices</span>}</div>}
       {collectionFilterScope && ownershipByName && showOwnership && <div className="mb-3">
@@ -262,7 +262,7 @@ export default function DecklistView({
         {arrangedSections.map(section => <DetailedDeckSection onCardResults={onCardResults} performance={performance} key={section.title} {...section} cardsByName={displayCardsByName} priceByName={showPrices ? priceByName : new Map()} showThumbnails={showThumbnails} ownershipByName={visibleOwnership} locationIssues={visibleLocationIssues} />)}
       </div>}
 
-      {showDeckStats && displayPrefs.winRate && deckId && (
+      {showDeckStats && displayPrefs.deckWinRate && deckId && (
         <div className="mb-4 space-y-3">
           <DecklistWinRate deckId={deckId} />
         </div>
