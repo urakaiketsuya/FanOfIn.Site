@@ -17,6 +17,7 @@ interface DecklistDisplayPrefs {
   tuningEvidence: boolean;
   metaGaps: boolean;
   diaoScore: boolean;
+  deckWinRate: boolean;
   winRate: boolean;
   visualCardSize: VisualCardSize;
   /** Per-card fields under a card's image in Visual mode – same idea as the Guided Deck Builder's Customize panel, just for a plain finished decklist rather than a suggestion-model one. */
@@ -38,6 +39,7 @@ const DEFAULTS: DecklistDisplayPrefs = {
   tuningEvidence: false,
   metaGaps: false,
   diaoScore: false,
+  deckWinRate: true,
   winRate: false,
   visualCardSize: "large",
   visualCost: true,
@@ -62,6 +64,7 @@ function load(): DecklistDisplayPrefs {
       tuningEvidence: parsed.tuningEvidence ?? DEFAULTS.tuningEvidence,
       metaGaps: parsed.metaGaps ?? DEFAULTS.metaGaps,
       diaoScore: parsed.diaoScore ?? DEFAULTS.diaoScore,
+      deckWinRate: parsed.deckWinRate ?? DEFAULTS.deckWinRate,
       winRate: parsed.performanceFieldsMerged ? parsed.winRate ?? DEFAULTS.winRate : Boolean(parsed.winRate || parsed.visualSimulator),
       visualCardSize: parsed.visualCardSize ?? DEFAULTS.visualCardSize,
       visualCost: parsed.visualCost ?? DEFAULTS.visualCost,
@@ -124,6 +127,7 @@ export function useDecklistDisplayPrefs() {
     setTuningEvidence: (value: boolean) => setPrefs({ ...getPrefs(), tuningEvidence: value }),
     setMetaGaps: (value: boolean) => setPrefs({ ...getPrefs(), metaGaps: value }),
     setDiaoScore: (value: boolean) => setPrefs({ ...getPrefs(), diaoScore: value }),
+    setDeckWinRate: (value: boolean) => setPrefs({ ...getPrefs(), deckWinRate: value }),
     setWinRate: (value: boolean) => setPrefs({ ...getPrefs(), winRate: value }),
     setVisualCardSize: (value: VisualCardSize) => setPrefs({ ...getPrefs(), visualCardSize: value }),
     setVisualCost: (value: boolean) => setPrefs({ ...getPrefs(), visualCost: value }),

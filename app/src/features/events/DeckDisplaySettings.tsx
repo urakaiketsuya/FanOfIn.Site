@@ -9,13 +9,14 @@ const sectionLabels = { Main: "Main deck", Material: "Material deck", Sideboard:
 const selectClass = "mt-1 min-h-control w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-sm";
 const headingClass = "mb-2 text-sm font-semibold text-ctp-text";
 
-export default function DeckDisplaySettings({ prefs, layout, onLayoutChange, onDismiss, onOverview, priceSorting, canShowWinRates, canShowTuning, canShowMetaGaps }: {
+export default function DeckDisplaySettings({ prefs, layout, onLayoutChange, onDismiss, onOverview, priceSorting, canShowDeckWinRate, canShowWinRates, canShowTuning, canShowMetaGaps }: {
   prefs: Preferences;
   layout: CardLayout;
   onLayoutChange: (layout: CardLayout) => void;
   onDismiss: () => void;
   onOverview?: () => void;
   priceSorting: boolean;
+  canShowDeckWinRate: boolean;
   canShowWinRates: boolean;
   canShowTuning: boolean;
   canShowMetaGaps: boolean;
@@ -23,6 +24,7 @@ export default function DeckDisplaySettings({ prefs, layout, onLayoutChange, onD
   const locationGrouping = prefs.grouping === "location" || prefs.grouping === "locationElement";
   const showPrices = priceSorting || prefs.showPrices;
   const toggles = [
+    ...(canShowDeckWinRate ? [{ label: "Deck win rate", checked: prefs.deckWinRate, change: prefs.setDeckWinRate }] : []),
     ...(canShowWinRates ? [{ label: "Card impact and estimated win rate", checked: prefs.winRate, change: prefs.setWinRate }] : []),
     { label: priceSorting ? "Price (shown while sorting by price)" : "Price", checked: showPrices, disabled: priceSorting, change: prefs.setShowPrices },
     ...(layout !== "List" ? [
