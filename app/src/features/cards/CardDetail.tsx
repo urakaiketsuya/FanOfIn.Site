@@ -1,3 +1,4 @@
+import AddCardToDeck from "./AddCardToDeck";
 import { ClarentCardEvidence } from "../simulator/ClarentEvidence";
 import CardPersonalTags from "../personal-tags/CardPersonalTags";
 import DecayPanel from "./DecayPanel";
@@ -370,7 +371,7 @@ export default function CardDetail() {
 
   return (
     <PageLayout data-component="CardDetail" width="standard">
-      <CardHero card={card} edition={edition} editionIndex={editionIndex} editionsExpanded={editionsExpanded} price={price} priceSeries={priceSeries} rarityLabel={rarityDisplay} onEditionChange={setEditionIndex} onEditionsExpandedChange={setEditionsExpanded} />
+      <CardHero card={card} deckAction={<AddCardToDeck key={card.name} card={card} />} edition={edition} editionIndex={editionIndex} editionsExpanded={editionsExpanded} price={price} priceSeries={priceSeries} rarityLabel={rarityDisplay} onEditionChange={setEditionIndex} onEditionsExpandedChange={setEditionsExpanded} />
 
       <div className="sticky top-0 z-20 -mx-2 mt-2 rounded-xl border border-ctp-surface1/70 bg-ctp-base/95 px-2 pt-1 shadow-md shadow-black/20 backdrop-blur">
         <Tabs tabs={SURFACES} active={surface} onChange={(next) => setTab(next === "overview" ? "info" : next === "decks" ? "decks" : moreTab)} label="Card data" baseId="card-data" variant="pill" />

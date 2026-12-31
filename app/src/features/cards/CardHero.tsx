@@ -1,4 +1,3 @@
-import AddCardToDeck from "./AddCardToDeck";
 import { previewCardImage } from "../../lib/previewCards";
 import DisclosureChevron from "../../components/DisclosureChevron";
 import { artistForCredit } from "@gatcg/shared";
@@ -33,7 +32,7 @@ function Stat({ label, value, icon }: { label: string; value: number | string | 
   return <div className="min-w-20 border-l border-ctp-surface2 pl-3 first:border-l-0 first:pl-0"><div className="flex items-center gap-1 text-xs text-ctp-subtext0">{icon}{label}</div><div className="mt-1 text-lg font-semibold leading-none text-ctp-text">{value}</div></div>;
 }
 
-export default function CardHero({ card, edition, editionIndex, editionsExpanded, price, priceSeries, rarityLabel, onEditionChange, onEditionsExpandedChange }: { card: Card; edition?: CardEdition; editionIndex: number; editionsExpanded: boolean; price?: PriceRow; priceSeries: PriceSeries | null; rarityLabel: (rarity: number) => string; onEditionChange: (index: number) => void; onEditionsExpandedChange: (expanded: boolean) => void }) {
+export default function CardHero({ card, deckAction, edition, editionIndex, editionsExpanded, price, priceSeries, rarityLabel, onEditionChange, onEditionsExpandedChange }: { card: Card; deckAction?: ReactNode; edition?: CardEdition; editionIndex: number; editionsExpanded: boolean; price?: PriceRow; priceSeries: PriceSeries | null; rarityLabel: (rarity: number) => string; onEditionChange: (index: number) => void; onEditionsExpandedChange: (expanded: boolean) => void }) {
   const [faceIndex, setFaceIndex] = useState(0);
   const alternateFaces = alternateFacesForEdition(edition);
   const alternateFace = faceIndex > 0 ? alternateFaces[faceIndex - 1] : undefined;
@@ -54,7 +53,7 @@ export default function CardHero({ card, edition, editionIndex, editionsExpanded
     <div className="min-w-0"><h1 className="text-3xl font-bold tracking-tight text-ctp-text sm:text-4xl">{faceName}</h1>{alternateFace && <p className="mt-1 text-xs font-medium uppercase tracking-wide text-ctp-blue">Reverse face of {card.name}</p>}
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
         {edition?.illustrator && <p className="min-w-0 break-words text-sm text-ctp-subtext0">Illustrated by <Link to={`/artists/${encodeURIComponent(artistForCredit(edition.illustrator).slug)}`} className="inline-flex min-h-12 max-w-full items-center font-medium text-ctp-blue hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ctp-blue/40">{edition.illustrator}</Link></p>}
-        <AddCardToDeck key={card.name} card={card} />
+        {deckAction}
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">{faceStats.classes.map((value) => <Badge key={value} to={`/cards?class=${encodeURIComponent(value)}`}><ClassIcon cardClass={value} size={14} />{value}</Badge>)}{faceStats.types.map((value) => <Badge key={value} to={`/cards?type=${encodeURIComponent(value)}`}><TypeIcon type={typeIconKey(value, faceStats.types)} size={14} />{value}</Badge>)}{faceStats.elements.map((value) => <Badge key={value} to={`/cards?element=${encodeURIComponent(value)}`}><ElementIcon element={value} size={14} />{value}</Badge>)}{additionalSubtypes.map((value) => <Badge key={value} to={`/cards?subtype=${encodeURIComponent(value)}`}>{value}</Badge>)}</div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-3 border-y border-ctp-surface1 py-3"><Stat label="Memory" value={faceStats.cost_memory} icon={<CostIcon kind="memory" size={12} />} /><Stat label="Reserve" value={faceStats.cost_reserve} icon={<CostIcon kind="reserve" size={12} />} /><Stat label="Level" value={faceStats.level} /><Stat label="Power" value={faceStats.power} /><Stat label="Life" value={faceStats.life} /><Stat label="Durability" value={faceStats.durability} /></div>
