@@ -27,10 +27,10 @@ export function CardWinEstimate({ impact, estimate, loaded, estimateOnly, sugges
   return <div className="my-1 min-w-0 space-y-1 break-words text-xs tabular-nums">
     {!estimateOnly && <p className="font-semibold text-ctp-text">Card impact · {impact ? (impact.score * 100).toFixed(1) : "—"}</p>}
     <p className="text-ctp-subtext1">Estimated win rate · {estimate ? percent(estimate.rate) : loaded ? "50% baseline" : "—"}</p>
-    <details className="text-ctp-subtext1">
-      <summary className="min-h-12 cursor-pointer content-center rounded text-ctp-blue focus-visible:outline-2">{suggestion ? "Why this card?" : "How it’s calculated"}</summary>
+    {suggestion && <details className="text-ctp-subtext1">
+      <summary className="min-h-12 cursor-pointer content-center rounded text-ctp-blue focus-visible:outline-2">Why this card?</summary>
       <div className="space-y-2 border-l border-ctp-surface2 pl-2 pb-2">
-        {suggestion && <p>{suggestion}</p>}
+        <p>{suggestion}</p>
         {!estimateOnly && <p>Impact is 50 plus the adjusted win-rate difference on a 100-point scale for the same champion and Spirit. Each group needs five matches. Known champion mirrors are excluded.</p>}
         {!estimateOnly && !impact && <p>No qualifying comparison available.</p>}
         {(["tournament", "simulated"] as const).map(key => {
@@ -46,6 +46,6 @@ export function CardWinEstimate({ impact, estimate, loaded, estimateOnly, sugges
         <p>Each completed Standard match counts once. A win earns one point and a draw earns half. For the estimate, a card on both sides earns half a point. Each rate adds five wins and five losses once across all sources.</p>
         {!estimate && <p>{loaded ? "No qualifying matches. 50% is a starting point." : "Results unavailable or loading."}</p>}
       </div>
-    </details>
+    </details>}
   </div>;
 }

@@ -3211,7 +3211,7 @@ regardless of copies or games in the series. Use main and material only.
 ### Card performance in decklists
 
 The **Card impact and estimated win rate** display setting applies to lists,
-rows and grids. Expand **How it’s calculated** or **Why this card?** to see the
+rows and grids. For builder suggestions, expand **Why this card?** to see the
 tournament and combined simulator counts. The all-champion estimate is
 
     (5 + wins + 0.5 × (draws + shared-card matches)) / (10 + matches)
