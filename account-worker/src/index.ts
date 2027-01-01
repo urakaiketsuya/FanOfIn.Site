@@ -2,9 +2,9 @@ import { chicagoInteraction } from "./chicagoFunnel";
 import { batchPersonalTags } from "./tag-batches";
 import { listPersonalTags, writePersonalTag } from "./personal-tags";
 import { editDirectory } from "./tag-directory";
-import { privateOutcomes } from "./privateOutcomes";
+import { exportPrivateTradeOutcomes, privateOutcomes } from "./privateOutcomes";
 import { eventDirectory, publicEvents } from "./eventDirectory";
-import { getEventBinder, hideEventBinder, leaveEventBinder, listBinderEvents, saveEventBinder } from "./eventBinders";
+import { exportEventBinders, getEventBinder, hideEventBinder, leaveEventBinder, listBinderEvents, saveEventBinder } from "./eventBinders";
 import { createCollectionLocation, listCollectionLocations } from "./collectionLocations";
 import { listAdminUsers, saveAdminRoles } from './admin-roles';
 import { metricOperation, recordOperation } from './operation-metrics';
@@ -574,7 +574,11 @@ const handler = {
         const decks = (await Promise.all(deckSummaries.map((deck) => getDeck(env, user, deck.id)))).filter((deck) => deck !== null);
         const collection = await listCollection(env, user);
         const comments = await env.ACCOUNT_DB.prepare("SELECT id, target_kind, target_id, parent_id, body, status, created_at, updated_at FROM deck_comments WHERE author_user_id=? ORDER BY created_at").bind(user.id).all();
-        return response(env, request, { exportedAt: new Date().toISOString(), personalCardTags: await listPersonalTags(env, user.id), showcase: await getShowcase(env, user.id), user, profiles: profiles.results, decks, deckFolders: await listDeckFolders(env, user), combos: await listCombos(env, user), collection: collection.entries, merchandise: await listMerchandise(env, user), collectionTracking: await listCollectionTracking(env, user), collectionLocations: await listCollectionLocations(env, user), collectionProgressGoals: (await listCollectionProgressGoals(env, user)).goals, matchLog: await listMatchLog(env, user), analysisProfiles: await listAnalysisProfiles(env, user), comments: comments.results, binder: await myBinder(env, user), trades: await listTrades(env, user) });
+        return response(env, request, { exportedAt: new Date().toISOString(), personalCardTags: await listPersonalTags(env, user.id), showcase: await getShowcase(env, user.id), user, profiles: profiles.results, decks, deckFolders: await listDeckFolders(env, user), combos: await listCombos(env, user), collection: collection.entries, merchandise: await listMerchandise(env, user), collectionTracking: await listCollectionTracking(env, user), collectionLocations: await listCollectionLocations(env, user), collectionProgressGoals: (await listCollectionProgressGoals(env, user)).goals, matchLog: await listMatchLog(env, user), analysisProfiles: await listAnalysisProfiles(env, user), comments: comments.results,
+          binder: await myBinder(env, user), trades: await listTrades(env, user),
+          eventBinders: await exportEventBinders(env, user),
+          privateTradeOutcomes: await exportPrivateTradeOutcomes(env, user),
+        });
       }
       if (request.method === "PATCH" && url.pathname === "/v1/me") {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);

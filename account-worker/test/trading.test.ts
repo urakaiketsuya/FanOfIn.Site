@@ -1,3 +1,4 @@
+import type { BinderItem } from "@gatcg/shared";
 import { getEventBinder, saveEventBinder, hideEventBinder } from "../src/eventBinders";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -200,6 +201,7 @@ test('changing finish after an offer requires a new offer before acceptance',asy
 
 test('binder mutations persist finish and enforce the exact owned finish pool',async()=>{
  const f=fixture(false,4,1,'foil');try{
+    migrateEventBinders(f.db);
  f.db.exec("UPDATE trades SET status='cancelled'; DELETE FROM binder_items");
  const item={kind:'available',cardUuid:'card',cardName:'Card',editionUuid:null,quantity:2,finish:'foil'};
  const created=await createBinderItem(f.env,{id:'a'} as AuthUser,item);
@@ -257,6 +259,7 @@ test("public preview requires both publication and profile discovery", async () 
 test("a rejected quantity can be corrected and retried without changing ownership or reservations", async () => {
   const f = fixture(false, 3, 1);
   try {
+    migrateEventBinders(f.db);
     const owner = { id: "a" } as AuthUser;
     const [listing] = (await myBinder(f.env, owner)).items;
     const save = (quantity: number) => updateBinderItem(f.env, owner, listing.id, { ...listing, quantity });
@@ -270,9 +273,13 @@ test("a rejected quantity can be corrected and retried without changing ownershi
   } finally { f.db.close(); }
 });
 
+function migrateEventBinders(db: DatabaseSync) {
+  db.exec(readFileSync(new URL("../migrations/0045_event_binders.sql", import.meta.url), "utf8"));
+}
+
 function eventFixture(copies: number) {
   const f = fixture(true, copies, 1, "foil");
-  f.db.exec(readFileSync(new URL("../migrations/0045_event_binders.sql", import.meta.url), "utf8"));
+  migrateEventBinders(f.db);
   f.db.exec("UPDATE trades SET status='sent'; UPDATE trade_event_catalog SET publication_state='published' WHERE city IN ('Chicago','Auckland')");
   const owner = { id: "a" } as AuthUser;
   const read = (id = "2027-03") => getEventBinder(f.env, owner, id);
@@ -333,6 +340,38 @@ test("wanted entries need no inventory, and invalid updates cannot publish or er
   await assert.rejects(save({ entries: [entry], title: "x".repeat(81) }));
   await assert.rejects(save({ entries: [entry], title: "Sh1t" }));
   assert.deepEqual(await f.read("2027-01"), original);
+});
+
+test("every published selection protects listing identity and preferences but permits quantity edits", async t => {
+  const f = eventFixture(3);
+  t.after(() => f.db.close());
+  const item = { kind: "wanted", cardUuid: "card", cardName: "Card", quantity: 3 };
+  const { id } = await createBinderItem(f.env, f.owner, item);
+  const entries = [{ listingId: id, quantity: 2 }];
+  for (const event of ["2027-01", "2027-03"]) {
+    await saveEventBinder(f.env, f.owner, event, { visibility: "public", entries });
+  }
+  const edit = (changes: Partial<BinderItem>) =>
+    updateBinderItem(f.env, f.owner, id, { ...item, ...changes });
+  const original = await f.read();
+  for (const change of [
+    { cardUuid: "other" }, { cardName: "Other" }, { editionUuid: "edition" }, { setPrefix: "SET" },
+    { collectorNumber: "5" }, { finish: "foil" }, { condition: "Near mint" }, { language: "Japanese" },
+    { acceptsAlternatives: false },
+  ] as const) {
+    await assert.rejects(edit(change), { status: 409, code: "published_event_listing" });
+  }
+  assert.deepEqual(await f.read(), original);
+  await assert.rejects(updateBinderItem(f.env, { id: "b" } as AuthUser, id, item), { status: 404 });
+  await edit({ quantity: 1 });
+  assert.equal((await f.read()).items[0].quantity, 1);
+  await edit({ quantity: 4 });
+  assert.equal((await f.read()).items[0].quantity, 2);
+  await hideEventBinder(f.env, f.owner, "2027-03", { visibility: "private" });
+  await assert.rejects(edit({ cardUuid: "other" }), { status: 409 });
+  await hideEventBinder(f.env, f.owner, "2027-01", { visibility: "archived" });
+  await edit({ cardUuid: "other" });
+  assert.equal((await f.read()).items[0].cardUuid, "other");
 });
 
 test("Chicago conversion credits successful inserts once, never edits, retries or failed saves", async t => {

@@ -67,6 +67,11 @@ export async function eventBinderChecks(base: Env) {
 
   assert.equal(await db.prepare("SELECT count(*) n FROM chicago_funnel WHERE started IS NOT NULL AND published IS NOT NULL").first("n"), 1);
   const visitor = await client();
+  await visitor("export", "GET", undefined, 401);
+  await owner("binder/items/" + listingId, "PUT", {
+    kind: "wanted", cardUuid: "replacement", cardName: "Replacement", quantity: 1,
+  }, 409);
+  assert.deepEqual(await read(chicago), published);
   const index = "trade/events", directory = index + "/ascent-chicago-2027";
   const direct = directory + "/binders/" + first.id;
   const counts = async (get: typeof partner) => (await get<{ events: PublicTradeEvent[] }>(index)).events.map(event => event.binderCount);
@@ -157,6 +162,12 @@ export async function eventBinderChecks(base: Env) {
   await checkBoth(0);
   assert.deepEqual((await visitor<EventDirectory>(direct)).traders[0].items, []);
   assert.equal((await visitor<EventDirectory>(directory + "?q=card")).total, 0);
+  // Export the saved cap even though the accepted offer temporarily hides the only copy.
+  const reservedExport = await owner<{ eventBinders: OwnerEventBinder[] }>("export");
+  assert.deepEqual(reservedExport.eventBinders.map(b => [b.eventId, b.visibility, b.entries]), [
+    ["2027-01", "private", draft.entries], ["2027-03", "public", draft.entries],
+  ]);
+  assert.equal(reservedExport.eventBinders[1].title, published.title);
   await owner(chicago, "PUT", draft, 409);
   await owner(chicago, "PATCH", { visibility: "private" });
   await visitor(direct, "GET", undefined, 404);
@@ -239,6 +250,11 @@ export async function eventBinderChecks(base: Env) {
   assert.equal((await owner<EventDirectory>(matches)).total, 213);
   await db.prepare(`UPDATE binder_items SET finish='unspecified', condition='Any', language='Any',
     accepts_alternatives=1, edition_uuid=NULL WHERE id='trader-99'`).run();
+  for (const [condition, language] of [["Near mint", "Any"], ["Any", "Japanese"]]) {
+    await db.prepare("UPDATE binder_items SET condition=?, language=? WHERE id='trader-99'").bind(condition, language).run();
+    assert.equal((await owner<EventDirectory>(matches)).total, 213);
+  }
+  await db.prepare("UPDATE binder_items SET condition='Any', language='Any' WHERE id='trader-99'").run();
   let queries = 0;
   const inventoryOwners = new Set<string>();
   const counted = { ...env, ACCOUNT_DB: {
@@ -320,6 +336,19 @@ export async function eventBinderChecks(base: Env) {
   env.EVENT_BINDERS_ENABLED = "false";
   await visitor(direct, "GET", undefined, 404);
   await owner("trades", "POST", offer, 409);
+  // Account portability remains available when public event access is switched off.
+  const exported = await owner<{
+    eventBinders: { id: string; visibility: string; entries: typeof draft.entries }[];
+    privateTradeOutcomes: { reference: string; outcome: string; tradeId: string | null; binderId: string | null }[];
+  }>("export");
+  assert.deepEqual(exported.eventBinders.map(e => [e.visibility, e.entries.length]), [["archived", 0], ["public", 2]]);
+  assert.equal(exported.eventBinders[1].id, event.senderBinder);
+  assert.deepEqual(exported.privateTradeOutcomes.map(o => o.outcome).sort(), ["cancelled", "completed", "none"]);
+  assert.equal(exported.privateTradeOutcomes.find(o => o.reference === record.reference)?.binderId, event.recipientBinder);
+  assert.equal(exported.privateTradeOutcomes.find(o => o.tradeId === accepted.id)?.outcome, "none");
+  const partnerExport = await partner<typeof exported>("export");
+  assert.deepEqual(partnerExport.privateTradeOutcomes.map(o => o.outcome), ["partial"]);
+  assert.ok(partnerExport.eventBinders.every(e => e.id !== event.senderBinder));
   await partner("trades/" + accepted.id, "PATCH", { status: "cancelled" });
   await partner("trades/" + pending.id, "PATCH", { status: "accepted" }, 409);
   env.EVENT_BINDERS_ENABLED = "true";

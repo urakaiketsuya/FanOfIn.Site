@@ -3,6 +3,14 @@ import type { AuthUser, Env } from "./auth";
 import { ApiError, badRequest } from "./errors";
 import { requireMeetingPartner } from "./eventDirectory";
 
+export async function exportPrivateTradeOutcomes(env: Env, user: AuthUser) {
+  const rows = await env.ACCOUNT_DB.prepare(`
+    SELECT reference, trade_id tradeId, binder_id binderId, outcome, updated_at updatedAt
+    FROM private_trade_outcomes WHERE user_id=? ORDER BY updated_at DESC, reference`)
+    .bind(user.id).all<PrivateOutcome & { tradeId: string | null; binderId: string | null }>();
+  return rows.results;
+}
+
 export async function privateOutcomes(env: Env, user: AuthUser, params: URLSearchParams, input?: unknown) {
   const db = env.ACCOUNT_DB;
   const trade = params.get("tradeId"), binder = params.get("binderId");

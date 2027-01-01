@@ -111,9 +111,31 @@ export async function createBinderItem(env: Env, user: AuthUser, value: unknown)
 
 export async function updateBinderItem(env: Env, user: AuthUser, id: string, value: unknown): Promise<void> {
   const item = parseItem(value); await assertOwned(env, user.id, item, id);
-  const result = await env.ACCOUNT_DB.prepare(`UPDATE binder_items SET kind = ?, card_uuid = ?, card_name = ?, edition_uuid = ?, set_prefix = ?, collector_number = ?, quantity = ?, condition = ?, language = ?, accepts_alternatives = ?, updated_at = ?, finish = ? WHERE id = ? AND user_id = ?`)
-    .bind(item.kind, item.cardUuid, item.cardName, item.editionUuid, item.setPrefix, item.collectorNumber, item.quantity, item.condition, item.language, item.acceptsAlternatives ? 1 : 0, new Date().toISOString(), item.finish, id, user.id).run();
-  if (result.meta.changes !== 1) throw new ApiError("Binder item not found", 404, "binder_item_not_found");
+  const db = env.ACCOUNT_DB;
+  const identity = [item.kind, item.cardUuid, item.cardName, item.editionUuid, item.setPrefix,
+    item.collectorNumber, item.finish, item.condition, item.language, Number(item.acceptsAlternatives)];
+  // A public selection follows the listing ID. Check consent in the write itself,
+  // including while the event feature is temporarily disabled. IS compares nullable printing fields.
+  const result = await db.prepare(`UPDATE binder_items SET
+      (kind, card_uuid, card_name, edition_uuid, set_prefix, collector_number, finish, condition, language, accepts_alternatives)
+        = (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), quantity = ?, updated_at = ?
+    WHERE id = ? AND user_id = ? AND (
+      (kind, card_uuid, card_name, edition_uuid, set_prefix, collector_number, finish, condition, language, accepts_alternatives)
+        IS (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      OR NOT EXISTS (
+        SELECT 1 FROM event_binder_entries x
+        JOIN event_binders b ON b.id=x.binder_id
+        JOIN trade_event_catalog e ON e.id=b.event_id
+        WHERE x.user_id=binder_items.user_id AND x.listing_id=binder_items.id
+          AND b.visibility='public' AND e.publication_state='published'
+      )
+    )`).bind(...identity, item.quantity, new Date().toISOString(), id, user.id, ...identity).run();
+  if (result.meta.changes) return;
+  if (!await db.prepare("SELECT 1 FROM binder_items WHERE id=? AND user_id=?").bind(id, user.id).first()) {
+    throw new ApiError("Binder item not found", 404, "binder_item_not_found");
+  }
+  throw new ApiError("Remove this card from published event binders or unpublish them before changing its details. You can still edit quantity.",
+    409, "published_event_listing");
 }
 
 export async function deleteBinderItem(env: Env, user: AuthUser, id: string): Promise<void> {

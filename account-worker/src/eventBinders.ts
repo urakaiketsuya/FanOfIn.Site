@@ -22,20 +22,34 @@ function remaining(item: BinderItem): number {
   return Math.max(0, item.quantity - item.reservedQuantity);
 }
 
+type SavedBinder = Omit<OwnerEventBinder, "items" | "entries"> & { selections: string };
+
+const savedBinders = `
+  SELECT b.id, b.event_id eventId, b.title, b.visibility, b.updated_at updatedAt,
+    (SELECT json_group_array(json_object('listingId', listing_id, 'quantity', quantity))
+     FROM event_binder_entries WHERE binder_id=b.id AND user_id=b.user_id) selections
+  FROM event_binders b JOIN trade_event_catalog e ON e.id=b.event_id
+  WHERE b.user_id=?`;
+
+function savedSelection({ selections, ...binder }: SavedBinder): Omit<OwnerEventBinder, "items"> {
+  return { ...binder, entries: JSON.parse(selections) };
+}
+
+// Export saved caps, including archived and temporarily unavailable listings.
+// Listing details are already included in the owner's general binder.
+export async function exportEventBinders(env: Env, user: AuthUser) {
+  const rows = await env.ACCOUNT_DB.prepare(savedBinders + " ORDER BY b.event_id")
+    .bind(user.id).all<SavedBinder>();
+  return rows.results.map(savedSelection);
+}
+
 export async function getEventBinder(env: Env, user: AuthUser, eventId: string): Promise<OwnerEventBinder> {
-  // Read the header and selections in one snapshot. Only the owner sees the saved caps.
-  const row = await env.ACCOUNT_DB.prepare(`
-    SELECT b.id, b.event_id eventId, b.title, b.visibility, b.updated_at updatedAt,
-      (SELECT json_group_array(json_object('listingId', listing_id, 'quantity', quantity))
-       FROM event_binder_entries WHERE binder_id=b.id AND user_id=b.user_id) selections
-    FROM event_binders b JOIN trade_event_catalog e ON e.id=b.event_id
-    WHERE b.user_id=? AND b.event_id=? AND e.publication_state IN ('published','archived')`)
-    .bind(user.id, eventId).first<Omit<OwnerEventBinder, "entries" | "items"> & { selections: string }>();
+  const row = await env.ACCOUNT_DB.prepare(savedBinders + " AND b.event_id=? AND e.publication_state IN ('published','archived')")
+    .bind(user.id, eventId).first<SavedBinder>();
   if (!row) throw unavailable();
-  const { selections, ...binder } = row;
-  const entries: EventBinderSelection[] = JSON.parse(selections);
-  const items = entries.length ? eventItems(await effectiveItemsForUser(env, user), entries) : [];
-  return { ...binder, entries, items };
+  const binder = savedSelection(row);
+  const items = binder.entries.length ? eventItems(await effectiveItemsForUser(env, user), binder.entries) : [];
+  return { ...binder, items };
 }
 
 export function eventItems(effective: BinderItem[], entries: EventBinderSelection[]): OwnerEventBinder["items"] {

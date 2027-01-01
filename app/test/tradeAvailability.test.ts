@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {matchedOffers,tradeAvailability,effectiveBinderItems,cardLocationState,planCardTransfer,type BinderItem,type CollectionEntry,type CollectionCardTracking} from '@gatcg/shared';
+import {binderItemsMatch,matchedOffers,tradeAvailability,effectiveBinderItems,cardLocationState,planCardTransfer,type BinderItem,type CollectionEntry,type CollectionCardTracking} from '@gatcg/shared';
 const entries=[{cardUuid:'c',cardName:'Card',ownedQuantity:8,proxyQuantity:20}] as CollectionEntry[];
 const record={cardUuid:'c',assignments:[{deckId:'d',quantity:4}],loans:[{quantity:1}],tradeReservedQuantity:1} as CollectionCardTracking;
 const item=(id:string,quantity:number,reservedQuantity=0)=>({id,kind:'available',cardUuid:'c',editionUuid:null,quantity,reservedQuantity}) as BinderItem;
@@ -63,4 +63,19 @@ test('independent cards preserve global offer order, reservations and flexible p
   const wanted = { ...any, id: '3', cardUuid: 'second', quantity: 3 };
   const matched = matchedOffers([rare, second, plain, {...item('x', 2), cardUuid: 'other'}], [wanted, exact, any]);
   assert.deepEqual(matched.map(i => [i.id, i.quantity, i.reservedQuantity]), [['a', 2, 0], ['b', 2, 0], ['z', 1, 0]]);
+});
+
+test('only the want can relax condition and language, independently of alternative printings', () => {
+  const offer = { ...item('offer', 1), editionUuid: 'first', condition: 'Near mint', language: 'Japanese' };
+  const want = { ...offer, id: 'want', kind: 'wanted' as const, acceptsAlternatives: false };
+  assert.ok(binderItemsMatch(offer, want));
+  for (const change of [{ language: 'English' }, { condition: 'Heavily played' }, { language: 'Any' }, { condition: 'Any' }]) {
+    const other = { ...offer, ...change };
+    assert.equal(binderItemsMatch(other, want), false);
+    assert.deepEqual(matchedOffers([other], [{ ...want, acceptsAlternatives: true }]), []);
+    assert.ok(binderItemsMatch(other, { ...want, language: 'Any', condition: 'Any' }));
+  }
+  const english = { ...offer, id: 'second', language: 'English' };
+  assert.deepEqual(matchedOffers([english, offer], [{ ...want, quantity: 2 }]).map(i => i.id), ['offer']);
+  assert.equal(matchedOffers([english, offer], [want, { ...want, id: 'flex', language: 'Any' }]).length, 2);
 });
