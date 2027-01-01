@@ -33,10 +33,12 @@ export function effectiveBinderItems(entries: CollectionEntry[], records: Collec
   });
 }
 
-/** Wants may accept any finish; available unspecified copies never imply a known finish. */
+/** Only the want can relax a preference. Alternative printings never relax finish, condition or language. */
 export function binderItemsMatch(available: BinderItem, wanted: BinderItem): boolean {
   return available.kind === "available" && wanted.kind === "wanted"
     && available.cardUuid === wanted.cardUuid && available.quantity > available.reservedQuantity
+    && (wanted.condition === "Any" || available.condition === wanted.condition)
+    && (wanted.language === "Any" || available.language === wanted.language)
     && ((wanted.finish ?? "unspecified") === "unspecified" || available.finish === wanted.finish)
     && (!wanted.editionUuid || wanted.acceptsAlternatives || available.editionUuid === wanted.editionUuid);
 }
