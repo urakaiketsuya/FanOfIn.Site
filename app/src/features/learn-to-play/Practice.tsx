@@ -3,12 +3,12 @@ import { Portrait } from "../../components/ChampionMessage";
 import { practiceLine } from "./practiceDialogue";
 import { type ReactNode, useLayoutEffect, useReducer, useRef } from "react";
 import { Link } from "react-router-dom";
-import CardArtTile from "../../components/CardArtTile";
+import { Face, MentionedCards } from "./TutorialCards";
+import { mentionedCards, wind, water, retainer, beatrice, droid, chromatic } from "./cardMentions";
 import Button from "../../components/ui/Button";
 import { examples } from "./cards";
 import { beatriceMemory, cards, combatBoard, type AttackTarget, isSecondTurn, isThirdTurn, paidCount, suggestedReserves, selectableCard, opponentBoard, play, reserveCost, songBoard, start, type CardId, type Turn } from "./practiceTurn";
 
-const chromatic = { name: "Chromatic", slug: "chromatic", cost: 2 };
 const songs = [
   chromatic,
   { name: "Skyward Requiem", slug: "skyward-requiem", cost: 1 },
@@ -44,12 +44,6 @@ function SongDeck({ choose }: { choose: () => void }) {
   </section>;
 }
 
-function Face({ card }: { card: { name: string; slug: string; image?: string; printing?: string } }) {
-  return <div className="pointer-events-none">
-    <CardArtTile card={undefined} name={card.name} imagePath={card.printing ?? `/images/spoilers/${card.image ?? card.slug + ".webp"}`} loading="eager" />
-  </div>;
-}
-
 function Back({ label }: { label: string }) {
   return <div role="img" aria-label={label} className="relative grid aspect-[5/7] w-full place-items-center overflow-hidden rounded-[5%] bg-slate-950 bg-[radial-gradient(ellipse,#365388,#101932)] shadow-md ring-1 ring-inset ring-amber-200/70">
     <span aria-hidden="true" className="grid aspect-square w-1/2 rotate-45 place-items-center border border-amber-200/80 text-amber-100">✧</span>
@@ -61,12 +55,6 @@ function Back({ label }: { label: string }) {
 function Details({ card }: { card: { name: string; slug: string } }) {
   return <Link to={`/cards/${card.slug}`} className="flex min-h-control items-center justify-center rounded text-center text-xs font-semibold text-ctp-blue hover:underline focus-visible:outline-2 [overflow-wrap:anywhere]">{card.name}</Link>;
 }
-
-const wind = { name: "Spirit of Wind", slug: "spirit-of-wind" };
-const water = { name: "Spirit of Water", slug: "spirit-of-water" };
-const retainer = { name: "DisCorp Retainer", slug: "discorp-retainer" };
-const beatrice = { name: "Beatrice, Program Architect", slug: "beatrice-program-architect" };
-const droid = { name: "Hiemal Disruption Droid", slug: "hiemal-disruption-droid", printing: "/cards/images/8ijj5mvBCO.jpg" };
 
 function HiddenCards({ count, zone, expanded }: { count: number; zone: string; expanded: boolean }) {
   return <div className="flex items-center gap-2">
@@ -412,6 +400,8 @@ export default function Practice() {
   }
   const setup = phase === "roll" || phase === "order" || phase === "spirits" || phase === "dealt";
   const action = setup ? setupActions[phase] : earlyAction;
+  const message = cost > 0 && paid ? "That covers our cost. Confirm payment, or undo your last pick." : hint;
+  const references = mentionedCards(title + " " + message);
   const instructions = <div data-component="ChampionMessage"
     className="relative z-10 mx-auto w-[96%] max-w-2xl rounded-xl border border-amber-200/50 bg-slate-950/90 px-3 py-3 text-slate-50 shadow-[0_12px_32px_#0008] backdrop-blur-md [&_[aria-haspopup=dialog]]:text-sky-200 sm:px-6">
     <div aria-live="polite" aria-atomic="true">
@@ -421,11 +411,12 @@ export default function Practice() {
         </div>
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-amber-200">{speaker}</p>
-          <h2 ref={heading} tabIndex={-1} className="text-base font-bold sm:text-lg"><RuleText>{title}</RuleText>{cost > 0 && ` · ${count}/${cost}`}</h2>
+          <h2 ref={heading} tabIndex={-1} className="text-base font-bold sm:text-lg"><RuleText cards={references}>{title}</RuleText>{cost > 0 && ` · ${count}/${cost}`}</h2>
         </div>
       </div>
-      <p className="mt-2 text-sm leading-relaxed sm:text-base"><RuleText>{cost > 0 && paid ? "That covers our cost. Confirm payment, or undo your last pick." : hint}</RuleText></p>
+      <p className="mt-2 text-sm leading-relaxed sm:text-base"><RuleText cards={references}>{message}</RuleText></p>
     </div>
+    <MentionedCards cards={references} />
     <div className="mt-2 flex flex-wrap justify-end gap-2 empty:hidden [&_button]:bg-amber-200 [&_button]:text-slate-950">
       {phase === "pass" && hand.includes("openingHarmony") && <Button variant="primary" onClick={() => dispatch({ type: "select", id: "openingHarmony" })}>Play Breezy Consonance</Button>}
       {(phase === "pass" || phase === "boosted") && <Button className="!bg-transparent !text-white" onClick={advance}>Pass to Beatrice</Button>}

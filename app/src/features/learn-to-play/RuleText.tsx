@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { DefinitionCards } from "./TutorialCards";
+import { mentionedCards, type TutorialCard } from "./cardMentions";
 import DialogSheet from "../../components/ui/DialogSheet";
 import { additionalKeywordLessons } from "../learn/keywordLessons";
 
@@ -43,7 +45,7 @@ add("Reveal", "Show the card to all players. Revealing a card alone doesn’t ch
 const phrases = [...definitions.keys()].sort((a, b) => b.length - a.length).join("|");
 const pattern = new RegExp(String.raw`\b(${phrases})\b`, "gi");
 
-export default function RuleText({ children }: { children: string }) {
+export default function RuleText({ children, cards = [] }: { children: string; cards?: TutorialCard[] }) {
   const [selected, select] = useState<Definition>();
   return <>
     {children.split(pattern).map((part, i, parts) => {
@@ -59,6 +61,7 @@ export default function RuleText({ children }: { children: string }) {
     })}
     {selected && <DialogSheet compact title={selected.title} onDismiss={() => select(undefined)}>
       <p className="p-1 leading-relaxed">{selected.meaning}</p>
+      <DefinitionCards cards={mentionedCards(selected.meaning, cards)} />
     </DialogSheet>}
   </>;
 }
