@@ -83,8 +83,10 @@ async function publish(year, id, r, judgePage = false) {
   await mkdir(dir, {recursive:true});
   await Promise.all([
     writeFile(new URL("index.html", dir), html),
+    // These personalized JPEGs dominate the Pages upload. Encode from the
+    // original composite so each share URL keeps its full 600 × 315 preview.
     sharp(bg, {raw:{width:600,height:315,channels:3}}).composite([{input:text}])
-      .jpeg({quality:58}).toFile(fileURLToPath(new URL("preview.jpg",dir))),
+      .jpeg({quality:53, mozjpeg:true}).toFile(fileURLToPath(new URL("preview.jpg",dir))),
   ]);
   if (!judgePage && r.judging) await publish(year, id, r, true);
 }
