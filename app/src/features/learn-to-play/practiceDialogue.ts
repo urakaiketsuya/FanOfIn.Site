@@ -6,27 +6,32 @@ const guide: Record<Turn["phase"], Line> = {
   roll: ["Roll for first turn", "Casella", "Practice decks have preset draws. High roll goes first. I’ve set up this practice roll so we can go second."],
   order: ["Beatrice goes first", "Beatrice", "I rolled a five to your three. I’ll start. Let’s reveal our Spirits together."],
   spirits: ["Both Spirits enter", "Casella", "Our Spirits are here! Their On Enter abilities give us seven cards each."],
-  dealt: ["Both players have seven cards", "Casella", "See Gusty Fan in our hand? Keep that ally in mind while Beatrice plays."],
-  firstTurn: ["Beatrice’s first turn", "Beatrice", "I’m first, so I skip my draw. I’ll start my main phase with seven cards."],
+  dealt: ["Both players have seven cards", "Casella", "Gusty Fan and Breezy Consonance are in our opening hand. Together they can swing for 6."],
+  firstTurn: ["Beatrice’s first turn", "Beatrice", "I’m first, so I skip my draw and can’t attack yet. I’ll start my main phase with seven cards."],
   announce: ["DisCorp Retainer · 0 of 3 paid", "Beatrice", "I’m playing DisCorp Retainer. The yellow 3 means I owe three other cards from my hand."],
   reserveOne: ["DisCorp Retainer · 1 of 3 paid", "Beatrice", "One card face down in memory. That leaves me five in hand."],
   reserveTwo: ["DisCorp Retainer · 2 of 3 paid", "Beatrice", "That’s two in memory. One more will cover the cost."],
   reserveThree: ["DisCorp Retainer · 3 of 3 paid", "Beatrice", "Paid in full. We both pass without responding, so my ally can enter."],
   entered: ["DisCorp Retainer enters", "Beatrice", "My three payment cards stay in memory. I’ll end my turn. Draw one to start yours."],
   ally: ["Play Gusty Fan", "Casella", "Our Spirit gives us Wind access. Let’s play Gusty Fan."],
-  allyPay: ["Pay 3 reserve", "Casella", "Pick three cards to reserve. Next turn we’ll lose one of them at random when I level up."],
-  pass: ["Gusty Fan enters", "Casella", "Let’s leave Gusty Fan awake and pass. Our three cards stay in memory."],
+  allyPay: ["Pay 3 reserve", "Casella", "Try the three suggested cards. Keep Breezy Consonance for a boost and two other cards to pay for it."],
+  pass: ["Gusty Fan enters", "Casella", "We went second, so we can attack on turn 2. Play Breezy Consonance first for 6 power, attack for 2 now, or pass."],
+  boostPay: ["Pay for Breezy Consonance", "Casella", "Pick two more cards to reserve. The three already in memory paid for Gusty Fan."],
+  boosted: ["Gusty Fan can hit for 6", "Casella", "2 base, +2 for activating a Harmony, and +2 from Breezy Consonance for this attack. Pick a target."],
+  openingDeclared: ["Gusty Fan attacks", "Casella", "We rest Gusty Fan to declare the attack. Now the defender can respond."],
+  openingDefense: ["No retaliation", "Beatrice", "My Spirit has no power. My Retainer can’t step in for it."],
+  openingDamage: ["Damage on Spirit of Water", "Beatrice", "That damage stays on my champion when I level up."],
   wake: ["Beatrice’s second turn", "Beatrice", "Everything on my field is awake. Remember those three cards I reserved? I can spend one now."],
   reveal: ["Materialize Beatrice", "Beatrice", "Here’s my level 1 card. The blue 1 means I banish one random card from memory."],
   paid: ["Memory cost paid", "Beatrice", "You can see which card I banished. The other two stay in memory for now."],
   leveled: ["Beatrice reaches level 1", "Beatrice", "I’ve leveled up over Spirit of Water. I’ll skip compiling Programs and recollect both cards."],
   recollected: ["Two cards returned", "Beatrice", "That brings me from three cards to five. I still get to draw for turn."],
   drawn: ["Six cards in hand", "Beatrice", "Six in hand. I’ll pass without attacking. Your turn!"],
-  level: ["Your second turn", "Casella", "We’re awake. Those three cards we reserved for Gusty Fan can pay for my level-up."],
+  level: ["Your second turn", "Casella", "We’re awake. One random card in memory will pay for my level-up."],
   casellaReveal: ["Materialize Casella", "Casella", "See the blue 1 on my card? Banish one random card from memory to pay it."],
-  casellaPaid: ["Memory cost paid", "Casella", "Two left in memory. We both pass, so put me on top of Spirit of Wind."],
+  casellaPaid: ["Memory cost paid", "Casella", "We both pass, so put me on top of Spirit of Wind."],
   casellaEntered: ["Casella reaches level 1", "Casella", "My On Enter gives me Empower 2. Let’s use my inherited ability to take two aria counters instead."],
-  casellaAria: ["Two aria counters", "Casella", "I’ll keep the counters. Bring both cards in memory back to our hand."],
+  casellaAria: ["Two aria counters", "Casella", "I’ll keep the counters. Bring the remaining cards in memory back to our hand."],
   casellaRecollected: ["Six cards in hand", "Casella", "Six in hand! Now draw one fresh card from our main deck."],
   play: ["You drew Opening Refrain", "Casella", "There’s our opening note. Play Opening Refrain in our main phase."],
   reserve: ["Pay 2 reserve", "Casella", "Pick two other cards from our hand to put face down in memory."],
@@ -62,7 +67,22 @@ const guide: Record<Turn["phase"], Line> = {
   done: ["Two attacks in one turn", "Casella", "You cleared the defender and hit Beatrice for 7. We avoided the Retainer’s attack by defeating it last turn."],
 };
 
-export function practiceLine(phase: Turn["phase"], target?: Turn["target"]): Line {
+export function practiceLine(phase: Turn["phase"], target?: Turn["target"], opening?: Turn["opening"], hasHarmony = true): Line {
+  if (!hasHarmony && phase === "allyPay") return ["Pay 3 reserve", "Casella", "Breezy Consonance is in memory. Undo to keep it, or finish paying and attack for 2."];
+  if (!hasHarmony && phase === "pass") return ["Gusty Fan enters", "Casella", "We went second, so we can attack now for 2 power or pass."];
+  if (opening?.boosted && phase === "casellaRecollected") return ["Five cards in hand", "Casella", "Four cards came back from memory. Draw one for turn."];
+  if (opening?.target === "retainer") {
+    if (phase === "openingDefense") return ["Retainer retaliates", "Beatrice", "I’ll rest my awake Retainer. It deals 2 back to Gusty Fan at the same time."];
+    if (phase === "openingDamage") return ["Gusty Fan takes 2", "Casella", opening.boosted
+      ? "Our 6 damage defeats the Retainer. Gusty Fan survives and clears its damage at turn end."
+      : "Each ally takes 2 damage. Both survive and clear their damage at turn end."];
+    if (opening.boosted && phase === "attack") return ["Attack Beatrice", "Casella", "We cleared the Retainer on our first turn. The way is open for 5 damage."];
+    if (opening.boosted && phase === "done") return ["Two attacks in one turn", "Casella", "We defeated both defenders and dealt 12 damage to Beatrice. Our early attack kept me safe."];
+  }
+  if (opening?.target === "beatrice" && phase === "done") {
+    const total = (opening.boosted ? 6 : 2) + (target === "beatrice" ? 5 : 0) + 7;
+    return ["Two attacks in one turn", "Casella", `Our opening hit counted too. Beatrice has ${total} damage on 19 life. We need ${19 - total} more to defeat her.`];
+  }
   if (phase === "done" && target === "beatrice") return ["Two attacks in one turn", "Casella",
     "We dealt 5 last turn and 7 this turn. That’s 12 damage on Beatrice, but leaving the Retainer alive cost us 2 life."];
   if (target === "retainer") {

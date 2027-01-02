@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { combatBoard, beatriceMemory, opponentBoard, play, songBoard, start, type CardId, type Turn } from "../src/features/learn-to-play/practiceTurn";
+import { suggestedReserves, combatBoard, beatriceMemory, opponentBoard, play, songBoard, start, type CardId, type Turn } from "../src/features/learn-to-play/practiceTurn";
 
 const select = (turn: Turn, id: CardId) => play(turn, { type: "select", id });
 const advance = (turn: Turn) => play(turn, { type: "advance" });
@@ -258,5 +258,54 @@ test("scripted third draws lead to Intercept, a fast response and a second attac
     assert.equal(result.phase, "done");
     assert.equal(opponentBoard(result.phase, target).damage, direct ? 12 : 7);
     assert.deepEqual(play(result, { type: "restart" }), start);
+  }
+});
+
+test("turn two supports passing, attacking immediately, or reserving for a six-power attack", () => {
+  assert.ok(dealt.hand.includes("openingHarmony"));
+  const alternative = advance(select(select(select(announced, "openingHarmony"), "prelate"), "vestal"));
+  assert.equal(select(alternative, "openingHarmony"), alternative);
+  assert.equal(alternative.phase, "pass");
+  const fanPayment = suggestedReserves("allyPay", announced.hand, 0);
+  assert.equal(fanPayment.length, 3);
+  const fan = advance(fanPayment.reduce(select, announced));
+  assert.equal(advance(fan).phase, "wake");
+  const direct = advance(advance(play(fan, { type: "attack", target: "beatrice" })));
+  assert.equal(combatBoard(direct.phase, undefined, direct.opening).championDamage, 2);
+  const pay = select(fan, "openingHarmony");
+  assert.equal(advance(pay), pay);
+  assert.deepEqual(play(pay, { type: "undo" }).memory, fan.memory);
+  const harmonyPayment = suggestedReserves("boostPay", pay.hand, 0);
+  assert.equal(harmonyPayment.length, 2);
+  const boosted = advance(harmonyPayment.reduce(select, pay));
+  assert.equal(boosted.memory.length, 5);
+  assert.equal(boosted.hand.length, 1);
+  for (const target of ["beatrice", "retainer"] as const) {
+    const end = advance(advance(play(boosted, { type: "attack", target })));
+    const { opening } = end;
+    const result = combatBoard(end.phase, undefined, opening);
+    assert.equal(result.earlyPower, 6);
+    assert.equal(result.fanDamage, target === "retainer" ? 2 : 0);
+    const next = advance(end);
+    assert.equal(combatBoard(next.phase, undefined, opening).fanDamage, 0);
+    assert.equal(combatBoard(next.phase, undefined, opening).fanRested, true);
+    const leveled = advance(play(advance(next), { type: "level", index: 0 }));
+    const board = opponentBoard(leveled.phase, undefined, opening);
+    assert.equal(board.retainer, target !== "retainer");
+    assert.equal(board.damage, target === "retainer" ? 0 : 6);
+    const reveal = advance(advance(advance(advance(leveled))));
+    for (const index of reveal.memory.keys()) {
+      const paid = play(reveal, { type: "level", index });
+      assert.equal(paid.memory.length, 4);
+      const drawn = advance(advance(advance(advance(paid))));
+      assert.equal(drawn.hand.length, 6);
+      assert.ok(drawn.hand.includes("melody"));
+      assert.ok(!drawn.hand.includes(paid.banished!));
+    }
+    const attack: Turn = { ...end, phase: "attack" };
+    if (target === "retainer") assert.equal(play(attack, { type: "attack", target }), attack);
+    const hit = advance(advance(play(attack, { type: "attack", target: "beatrice" })));
+    assert.equal(advance(hit).phase, target === "retainer" ? "defenderDraw" : "counterattack");
+    assert.equal(opponentBoard("done", "beatrice", opening).damage, target === "retainer" ? 12 : 18);
   }
 });

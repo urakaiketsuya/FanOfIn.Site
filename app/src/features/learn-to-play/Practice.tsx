@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
 import { examples } from "./cards";
-import { beatriceMemory, cards, combatBoard, type AttackTarget, isSecondTurn, isThirdTurn, paidCount, selectableCard, opponentBoard, play, reserveCost, songBoard, start, type CardId, type Turn } from "./practiceTurn";
+import { beatriceMemory, cards, combatBoard, type AttackTarget, isSecondTurn, isThirdTurn, paidCount, suggestedReserves, selectableCard, opponentBoard, play, reserveCost, songBoard, start, type CardId, type Turn } from "./practiceTurn";
 
 const chromatic = { name: "Chromatic", slug: "chromatic", cost: 2 };
 const songs = [
@@ -136,23 +136,23 @@ function Opening({ phase, hand, children }: {
       </div>
       <h3 className="text-sm font-semibold">Your hand · {hand.length}</h3>
       <div data-opening-hand className="pb-9 grid grid-cols-4 gap-1 sm:grid-cols-7 sm:gap-2">
-        {hand.map(id => <div key={id} className={id === "fan" ? "rounded-lg ring-2 ring-ctp-yellow" : ""}><Face card={cards[id]} /><Details card={cards[id]} /></div>)}
+        {hand.map(id => <div key={id} className={id === "fan" || id === "openingHarmony" ? "rounded-lg ring-2 ring-ctp-yellow" : ""}><Face card={cards[id]} /><Details card={cards[id]} /></div>)}
       </div>
     </>}
     {children}
   </div>;
 }
 
-function Opponent({ phase, opponentBanishment, target }: Pick<Turn, "phase" | "opponentBanishment" | "target">) {
+function Opponent({ phase, opponentBanishment, target, opening }: Pick<Turn, "phase" | "opponentBanishment" | "target" | "opening">) {
   const banished = opponentBanishment === undefined ? undefined : beatriceMemory[opponentBanishment];
   const pendingChampion = phase === "reveal" || phase === "paid";
-  const board = opponentBoard(phase, target);
+  const board = opponentBoard(phase, target, opening);
   const expanded = isSecondTurn(phase) || phase === "firstTurn" || board.onStack || phase === "entered";
   const announced = pendingChampion ? beatrice : isThirdTurn(phase) ? droid : retainer;
   const field = [board.leveled ? beatrice : water];
   if (board.retainer) field.push(retainer);
   if (board.droid) field.push(droid);
-  const combat = combatBoard(phase, target);
+  const combat = combatBoard(phase, target, opening);
   return <section aria-label="Opponent’s playmat" className="rounded-xl border border-ctp-mauve/40 bg-ctp-mauve/10 p-2 text-center text-xs font-semibold">
     <div className={expanded ? "flex flex-col items-center gap-1" : "flex items-center justify-between gap-1"}>
       <span className="text-ctp-mauve">Beatrice · Re:Collection</span>
@@ -208,8 +208,10 @@ function Opponent({ phase, opponentBanishment, target }: Pick<Turn, "phase" | "o
   </section>;
 }
 
-function Combat({ phase, target, choose }: Pick<Turn, "phase" | "target"> & { choose: (target: AttackTarget) => void }) {
-  const combat = combatBoard(phase, target);
+function Combat({ phase, target: laterTarget, opening, choose }: Pick<Turn, "phase" | "target" | "opening"> & { choose: (target: AttackTarget) => void }) {
+  const combat = combatBoard(phase, laterTarget, opening);
+  const target = combat.early ? opening?.target : laterTarget;
+  const power = combat.early ? combat.earlyPower : 5;
   const rested = "rotate-90 scale-[0.7] motion-safe:transition-transform";
   return <section aria-label="Combat" className="rounded-xl border border-ctp-teal/40 bg-ctp-mantle p-3 text-center text-sm">
     <div className="flex items-start justify-evenly gap-2">
@@ -217,40 +219,42 @@ function Combat({ phase, target, choose }: Pick<Turn, "phase" | "target"> & { ch
         <p className="mb-2 font-semibold text-ctp-teal">Attacker</p>
         <div className="relative mx-auto max-w-20 sm:max-w-28">
           <div className={combat.fanRested ? rested : ""}><Face card={examples.ally} /></div>
-          <CounterDie value={1} />
+          {!combat.early && <CounterDie value={1} />}
         </div>
         <Details card={examples.ally} />
-        <p>5 power</p>
+        <p>{power} power</p>
         <p>{combat.fanRested ? "Rested" : "Awake"}</p>
+        {phase === "openingDamage" && <p>{combat.fanDamage} damage</p>}
       </div>
       {(["beatrice", "retainer"] as const).map(id => {
-        if (target && target !== id) return null;
+        if ((target && target !== id) || (!combat.early && combat.cleared && id === "retainer")) return null;
         const ally = id === "retainer";
-        const card = ally ? retainer : beatrice;
-        const label = ally ? "DisCorp Retainer" : "Beatrice";
+        const card = ally ? retainer : combat.early ? water : beatrice;
+        const label = ally ? "DisCorp Retainer" : combat.early ? "Spirit of Water" : "Beatrice";
         return <div key={id} className="min-w-0 flex-1">
-          <p className="mb-2 font-semibold text-ctp-mauve">{combat.defeated ? "Graveyard" : ally ? "Ally" : "Champion"}</p>
+          <p className="mb-2 font-semibold text-ctp-mauve">{ally && combat.defeated ? "Graveyard" : ally ? "Ally" : "Champion"}</p>
           <div className="mx-auto max-w-20 sm:max-w-28">
             <div className={combat.incoming && !combat.defeated ? rested : ""}><Face card={card} /></div>
           </div>
           <Details card={card} />
-          <p>{ally ? "2 power · 3 life" : "19 life"}</p>
+          <p>{ally ? "2 power · 3 life" : combat.early ? "15 life" : "19 life"}</p>
           {!target ? <Button className="mt-2 w-full ring-2 ring-ctp-yellow" size="sm" aria-label={`Attack ${label}`} onClick={() => choose(id)}>Attack {label}</Button>
-            : <p>{combat.defeated ? "Defeated" : combat.incoming ? "Rested" : ally ? "Awake" : `${combat.championDamage} damage`}</p>}
+            : <p>{ally && combat.defeated ? "Defeated" : phase === "openingDamage" && ally ? "2 damage · Rested" : combat.incoming ? "Rested" : ally ? "Awake" : `${combat.championDamage} damage`}</p>}
         </div>;
       })}
     </div>
     <div className="mt-3 rounded-lg bg-ctp-base p-2">
-      {combat.incoming > 0 && <p className="font-semibold">{phase === "end"
+      {combat.early && <p>{combat.incoming ? `${power} damage to Retainer · 2 back to Gusty Fan` : opening?.boosted ? "2 base + 2 Harmony + 2 Breezy Consonance" : "Turn 2 · No damage prevention yet"}</p>}
+      {!combat.early && combat.incoming > 0 && <p className="font-semibold">{phase === "end"
         ? `2 incoming − ${combat.prevented} prevented = ${combat.fanDamage} damage to Gusty Fan`
         : "5 damage to Retainer · 2 back to Gusty Fan"}</p>}
-      <p>Chromatic · {combat.protection} prevention left</p>
+      {!combat.early && <p>Chromatic · {combat.protection} prevention left</p>}
     </div>
   </section>;
 }
 
-function ThirdCombat({ phase, target }: Pick<Turn, "phase" | "target">) {
-  const combat = combatBoard(phase, target);
+function ThirdCombat({ phase, target, opening }: Pick<Turn, "phase" | "target" | "opening">) {
+  const combat = combatBoard(phase, target, opening);
   const againstDroid = phase === "trade" || phase === "fastResolve";
   const defender = combat.counter ? examples.champion : againstDroid ? droid : beatrice;
   const attacker = combat.counter ? retainer : examples.ally;
@@ -277,7 +281,7 @@ function ThirdCombat({ phase, target }: Pick<Turn, "phase" | "target">) {
 }
 
 export default function Practice() {
-  const [{ phase, hand, memory, banished, opponentBanishment, aria, target }, dispatch] = useReducer(play, start);
+  const [{ phase, hand, memory, banished, opponentBanishment, aria, target, opening }, dispatch] = useReducer(play, start);
   const opponent = useRef<HTMLDivElement>(null);
   const mat = useRef<HTMLDivElement>(null);
   const handRow = useRef<HTMLDivElement>(null);
@@ -286,8 +290,8 @@ export default function Practice() {
   const origin = useRef<DOMRect | null>(null);
   const cardMoves = useRef<{ from: DOMRect; target: string }[]>([]);
   const lastPhase = useRef(phase);
-  const combat = combatBoard(phase, target);
-  const [title, speaker, hint] = practiceLine(phase, target);
+  const combat = combatBoard(phase, target, opening);
+  const [title, speaker, hint] = practiceLine(phase, target, opening, hand.includes("openingHarmony"));
   const portrait = speaker === "Beatrice" ? beatrice : examples.champion;
   const song = songBoard(phase);
   const copy = phase === "chromatic" || phase === "premiere" || phase === "protect";
@@ -295,12 +299,14 @@ export default function Practice() {
   const cost = reserveCost(phase);
   const count = paidCount(phase, memory);
   const paid = count === cost;
+  const suggested = suggestedReserves(phase, hand, count);
   const scene = combat.counter || ["thirdDraw", "intercept", "fastResolve", "trade", "awake", "secondAttack", "done"].includes(phase);
+  const earlyGrave = opening?.boosted && !song.faceUp;
   const harmonyPlayed = ["awake", "secondAttack", "done"].includes(phase);
   const pendingCasella = phase === "casellaReveal" || phase === "casellaPaid";
   const champion = banished && !pendingCasella ? examples.champion : wind;
-  const allyInPlay = pendingCasella || isSecondTurn(phase) || !!banished || phase === "pass" || phase === "level";
-  const stack = phase === "harmonyPay" ? cards.harmony : copy ? chromatic : pendingCasella ? examples.champion : phase === "allyPay" ? examples.ally : examples.action;
+  const allyInPlay = pendingCasella || isSecondTurn(phase) || !!banished || combat.early || phase === "boostPay" || phase === "level";
+  const stack = phase === "harmonyPay" || phase === "boostPay" ? cards.harmony : copy ? chromatic : pendingCasella ? examples.champion : phase === "allyPay" ? examples.ally : examples.action;
   const earlyActions: Partial<Record<Turn["phase"], string>> = {
     defenderDraw: "Play Hiemal Disruption Droid", droidReveal: "Reserve first card", droidOne: "Reserve second card",
     droidPaid: "Resolve Hiemal Disruption Droid",
@@ -313,7 +319,7 @@ export default function Practice() {
     wake: "Reveal Beatrice", reveal: "Banish 1 at random", paid: "Level up Beatrice",
     leveled: "Recollect 2 cards", recollected: "Draw for turn", drawn: "Start my second turn",
     sing: "Open Song deck", premiere: "Give Gusty Fan 1 buff counter", protect: "Resolve Chromatic",
-    pass: "Pass to Beatrice", level: "Reveal Casella", casellaReveal: "Banish 1 at random",
+    openingDamage: "Pass to Beatrice", openingDeclared: "Check retaliation", openingDefense: "Resolve damage", level: "Reveal Casella", casellaReveal: "Banish 1 at random",
     casellaPaid: "Level up Casella", casellaEntered: "Place 2 aria counters",
   };
   const earlyAction = earlyActions[phase];
@@ -421,6 +427,8 @@ export default function Practice() {
       <p className="mt-2 text-sm leading-relaxed sm:text-base"><RuleText>{cost > 0 && paid ? "That covers our cost. Confirm payment, or undo your last pick." : hint}</RuleText></p>
     </div>
     <div className="mt-2 flex flex-wrap justify-end gap-2 empty:hidden [&_button]:bg-amber-200 [&_button]:text-slate-950">
+      {phase === "pass" && hand.includes("openingHarmony") && <Button variant="primary" onClick={() => dispatch({ type: "select", id: "openingHarmony" })}>Play Breezy Consonance</Button>}
+      {(phase === "pass" || phase === "boosted") && <Button className="!bg-transparent !text-white" onClick={advance}>Pass to Beatrice</Button>}
       {action && <Button variant="primary" onClick={advance}>{action}</Button>}
       {phase === "declared" && <Button variant="primary" onClick={advance}>Check retaliation</Button>}
       {phase === "retaliation" && <Button variant="primary" onClick={advance}>Resolve damage</Button>}
@@ -440,16 +448,16 @@ export default function Practice() {
   }
 
   return <div ref={opponent} className="scroll-mt-20 space-y-2">
-    {!combat.active && <Opponent phase={phase} opponentBanishment={opponentBanishment} target={target} />}
+    {!combat.active && <Opponent phase={phase} opponentBanishment={opponentBanishment} target={target} opening={opening} />}
     <div ref={mat} className="scroll-mt-20 space-y-3">
-      {scene && <ThirdCombat phase={phase} target={target} />}
+      {scene && <ThirdCombat phase={phase} target={target} opening={opening} />}
       {!guideByHand && !combat.active && <div className="relative -mb-9">{instructions}</div>}
       {phase === "songs" && <div className="pt-10"><SongDeck choose={() => dispatch({ type: "chooseChromatic" })} /></div>}
       {phase === "chromatic" && <div className="pt-10 flex flex-wrap gap-2">
         <Button variant="primary" onClick={() => dispatch({ type: "payAria" })}>Remove 2 aria counters</Button>
         <Button onClick={() => dispatch({ type: "undo" })}>Back to Songs</Button>
       </div>}
-      {combat.active && <Combat phase={phase} target={target} choose={id => dispatch({ type: "attack", target: id })} />}
+      {combat.active && <Combat phase={phase} target={target} opening={opening} choose={id => dispatch({ type: "attack", target: id })} />}
       {combat.active && <div className="-mb-9">{instructions}</div>}
       <div className="rounded-2xl border border-ctp-teal/40 bg-gradient-to-br from-ctp-teal/15 via-ctp-mantle to-ctp-blue/10 p-2 pt-10 sm:px-4">
         <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-start gap-x-1 gap-y-2 text-center text-xs font-semibold sm:grid-cols-[7rem_minmax(0,1fr)_7rem] sm:gap-x-4">
@@ -485,9 +493,9 @@ export default function Practice() {
                   {song.buff && <CounterDie value={1} />}
                 </div>
                 <Details card={examples.ally} />
-                <p>{song.power} power</p>
+                <p>{phase === "openingDamage" ? opening?.boosted ? 4 : 2 : combat.early ? combat.earlyPower : song.power} power</p>
                 {song.buff && <p>1 buff counter</p>}
-                {combat.fanDamage > 0 && <p>{combat.fanDamage} damage · 4 life</p>}
+                {combat.fanDamage > 0 && <p>{combat.fanDamage} damage · {song.buff ? 4 : 3} life</p>}
                 {combat.fanRested && <p>Rested</p>}
               </div>}
             </div>
@@ -515,11 +523,11 @@ export default function Practice() {
           </div>
           <div className="col-start-3 row-start-3">
             <div className="mx-auto mb-1 aspect-[5/7] w-12 rounded-md border border-dashed border-ctp-overlay0 bg-ctp-base/40 sm:w-14">
-              {song.faceUp && <Face card={harmonyPlayed ? cards.harmony : examples.action} />}
+              {(song.faceUp || earlyGrave) && <Face card={earlyGrave || harmonyPlayed ? cards.harmony : examples.action} />}
             </div>
             Graveyard
-            {song.faceUp && <Details card={harmonyPlayed ? cards.harmony : examples.action} />}
-            {harmonyPlayed && <p>3 cards</p>}
+            {(song.faceUp || earlyGrave) && <Details card={earlyGrave || harmonyPlayed ? cards.harmony : examples.action} />}
+            {harmonyPlayed && <p>{opening?.boosted ? 4 : 3} cards</p>}
           </div>
         </div>
         <div className="mt-2 mb-6 flex min-h-24 items-center gap-3 rounded-xl border border-dashed border-ctp-teal/50 bg-ctp-base/50 p-2">
@@ -535,7 +543,7 @@ export default function Practice() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Your hand · {hand.length}</h3>
         <div className="flex flex-wrap gap-2">
-          {phase === "casellaAria" && <Button variant="primary" onClick={advance}>Recollect 2 cards</Button>}
+          {phase === "casellaAria" && <Button variant="primary" onClick={advance}>Recollect {memory.length} cards</Button>}
           {phase === "casellaRecollected" && <Button variant="primary" onClick={advance}>Draw for turn</Button>}
           {cost > 0 && <Button onClick={() => dispatch({ type: "undo" })}>{count ? "Undo" : "Cancel"}</Button>}
           {cost > 0 && <Button variant="primary" disabled={!paid} onClick={advance}>Pay {cost} reserve</Button>}
@@ -550,12 +558,13 @@ export default function Practice() {
       <div ref={handRow} className="flex flex-wrap justify-center gap-2">
         {hand.map(id => {
           const card = cards[id];
-          const selectable = selectableCard(phase, id, count);
+          const selectable = phase !== "pass" && selectableCard(phase, id, count);
           const verb = cost ? "Reserve" : "Play";
           return <div key={id} data-hand-card={id} className="w-[calc(25%-6px)] max-w-28">
             {selectable ? <Button size="sm" aria-label={`${verb} ${card.name}`} onClick={event => select(id, event.currentTarget)}
               className="block w-full ring-2 ring-ctp-yellow border-ctp-blue bg-ctp-blue/10 !p-0 text-ctp-blue">
               <Face card={card} /><span className="block py-1">{verb}</span>
+              {suggested.includes(id) && <span className="block bg-ctp-yellow py-1 text-[10px] text-ctp-base">Suggested</span>}
             </Button> : <Face card={card} />}
             <Details card={card} />
           </div>;
