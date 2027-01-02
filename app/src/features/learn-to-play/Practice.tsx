@@ -1,52 +1,11 @@
+import ChampionMessage from "../../components/ChampionMessage";
+import { practiceLine } from "./practiceDialogue";
 import { useLayoutEffect, useReducer, useRef } from "react";
 import { Link } from "react-router-dom";
 import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
 import { examples } from "./cards";
 import { beatriceMemory, cards, combatBoard, type AttackTarget, isSecondTurn, opponentBoard, play, reserveCost, songBoard, start, type CardId, type Turn } from "./practiceTurn";
-
-const guide = {
-  roll: ["Roll for first turn", "High roll goes first. This example uses a preset roll so you can practice going second."],
-  order: ["Beatrice goes first", "Beatrice rolled 5 and you rolled 3. Now reveal both level 0 champions together."],
-  spirits: ["Both Spirits enter", "Spirit of Wind and Spirit of Water each say “On Enter: Draw seven cards.”"],
-  dealt: ["Both players have seven cards", "Find Gusty Fan in your hand. Beatrice starts the first turn."],
-  firstTurn: ["Beatrice’s first turn", "Beatrice goes first, so she skips her draw and starts her main phase with seven cards."],
-  announce: ["DisCorp Retainer · 0 of 3 paid", "Beatrice reveals her ally. The yellow 3 means she must reserve three other cards from her hand."],
-  reserveOne: ["DisCorp Retainer · 1 of 3 paid", "The first card moves face down into memory. Five cards remain in her hand."],
-  reserveTwo: ["DisCorp Retainer · 2 of 3 paid", "The second card joins the first in memory. She still owes one reserve."],
-  reserveThree: ["DisCorp Retainer · 3 of 3 paid", "The cost is paid. Both players pass without responding, so the ally can resolve."],
-  entered: ["DisCorp Retainer enters", "Her ally is on the field. The three payment cards stay in memory. Beatrice ends her turn and you draw one."],
-  ally: ["Play Gusty Fan", "Spirit of Wind lets you play Wind cards. Select Gusty Fan from your hand."],
-  allyPay: ["Pay 3 reserve", "Choose three other cards. One will be banished at random when you level up next turn."],
-  pass: ["Gusty Fan enters", "Leave your ally awake and pass. Your three payment cards stay in memory."],
-  wake: ["Beatrice’s second turn", "Her cards are already awake. The three cards she reserved for DisCorp Retainer are still in memory."],
-  reveal: ["Materialize Beatrice", "Beatrice reveals her level 1 champion from the material deck. The blue 1 costs one random card from memory."],
-  paid: ["Memory cost paid", "One card turned face up in banishment. The other two stay in memory while the champion resolves."],
-  leveled: ["Beatrice reaches level 1", "Beatrice covers Spirit of Water. She chooses not to compile any Programs. Now she can recollect both remaining cards."],
-  recollected: ["Two cards returned", "Recollection brought her hand from three to five. Her draw for the turn is still to come."],
-  drawn: ["Six cards in hand", "Beatrice drew one from her main deck. She passes through her main and end phases without attacking."],
-  level: ["Your second turn", "Spirit of Wind and Gusty Fan are awake. The three cards you reserved for Gusty Fan are still in memory."],
-  casellaReveal: ["Materialize Casella", "The blue 1 on Casella means you must banish one random card from memory to level up."],
-  casellaPaid: ["Memory cost paid", "Your banished card is face up. Two cards remain in memory. Both players pass, so Casella can enter."],
-  casellaEntered: ["Casella reaches level 1", "Casella enters over Spirit of Wind. Her On Enter ability gives you Empower 2. Use her inherited ability to take two aria counters instead."],
-  casellaAria: ["Two aria counters", "The counters stay on Casella. Recollect the two cards left in memory to bring your hand from four to six."],
-  casellaRecollected: ["Six cards in hand", "Both cards returned from memory. Now draw one new card from your main deck."],
-  play: ["You drew Opening Refrain", "Your hand is back to seven. Play Opening Refrain in your main phase."],
-  reserve: ["Pay 2 reserve", "Choose two cards from your hand to place face down in memory."],
-  resolve: ["Resolve Opening Refrain", "Activating this Melody gave Gusty Fan +2 power. First, draw the top card of your main deck into memory."],
-  sing: ["Casella sings", "Opening Refrain’s Casella bonus lets you copy a Song and activate the copy. You have two aria counters."],
-  songs: ["Choose Chromatic", "Look through your private Song deck. For this turn, choose Chromatic to help Gusty Fan."],
-  chromatic: ["Pay for Chromatic", "The two pips on Casella’s die are your two aria counters. Remove both to activate the copy targeting Gusty Fan."],
-  premiere: ["Chromatic’s Premiere", "The original Song is now face up. Its first activation lets you put a buff counter on Gusty Fan, your Wind ally."],
-  protect: ["Resolve Chromatic", "The buff raises Gusty Fan to 5 power. Resolve the copy to prevent the next 3 damage to Gusty Fan this turn."],
-  attack: ["Choose Gusty Fan’s target", "Gusty Fan has 5 power. Attack the champion to deal damage directly, or attack the ally to see Chromatic prevent retaliation damage."],
-  declared: ["Attack declared", "Gusty Fan rests to attack. Both players pass before retaliation. No damage has been dealt yet."],
-  retaliation: ["Beatrice can’t retaliate", "Beatrice has no power stat. DisCorp Retainer isn’t defending this attack, so it can’t retaliate for her."],
-  end: ["Beatrice takes 5 damage", "Gusty Fan took no damage. All 3 points of Chromatic’s prevention expire at the end of this turn."],
-  opponent: ["Beatrice plays Simple Bot", "Beatrice skips materialization and draws to seven. She reserves two for Simple Bot. With six cards in hand and memory combined, she draws one more into memory."],
-  recollect: ["Recollection", "Beatrice ends her turn. Gusty Fan woke up and you skipped materialization. Return all three cards to your hand."],
-  done: ["Memory returned", "You got both payment cards back, plus another Gusty Fan from Opening Refrain. Your draw phase is next."],
-};
 
 const chromatic = { name: "Chromatic", slug: "chromatic", cost: 2 };
 const songs = [
@@ -154,8 +113,9 @@ function Opening({ phase, hand, advance }: {
       {([["You · Casella", wind, 3], ["Beatrice", water, 5]] as const).map(([player, spirit, roll]) =>
         <div key={player} className="flex flex-col items-center gap-2 rounded-xl bg-ctp-base p-2">
           <p>{player}</p>
-          {revealed ? <div className={dealt ? "w-16" : "w-28"}>
-            <Face card={spirit} /><Details card={spirit} />
+          {revealed ? <div className={dealt ? "flex w-full items-center gap-2" : "w-28"}>
+            <div className={dealt ? "w-11 shrink-0" : undefined}><Face card={spirit} /></div>
+            <Details card={spirit} />
           </div> : phase === "order" ? <>
             <div data-roll className="my-3 size-14"><Die value={roll} tone={roll === 3 ? "green" : "violet"} /></div>
             <p>Rolled {roll}</p>
@@ -291,11 +251,8 @@ export default function Practice() {
   const cardMoves = useRef<{ from: DOMRect; target: string }[]>([]);
   const lastPhase = useRef(phase);
   const combat = combatBoard(phase, target);
-  const [title, hint] = target === "retainer" && phase === "retaliation"
-    ? ["DisCorp Retainer retaliates", "Beatrice chooses to rest her awake ally. Both units will deal damage at the same time, even though 5 damage will defeat the Retainer."]
-    : target === "retainer" && phase === "end"
-      ? ["Chromatic prevents 2 damage", "Gusty Fan dealt 5 damage to the 3-life Retainer. It goes to the graveyard. Beatrice takes no damage and Gusty Fan keeps 1 point of prevention until turn end."]
-      : guide[phase];
+  const [title, speaker, hint] = practiceLine(phase, target);
+  const portrait = speaker === "Beatrice" ? beatrice : examples.champion;
   const song = songBoard(phase);
   const copy = phase === "chromatic" || phase === "premiere" || phase === "protect";
   const resolvingMelody = phase === "resolve" || phase === "sing" || phase === "songs";
@@ -402,7 +359,9 @@ export default function Practice() {
   }
   const instructions = <div aria-live="polite" aria-atomic="true">
     <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">{title}{cost > 0 && ` · ${memory.length}/${cost}`}</h2>
-    <p className="text-sm leading-5 text-ctp-subtext1">{cost > 0 && paid ? "Confirm payment or undo your last pick." : hint}</p>
+    <ChampionMessage className="mt-2" speaker={speaker} imageUrl={`/images/spoilers/${portrait.slug}.webp`}>
+      {cost > 0 && paid ? "That covers our cost. Confirm payment, or undo your last pick." : hint}
+    </ChampionMessage>
   </div>;
 
   if (phase === "roll" || phase === "order" || phase === "spirits" || phase === "dealt") {

@@ -1,3 +1,4 @@
+import ChampionMessage from "../../components/ChampionMessage";
 import Practice from "./Practice";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -39,7 +40,7 @@ function Anatomy({ kind, advance }: { kind: Role; advance: () => void }) {
     <div className="space-y-3">
       <div aria-live="polite" aria-atomic="true">
         <h2 className="text-xl font-bold">{part[0]} <span className="text-sm font-normal text-ctp-subtext0">· {selected + 1} of {parts.length}</span></h2>
-        <p className="mt-1 min-h-24 text-sm leading-6 text-ctp-subtext1">{part[1]}</p>
+        <ChampionMessage className="mt-1" speaker="Casella" imageUrl={`/images/spoilers/${examples.champion.slug}.webp`}>{part[1]}</ChampionMessage>
       </div>
       <div role="group" aria-label="Highlight a card part" className="grid grid-cols-3 gap-2">
         {parts.map(([label], index) => <Button key={label} size="sm" aria-pressed={selected === index}
