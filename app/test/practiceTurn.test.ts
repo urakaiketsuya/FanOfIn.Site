@@ -4,15 +4,23 @@ import { beatriceMemory, opponentBoard, play, songBoard, start, type CardId, typ
 
 const select = (turn: Turn, id: CardId) => play(turn, { type: "select", id });
 const advance = (turn: Turn) => play(turn, { type: "advance" });
-const dealt = advance(start);
+const order = advance(start);
+const spirits = advance(order);
+const dealt = advance(spirits);
 const opening = [advance(dealt)];
 for (let step = 1; step < 6; step++) opening.push(advance(opening[step - 1]));
 const first = advance(opening[5]);
 const announced = select(first, "fan");
 
 test("both Spirits draw seven, then the second player draws for turn", () => {
-  assert.equal(start.hand.length, 0);
-  assert.equal(opponentBoard(start.phase).hand, 0);
+  assert.deepEqual([start.phase, order.phase, spirits.phase, dealt.phase], ["roll", "order", "spirits", "dealt"]);
+  for (const step of [start, order, spirits]) {
+    assert.equal(step.hand.length, 0);
+    assert.equal(opponentBoard(step.phase).hand, 0);
+    assert.equal(opponentBoard(step.phase).retainer, false);
+    assert.equal(opponentBoard(step.phase).leveled, false);
+  }
+  assert.equal(new Set(dealt.hand).size, 7);
   assert.equal(dealt.hand.length, 7);
   assert.equal(opponentBoard(dealt.phase).hand, 7);
   assert.equal(first.hand.length, 8);
