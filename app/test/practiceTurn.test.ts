@@ -5,7 +5,9 @@ import { opponentBoard, play, start, type CardId, type Turn } from "../src/featu
 const select = (turn: Turn, id: CardId) => play(turn, { type: "select", id });
 const advance = (turn: Turn) => play(turn, { type: "advance" });
 const dealt = advance(start);
-const first = advance(advance(dealt));
+const opening = [advance(dealt)];
+for (let step = 1; step < 6; step++) opening.push(advance(opening[step - 1]));
+const first = advance(opening[5]);
 const announced = select(first, "fan");
 
 test("both Spirits draw seven, then the second player draws for turn", () => {
@@ -14,7 +16,25 @@ test("both Spirits draw seven, then the second player draws for turn", () => {
   assert.equal(dealt.hand.length, 7);
   assert.equal(opponentBoard(dealt.phase).hand, 7);
   assert.equal(first.hand.length, 8);
-  assert.deepEqual(opponentBoard(first.phase), { hand: 3, memory: 3, leveled: false, retainer: true, bot: false, damage: 0 });
+  assert.deepEqual(opponentBoard(first.phase), { hand: 3, memory: 3, leveled: false, retainer: true, onStack: false, bot: false, damage: 0 });
+});
+
+test("Beatrice moves one card at a time without changing the player’s opening hand", () => {
+  const boards = opening.map(turn => {
+    assert.deepEqual(turn.hand, dealt.hand);
+    assert.deepEqual(turn.memory, []);
+    const { hand, memory, onStack, retainer } = opponentBoard(turn.phase);
+    assert.equal(hand + memory + Number(onStack) + Number(retainer), 7);
+    return [hand, memory, onStack, retainer];
+  });
+  assert.deepEqual(boards, [
+    [7, 0, false, false],
+    [6, 0, true, false],
+    [5, 1, true, false],
+    [4, 2, true, false],
+    [3, 3, true, false],
+    [3, 3, false, true],
+  ]);
 });
 
 test("payments are reversible and require distinct cards", () => {
@@ -54,7 +74,7 @@ test("each banishment outcome and Melody payment conserves the other cards", () 
         const end = advance(attack);
         assert.equal(opponentBoard(end.phase).damage, 4);
         const opponent = advance(end);
-        assert.deepEqual(opponentBoard(opponent.phase), { bot: true, retainer: true, leveled: true, hand: 4, memory: 3, damage: 4 });
+        assert.deepEqual(opponentBoard(opponent.phase), { bot: true, retainer: true, onStack: false, leveled: true, hand: 4, memory: 3, damage: 4 });
         const done = advance(advance(opponent));
         assert.deepEqual(done, { phase: "done", hand: [...paid.hand, a, b, "draw"], memory: [], banished });
         assert.deepEqual(play(done, { type: "restart" }), start);
