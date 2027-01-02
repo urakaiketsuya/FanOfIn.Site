@@ -1,6 +1,6 @@
-import ChampionMessage from "../../components/ChampionMessage";
+import { Portrait } from "../../components/ChampionMessage";
 import { practiceLine } from "./practiceDialogue";
-import { useLayoutEffect, useReducer, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useReducer, useRef } from "react";
 import { Link } from "react-router-dom";
 import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
@@ -83,10 +83,10 @@ const setupActions = {
   dealt: "Begin Beatrice’s turn",
 };
 
-function Opening({ phase, hand, advance }: {
+function Opening({ phase, hand, children }: {
   phase: keyof typeof setupActions;
   hand: CardId[];
-  advance: () => void;
+  children: ReactNode;
 }) {
   const board = useRef<HTMLDivElement>(null);
   const revealed = phase === "spirits" || phase === "dealt";
@@ -108,10 +108,10 @@ function Opening({ phase, hand, advance }: {
     }
   }, [phase]);
 
-  return <div ref={board} className="space-y-3 rounded-2xl border border-ctp-surface1 bg-ctp-mantle p-2 sm:p-5">
-    <div className="grid grid-cols-2 gap-3 text-center text-sm font-semibold">
+  return <div ref={board} className="space-y-3 rounded-2xl border border-ctp-surface1 bg-[radial-gradient(ellipse_at_top,var(--color-ctp-surface1),var(--color-ctp-mantle))] p-2 sm:p-5">
+    <div className="grid grid-cols-2 gap-3 pb-9 text-center text-sm font-semibold">
       {([["You · Casella", wind, 3], ["Beatrice", water, 5]] as const).map(([player, spirit, roll]) =>
-        <div key={player} className="flex flex-col items-center gap-2 rounded-xl bg-ctp-base p-2">
+        <div key={player} className="flex flex-col items-center gap-2 rounded-xl bg-ctp-base/70 p-2 pb-10 -mb-9 ring-1 ring-ctp-teal/40">
           <p>{player}</p>
           {revealed ? <div className={dealt ? "flex w-full items-center gap-2" : "w-28"}>
             <div className={dealt ? "w-11 shrink-0" : undefined}><Face card={spirit} /></div>
@@ -132,11 +132,11 @@ function Opening({ phase, hand, advance }: {
         </div>
       </div>
       <h3 className="text-sm font-semibold">Your hand · {hand.length}</h3>
-      <div data-opening-hand className="grid grid-cols-4 gap-1 sm:grid-cols-7 sm:gap-2">
-        {hand.map(id => <div key={id}><Face card={cards[id]} /><Details card={cards[id]} /></div>)}
+      <div data-opening-hand className="pb-9 grid grid-cols-4 gap-1 sm:grid-cols-7 sm:gap-2">
+        {hand.map(id => <div key={id} className={id === "fan" ? "rounded-lg ring-2 ring-ctp-yellow" : ""}><Face card={cards[id]} /><Details card={cards[id]} /></div>)}
       </div>
     </>}
-    <Button className="w-full" variant="primary" onClick={advance}>{setupActions[phase]}</Button>
+    {children}
   </div>;
 }
 
@@ -226,7 +226,7 @@ function Combat({ phase, target, choose }: Pick<Turn, "phase" | "target"> & { ch
           </div>
           <Details card={card} />
           <p>{ally ? "2 power · 3 life" : "19 life"}</p>
-          {!target ? <Button className="mt-2 w-full" size="sm" aria-label={`Attack ${label}`} onClick={() => choose(id)}>Attack {label}</Button>
+          {!target ? <Button className="mt-2 w-full ring-2 ring-ctp-yellow" size="sm" aria-label={`Attack ${label}`} onClick={() => choose(id)}>Attack {label}</Button>
             : <p>{combat.defeated ? "Defeated" : combat.incoming ? "Rested" : ally ? "Awake" : `${combat.championDamage} damage`}</p>}
         </div>;
       })}
@@ -273,7 +273,7 @@ export default function Practice() {
     casellaPaid: "Level up Casella", casellaEntered: "Place 2 aria counters",
   };
   const earlyAction = earlyActions[phase];
-  const guideByHand = phase === "casellaRecollected" || phase === "play";
+  const guideByHand = phase === "casellaRecollected" || phase === "play" || phase === "ally" || cost > 0;
 
   useLayoutEffect(() => {
     const from = origin.current;
@@ -357,31 +357,24 @@ export default function Practice() {
     }
     dispatch({ type: "advance" });
   }
-  const instructions = <div aria-live="polite" aria-atomic="true">
-    <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">{title}{cost > 0 && ` · ${memory.length}/${cost}`}</h2>
-    <ChampionMessage className="mt-2" speaker={speaker} imageUrl={`/images/spoilers/${portrait.slug}.webp`}>
-      {cost > 0 && paid ? "That covers our cost. Confirm payment, or undo your last pick." : hint}
-    </ChampionMessage>
-  </div>;
-
-  if (phase === "roll" || phase === "order" || phase === "spirits" || phase === "dealt") {
-    return <div ref={mat} className="scroll-mt-20 space-y-3">
-      {instructions}
-      <Opening phase={phase} hand={hand} advance={advance} />
-    </div>;
-  }
-
-  return <div ref={opponent} className="scroll-mt-20 space-y-2">
-    {!combat.active && <Opponent phase={phase} opponentBanishment={opponentBanishment} target={target} />}
-    <div ref={mat} className="scroll-mt-20 space-y-3">
-      {!guideByHand && instructions}
-      {earlyAction && <Button variant="primary" onClick={advance}>{earlyAction}</Button>}
-      {phase === "songs" && <SongDeck choose={() => dispatch({ type: "chooseChromatic" })} />}
-      {phase === "chromatic" && <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={() => dispatch({ type: "payAria" })}>Remove 2 aria counters</Button>
-        <Button onClick={() => dispatch({ type: "undo" })}>Back to Songs</Button>
-      </div>}
-      {combat.active && <Combat phase={phase} target={target} choose={id => dispatch({ type: "attack", target: id })} />}
+  const setup = phase === "roll" || phase === "order" || phase === "spirits" || phase === "dealt";
+  const action = setup ? setupActions[phase] : earlyAction;
+  const instructions = <div data-component="ChampionMessage"
+    className="relative z-10 mx-auto w-[96%] max-w-2xl rounded-xl border border-amber-200/50 bg-slate-950/90 px-3 py-3 text-slate-50 shadow-[0_12px_32px_#0008] backdrop-blur-md sm:px-6">
+    <div aria-live="polite" aria-atomic="true">
+      <div className="flex items-center gap-3">
+        <div className="rounded-full ring-2 ring-amber-200 ring-offset-2 ring-offset-slate-950">
+          <Portrait key={speaker} speaker={speaker} src={`/images/spoilers/${portrait.slug}.webp`} />
+        </div>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-200">{speaker}</p>
+          <h2 ref={heading} tabIndex={-1} className="text-base font-bold sm:text-lg">{title}{cost > 0 && ` · ${memory.length}/${cost}`}</h2>
+        </div>
+      </div>
+      <p className="mt-2 text-sm leading-relaxed sm:text-base">{cost > 0 && paid ? "That covers our cost. Confirm payment, or undo your last pick." : hint}</p>
+    </div>
+    <div className="mt-2 flex flex-wrap justify-end gap-2 empty:hidden [&_button]:bg-amber-200 [&_button]:text-slate-950">
+      {action && <Button variant="primary" onClick={advance}>{action}</Button>}
       {phase === "declared" && <Button variant="primary" onClick={advance}>Check retaliation</Button>}
       {phase === "retaliation" && <Button variant="primary" onClick={advance}>Resolve damage</Button>}
       {phase === "end" && <div className="flex flex-wrap gap-2">
@@ -389,7 +382,27 @@ export default function Practice() {
         <Button onClick={() => dispatch({ type: "retryCombat" })}>Replay combat</Button>
       </div>}
       {phase === "opponent" && <Button variant="primary" onClick={advance}>Start my turn</Button>}
-      <div className="rounded-2xl border border-ctp-teal/40 bg-gradient-to-br from-ctp-teal/15 via-ctp-mantle to-ctp-blue/10 p-2 sm:px-4">
+    </div>
+  </div>;
+
+  if (setup) {
+    return <div ref={mat} className="scroll-mt-20 space-y-3">
+      <Opening phase={phase} hand={hand}><div className="-mt-10">{instructions}</div></Opening>
+    </div>;
+  }
+
+  return <div ref={opponent} className="scroll-mt-20 space-y-2">
+    {!combat.active && <Opponent phase={phase} opponentBanishment={opponentBanishment} target={target} />}
+    <div ref={mat} className="scroll-mt-20 space-y-3">
+      {!guideByHand && !combat.active && <div className="relative -mb-9">{instructions}</div>}
+      {phase === "songs" && <div className="pt-10"><SongDeck choose={() => dispatch({ type: "chooseChromatic" })} /></div>}
+      {phase === "chromatic" && <div className="pt-10 flex flex-wrap gap-2">
+        <Button variant="primary" onClick={() => dispatch({ type: "payAria" })}>Remove 2 aria counters</Button>
+        <Button onClick={() => dispatch({ type: "undo" })}>Back to Songs</Button>
+      </div>}
+      {combat.active && <Combat phase={phase} target={target} choose={id => dispatch({ type: "attack", target: id })} />}
+      {combat.active && <div className="-mb-9">{instructions}</div>}
+      <div className="rounded-2xl border border-ctp-teal/40 bg-gradient-to-br from-ctp-teal/15 via-ctp-mantle to-ctp-blue/10 p-2 pt-10 sm:px-4">
         <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-start gap-x-1 gap-y-2 text-center text-xs font-semibold sm:grid-cols-[7rem_minmax(0,1fr)_7rem] sm:gap-x-4">
           {champion !== wind && <div className="col-start-1 row-start-1">
             <div className="mx-auto mb-1 w-12 sm:w-14">
@@ -457,7 +470,7 @@ export default function Practice() {
             {song.faceUp && <Details card={examples.action} />}
           </div>
         </div>
-        <div className="mt-2 flex min-h-24 items-center gap-3 rounded-xl border border-dashed border-ctp-teal/50 bg-ctp-base/50 p-2">
+        <div className="mt-2 mb-6 flex min-h-24 items-center gap-3 rounded-xl border border-dashed border-ctp-teal/50 bg-ctp-base/50 p-2">
           <h3 className="text-sm font-semibold">Memory · {memory.length}</h3>
           <div className="flex flex-1 gap-2">
             {memory.map((id, index) => <div data-memory key={id} className="w-full max-w-14">
@@ -466,7 +479,7 @@ export default function Practice() {
           </div>
         </div>
       </div>
-      {guideByHand && instructions}
+      {guideByHand && <div className="-mt-6">{instructions}</div>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Your hand · {hand.length}</h3>
         <div className="flex flex-wrap gap-2">
@@ -489,7 +502,7 @@ export default function Practice() {
           const verb = cost ? "Reserve" : "Play";
           return <div key={id} data-hand-card={id} className="w-[calc(25%-6px)] max-w-28">
             {selectable ? <Button size="sm" aria-label={`${verb} ${card.name}`} onClick={event => select(id, event.currentTarget)}
-              className="block w-full border-ctp-blue bg-ctp-blue/10 !p-0 text-ctp-blue">
+              className="block w-full ring-2 ring-ctp-yellow border-ctp-blue bg-ctp-blue/10 !p-0 text-ctp-blue">
               <Face card={card} /><span className="block py-1">{verb}</span>
             </Button> : <Face card={card} />}
             <Details card={card} />
