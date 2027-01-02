@@ -1,3 +1,4 @@
+import { finishBoard, isFinish, type FinishStep, type Plan } from "./finish";
 import { examples } from "./cards";
 
 const breezy = { name: "Breezy Consonance", slug: "breezy-consonance", printing: "/cards/images/zS09QNdnwc.jpg" };
@@ -14,7 +15,8 @@ export const cards = {
   // Opening Refrain draws its second copy into memory. Turn three draws the Harmony.
   draw: examples.action,
   harmony: breezy,
-  encoreDraw: examples.ally,
+  encoreDraw: { name: "Enjoining Melody", slug: "enjoining-melody", printing: "/cards/images/vthNbb0pmq.jpg" },
+  lastBreeze: breezy,
 };
 export type CardId = keyof typeof cards;
 const openingHand: CardId[] = ["fan", "prelate", "finale", "discharge", "charm", "openingHarmony", "vestal"];
@@ -46,27 +48,31 @@ const thirdTurn = ["counterattack", "counterHit", "defenderDraw", ...droidPaymen
 export function isThirdTurn(phase: Phase) {
   return thirdTurn.some(step => step === phase);
 }
-type Phase = keyof typeof secondTurn | "roll" | "order" | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "boostPay" | typeof firstCombat[number] | "level" |
+type Phase = FinishStep | keyof typeof secondTurn | "roll" | "order" | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "boostPay" | typeof firstCombat[number] | "level" |
   "casellaReveal" | "casellaPaid" | "casellaEntered" | "casellaAria" | "casellaRecollected" |
   "play" | "reserve" | "resolve" | "sing" | "songs" | "chromatic" | "premiere" | "protect" | typeof combatPhases[number] | typeof thirdTurn[number];
 export interface Turn {
   phase: Phase;
   hand: CardId[];
   memory: CardId[];
-  aria: 0 | 2;
+  aria: 0 | 2 | 3;
+  attempt?: Plan;
   banished?: CardId;
   opponentBanishment?: number;
   opening?: { boosted: boolean; target?: AttackTarget };
   target?: AttackTarget;
 }
 export const start: Turn = { phase: "roll", hand: [], memory: [], aria: 0 };
-type Move = { type: "attack"; target: AttackTarget } | { type: "retryCombat" } | { type: "chooseChromatic" | "payAria" } | { type: "select"; id: CardId } | { type: "undo" | "advance" | "restart" } | { type: "level"; index: number };
+type Move = { type: "plan"; damage: Plan } | { type: "attack"; target: AttackTarget } | { type: "retryCombat" } | { type: "chooseChromatic" | "payAria" } | { type: "select"; id: CardId } | { type: "undo" | "advance" | "restart" } | { type: "level"; index: number };
 
 export function reserveCost(phase: Phase) {
+  if (phase === "payMelody") return 1;
+  if (phase === "payHarmony") return 2;
   return phase === "allyPay" ? 3 : ["boostPay", "reserve", "responsePay", "harmonyPay"].includes(phase) ? 2 : 0;
 }
 
-export function paidCount(phase: Phase, memory: CardId[]) {
+export function paidCount(phase: Phase, memory: CardId[], plan?: Plan) {
+  if (phase === "payHarmony") return memory.length - Number(plan === 12);
   return memory.length - (["boostPay", "harmonyPay"].includes(phase) ? 3 : 0);
 }
 
@@ -77,6 +83,9 @@ export function suggestedReserves(phase: Phase, hand: CardId[], count: number) {
 }
 
 export function selectableCard(phase: Phase, id: CardId, count: number) {
+  if (phase === "lastMelody") return id === "encoreDraw";
+  if (phase === "lastHarmony") return id === "lastBreeze";
+  if (phase === "payMelody" && id === "lastBreeze") return false;
   if (phase === "pass") return id === "openingHarmony";
   if (phase === "ally") return id === "fan";
   if (phase === "play") return id === "melody";
@@ -89,6 +98,12 @@ export function play(turn: Turn, move: Move): Turn {
   const { phase, hand, memory } = turn;
   const cost = reserveCost(phase);
   if (move.type === "restart") return start;
+  if (move.type === "plan") {
+    if (phase !== "findLethal") return turn;
+    const plan = finalState(turn).plan;
+    if (move.damage !== plan) return { ...turn, attempt: move.damage };
+    return { ...turn, attempt: plan, phase: plan === 3 ? "plainReady" : plan === 7 ? "lastHarmony" : "lastMelody" };
+  }
   if (move.type === "attack") {
     if (phase === "pass" || phase === "boosted") {
       return { ...turn, phase: "openingDeclared", opening: { boosted: phase === "boosted", target: move.target } };
@@ -115,21 +130,25 @@ export function play(turn: Turn, move: Move): Turn {
     return { ...turn, phase: "casellaPaid", banished: memory[move.index], memory: memory.filter((_, i) => i !== move.index) };
   }
   if (move.type === "select") {
-    if (!hand.includes(move.id) || !selectableCard(phase, move.id, paidCount(phase, memory))) return turn;
+    if (!hand.includes(move.id) || !selectableCard(phase, move.id, paidCount(phase, memory, turn.attempt))) return turn;
     const remaining = hand.filter(id => id !== move.id);
+    if (phase === "lastMelody") return { ...turn, phase: "payMelody", hand: remaining };
+    if (phase === "lastHarmony") return { ...turn, phase: "payHarmony", hand: remaining };
     if (phase === "ally" && move.id === "fan") return { ...turn, phase: "allyPay", hand: remaining };
     if (phase === "play" && move.id === "melody") return { ...turn, phase: "reserve", hand: remaining };
     if (phase === "pass") return { ...turn, phase: "boostPay", hand: remaining };
     if (phase === "response") return { ...turn, phase: "responsePay", hand: remaining };
     if (phase === "harmony") return { ...turn, phase: "harmonyPay", hand: remaining };
-    if (paidCount(phase, memory) < cost) return { ...turn, hand: remaining, memory: [...memory, move.id] };
+    if (paidCount(phase, memory, turn.attempt) < cost) return { ...turn, hand: remaining, memory: [...memory, move.id] };
     return turn;
   }
   if (move.type === "undo") {
     if (phase === "chromatic") return { ...turn, phase: "songs" };
     if (!cost) return turn;
     const ally = phase === "allyPay";
-    const id = paidCount(phase, memory) ? memory.at(-1) : undefined;
+    const id = paidCount(phase, memory, turn.attempt) ? memory.at(-1) : undefined;
+    if (!id && phase === "payMelody") return { ...turn, phase: "lastMelody", hand: [...hand, "encoreDraw"] };
+    if (!id && phase === "payHarmony") return { ...turn, phase: "lastHarmony", hand: [...hand, "lastBreeze"] };
     if (!id && phase === "boostPay") return { ...turn, phase: "pass", hand: [...hand, "openingHarmony"] };
     if (!id && phase === "responsePay") return { ...turn, phase: "response", hand: [...hand, "draw"] };
     if (!id && phase === "harmonyPay") return { ...turn, phase: "harmony", hand: [...hand, "harmony"] };
@@ -148,7 +167,7 @@ export function play(turn: Turn, move: Move): Turn {
     case "reserveThree": return { ...turn, phase: "entered" };
     case "entered": return { ...turn, phase: "ally", hand: [...hand, "refutation"] };
     case "allyPay": return memory.length === cost ? { ...turn, phase: "pass" } : turn;
-    case "boostPay": return paidCount(phase, memory) === cost ? { ...turn, phase: "boosted", opening: { boosted: true } } : turn;
+    case "boostPay": return paidCount(phase, memory, turn.attempt) === cost ? { ...turn, phase: "boosted", opening: { boosted: true } } : turn;
     case "openingDeclared": return { ...turn, phase: "openingDefense" };
     case "openingDefense": return { ...turn, phase: "openingDamage" };
     case "openingDamage":
@@ -186,19 +205,46 @@ export function play(turn: Turn, move: Move): Turn {
     case "responsePay": return memory.length === 2 ? { ...turn, phase: "fastResolve" } : turn;
     case "fastResolve": return { ...turn, phase: "trade", memory: [...memory, "encoreDraw"] };
     case "trade": return { ...turn, phase: "harmony" };
-    case "harmonyPay": return paidCount(phase, memory) === cost ? { ...turn, phase: "awake" } : turn;
+    case "harmonyPay": return paidCount(phase, memory, turn.attempt) === cost ? { ...turn, phase: "awake" } : turn;
     case "awake": return { ...turn, phase: "secondAttack" };
     case "secondAttack": return { ...turn, phase: "done" };
+    case "done": return { ...turn, phase: "botWake" };
+    case "botWake": return { ...turn, phase: "botRecollect" };
+    case "botRecollect": return { ...turn, phase: "botDraw" };
+    case "botDraw": return { ...turn, phase: finalState(turn).hasAlly ? "link" : "armaton" };
+    case "armaton": return { ...turn, phase: "armatonOne" };
+    case "armatonOne": return { ...turn, phase: "armatonTwo" };
+    case "armatonTwo": return { ...turn, phase: "link" };
+    case "link": return { ...turn, phase: "linkPaid" };
+    case "linkPaid": return { ...turn, phase: "linked" };
+    case "linked": return { ...turn, phase: "botSwing" };
+    case "botSwing": return { ...turn, phase: "botHit" };
+    case "botHit": return { ...turn, phase: "lastWake" };
+    case "lastWake": return { ...turn, phase: "lastRecollect", hand: [...hand, ...memory], memory: [] };
+    case "lastRecollect": return { ...turn, phase: "findLethal", hand: [...hand, "lastBreeze"] };
+    case "payMelody": return memory.length === 1 ? { ...turn, phase: "melodyReady", aria: 3 } : turn;
+    case "melodyReady": return { ...turn, phase: turn.attempt === 12 ? "melodySwing" : "winningSwing" };
+    case "melodySwing": return { ...turn, phase: "lastHarmony" };
+    case "payHarmony": return paidCount(phase, memory, turn.attempt) === cost ? { ...turn, phase: "boostReady" } : turn;
+    case "boostReady":
+    case "plainReady": return { ...turn, phase: "winningSwing" };
+    case "winningSwing": return { ...turn, phase: "victory" };
     default: return turn;
   }
 }
 
 export function songBoard(phase: Phase) {
-  const faceUp = ["premiere", "protect", ...combatPhases, ...thirdTurn].includes(phase);
+  const faceUp = isFinish(phase) || ["premiere", "protect", ...combatPhases, ...thirdTurn].includes(phase);
   const buff = faceUp && phase !== "premiere";
   const melody = ["resolve", "sing", "songs", "chromatic", "premiere", "protect", ...combatPhases, "fastResolve", "trade", "harmony", "harmonyPay", "awake", "secondAttack", "done"].includes(phase);
   const bonus = phase === "awake" || phase === "secondAttack" ? 2 : 0;
   return { faceUp, buff, power: 2 + (melody ? 2 : 0) + (buff ? 1 : 0) + bonus };
+}
+
+export function finalState(turn: Pick<Turn, "phase" | "target" | "opening">) {
+  if (!isFinish(turn.phase)) throw new Error("Expected turn four");
+  const previous = earlierCombat("done", turn.target, turn.opening);
+  return finishBoard(turn.phase, previous.championDamage, !previous.defeated);
 }
 
 // Both attacks resolve in one damage step. In this lesson the awake
@@ -207,7 +253,17 @@ function openingKill(opening: Turn["opening"]) {
   return !!opening?.boosted && opening.target === "retainer";
 }
 
-export function combatBoard(phase: Phase, target?: AttackTarget, opening?: Turn["opening"]) {
+export function combatBoard(phase: Phase, target?: AttackTarget, opening?: Turn["opening"]): ReturnType<typeof earlierCombat> {
+  if (isFinish(phase)) {
+    const previous = earlierCombat("done", target, opening);
+    const board = finalState({ phase, target, opening });
+    return { ...previous, fanDamage: 0, fanRested: board.fanRested, championDamage: board.damage,
+      casellaDamage: previous.casellaDamage + (board.botHit ? 5 : 0) };
+  }
+  return earlierCombat(phase, target, opening);
+}
+
+function earlierCombat(phase: Phase, target?: AttackTarget, opening?: Turn["opening"]) {
   const early = firstCombat.some(step => step === phase);
   const earlyPower = opening?.boosted ? 6 : 2;
   const openingDealt = !early || phase === "openingDamage";
@@ -236,6 +292,10 @@ export function combatBoard(phase: Phase, target?: AttackTarget, opening?: Turn[
 
 export function opponentBoard(phase: Phase, target?: AttackTarget, opening?: Turn["opening"]) {
   const combat = combatBoard(phase, target, opening);
+  if (isFinish(phase)) {
+    const board = finalState({ phase, target, opening });
+    return { hand: board.hand, memory: board.memory, leveled: true, damage: board.damage, retainer: !combat.defeated, droid: false, onStack: board.announcing };
+  }
   if (isSecondTurn(phase)) {
     return { ...secondTurn[phase], retainer: !combat.cleared, droid: false, onStack: false, damage: combat.championDamage };
   }

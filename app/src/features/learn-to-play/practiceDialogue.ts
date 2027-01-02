@@ -1,8 +1,10 @@
+import { finishGuide, isFinish, type FinishStep } from "./finish";
+import { finalState } from "./practiceTurn";
 import type { Turn } from "./practiceTurn";
 
-type Line = [title: string, speaker: "Casella" | "Beatrice", message: string];
+type Line = [title: string, speaker: "Casella" | "Beatrice", message: string, action?: string];
 
-const guide: Record<Turn["phase"], Line> = {
+const guide: Record<Exclude<Turn["phase"], FinishStep>, Line> = {
   roll: ["Roll for first turn", "Casella", "Practice decks have preset draws. High roll goes first. I’ve set up this practice roll so we can go second."],
   order: ["Beatrice goes first", "Beatrice", "I rolled a five to your three. I’ll start. Let’s reveal our Spirits together."],
   spirits: ["Both Spirits enter", "Casella", "Our Spirits are here! Their On Enter abilities give us seven cards each."],
@@ -68,6 +70,11 @@ const guide: Record<Turn["phase"], Line> = {
 };
 
 export function practiceLine(phase: Turn["phase"], target?: Turn["target"], opening?: Turn["opening"], hasHarmony = true): Line {
+  if (isFinish(phase)) {
+    const board = finalState({ phase, target, opening });
+    const [title, hint, action] = finishGuide(phase, board);
+    return [title, board.botTurn ? "Beatrice" : "Casella", hint, action];
+  }
   if (!hasHarmony && phase === "allyPay") return ["Pay 3 reserve", "Casella", "Breezy Consonance is in memory. Undo to keep it, or finish paying and attack for 2."];
   if (!hasHarmony && phase === "pass") return ["Gusty Fan enters", "Casella", "We went second, so we can attack now for 2 power or pass."];
   if (opening?.boosted && phase === "casellaRecollected") return ["Five cards in hand", "Casella", "Four cards came back from memory. Draw one for turn."];
