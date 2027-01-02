@@ -1,8 +1,8 @@
-import { binderItemsMatch, matchedOffers, type EventContext, type TradeLine, effectiveBinderItems, type BinderItem, type CollectionCardTracking, type CollectionEntry,
+import { eventDayOpen, binderItemsMatch, matchedOffers, type EventContext, type TradeLine, effectiveBinderItems, type BinderItem, type CollectionCardTracking, type CollectionEntry,
   type EventBinderSelection, type EventCard, type EventDirectory, type EventTrader, type PublicTradeEvent } from "@gatcg/shared";
 import type { AuthUser, Env } from "./auth";
 import { ApiError, badRequest } from "./errors";
-import { eventItems } from "./eventBinders";
+import { eventItems, getEventBinder } from "./eventBinders";
 import { mapItem } from "./trading";
 
 const missing = () => new ApiError("Event or binder unavailable", 404, "event_unavailable");
@@ -24,13 +24,16 @@ const visible = `WITH visible AS (
 
 const events = `${visible}
   SELECT e.id, e.slug, e.name, e.season, e.month, e.city, e.region, e.timezone,
-    e.starts_at startsAt, e.ends_at endsAt,
+    e.verified_omnidex_id verifiedOmnidexId, e.starts_at startsAt, e.ends_at endsAt,
     (SELECT COUNT(*) FROM visible v WHERE v.event_id=e.id) binderCount
   FROM trade_event_catalog e WHERE e.publication_state='published' AND (?1 IS NULL OR e.slug=?1)
   ORDER BY e.season,e.month,e.name,e.id`;
 
+const hasBinder = "SELECT 1 FROM event_binders b JOIN trade_event_catalog e ON b.event_id=e.id WHERE e.slug=? AND b.user_id=?";
+
 export async function publicEvents(env: Env, viewer: AuthUser | null) {
-  return (await env.ACCOUNT_DB.prepare(events).bind(null, viewer?.id ?? null).all<PublicTradeEvent>()).results;
+  const { results } = await env.ACCOUNT_DB.prepare(events).bind(null, viewer?.id ?? null).all<PublicTradeEvent>();
+  return results.map(event => ({ ...event, dayActive: eventDayOpen(event) }));
 }
 
 // Opposite list kinds are necessary for a match. Keep all shared-card listings
@@ -75,9 +78,26 @@ export async function eventDirectory(env: Env, viewer: AuthUser | null, slug: st
   if (query.length > 120 || (kind !== null && kind !== "available" && kind !== "wanted")
       || !Number.isSafeInteger(page) || page < 1) throw badRequest("Invalid directory filters");
 
+  if (!id && params.get("day") === "1") {
+    // A personal day view does not need to load other traders’ cards or matches.
+    const db = env.ACCOUNT_DB;
+    const [catalog, mine] = await db.batch<PublicTradeEvent>([
+      db.prepare(events).bind(slug, viewer?.id ?? null),
+      db.prepare(hasBinder).bind(slug, viewer?.id ?? null),
+    ]);
+    const event = catalog.results[0];
+    if (!event) throw missing();
+    const binder = viewer && mine.results.length && eventDayOpen(event) ? await getEventBinder(env, viewer, event.id) : null;
+    event.dayActive = eventDayOpen(event);
+    return { event, traders: [], total: 0, pages: 1, page: 1,
+      viewer: !viewer ? "visitor" : mine.results.length ? "edit" : "create",
+      dayBinder: binder && event.dayActive ? { visibility: binder.visibility, items: binder.items.map(publicCard) } : undefined };
+  }
+
   const matching = !id && !!viewer && params.get("matches") === "1";
   const paged = !matching && !id && !query && !kind;
   const { event, mine, owners, itemsFor } = await load(env, viewer?.id ?? null, slug, id, paged, page, matching);
+  event.dayActive = eventDayOpen(event);
   const self = matching && owners.results.find(row => row.user_id === viewer!.id);
   const own = self ? itemsFor(self.user_id) : [];
   // Rank by existence, not quantities. Every feasible edge belongs to a
@@ -166,7 +186,7 @@ async function load(env: Env, viewerId: string | null, slug: string, id: string 
   // before matching and pagination so a reserved card cannot produce a hit.
   const [catalog, mine, owners, rows] = await db.batch<Record<string, unknown>>([
     db.prepare(events).bind(slug, viewerId),
-    db.prepare("SELECT 1 FROM event_binders b JOIN trade_event_catalog e ON b.event_id=e.id WHERE e.slug=? AND b.user_id=?")
+    db.prepare(hasBinder)
       .bind(slug, viewerId),
     scope(" SELECT id,user_id,title,display_name,updated_at FROM scoped ORDER BY id"),
     // Bound each JSON chunk by rowid range. Keep large tracking records separate.
@@ -266,7 +286,7 @@ export async function eventPartner(env: Env, sender: string, context: EventConte
   const conflict = () => new ApiError("Event match changed. Review quantities or refresh matches.", 409, "match_changed");
   if (env.EVENT_BINDERS_ENABLED !== "true" || typeof context.slug !== "string" ||
       typeof context.recipientBinder !== "string" || !context.recipientBinder) throw conflict();
-  const { owners, itemsFor } = await load(env, sender, context.slug, context.recipientBinder, false, 1, true);
+  const { event, owners, itemsFor } = await load(env, sender, context.slug, context.recipientBinder, false, 1, true);
   const me = owners.results.find(row => row.user_id === sender && row.id === context.senderBinder);
   const partner = owners.results.find(row => row.user_id !== sender && row.id === context.recipientBinder);
   if (!me || !partner || (expected && partner.user_id !== expected)) throw conflict();
@@ -280,7 +300,7 @@ export async function eventPartner(env: Env, sender: string, context: EventConte
     return { direction: giving.has(binderItemId) ? "sender_gives" : "recipient_gives",
       binderItemId, quantity, cardUuid, cardName, editionUuid, finish, setPrefix, collectorNumber };
   });
-  return { id: String(partner.user_id), lines: snapshot };
+  return { id: String(partner.user_id), slug: event.slug, lines: snapshot };
 }
 
 export async function requireMeetingPartner(env: Env, user: AuthUser, slug: string, binderId: string) {

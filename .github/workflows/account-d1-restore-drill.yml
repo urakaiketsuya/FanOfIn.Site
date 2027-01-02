@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       rehearse_trade_binder:
-        description: Verify a pre-pilot backup and rehearse the three binder migrations on the disposable copy
+        description: Verify a pre-pilot backup and rehearse the binder migrations on the disposable copy
         type: boolean
         default: false
       release_tag:

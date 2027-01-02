@@ -56,6 +56,7 @@ export interface TradeRevision {
 
 export interface Trade {
   event?: EventContext;
+  meetingNotes?: { mine: string; partner?: string; editable: boolean };
   id: string;
   status: TradeStatus;
   sender: { displayName: string; profileSlug: string };
@@ -75,6 +76,7 @@ export interface TradeEventSummary {
   region: string;
   city: string | null;
   month: number;
+  verifiedOmnidexId?: number | null;
   startsAt: string | null;
   endsAt: string | null;
   timezone: string | null;
@@ -106,6 +108,7 @@ export interface OwnerEventBinder {
 }
 
 export type PublicTradeEvent = Omit<TradeEventSummary, "publicationState" | "binderVisibility"> & {
+  dayActive?: boolean;
   binderCount: number;
 };
 
@@ -125,6 +128,7 @@ export interface EventTrader {
 
 export interface EventDirectory {
   canRecordMeeting?: boolean;
+  dayBinder?: { visibility: EventBinderVisibility; items: EventCard[] };
   matching?: { binderId: string | null };
   event: PublicTradeEvent;
   traders: EventTrader[];

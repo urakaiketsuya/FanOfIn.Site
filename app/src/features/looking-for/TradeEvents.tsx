@@ -3,7 +3,7 @@ import PrivateOutcomeSheet from "./PrivateOutcomeSheet";
 import OfferComposer from "./OfferComposer";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
-import { finishLabel, type Card, type EventCard, type EventDirectory, type EventTrader, type PublicTradeEvent } from "@gatcg/shared";
+import { eventDayOpen, finishLabel, type Card, type EventCard, type EventDirectory, type EventTrader, type PublicTradeEvent } from "@gatcg/shared";
 import PageLayout from "../../components/layout/PageLayout";
 import PageHeader from "../../components/ui/PageHeader";
 import Panel from "../../components/ui/Panel";
@@ -17,6 +17,7 @@ import { useCardCatalog } from "../cards/useCardCatalog";
 const link = "inline-flex min-h-12 min-w-12 items-center text-sm font-semibold text-ctp-blue underline";
 const field = "mt-1 block min-h-12 w-full min-w-0 rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-base";
 const pathFor = (event: PublicTradeEvent) => "/trade/events/" + encodeURIComponent(event.slug);
+const offersPath = (slug: string) => "/looking-for?offers=" + encodeURIComponent(slug);
 const countText = (n: number) => n === 1 ? "1 binder" : `${n} binders`;
 function whenWhere(event: PublicTradeEvent) {
   const date = new Date(event.season, event.month - 1);
@@ -91,8 +92,20 @@ function DirectoryPage({ slug, binderId, query }: { slug?: string; binderId?: st
     };
   }, [slug, binderId, query, attempt]);
 
+  // Expire an open page at the exact boundary, even between directory refreshes.
+  useEffect(() => {
+    if (!result) return;
+    const events = "events" in result ? result.events : [result.event];
+    const now = Date.now();
+    const next = Math.min(...events.flatMap(e => [Date.parse(e.startsAt ?? ""), Date.parse(e.endsAt ?? "")])
+      .filter(time => time > now && time - now < 2147483647));
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => { setResult(undefined); setAttempt(n => n + 1); }, next - now);
+    return () => clearTimeout(timer);
+  }, [result]);
+
   return <PageLayout width="wide" className="[overflow-wrap:anywhere]">
-    {sent && <p role="status">Offer sent. <Link className={link} to="/looking-for">My binder</Link></p>}
+    {sent && slug && <p role="status">Offer sent. <Link className={link} to={offersPath(slug)}>My event offers</Link></p>}
     {draft && <OfferComposer prefill title={draft.event.name + " · " + draft.trader.displayName}
       cards={catalog} items={draft.trader.match!} dismiss={() => setDraft(undefined)}
       send={async (lines, message) => {
@@ -108,6 +121,7 @@ function DirectoryPage({ slug, binderId, query }: { slug?: string; binderId?: st
         {result.events.map(event => <Panel key={event.id}>
           <p className="text-sm text-ctp-subtext1">{whenWhere(event)}</p>
           <Link className={link + " max-w-full text-xl"} to={pathFor(event)}>{event.name}</Link>
+          {event.dayActive && eventDayOpen(event) && <Link className={link} to={pathFor(event) + "?day=1"}>Event day</Link>}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>{countText(event.binderCount)}</span><CopyLink path={pathFor(event)} />
           </div>
@@ -156,6 +170,8 @@ function Directory({ data, detail, offer }: { offer: (trader: EventTrader, binde
     if (nextPage > 1) next.set("page", String(nextPage));
     setParams(next);
   }
+  const dayOpen = event.dayActive && eventDayOpen(event);
+  const day = !detail && params.get("day") === "1";
   if (detail) {
     const trader = traders[0];
     const pair = trader.available === 1 && trader.wanted === 1;
@@ -182,16 +198,21 @@ function Directory({ data, detail, offer }: { offer: (trader: EventTrader, binde
     <Link className={link} to="/trade/events">All trade events</Link>
     <PageHeader title={event.name} description={`${whenWhere(event)} · ${countText(event.binderCount)}`}
       actions={<>
-        <Link className="rounded-lg bg-ctp-blue px-3 text-sm font-semibold text-ctp-base"
+        <Link className="inline-flex min-h-12 items-center rounded-lg bg-ctp-blue px-3 text-sm font-semibold text-ctp-base"
           to={viewer === "visitor" ? "/account" : "/looking-for?event=" + encodeURIComponent(event.slug)}>
           {viewer === "visitor" ? "Sign in to trade" : viewer === "edit" ? "Edit my binder" : "Create my binder"}
         </Link>
         <CopyLink path={path} />
       </>} />
-    {viewer === "edit" && <Link className={link + " mb-3"} to={data.matching ? path : path + "?matches=1"}>
-      {data.matching ? "All event binders" : "My event matches"}
-    </Link>}
-    {!event.binderCount ? <EmptyState title="Be the first to publish a binder" description={`Choose cards to bring to ${event.name}.`} /> : <>
+    <nav aria-label="Event trading" className="mb-3 flex flex-wrap gap-x-5">
+      {(day || data.matching) && <Link className={link} to={path}>All event binders</Link>}
+      {!day && dayOpen && <Link className={link} to={path + "?day=1"}>Event day</Link>}
+      {viewer === "edit" && !data.matching && <Link className={link} to={path + "?matches=1"}>My event matches</Link>}
+      {viewer !== "visitor" && <Link className={link} to={offersPath(event.slug)}>My event offers</Link>}
+    </nav>
+    {day && (dayOpen ? <DayBinder data={data} cards={cards} /> : <EmptyState title="Event day is closed" />)}
+    {!day && !event.binderCount && <EmptyState title="Be the first to publish a binder" description={`Choose cards to bring to ${event.name}.`} />}
+    {!day && event.binderCount > 0 && <>
       {!data.matching && <><form role="search" className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
         onSubmit={e => { e.preventDefault(); filter(kind, search); }}>
         <label className="col-span-2 min-w-0 text-sm sm:col-span-1">Card or trader
@@ -235,4 +256,22 @@ function Directory({ data, detail, offer }: { offer: (trader: EventTrader, binde
       </nav>}
     </>}
   </>;
+}
+
+function DayBinder({ data, cards }: { data: EventDirectory; cards: Map<string, Card> }) {
+  const { dayBinder, viewer } = data;
+  return <section>
+    <h2 className="mb-3 text-xl font-bold">Event day</h2>
+    {!dayBinder ? <EmptyState title={viewer === "visitor" ? "Sign in to see your event cards" : "Create a binder for this event"} /> : <>
+      <p className="mb-3 text-sm capitalize">{dayBinder.visibility} binder</p>
+      {!dayBinder.items.length && <EmptyState title="No event cards available" />}
+      {(["available", "wanted"] as const).map(kind => {
+        const items = dayBinder.items.filter(item => item.kind === kind);
+        return items.length > 0 && <section className="mb-6" key={kind}>
+          <h3 className="mb-3 text-lg font-semibold">{kind === "available" ? "I have" : "I want"} ({items.length})</h3>
+          <EventCards cards={cards} items={items} detail />
+        </section>;
+      })}
+    </>}
+  </section>;
 }

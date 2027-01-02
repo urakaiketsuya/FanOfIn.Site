@@ -30,7 +30,7 @@ export default function EventIdentityHeader({ event, players, decklists, teams, 
           {storeLink ? <Link to={`/stores/${event.host.id}`} className="inline-flex min-h-12 items-center break-words text-ctp-blue underline">{event.host.name}</Link> : <span>{event.host.name}</span>}
           {event.setting === "online" ? <span>Online</span> : formatCountry(event.host.addressCountryCode) && <Link className="inline-flex min-h-12 items-center text-ctp-blue underline" to={`/regions?group=country&region=${event.host.addressCountryCode}`}>{formatCountry(event.host.addressCountryCode)}</Link>}
         </div>
-        <TradeEventsLink name={event.name} date={date} />
+        <TradeEventsLink omnidexId={event.id} />
         {event.season && <p className="mt-1 text-xs text-ctp-subtext0">{event.season.name}</p>}
       </div>
       <div className="min-w-0 rounded-xl border border-ctp-surface1 bg-ctp-base/60 px-3 py-2 sm:p-4">

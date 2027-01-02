@@ -15,7 +15,12 @@ const verify = db => checks.flatMap(sql => db.prepare(sql).all()).every(row => r
 
 test('current migration schema passes all recovery checks', () => {
   const db = fixture();
-  try { assert.equal(verify(db), true); assert.match(checks.join('\n'), /wishlist_priority/); } finally { db.close(); }
+  try {
+    assert.equal(verify(db), true);
+    for (const column of ['wishlist_priority', 'verified_omnidex_id', 'sender_meeting_note', 'recipient_meeting_note']) {
+      assert.ok(checks.some(query => query.includes(column)));
+    }
+  } finally { db.close(); }
 });
 for (const table of ['profile_showcases', 'collection_progress_goals', 'merchandise_collections', 'trade_card_reservations']) {
   test(`missing ${table} fails recovery`, () => {
@@ -61,7 +66,7 @@ test('retention protects fresh releases targeting old commits and fails closed w
 test('pre-pilot recovery retains unrelated migrations with the same numbers', () => {
   const db = new DatabaseSync(':memory:');
   const directory = new URL('../../account-worker/migrations/', import.meta.url);
-  const pending = ['0045_event_binders.sql', '0046_trade_event_context.sql', '0047_binder_shortcuts.sql'];
+  const pending = ['0045_event_binders.sql', '0046_trade_event_context.sql', '0047_binder_shortcuts.sql', '0050_event_coordination.sql'];
   const apply = file => db.exec(readFileSync(new URL(file, directory), 'utf8'));
   try {
     readdirSync(directory).filter(f => f.endsWith('.sql') && !pending.includes(f)).sort().forEach(apply);

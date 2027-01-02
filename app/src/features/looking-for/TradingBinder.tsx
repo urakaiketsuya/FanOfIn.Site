@@ -10,7 +10,9 @@ import { useBrowseState } from "../../lib/useBrowseState";
 import CardQueryInput from "../../components/CardQueryInput";
 import { searchCardPool } from "../cards/filters";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import MeetingNotes from "./MeetingNotes";
+import { filterOffers, GENERAL_OFFERS } from "./eventTrading";
+import { Link, useSearchParams } from "react-router-dom";
 import { WISHLIST_PRIORITIES, type WishlistPriority, collectionEntryKey, effectiveBinderItems, finishLabel, binderItemsMatch } from "@gatcg/shared";
 import CardArtTile from "../../components/CardArtTile";
 import BinderSettingsSheet from "./BinderSettingsSheet";
@@ -93,6 +95,7 @@ function TradeCard({ trade, me, refresh, cards }: { cards: Card[]; trade: Trade;
   return <Panel padding="sm"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">Trade with <Link to={`/users/${partner.profileSlug}`} className="text-ctp-blue hover:underline">{partner.displayName}</Link></p><p className="mt-1 text-xs uppercase tracking-wide text-ctp-yellow">{trade.status.replaceAll("_", " ")}</p></div><span className="text-xs text-ctp-subtext0">{new Date(trade.updatedAt).toLocaleDateString()}</span></div>
     {trade.event && <Link className="inline-flex min-h-12 items-center text-ctp-blue underline" to={"/trade/events/" + trade.event.slug}>{trade.event.slug}</Link>}
     <div className="mt-3 grid gap-2 sm:grid-cols-2">{(["sender_gives", "recipient_gives"] as const).map((direction) => <div key={direction} className="rounded-lg bg-ctp-surface0 p-3"><p className="text-xs font-semibold text-ctp-subtext1">{direction === "sender_gives" ? `${trade.sender.displayName} gives` : `${trade.recipient.displayName} gives`}</p>{trade.currentRevision.lines.filter((line) => line.direction === direction).map((line) => <div key={line.binderItemId} className="mt-2 flex items-center gap-2"><div className="w-16 shrink-0"><CardArtTile card={cards.find(card=>card.uuid===line.cardUuid)} name={line.cardName}/></div><p className="text-sm">{line.quantity}× {line.cardName} · {finishLabel(line.finish)}</p></div>)}</div>)}</div>
+    {trade.meetingNotes && <MeetingNotes id={trade.id} notes={trade.meetingNotes} partner={partner.displayName} refresh={refresh} />}
     <PrivateOutcomeSheet target={{ tradeId: trade.id }} />
     {trade.currentRevision.message && <p className="mt-3 text-sm text-ctp-subtext1">“{trade.currentRevision.message}”</p>}
     {counterOpen && <DialogSheet title="Counteroffer" onDismiss={() => setCounterOpen(false)} dirty={counterMessage !== trade.currentRevision.message || JSON.stringify(counterLines) !== JSON.stringify(trade.currentRevision.lines)} dismissible={!busy} footer={<>{notice && <p role="alert">{notice}</p>}<Button disabled={busy || !counterLines.some(line => line.quantity > 0) || counterLines.some(line => !Number.isInteger(line.quantity) || line.quantity < 0 || line.quantity > 999)} onClick={() => void counter()}>Send counteroffer</Button></>}>
@@ -169,7 +172,30 @@ function MyBinder() {
   const [loading, setLoading] = useState(true);
   const [tracking,setTracking]=useState<CollectionCardTracking[]>([]);
   const [settings, setSettings] = useState(EMPTY_SETTINGS), [items, setItems] = useState<BinderItem[]>([]), [collection, setCollection] = useState<CollectionEntry[]>([]);
-  const [matches, setMatches] = useState<PublicBinder[]>([]), [trades, setTrades] = useState<Trade[]>([]), [tab, setTab] = useState<"binder" | "matches" | "offers">("binder");
+  const [matches, setMatches] = useState<PublicBinder[]>([]), [trades, setTrades] = useState<Trade[]>([]);
+  const [params, setParams] = useSearchParams();
+  const [localTab, setLocalTab] = useState<"binder" | "matches">("binder");
+  const tab = params.has("offers") ? "offers" : localTab;
+  const scope = params.get("offers") ?? "";
+  const status = params.get("status") ?? "";
+  function showOffers(event = "", filter = "") {
+    const next = new URLSearchParams(params);
+    next.delete("event");
+    next.set("offers", event);
+    if (filter) next.set("status", filter);
+    else next.delete("status");
+    setParams(next, { preventScrollReset: true });
+  }
+  function setTab(value: "binder" | "matches" | "offers") {
+    if (value === "offers") return showOffers();
+    setLocalTab(value);
+    if (params.has("offers")) {
+      const next = new URLSearchParams(params);
+      next.delete("offers");
+      next.delete("status");
+      setParams(next, { preventScrollReset: true });
+    }
+  }
   const [editor, setEditor] = useState<BinderItem | "new" | null>(null);
   const [rarityControls, setRarityControls] = useState(DEFAULT_RARITY_CONTROLS);
   const [filter, setNameFilter] = useBrowseState('looking-for/TradingBinder.filter', ""), [setFilter, setSetFilter] = useBrowseState('looking-for/TradingBinder.setFilter', "");
@@ -231,6 +257,11 @@ function MyBinder() {
     const edition = card?.editions.find(candidate => candidate.uuid === item.editionUuid);
     return edition ? [edition.rarity] : [];
   }, rarityControls);
+  const events = new Set(trades.flatMap(t => t.event ? [t.event.slug] : []));
+  if (scope && scope !== GENERAL_OFFERS) events.add(scope);
+  const statuses = new Set<string>(trades.map(t => t.status));
+  if (status) statuses.add(status);
+  const offers = filterOffers(trades, scope, status);
   const ownAvailable = visibleItems.filter((item) => item.kind === "available" && item.quantity > item.reservedQuantity);
   const free = (item: BinderItem) => ({ ...item, quantity: item.quantity - item.reservedQuantity });
 
@@ -319,6 +350,28 @@ function MyBinder() {
           setNotice("Offer sent.");
           try { await refresh(); } catch { setNotice("Offer sent. Reload to see the latest changes."); }
         }} />}</TabPanel>
-    <TabPanel baseId="trading" tab="offers" active={tab} className="mt-5 space-y-4">{trades.map((trade) => <TradeCard cards={cards} key={trade.id} trade={trade} me={user} refresh={refresh} />)}{trades.length === 0 && <p className="rounded-xl border border-dashed border-ctp-surface1 p-8 text-center text-sm text-ctp-subtext1">No trade offers yet.</p>}</TabPanel>
+    <TabPanel baseId="trading" tab="offers" active={tab} className="mt-5 space-y-4">
+      <div className="grid gap-3 text-sm sm:grid-cols-2">
+        <label className="min-w-0">Trade event
+          <select className="mt-1 block min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-base"
+            aria-label="Trade event" value={scope} onChange={e => showOffers(e.target.value, status)}>
+            <option value="">All offers</option>
+            <option value={GENERAL_OFFERS}>General offers</option>
+            {[...events].map(slug => <option key={slug} value={slug}>{slug.replaceAll("-", " ")}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0">Trade status
+          <select className="mt-1 block min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 text-base"
+            aria-label="Trade status" value={status} onChange={e => showOffers(scope, e.target.value)}>
+            <option value="">All statuses</option>
+            {[...statuses].map(value => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
+          </select>
+        </label>
+      </div>
+      {offers.map(trade => <TradeCard cards={cards} key={trade.id} trade={trade} me={user} refresh={refresh} />)}
+      {!offers.length && <p role="status" className="rounded-xl border border-dashed border-ctp-surface1 p-8 text-center text-sm text-ctp-subtext1">
+        {scope || status ? "No offers match these filters." : "No trade offers yet."}
+      </p>}
+    </TabPanel>
   </section>;
 }

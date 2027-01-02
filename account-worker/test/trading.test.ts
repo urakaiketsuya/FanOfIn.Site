@@ -61,12 +61,14 @@ test("event rollout preserves a legacy trade and applies old-client receipts onc
     const snapshot = () => ["binder_items", "trade_revisions", "collection_entries", "trade_card_reservations"]
       .map(table => f.db.prepare("SELECT * FROM " + table).all());
     const before = snapshot();
-    for (const name of ["0045_event_binders", "0046_trade_event_context", "0047_binder_shortcuts"]) {
+    for (const name of ["0045_event_binders", "0046_trade_event_context", "0047_binder_shortcuts", "0050_event_coordination"]) {
       f.db.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), "utf8"));
     }
     assert.deepEqual(snapshot(), before);
     assert.equal(f.db.prepare("SELECT event_context FROM trades WHERE id='t'").get()!.event_context, null);
     assert.equal(f.count("event_binders"), 0);
+    assert.throws(() => f.db.exec("UPDATE trades SET sender_meeting_note='general'"), /CHECK/);
+    assert.equal(f.db.prepare("SELECT sender_meeting_note FROM trades WHERE id='t'").get()!.sender_meeting_note, null);
     await f.receive("a");
     await f.receive("b");
     await f.receive("b");
@@ -276,7 +278,25 @@ test("a rejected quantity can be corrected and retried without changing ownershi
 function migrateEventBinders(db: DatabaseSync) {
   db.exec(readFileSync(new URL("../migrations/0045_event_binders.sql", import.meta.url), "utf8"));
   db.exec(readFileSync(new URL("../migrations/0049_wishlist_priority.sql", import.meta.url), "utf8"));
+  db.exec(readFileSync(new URL("../migrations/0046_trade_event_context.sql", import.meta.url), "utf8"));
+  db.exec(readFileSync(new URL("../migrations/0050_event_coordination.sql", import.meta.url), "utf8"));
 }
+
+test("mapping conflicts roll back scheduling changes and deleting either participant removes notes", async () => {
+  const f = fixture();
+  try {
+    migrateEventBinders(f.db);
+    const db = f.env.ACCOUNT_DB;
+    const update = (id: string) => db.prepare("UPDATE trade_event_catalog SET verified_omnidex_id=123, publication_state='published' WHERE id=?").bind(id);
+    await assert.rejects(db.batch([update("2027-03"), update("2027-01")]), /UNIQUE/);
+    assert.equal(f.db.prepare("SELECT COUNT(*) n FROM trade_event_catalog WHERE verified_omnidex_id IS NOT NULL OR publication_state='published'").get()!.n, 0);
+    await db.batch([update("2027-03")]);
+    await db.batch([update("2027-03")]);
+    f.db.exec(`UPDATE trades SET event_context='{"slug":"ascent-chicago-2027"}', sender_meeting_note='Table 5', recipient_meeting_note='Noon';
+      DELETE FROM users WHERE id='b'`);
+    assert.equal(f.count("trades"), 0);
+  } finally { f.db.close(); }
+});
 
 function eventFixture(copies: number) {
   const f = fixture(true, copies, 1, "foil");

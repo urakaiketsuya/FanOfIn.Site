@@ -48,7 +48,7 @@ The `Account D1 restore drill` workflow runs quarterly and can also be dispatche
 
 By default the drill checks compatibility with the current candidate schema. Older backups missing newer schema fail this readiness check; verification does not apply migrations to the restored data. Successful checks establish schema presence and declared relationship integrity, not authenticated user-journey acceptance.
 
-For the Chicago pre-pilot drill, select the exact new backup tag and enable `rehearse_trade_binder`. This checks the pre-pilot schema, runs only `0045_event_binders.sql`, `0046_trade_event_context.sql` and `0047_binder_shortcuts.sql` on the disposable restore, then verifies the full current schema and relationships. Leave this option off after production migration.
+For the Chicago pre-pilot drill, select the exact new backup tag and enable `rehearse_trade_binder`. This checks the pre-pilot schema, runs only `0045_event_binders.sql`, `0046_trade_event_context.sql`, `0047_binder_shortcuts.sql` and `0050_event_coordination.sql` on the disposable restore, then verifies the full current schema and relationships. Leave this option off after production migration.
 
 For a manual restore drill:
 

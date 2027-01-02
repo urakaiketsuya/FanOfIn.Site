@@ -1,5 +1,5 @@
 import { chicagoOutcome } from "./chicagoFunnel";
-import { assertAllowedText } from "./content-policy";
+import { assertAllowedText, normalizeDisplayText } from "./content-policy";
 import { eventPartner } from "./eventDirectory";
 import type { BinderMerge, EventContext, WishlistPriority } from "@gatcg/shared";
 import { resolveProfileAddress } from "./profile-address";
@@ -214,6 +214,7 @@ export async function createTrade(env: Env, user: AuthUser, value: unknown): Pro
   if (!input || (!input.event && typeof input.recipientProfileSlug !== "string")) throw badRequest("A trade partner is required");
   const event = input.event ? { slug: input.event.slug, senderBinder: input.event.senderBinder, recipientBinder: input.event.recipientBinder } : null;
   const match = event ? await eventPartner(env, user.id, event, parseLines(input.lines)) : null;
+  if (event && match) event.slug = match.slug;
   const recipient = match ??
     await env.ACCOUNT_DB.prepare(`SELECT u.id FROM users u JOIN binder_settings s ON s.user_id = u.id WHERE u.profile_slug = ? AND s.is_public = 1`).bind(await resolveProfileAddress(env, String(input.recipientProfileSlug))).first<{ id: string }>();
   if (!recipient || recipient.id === user.id) throw badRequest("Trade partner is unavailable");
@@ -228,13 +229,71 @@ export async function createTrade(env: Env, user: AuthUser, value: unknown): Pro
   return { id };
 }
 
-export async function listTrades(env: Env, user: AuthUser): Promise<Trade[]> {
+// Re-check consent on reads and in the write itself, including both block directions.
+// Account exports and clearing one's own note do not require the partner to stay public.
+const canShare = `EXISTS (
+  SELECT 1 FROM trade_event_catalog e
+  JOIN event_binders s ON s.event_id=e.id AND s.user_id=t.sender_user_id
+  JOIN event_binders r ON r.event_id=e.id AND r.user_id=t.recipient_user_id
+  JOIN users a ON a.id=s.user_id AND a.profile_discoverable=1
+  JOIN users b ON b.id=r.user_id AND b.profile_discoverable=1
+  WHERE e.slug=json_extract(t.event_context,'$.slug') AND e.publication_state='published'
+    AND s.id=json_extract(t.event_context,'$.senderBinder') AND s.visibility='public'
+    AND r.id=json_extract(t.event_context,'$.recipientBinder') AND r.visibility='public'
+    AND EXISTS (SELECT 1 FROM event_binder_entries WHERE binder_id=s.id)
+    AND EXISTS (SELECT 1 FROM event_binder_entries WHERE binder_id=r.id)
+    AND NOT EXISTS (SELECT 1 FROM user_blocks x WHERE
+      (x.blocker_user_id=s.user_id AND x.blocked_user_id=r.user_id) OR
+      (x.blocker_user_id=r.user_id AND x.blocked_user_id=s.user_id))
+)`;
+
+export async function saveMeetingNote(env: Env, user: AuthUser, id: string, value: unknown) {
+  const trade = await tradeFor(env, user, id);
+  if (!trade.event_context || env.EVENT_BINDERS_ENABLED !== "true") throw new ApiError("Event trade unavailable", 404, "trade_not_found");
+  const input = value as { note?: unknown; previous?: unknown } | null;
+  if (typeof input?.note !== "string" || typeof input.previous !== "string") throw badRequest("Meeting note and previous value required");
+  const note = normalizeDisplayText(input.note, "Meeting note", 240);
+  const role = trade.sender_user_id === user.id ? "sender" : "recipient";
+  const column = role + "_meeting_note";
+  // One slot per original participant. Replaying a lost response is safe.
+  const result = await env.ACCOUNT_DB.prepare(`UPDATE trades AS t SET ${column}=NULLIF(?1,'')
+    WHERE id=?2 AND ${role}_user_id=?3 AND event_context IS NOT NULL
+      AND COALESCE(${column},'') IN (?1,?4)
+      AND (?1='' OR (status IN ('sent','countered','accepted') AND ${canShare}))`)
+    .bind(note, id, user.id, input.previous).run();
+  if (!result.meta.changes) throw new ApiError("Meeting note or trade changed. Refresh before editing.", 409, "trade_conflict");
+}
+
+export async function listTrades(env: Env, user: AuthUser, options: { event?: string | null; exporting?: boolean } = {}): Promise<Trade[]> {
+  const slug = options.event;
+  if (slug != null && !/^[a-zA-Z0-9_-]+$/.test(slug)) throw badRequest("Invalid event filter");
+  const share = !options.exporting && env.EVENT_BINDERS_ENABLED === "true";
   const rows = await env.ACCOUNT_DB.prepare(`SELECT t.*, su.display_name sender_name, su.profile_slug sender_slug, ru.display_name recipient_name, ru.profile_slug recipient_slug,
+    ${share ? canShare : "0"} can_share,
     r.proposer_user_id, r.message, r.lines_json, r.created_at revision_created, pu.profile_slug proposer_slug
     FROM trades t JOIN users su ON su.id=t.sender_user_id JOIN users ru ON ru.id=t.recipient_user_id
     JOIN trade_revisions r ON r.trade_id=t.id AND r.revision_number=t.current_revision JOIN users pu ON pu.id=r.proposer_user_id
-    WHERE t.sender_user_id=? OR t.recipient_user_id=? ORDER BY t.updated_at DESC`).bind(user.id, user.id).all<Record<string, unknown>>();
-  return rows.results.map((row) => ({ id: String(row.id), event: row.event_context ? JSON.parse(String(row.event_context)) : undefined, status: row.status as TradeStatus, sender: { displayName: String(row.sender_name), profileSlug: String(row.sender_slug) }, recipient: { displayName: String(row.recipient_name), profileSlug: String(row.recipient_slug) }, currentRevision: { number: Number(row.current_revision), proposerProfileSlug: String(row.proposer_slug), message: String(row.message), lines: JSON.parse(String(row.lines_json)) as TradeLine[], createdAt: String(row.revision_created) }, createdAt: String(row.created_at), updatedAt: String(row.updated_at) }));
+    WHERE (t.sender_user_id=? OR t.recipient_user_id=?)
+      AND (? IS NULL OR json_extract(t.event_context,'$.slug')=?)
+    ORDER BY t.updated_at DESC`).bind(user.id, user.id, slug ?? null, slug ?? null).all<Record<string, unknown>>();
+  return rows.results.map(row => {
+    const sender = row.sender_user_id === user.id;
+    const mine = String((sender ? row.sender_meeting_note : row.recipient_meeting_note) ?? "");
+    const partner = String((sender ? row.recipient_meeting_note : row.sender_meeting_note) ?? "");
+    const status = row.status as TradeStatus;
+    return {
+      id: String(row.id), event: row.event_context ? JSON.parse(String(row.event_context)) : undefined, status,
+      meetingNotes: row.event_context && (options.exporting || share && (row.can_share || mine)) ? {
+        mine, partner: row.can_share ? partner : undefined,
+        editable: !!row.can_share && ["sent", "countered", "accepted"].includes(status),
+      } : undefined,
+      sender: { displayName: String(row.sender_name), profileSlug: String(row.sender_slug) },
+      recipient: { displayName: String(row.recipient_name), profileSlug: String(row.recipient_slug) },
+      currentRevision: { number: Number(row.current_revision), proposerProfileSlug: String(row.proposer_slug),
+        message: String(row.message), lines: JSON.parse(String(row.lines_json)) as TradeLine[], createdAt: String(row.revision_created) },
+      createdAt: String(row.created_at), updatedAt: String(row.updated_at),
+    };
+  });
 }
 
 export async function counterTrade(env: Env, user: AuthUser, id: string, value: unknown): Promise<void> {

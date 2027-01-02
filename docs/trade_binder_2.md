@@ -556,3 +556,13 @@ Set a proposed addition to zero to skip it. Saving changes the general binder at
 In the event editor, **Review all wants** copies the current unselected wants into the local review. Existing quantities and offers stay intact. Remove cards or change quantities before saving privately or previewing publication. Later general listings are never selected automatically.
 
 Apply `0049_wishlist_priority.sql` before releasing the account Worker, following [account service operations](ACCOUNT_SERVICE_OPERATIONS.md). The readiness probe requires version `0049` and the new column. The client hides deck imports and priority controls until the owner response includes priorities. Run `node --import tsx scripts/check-trade-binder.mjs --wishlist` with Vite on localhost port 5173 for mobile and desktop acceptance.
+
+### Event coordination
+
+After `0049_wishlist_priority.sql`, apply `0050_event_coordination.sql` before deploying the account Worker. Health requires `0050`. This migration leaves the catalog audience, schedule, flag, trade history and inventory unchanged. The new client hides unavailable controls with older Worker responses.
+
+- Verify the organizer’s canonical Omnidex tournament ID against the event, venue and season. Record the source and approval in the release record before setting `trade_event_catalog.verified_omnidex_id` on the exact catalog ID and slug. The ID is unique. Leave it null if uncertain, and clear it to withdraw a link. Matching names, months and nearby side events never authorize links.
+- Independently confirm the trading window. Record `starts_at` and `ends_at` as ISO timestamps with explicit offsets, preferably UTC, and the venue timezone for reference. Both instants are required. The start is inclusive and the end exclusive. Leave unknown times unset. Neither mapping nor scheduling publishes an event.
+- During the window, `/trade/events/:slug?day=1` shows the viewer’s selected, currently available cards and wants. The directory, matches and `/looking-for?offers=:slug` remain separate. Trade history can also be filtered with `GET /v1/me/trades?event=:slug`.
+- Each trader can share a single meeting note of up to 240 characters on a sent, countered or accepted event trade. The other participant can read it while both event binders remain public, discoverable and unblocked at a published event. Clearing a note removes it. Sharing is suspended if consent changes or the event flag is disabled. Exports include only the owner’s note. Private outcomes remain separate.
+- Check locally with the account D1 integration suite and, with Vite on port 5173, `node --import tsx scripts/check-trade-binder.mjs --coordination`. The tournament mapping and active window in that journey are disposable fixtures.
