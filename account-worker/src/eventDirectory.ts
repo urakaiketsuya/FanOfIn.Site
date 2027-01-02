@@ -296,9 +296,9 @@ export async function eventPartner(env: Env, sender: string, context: EventConte
   const snapshot = lines.map(({ binderItemId, quantity }): TradeLine => {
     const item = matched.get(binderItemId);
     if (!item || quantity > item.quantity) throw conflict();
-    const { cardUuid, cardName, editionUuid, finish, setPrefix, collectorNumber } = item;
+    const { cardUuid, cardName, editionUuid, finish, setPrefix, collectorNumber, condition, language } = item;
     return { direction: giving.has(binderItemId) ? "sender_gives" : "recipient_gives",
-      binderItemId, quantity, cardUuid, cardName, editionUuid, finish, setPrefix, collectorNumber };
+      binderItemId, quantity, cardUuid, cardName, editionUuid, finish, setPrefix, collectorNumber, condition, language };
   });
   return { id: String(partner.user_id), slug: event.slug, lines: snapshot };
 }

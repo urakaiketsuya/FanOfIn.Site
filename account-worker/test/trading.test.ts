@@ -144,6 +144,7 @@ for (const status of ["cancelled", "disputed"]) test(`${status} wins a race agai
   const f = fixture();
   try {
     f.db.exec("UPDATE trades SET status='accepted'");
+    f.db.exec("INSERT INTO binder_items(id,user_id,kind,card_uuid,card_name,quantity,updated_at) VALUES('wish','b','wanted','card','Card',1,'old')");
     await f.confirm("b");
     // Interleave after participant validation but before the inventory claim.
     f.beforeBatch(() => f.beforeBatch(() => f.db.prepare("UPDATE trades SET status=?").run(status)));
@@ -151,6 +152,7 @@ for (const status of ["cancelled", "disputed"]) test(`${status} wins a race agai
     await assert.rejects(f.confirm("a"), /no longer/);
     assert.deepEqual(f.receipts(), ["b"]);
     assert.equal(f.count("trade_card_reservations"), status === "disputed" ? 2 : 0);
+    assert.equal(f.db.prepare("SELECT quantity FROM binder_items WHERE id='wish'").get()!.quantity, 1);
     assert.deepEqual(f.quantities(), [4]);
     assert.equal(f.count("collection_transactions"), 0);
   } finally { f.db.close(); }
@@ -397,6 +399,112 @@ test("mapping conflicts roll back scheduling changes and deleting either partici
     f.db.exec(`UPDATE trades SET event_context='{"slug":"ascent-chicago-2027"}', sender_meeting_note='Table 5', recipient_meeting_note='Noon';
       DELETE FROM users WHERE id='b'`);
     assert.equal(f.count("trades"), 0);
+  } finally { f.db.close(); }
+});
+
+for (const method of ["shipping", "in person"]) test(`${method} reduces only matching received wants, once per actual copy`, async () => {
+  const f = fixture(true, 4, 2, "foil");
+  try {
+    migrateEventBinders(f.db);
+    f.db.exec(`UPDATE trade_revisions SET lines_json=json_set(lines_json,
+      '$[0].language','Japanese','$[0].condition','Near mint',
+      '$[1].language','English','$[1].condition','Lightly played');
+      INSERT INTO binder_items(id,user_id,kind,card_uuid,card_name,quantity,edition_uuid,finish,condition,language,accepts_alternatives,updated_at) VALUES
+      ('exact','b','wanted','card','Card',1,'edition','foil','Near mint','Japanese',0,'old'),
+      ('alternative','b','wanted','card','Card',3,'alt','foil','Lightly played','English',1,'old'),
+      ('printing','b','wanted','card','Card',1,'alt','foil','Near mint','Japanese',0,'old'),
+      ('finish','b','wanted','card','Card',1,'edition','nonfoil','Near mint','Japanese',1,'old'),
+      ('condition','b','wanted','card','Card',1,'edition','foil','Lightly played','Japanese',1,'old'),
+      ('language','b','wanted','card','Card',1,'edition','foil','Near mint','English',1,'old'),
+      ('broad','b','wanted','card','Card',1,NULL,'unspecified','Any','Any',1,'old'),
+      ('giver','a','wanted','card','Card',1,NULL,'unspecified','Any','Any',1,'old');
+      UPDATE binder_items SET wishlist_priority='high' WHERE id='alternative';
+      UPDATE binder_items SET language='Chinese', condition='Damaged' WHERE kind='available'`);
+    if (method === "in person") f.db.exec("UPDATE trades SET status='accepted'");
+    const finish = method === "shipping" ? f.receive : f.confirm;
+    const read = () => f.db.prepare("SELECT * FROM binder_items WHERE kind='wanted' ORDER BY id").all();
+    const before = read();
+    await finish("a");
+    await finish("a");
+    assert.deepEqual(read(), before);
+    await Promise.all([finish("b"), finish("b")]);
+    const after = read();
+    assert.equal(after.find(row => row.id === "exact"), undefined);
+    const partial = after.find(row => row.id === "alternative")!;
+    assert.deepEqual({ ...partial, quantity: 3, updated_at: "old" }, { ...before.find(row => row.id === "alternative") });
+    assert.equal(partial.quantity, 2);
+    assert.deepEqual(after.filter(row => row.id !== "alternative"), before.filter(row => !["alternative", "exact"].includes(String(row.id))));
+    await finish("a");
+    await finish("b");
+    assert.deepEqual(read(), after);
+    assert.deepEqual(f.quantities(), [2,2]);
+  } finally { f.db.close(); }
+});
+
+test("older revisions cannot infer missing attributes from the current listing", async () => {
+  const f = fixture(false, 2, 1);
+  try {
+    migrateEventBinders(f.db);
+    f.db.exec(`UPDATE binder_items SET language='English',condition='Near mint';
+      INSERT INTO binder_items(id,user_id,kind,card_uuid,card_name,quantity,language,condition,updated_at) VALUES
+      ('strict','b','wanted','card','Card',1,'English','Near mint','old'),
+      ('any','b','wanted','card','Card',1,'Any','Any','old')`);
+    await f.receive("b");
+    await f.receive("a");
+    assert.deepEqual(f.db.prepare("SELECT id FROM binder_items WHERE kind='wanted'").all().map(row => row.id), ["strict"]);
+  } finally { f.db.close(); }
+});
+
+test("a concurrent wishlist change cancels the claim and retry recomputes compatibility", async () => {
+  const f = fixture(false, 3, 1);
+  try {
+    migrateEventBinders(f.db);
+    f.db.exec(`INSERT INTO binder_items(id,user_id,kind,card_uuid,card_name,quantity,updated_at)
+      VALUES('wish','b','wanted','card','Card',3,'old')`);
+    await f.receive("a");
+    f.beforeBatch(() => f.db.exec("UPDATE binder_items SET language='Japanese' WHERE id='wish'"));
+    await assert.rejects(f.receive("b"), /wishlist/);
+    assert.deepEqual(f.quantities(), [3]);
+    assert.equal(f.count("trade_card_reservations"), 1);
+    assert.equal(f.count("collection_transactions"), 0);
+    await f.receive("b");
+    assert.deepEqual(f.quantities(), [2,1]);
+    assert.equal(f.db.prepare("SELECT quantity FROM binder_items WHERE id='wish' AND language='Japanese'").get()!.quantity, 3);
+  } finally { f.db.close(); }
+});
+
+test("a failed handoff rolls back wishlist deletion and linked event selections", async () => {
+  const f = fixture(false, 2, 1);
+  try {
+    migrateEventBinders(f.db);
+    f.db.exec(`UPDATE trades SET status='accepted';
+      INSERT INTO binder_items(id,user_id,kind,card_uuid,card_name,quantity,updated_at) VALUES('wish','b','wanted','card','Card',1,'old');
+      INSERT INTO event_binders(id,user_id,event_id,updated_at) VALUES('binder','b','2027-03','old');
+      INSERT INTO event_binder_entries VALUES('b','binder','wish',1);
+      CREATE TRIGGER fail_history BEFORE INSERT ON collection_transactions BEGIN SELECT RAISE(ABORT, 'failed history'); END;`);
+    await f.confirm("b");
+    await assert.rejects(f.confirm("a"), /failed history/);
+    assert.equal(f.count("event_binder_entries"), 1);
+    assert.equal(f.count("binder_items"), 2);
+    assert.deepEqual(f.quantities(), [2]);
+    assert.deepEqual(f.receipts(), ["b"]);
+    f.db.exec("DROP TRIGGER fail_history");
+    await f.confirm("a");
+    assert.equal(f.count("event_binder_entries"), 0);
+    assert.equal(f.count("binder_items"), 1);
+  } finally { f.db.close(); }
+});
+
+test("changing condition or language on a new proposal requires a fresh revision", async () => {
+  const f = fixture(false, 2, 1);
+  try {
+    f.db.exec(`UPDATE trades SET status='sent';
+      UPDATE trade_revisions SET lines_json=json_set(lines_json,'$[0].condition','Near mint','$[0].language','Japanese')`);
+    for (const [condition, language] of [["Near mint","Any"], ["Any","Japanese"]]) {
+      f.db.prepare("UPDATE binder_items SET condition=?,language=?").run(condition, language);
+      await assert.rejects(updateTradeStatus(f.env, {id:"b"} as AuthUser, "t", "accepted"), /changed/);
+    }
+    assert.equal(f.count("trade_card_reservations"), 0);
   } finally { f.db.close(); }
 });
 

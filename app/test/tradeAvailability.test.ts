@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {binderItemsMatch,matchedOffers,tradeAvailability,effectiveBinderItems,cardLocationState,planCardTransfer,type BinderItem,type CollectionEntry,type CollectionCardTracking} from '@gatcg/shared';
+import {wishlistReductions,type TradeLine,binderItemsMatch,matchedOffers,tradeAvailability,effectiveBinderItems,cardLocationState,planCardTransfer,type BinderItem,type CollectionEntry,type CollectionCardTracking} from '@gatcg/shared';
 const entries=[{cardUuid:'c',cardName:'Card',ownedQuantity:8,proxyQuantity:20}] as CollectionEntry[];
 const record={cardUuid:'c',assignments:[{deckId:'d',quantity:4}],loans:[{quantity:1}],tradeReservedQuantity:1} as CollectionCardTracking;
 const item=(id:string,quantity:number,reservedQuantity=0)=>({id,kind:'available',cardUuid:'c',editionUuid:null,quantity,reservedQuantity}) as BinderItem;
@@ -78,4 +78,51 @@ test('only the want can relax condition and language, independently of alternati
   const english = { ...offer, id: 'second', language: 'English' };
   assert.deepEqual(matchedOffers([english, offer], [{ ...want, quantity: 2 }]).map(i => i.id), ['offer']);
   assert.equal(matchedOffers([english, offer], [want, { ...want, id: 'flex', language: 'Any' }]).length, 2);
+});
+
+const receipt: TradeLine = {
+  direction: "sender_gives", binderItemId: "offer", cardUuid: "c", cardName: "Card",
+  editionUuid: "first", finish: "foil", condition: "Near mint", language: "Japanese",
+  setPrefix: "A", collectorNumber: "1", quantity: 1,
+};
+const strict: BinderItem = {
+  ...item("strict", 2), kind: "wanted", editionUuid: "first", finish: "foil",
+  condition: "Near mint", language: "Japanese", acceptsAlternatives: false,
+};
+
+test("wishlist fulfillment respects strict and unknown attributes independently", () => {
+  const reduce = (line: Partial<TradeLine>, want = strict) => wishlistReductions([{ ...receipt, ...line }], [want]);
+  assert.deepEqual(reduce({}), [{ id: strict.id, remaining: 1 }]);
+  for (const change of [{ editionUuid: null }, { editionUuid: "second" }]) {
+    assert.deepEqual(reduce(change), []);
+    assert.deepEqual(reduce(change, { ...strict, acceptsAlternatives: true }), [{ id: strict.id, remaining: 1 }]);
+  }
+  for (const change of [
+    { cardUuid: "other" }, { finish: "unspecified" }, { finish: "nonfoil" }, { finish: undefined },
+    { condition: "Any" }, { condition: "Lightly played" }, { condition: undefined },
+    { language: "Any" }, { language: "English" }, { language: undefined },
+  ] as Partial<TradeLine>[]) {
+    assert.deepEqual(reduce(change, { ...strict, acceptsAlternatives: true }), []);
+  }
+  assert.deepEqual(reduce({ condition: undefined, language: undefined, quantity: 99 },
+    { ...strict, condition: "Any", language: "Any" }), [{ id: strict.id, remaining: 0 }]);
+});
+
+test("a receipt satisfies each copy once and reroutes scarce printings before flexible wants", () => {
+  const english = { ...receipt, binderItemId: "english", language: "English" };
+  const any = { ...strict, id: "any", condition: "Any", language: "Any", editionUuid: null, finish: "unspecified" as const };
+  const nearMint = { ...any, id: "nm", condition: "Near mint", quantity: 1 };
+  const japanese = { ...any, id: "jp", language: "Japanese", quantity: 1 };
+  const foil = { ...any, id: "foil", finish: "foil" as const, quantity: 1 };
+  const narrow = { ...japanese, condition: "Near mint" };
+  assert.deepEqual(wishlistReductions([receipt], [any, narrow]), [{ id: "jp", remaining: 0 }]);
+  // The first request can take either foil, but only the first copy is Japanese.
+  for (const receipts of [[receipt, english], [english, receipt]]) {
+    assert.deepEqual(wishlistReductions(receipts, [any, japanese, foil]), [
+      { id: "foil", remaining: 0 }, { id: "jp", remaining: 0 },
+    ]);
+  }
+  assert.deepEqual(wishlistReductions([{ ...receipt, quantity: 3 }], [any, nearMint, narrow]), [
+    { id: "jp", remaining: 0 }, { id: "nm", remaining: 0 }, { id: "any", remaining: 1 },
+  ]);
 });

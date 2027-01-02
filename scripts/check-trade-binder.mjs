@@ -538,6 +538,9 @@ async function coordination(env, alice, bruno) {
     assert.deepEqual(entries.map(item => item.ownedQuantity).sort(), expected);
     assert.equal(available.reservedQuantity, expected.length === 1 ? 1 : 0);
     assert.equal(available.quantity, expected.length === 1 ? 3 : 2);
+    const wants = items.filter(item => item.kind === 'wanted');
+    assert.equal(wants.find(item => item.cardUuid === cards[2].uuid).quantity, 1);
+    assert.equal(wants.find(item => item.cardUuid !== cards[2].uuid).quantity, expected.length === 1 ? 3 : 2);
   }
   for (const page of [a, b]) {
     await page.goto(offers + (page === b ? '&status=accepted' : ''));
@@ -708,7 +711,14 @@ async function journey(browser, env) {
   await see(a, 'Waiting for the other trader');
   await trades(b);
   await button(b, 'Mark my cards sent').click();
+  const firstReceipt = b.waitForResponse(response =>
+    response.request().method() === 'PATCH' && response.url().includes('/me/trades/'));
   await button(b, 'Confirm received').click();
+  assert.equal((await firstReceipt).status(), 200);
+  for (const { call } of [alice, bruno]) {
+    const { items } = await (await call('me/binder')).json();
+    assert.equal(items.find(item => item.kind === 'wanted' && item.cardUuid !== cards[2].uuid).quantity, 3);
+  }
   await trades(a);
   await button(a, 'Confirm received').click();
   await a.locator('p').filter({ hasText: /^completed$/i }).first().waitFor();
@@ -717,6 +727,7 @@ async function journey(browser, env) {
     assert.deepEqual(inventory.entries.map(entry => entry.ownedQuantity).sort(), [1, 2]);
     const { items } = await (await call('me/binder')).json();
     assert.equal(items.find(item => item.kind === 'available').reservedQuantity, 0);
+    assert.equal(items.find(item => item.kind === 'wanted' && item.cardUuid !== cards[2].uuid).quantity, 2);
   }
 }
 

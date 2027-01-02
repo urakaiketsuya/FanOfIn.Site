@@ -1,8 +1,51 @@
-import { WISHLIST_PRIORITIES, type DeckWantImport, type DeckWantLine } from "@gatcg/shared";
+import { WISHLIST_PRIORITIES, wishlistReductions, type TradeLine, type DeckWantImport, type DeckWantLine } from "@gatcg/shared";
 import { assetJson } from "./assets";
 import type { AuthUser, Env } from "./auth";
 import { ApiError, badRequest } from "./errors";
 import type { PrintingCatalog } from "./printing-catalog";
+
+// Compare the same ordered snapshot in the final batch, including new and deleted
+// wants. Owner-only priorities neither affect compatibility nor get overwritten.
+const matchingWants = `SELECT json_group_array(json_object(
+    'id',id,'cardUuid',card_uuid,'editionUuid',edition_uuid,'finish',finish,
+    'condition',condition,'language',language,'quantity',quantity,
+    'acceptsAlternatives',json(CASE WHEN accepts_alternatives THEN 'true' ELSE 'false' END)
+  )) AS snapshot FROM (
+    SELECT * FROM binder_items WHERE user_id=? AND kind='wanted'
+      AND card_uuid IN (SELECT value FROM json_each(?)) ORDER BY id
+  )`;
+
+/** Guard and writes belong in the same batch as the trade completion claim. */
+export async function planWishlistReceipt(db: D1Database, userId: string, received: TradeLine[], eventId: string, now: string) {
+  const cards = JSON.stringify([...new Set(received.map(line => line.cardUuid))]);
+  const row = await db.prepare(matchingWants).bind(userId, cards).first<{ snapshot: string }>();
+  if (!row) throw new Error("Could not read trade wishlist");
+  const changes = wishlistReductions(received, JSON.parse(row.snapshot));
+  const guard = db.prepare(`DELETE FROM trade_events WHERE id=? AND (${matchingWants}) <> ?`)
+    .bind(eventId, userId, cards, row.snapshot);
+  const writes: D1PreparedStatement[] = [];
+  const claimed = "EXISTS (SELECT 1 FROM trade_events WHERE id=?)";
+  const fulfilled = changes.filter(change => !change.remaining).map(change => change.id);
+  if (fulfilled.length) {
+    // Event entries linked to a fulfilled want cascade with its listing.
+    writes.push(db.prepare(`DELETE FROM binder_items WHERE user_id=? AND kind='wanted'
+      AND id IN (SELECT value FROM json_each(?)) AND ${claimed}`).bind(userId, JSON.stringify(fulfilled), eventId));
+  }
+  const partial = changes.filter(change => change.remaining > 0);
+  if (partial.length) {
+    const remaining = `WITH remaining AS (SELECT json_extract(value,'$.id') listing,
+      json_extract(value,'$.remaining') copies FROM json_each(?))`;
+    const payload = JSON.stringify(partial);
+    writes.push(db.prepare(`${remaining} UPDATE binder_items SET quantity=r.copies, updated_at=?
+      FROM remaining r WHERE id=r.listing AND user_id=? AND kind='wanted' AND ${claimed}`)
+      .bind(payload, now, userId, eventId));
+    // Keep smaller selections intact. A saved cap must not exceed the remaining want.
+    writes.push(db.prepare(`${remaining} UPDATE event_binder_entries SET quantity=r.copies
+      FROM remaining r WHERE listing_id=r.listing AND user_id=? AND quantity>r.copies AND ${claimed}`)
+      .bind(payload, userId, eventId));
+  }
+  return { guard, writes };
+}
 
 export async function setWishlistPriority(env: Env, user: AuthUser, id: string, raw: unknown) {
   const priority = (raw as { priority?: unknown } | null)?.priority;
