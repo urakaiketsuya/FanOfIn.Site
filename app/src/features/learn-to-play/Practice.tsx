@@ -1,3 +1,4 @@
+import RuleText from "./RuleText";
 import { Portrait } from "../../components/ChampionMessage";
 import { practiceLine } from "./practiceDialogue";
 import { type ReactNode, useLayoutEffect, useReducer, useRef } from "react";
@@ -360,7 +361,7 @@ export default function Practice() {
   const setup = phase === "roll" || phase === "order" || phase === "spirits" || phase === "dealt";
   const action = setup ? setupActions[phase] : earlyAction;
   const instructions = <div data-component="ChampionMessage"
-    className="relative z-10 mx-auto w-[96%] max-w-2xl rounded-xl border border-amber-200/50 bg-slate-950/90 px-3 py-3 text-slate-50 shadow-[0_12px_32px_#0008] backdrop-blur-md sm:px-6">
+    className="relative z-10 mx-auto w-[96%] max-w-2xl rounded-xl border border-amber-200/50 bg-slate-950/90 px-3 py-3 text-slate-50 shadow-[0_12px_32px_#0008] backdrop-blur-md [&_a]:text-sky-200 sm:px-6">
     <div aria-live="polite" aria-atomic="true">
       <div className="flex items-center gap-3">
         <div className="rounded-full ring-2 ring-amber-200 ring-offset-2 ring-offset-slate-950">
@@ -368,10 +369,10 @@ export default function Practice() {
         </div>
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-amber-200">{speaker}</p>
-          <h2 ref={heading} tabIndex={-1} className="text-base font-bold sm:text-lg">{title}{cost > 0 && ` · ${memory.length}/${cost}`}</h2>
+          <h2 ref={heading} tabIndex={-1} className="text-base font-bold sm:text-lg"><RuleText>{title}</RuleText>{cost > 0 && ` · ${memory.length}/${cost}`}</h2>
         </div>
       </div>
-      <p className="mt-2 text-sm leading-relaxed sm:text-base">{cost > 0 && paid ? "That covers our cost. Confirm payment, or undo your last pick." : hint}</p>
+      <p className="mt-2 text-sm leading-relaxed sm:text-base"><RuleText>{cost > 0 && paid ? "That covers our cost. Confirm payment, or undo your last pick." : hint}</RuleText></p>
     </div>
     <div className="mt-2 flex flex-wrap justify-end gap-2 empty:hidden [&_button]:bg-amber-200 [&_button]:text-slate-950">
       {action && <Button variant="primary" onClick={advance}>{action}</Button>}

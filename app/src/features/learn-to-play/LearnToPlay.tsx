@@ -1,3 +1,4 @@
+import RuleText from "./RuleText";
 import ChampionMessage from "../../components/ChampionMessage";
 import Practice from "./Practice";
 import { useRef, useState } from "react";
@@ -40,7 +41,7 @@ function Anatomy({ kind, advance }: { kind: Role; advance: () => void }) {
     <div className="space-y-3">
       <div aria-live="polite" aria-atomic="true">
         <h2 className="text-xl font-bold">{part[0]} <span className="text-sm font-normal text-ctp-subtext0">· {selected + 1} of {parts.length}</span></h2>
-        <ChampionMessage className="mt-1" speaker="Casella" imageUrl={`/images/spoilers/${examples.champion.slug}.webp`}>{part[1]}</ChampionMessage>
+        <ChampionMessage className="mt-1" speaker="Casella" imageUrl={`/images/spoilers/${examples.champion.slug}.webp`}><RuleText>{part[1]}</RuleText></ChampionMessage>
       </div>
       <div role="group" aria-label="Highlight a card part" className="grid grid-cols-3 gap-2">
         {parts.map(([label], index) => <Button key={label} size="sm" aria-pressed={selected === index}
