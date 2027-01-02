@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { beatriceMemory, opponentBoard, play, start, type CardId, type Turn } from "../src/features/learn-to-play/practiceTurn";
+import { beatriceMemory, opponentBoard, play, songBoard, start, type CardId, type Turn } from "../src/features/learn-to-play/practiceTurn";
 
 const select = (turn: Turn, id: CardId) => play(turn, { type: "select", id });
 const advance = (turn: Turn) => play(turn, { type: "advance" });
@@ -119,6 +119,32 @@ test("Casella pays before entering, places aria, recollects and draws separately
   }
 });
 
+test("singing previews the copy before spending aria and buffing Gusty Fan", () => {
+  const resolving: Turn = { phase: "resolve", hand: ["charm"], memory: ["prelate", "vestal"], aria: 2 };
+  const singing = advance(resolving);
+  assert.deepEqual(singing.memory, ["prelate", "vestal", "draw"]);
+  const songs = advance(singing);
+  assert.equal(advance(songs), songs);
+  assert.equal(play(songs, { type: "payAria" }), songs);
+  const preview = play(songs, { type: "chooseChromatic" });
+  assert.equal(preview.aria, 2);
+  assert.deepEqual(play(preview, { type: "undo" }), songs);
+  assert.equal(advance(preview), preview);
+  const empty: Turn = { ...preview, aria: 0 };
+  assert.equal(play(empty, { type: "payAria" }), empty);
+  const paid = play(preview, { type: "payAria" });
+  assert.equal(paid.aria, 0);
+  assert.equal(play(paid, { type: "payAria" }), paid);
+  assert.deepEqual(songBoard(paid.phase), { faceUp: true, buff: false, power: 4 });
+  const buffed = advance(paid);
+  assert.deepEqual(songBoard(buffed.phase), { faceUp: true, buff: true, power: 5 });
+  const attack = advance(buffed);
+  assert.equal(attack.phase, "attack");
+  assert.deepEqual(attack.memory, singing.memory);
+  assert.deepEqual(attack.hand, resolving.hand);
+  assert.deepEqual(songBoard(advance(advance(attack)).phase), { faceUp: true, buff: true, power: 3 });
+});
+
 test("each banishment outcome and Melody payment conserves the other cards", () => {
   for (const [index, banished] of second.memory.entries()) {
     const payment = play(casellaReveal, { type: "level", index });
@@ -134,14 +160,16 @@ test("each banishment outcome and Melody payment conserves the other cards", () 
         const paid = advance(select(one, b));
         assert.deepEqual(paid.memory, [a, b]);
         assert.equal(paid.hand.length, 4);
-        const attack = advance(paid);
+        const songs = advance(advance(paid));
+        const preview = play(songs, { type: "chooseChromatic" });
+        const attack = advance(advance(play(preview, { type: "payAria" })));
         assert.deepEqual(attack.memory, [a, b, "draw"]);
         const end = advance(attack);
-        assert.equal(opponentBoard(end.phase).damage, 4);
+        assert.equal(opponentBoard(end.phase).damage, 5);
         const opponent = advance(end);
-        assert.deepEqual(opponentBoard(opponent.phase), { bot: true, retainer: true, onStack: false, leveled: true, hand: 4, memory: 3, damage: 4 });
+        assert.deepEqual(opponentBoard(opponent.phase), { bot: true, retainer: true, onStack: false, leveled: true, hand: 4, memory: 3, damage: 5 });
         const done = advance(advance(opponent));
-        assert.deepEqual(done, { phase: "done", hand: [...paid.hand, a, b, "draw"], memory: [], aria: 2, banished, opponentBanishment: 1 });
+        assert.deepEqual(done, { phase: "done", hand: [...paid.hand, a, b, "draw"], memory: [], aria: 0, banished, opponentBanishment: 1 });
         assert.deepEqual(play(done, { type: "restart" }), start);
       }
     }

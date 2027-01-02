@@ -36,7 +36,7 @@ export function isSecondTurn(phase: Phase): phase is keyof typeof secondTurn {
 
 type Phase = keyof typeof secondTurn | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "pass" | "level" |
   "casellaReveal" | "casellaPaid" | "casellaEntered" | "casellaAria" | "casellaRecollected" |
-  "play" | "reserve" | "resolve" | "attack" | "end" | "opponent" | "recollect" | "done";
+  "play" | "reserve" | "resolve" | "sing" | "songs" | "chromatic" | "premiere" | "protect" | "attack" | "end" | "opponent" | "recollect" | "done";
 export interface Turn {
   phase: Phase;
   hand: CardId[];
@@ -46,7 +46,7 @@ export interface Turn {
   opponentBanishment?: number;
 }
 export const start: Turn = { phase: "spirits", hand: [], memory: [], aria: 0 };
-type Move = { type: "select"; id: CardId } | { type: "undo" | "advance" | "restart" } | { type: "level"; index: number };
+type Move = { type: "chooseChromatic" | "payAria" } | { type: "select"; id: CardId } | { type: "undo" | "advance" | "restart" } | { type: "level"; index: number };
 
 export function reserveCost(phase: Phase) {
   return phase === "allyPay" ? 3 : phase === "reserve" ? 2 : 0;
@@ -56,6 +56,11 @@ export function play(turn: Turn, move: Move): Turn {
   const { phase, hand, memory } = turn;
   const cost = reserveCost(phase);
   if (move.type === "restart") return start;
+  if (move.type === "chooseChromatic") return phase === "songs" ? { ...turn, phase: "chromatic" } : turn;
+  if (move.type === "payAria") {
+    if (phase !== "chromatic" || turn.aria !== 2) return turn;
+    return { ...turn, phase: "premiere", aria: 0 };
+  }
   if (move.type === "level") {
     if (phase === "reveal" && beatriceMemory[move.index]) {
       return { ...turn, phase: "paid", opponentBanishment: move.index };
@@ -72,6 +77,7 @@ export function play(turn: Turn, move: Move): Turn {
     return turn;
   }
   if (move.type === "undo") {
+    if (phase === "chromatic") return { ...turn, phase: "songs" };
     if (!cost) return turn;
     const ally = phase === "allyPay";
     const id = memory.at(-1);
@@ -100,13 +106,23 @@ export function play(turn: Turn, move: Move): Turn {
     case "casellaAria": return { ...turn, phase: "casellaRecollected", hand: [...hand, ...memory], memory: [] };
     case "casellaRecollected": return { ...turn, phase: "play", hand: [...hand, "melody"] };
     case "reserve": return memory.length === cost ? { ...turn, phase: "resolve" } : turn;
-    case "resolve": return { ...turn, phase: "attack", memory: [...memory, "draw"] };
+    case "resolve": return { ...turn, phase: "sing", memory: [...memory, "draw"] };
+    case "sing": return { ...turn, phase: "songs" };
+    case "premiere": return { ...turn, phase: "protect" };
+    case "protect": return { ...turn, phase: "attack" };
     case "attack": return { ...turn, phase: "end" };
     case "end": return { ...turn, phase: "opponent" };
     case "opponent": return { ...turn, phase: "recollect" };
     case "recollect": return { ...turn, phase: "done", hand: [...hand, ...memory], memory: [] };
     default: return turn;
   }
+}
+
+export function songBoard(phase: Phase) {
+  const faceUp = ["premiere", "protect", "attack", "end", "opponent", "recollect", "done"].includes(phase);
+  const buff = faceUp && phase !== "premiere";
+  const melody = ["resolve", "sing", "songs", "chromatic", "premiere", "protect", "attack", "end"].includes(phase);
+  return { faceUp, buff, power: 2 + (melody ? 2 : 0) + (buff ? 1 : 0) };
 }
 
 export function opponentBoard(phase: Phase) {
@@ -122,5 +138,5 @@ export function opponentBoard(phase: Phase) {
   // The following turn adds a draw before Simple Bot costs two and draws into memory.
   if (onStack) return { bot, retainer, onStack, leveled, hand: 6 - payment, memory: payment, damage: 0 };
   const hand = !retainer ? (phase === "spirits" ? 0 : 7) : !leveled ? 3 : bot ? 4 : 6;
-  return { bot, retainer, onStack, leveled, hand, memory: (retainer && !leveled) || bot ? 3 : 0, damage: phase === "end" || bot ? 4 : 0 };
+  return { bot, retainer, onStack, leveled, hand, memory: (retainer && !leveled) || bot ? 3 : 0, damage: phase === "end" || bot ? songBoard("attack").power : 0 };
 }
