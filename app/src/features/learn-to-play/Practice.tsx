@@ -51,8 +51,10 @@ function Face({ card }: { card: { name: string; slug: string; image?: string } }
 }
 
 function Back({ label }: { label: string }) {
-  return <div role="img" aria-label={label} className="grid aspect-[5/7] w-full place-items-center rounded-md border-2 border-slate-950 bg-[radial-gradient(ellipse,#365388,#101932)] shadow-md ring-1 ring-inset ring-amber-200/70">
+  return <div role="img" aria-label={label} className="relative grid aspect-[5/7] w-full place-items-center overflow-hidden rounded-[5%] bg-slate-950 bg-[radial-gradient(ellipse,#365388,#101932)] shadow-md ring-1 ring-inset ring-amber-200/70">
     <span aria-hidden="true" className="grid aspect-square w-1/2 rotate-45 place-items-center border border-amber-200/80 text-amber-100">✧</span>
+    <img src="/images/grand-archive-back.webp" alt="" draggable={false}
+      className="absolute inset-0 size-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />
   </div>;
 }
 
