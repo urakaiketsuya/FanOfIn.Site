@@ -3,15 +3,23 @@ import { Link } from "react-router-dom";
 import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
 import { examples } from "./cards";
-import { cards, opponentBoard, play, start, type CardId, type Turn } from "./practiceTurn";
+import { cards, opponentBoard, play, reserveCost, start, type CardId, type Turn } from "./practiceTurn";
 
 const guide = {
+  spirits: ["Reveal your Spirits", "You start with Spirit of Wind. Beatrice starts with Spirit of Water and goes first. Both level 0 champions draw seven cards on entry."],
+  dealt: ["Your opening seven", "Beatrice drew seven first. Your cards are face up below. Find Gusty Fan, your first ally."],
+  firstTurn: ["Beatrice plays DisCorp Retainer", "Going first, Beatrice skips her draw. She reserves three cards and passes. You go second, so you draw one."],
+  ally: ["Play Gusty Fan", "Spirit of Wind lets you play Wind cards. Select Gusty Fan from your hand."],
+  allyPay: ["Pay 3 reserve", "Choose three other cards. One will be banished at random when you level up next turn."],
+  pass: ["Gusty Fan enters", "Leave your ally awake and pass. Your three payment cards stay in memory."],
+  level: ["Level up into Casella", "Beatrice leveled up, recollected two cards, drew one and passed. Now banish one random card from memory to pay Casella’s cost."],
+  return: ["Recollect and draw", "Casella takes two aria counters instead of Empower 2. Return your remaining memory to hand, then draw one card."],
   play: ["Play Opening Refrain", "It’s your main phase. Choose the Melody in your hand."],
   reserve: ["Pay 2 reserve", "Choose two cards from your hand to place face down in memory."],
   resolve: ["Resolve Opening Refrain", "The Melody gives Gusty Fan +2 power. Draw directly into memory and skip the optional Song."],
   attack: ["Attack with Gusty Fan", "Your ally has been here since last turn. Rest it to attack Beatrice."],
   end: ["4 damage dealt", "Beatrice takes 4 damage. Gusty Fan’s bonus ends this turn."],
-  opponent: ["Beatrice plays Simple Bot", "Beatrice skips materialization and draws to six. She reserves two for Simple Bot. With five cards in hand and memory combined, she draws one more into memory."],
+  opponent: ["Beatrice plays Simple Bot", "Beatrice skips materialization and draws to seven. She reserves two for Simple Bot. With six cards in hand and memory combined, she draws one more into memory."],
   recollect: ["Recollection", "Beatrice ends her turn. Gusty Fan woke up and you skipped materialization. Return all three cards to your hand."],
   done: ["Memory returned", "You got both payment cards back, plus another Gusty Fan from Opening Refrain. Your draw phase is next."],
 };
@@ -32,6 +40,9 @@ function Details({ card }: { card: { name: string; slug: string } }) {
   return <Link to={`/cards/${card.slug}`} className="flex min-h-control items-center justify-center rounded text-center text-xs font-semibold text-ctp-blue hover:underline focus-visible:outline-2 [overflow-wrap:anywhere]">{card.name}</Link>;
 }
 
+const wind = { name: "Spirit of Wind", slug: "spirit-of-wind" };
+const water = { name: "Spirit of Water", slug: "spirit-of-water" };
+const retainer = { name: "DisCorp Retainer", slug: "discorp-retainer" };
 const beatrice = { name: "Beatrice, Program Architect", slug: "beatrice-program-architect" };
 const bot = { name: "Simple Bot", slug: "simple-bot" };
 
@@ -48,6 +59,9 @@ function HiddenCards({ count, zone }: { count: number; zone: string }) {
 
 function Opponent({ phase }: { phase: Turn["phase"] }) {
   const board = opponentBoard(phase);
+  const field = [board.leveled ? beatrice : water];
+  if (board.retainer) field.push(retainer);
+  if (board.bot) field.push(bot);
   return <section aria-label="Opponent’s playmat" className="rounded-xl border border-ctp-mauve/40 bg-ctp-mauve/10 p-2 text-center text-xs font-semibold">
     <div className="flex items-center justify-between gap-1">
       <span className="text-ctp-mauve">Beatrice · Re:Collection</span>
@@ -61,16 +75,16 @@ function Opponent({ phase }: { phase: Turn["phase"] }) {
         <div className="rounded border border-dashed border-ctp-overlay0 p-1">Graveyard</div>
         <div className="w-8"><Back label="Beatrice’s main deck" /></div>
         Main deck
-        <div className="rounded border border-dashed border-ctp-overlay0 px-0.5 py-1">Banishment</div>
+        <div className="rounded border border-dashed border-ctp-overlay0 px-0.5 py-1">Banishment{board.leveled && " · 1"}</div>
       </div>
       <div>
-        <div className="flex justify-center gap-2">
-          {(board.bot ? [bot, beatrice] : [beatrice]).map(card => <div key={card.slug} className="min-w-0 max-w-20 flex-1">
+        <div className="flex flex-wrap justify-center gap-1">
+          {field.map(card => <div key={card.slug} className="min-w-0 max-w-20 basis-[47%] sm:flex-1">
             <div className="mx-auto max-w-14"><Face card={card} /></div>
             <Details card={card} />
           </div>)}
         </div>
-        <p>{board.damage} damage · 19 life</p>
+        <p>{board.damage} damage · {board.leveled ? 19 : 15} life</p>
       </div>
       <div><div className="mx-auto mb-1 w-8"><Back label="Beatrice’s material deck" /></div>Material deck</div>
     </div>
@@ -78,9 +92,10 @@ function Opponent({ phase }: { phase: Turn["phase"] }) {
 }
 
 export default function Practice() {
-  const [{ phase, hand, memory }, dispatch] = useReducer(play, start);
+  const [{ phase, hand, memory, banished }, dispatch] = useReducer(play, start);
   const opponent = useRef<HTMLDivElement>(null);
   const mat = useRef<HTMLDivElement>(null);
+  const handRow = useRef<HTMLDivElement>(null);
   const deck = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const origin = useRef<DOMRect | null>(null);
@@ -88,7 +103,16 @@ export default function Practice() {
   const [title, hint] = guide[phase];
   const resolved = ["attack", "end", "opponent", "recollect", "done"].includes(phase);
   const boosted = ["resolve", "attack", "end"].includes(phase);
-  const paid = memory.length === 2;
+  const cost = reserveCost(phase);
+  const paid = memory.length === cost;
+  const champion = banished ? examples.champion : wind;
+  const allyInPlay = !!banished || phase === "pass" || phase === "level";
+  const stack = phase === "allyPay" ? examples.ally : examples.action;
+  const earlyActions: Partial<Record<Turn["phase"], string>> = {
+    firstTurn: "Draw 1 card",
+    pass: "Pass to Beatrice", return: "Recollect 2 and draw 1",
+  };
+  const earlyAction = earlyActions[phase];
 
   useLayoutEffect(() => {
     const from = origin.current;
@@ -103,15 +127,31 @@ export default function Practice() {
     }
     if (lastPhase.current !== phase || from) {
       heading.current?.focus({ preventScroll: true });
-      const target = ["attack", "end", "opponent"].includes(phase) ? opponent.current : mat.current;
+      const target = ["spirits", "firstTurn", "level", "attack", "end", "opponent"].includes(phase) ? opponent.current : mat.current;
       const bounds = target?.getBoundingClientRect();
       if (bounds && (bounds.top < 80 || bounds.bottom > window.innerHeight)) target?.scrollIntoView({ block: "start" });
+    }
+    if ((phase === "allyPay" || phase === "reserve" || phase === "play") && handRow.current) {
+      handRow.current.scrollIntoView({ block: "nearest" });
+    }
+    if (phase === "dealt" && lastPhase.current === "spirits" && handRow.current && deck.current) {
+      handRow.current.scrollIntoView({ block: "nearest" });
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const source = deck.current.getBoundingClientRect();
+        Array.from(handRow.current.children).forEach((card, index) => {
+          const dest = card.getBoundingClientRect();
+          card.animate([
+            { transform: `translate(${source.left - dest.left}px, ${source.top - dest.top}px) scale(0.5)`, opacity: 0 },
+            { transform: "none", opacity: 1 },
+          ], { duration: 320, delay: index * 75, fill: "backwards", easing: "ease-out" });
+        });
+      }
     }
     lastPhase.current = phase;
   }, [phase, memory]);
 
   function select(id: CardId, button: HTMLButtonElement) {
-    if (phase === "reserve") origin.current = button.getBoundingClientRect();
+    if (cost) origin.current = button.getBoundingClientRect();
     dispatch({ type: "select", id });
   }
 
@@ -120,9 +160,11 @@ export default function Practice() {
     <Opponent phase={phase} />
     <div ref={mat} className="scroll-mt-20 space-y-3">
       <div aria-live="polite" aria-atomic="true">
-        <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">{title}{phase === "reserve" && ` · ${memory.length}/2`}</h2>
-        <p className="text-sm leading-5 text-ctp-subtext1">{phase === "reserve" && paid ? "Confirm payment or undo your last pick." : hint}</p>
+        <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">{title}{cost > 0 && ` · ${memory.length}/${cost}`}</h2>
+        <p className="text-sm leading-5 text-ctp-subtext1">{cost > 0 && paid ? "Confirm payment or undo your last pick." : hint}</p>
       </div>
+      {earlyAction && <Button variant="primary" onClick={advance}>{earlyAction}</Button>}
+      {phase === "level" && <Button variant="primary" onClick={() => dispatch({ type: "level", index: Math.floor(Math.random() * memory.length) })}>Banish 1 at random</Button>}
       {phase === "attack" && <Button variant="primary" onClick={advance}>Attack with Gusty Fan</Button>}
       {phase === "end" && <Button variant="primary" onClick={advance}>End turn</Button>}
       {phase === "opponent" && <Button variant="primary" onClick={advance}>Start my turn</Button>}
@@ -138,22 +180,26 @@ export default function Practice() {
             <h3 className="uppercase tracking-widest text-ctp-teal">Field</h3>
             <div className="flex justify-center gap-2 sm:gap-6">
               <div className="min-w-0 max-w-24 flex-1">
-                <Face card={examples.champion} /><Details card={examples.champion} />
+                <Face card={champion} /><Details card={champion} />
+                {banished && <p>2 aria</p>}
               </div>
-              <div className="min-w-0 max-w-24 flex-1">
+              {allyInPlay && <div className="min-w-0 max-w-24 flex-1">
                 <div className={phase === "end" || phase === "opponent" ? "rotate-90 scale-[0.7] motion-safe:transition-transform" : ""}><Face card={examples.ally} /></div>
                 <Details card={examples.ally} />
                 <p>{phase === "end" || phase === "opponent" ? "Rested" : boosted ? "4 power" : "2 power"}</p>
-              </div>
+              </div>}
             </div>
-            {(phase === "reserve" || phase === "resolve") && <div className="flex items-center justify-center gap-2 border-t border-ctp-teal/30 pt-2">
-              <div className="w-12 shrink-0"><Face card={examples.action} /></div>
-              <div>Stack<Details card={examples.action} /></div>
+            {(cost > 0 || phase === "resolve") && <div className="flex items-center justify-center gap-2 border-t border-ctp-teal/30 pt-2">
+              <div className="w-12 shrink-0"><Face card={stack} /></div>
+              <div>Stack<Details card={stack} /></div>
             </div>}
           </section>
           <div className="col-start-3 row-start-1">
-            <div className="mx-auto mb-1 aspect-[7/5] w-full max-w-20 rounded-md border border-dashed border-ctp-overlay0 bg-ctp-base/40" />
+            <div className="mx-auto mb-1 aspect-[7/5] w-full max-w-20 rounded-md border border-dashed border-ctp-overlay0 bg-ctp-base/40">
+              {banished && <div className="mx-auto w-[71.43%] origin-center -translate-y-[14.28%] rotate-90"><Face card={cards[banished]} /></div>}
+            </div>
             Banishment
+            {banished && <Details card={cards[banished]} />}
           </div>
           <div className="col-start-3 row-start-2">
             <div ref={deck} className="mx-auto mb-2 w-12 shadow-[2px_3px_0_#445273,4px_6px_0_#19243b] sm:w-14">
@@ -181,8 +227,10 @@ export default function Practice() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Your hand · {hand.length}</h3>
         <div className="flex flex-wrap gap-2">
-          {phase === "reserve" && <Button onClick={() => dispatch({ type: "undo" })}>{memory.length ? "Undo" : "Cancel"}</Button>}
-          {phase === "reserve" && <Button variant="primary" disabled={!paid} onClick={advance}>Pay 2 reserve</Button>}
+          {phase === "spirits" && <Button variant="primary" onClick={advance}>Draw 7 cards</Button>}
+          {phase === "dealt" && <Button variant="primary" onClick={advance}>Begin Beatrice’s turn</Button>}
+          {cost > 0 && <Button onClick={() => dispatch({ type: "undo" })}>{memory.length ? "Undo" : "Cancel"}</Button>}
+          {cost > 0 && <Button variant="primary" disabled={!paid} onClick={advance}>Pay {cost} reserve</Button>}
           {phase === "resolve" && <Button variant="primary" onClick={() => {
             origin.current = deck.current?.getBoundingClientRect() ?? null;
             advance();
@@ -191,11 +239,11 @@ export default function Practice() {
           {phase === "done" && <Button variant="primary" onClick={() => dispatch({ type: "restart" })}>Play again</Button>}
         </div>
       </div>
-      <div className="flex justify-center gap-2">
+      <div ref={handRow} className="flex flex-wrap justify-center gap-2">
         {hand.map(id => {
           const card = cards[id];
-          const selectable = phase === "play" ? id === "melody" : phase === "reserve" && !paid;
-          const verb = phase === "play" ? "Play" : "Reserve";
+          const selectable = phase === "ally" ? id === "fan" : phase === "play" ? id === "melody" : cost > 0 && !paid;
+          const verb = cost ? "Reserve" : "Play";
           return <div key={id} className="w-[calc(25%-6px)] max-w-28">
             {selectable ? <Button size="sm" aria-label={`${verb} ${card.name}`} onClick={event => select(id, event.currentTarget)}
               className="block w-full border-ctp-blue bg-ctp-blue/10 !p-0 text-ctp-blue">
