@@ -31,6 +31,7 @@ add("Buff counter", "Each buff counter gives a unit +1 power and +1 life.", "buf
 add("Copy", "Make a duplicate of a card or effect. When Casella copies a Song, the original stays in her Song deck.");
 add("Element", "The symbol at the top right tells you the card’s element. You normally need access to that element to play it.");
 add("Fast", "You can activate a fast card on either player’s turn whenever you have the opportunity to act.");
+add("Harmonize", "This bonus applies if you’ve already activated a Melody this turn. Breezy Consonance can then wake the unit it targets when you have the class bonus.");
 add("Influence", "Count the cards in your hand and memory together. Four in hand and two in memory give you six influence.");
 add("Level up", "Put the next champion card on top of your current champion. The cards underneath form its lineage.");
 add("Opportunity", "Your chance to take a legal action or pass. Players can respond to a card before it resolves.");

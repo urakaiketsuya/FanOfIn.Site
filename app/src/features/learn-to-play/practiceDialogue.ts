@@ -3,7 +3,7 @@ import type { Turn } from "./practiceTurn";
 type Line = [title: string, speaker: "Casella" | "Beatrice", message: string];
 
 const guide: Record<Turn["phase"], Line> = {
-  roll: ["Roll for first turn", "Casella", "High roll goes first. I’ve set up this practice roll so we can go second."],
+  roll: ["Roll for first turn", "Casella", "Practice decks have preset draws. High roll goes first. I’ve set up this practice roll so we can go second."],
   order: ["Beatrice goes first", "Beatrice", "I rolled a five to your three. I’ll start. Let’s reveal our Spirits together."],
   spirits: ["Both Spirits enter", "Casella", "Our Spirits are here! Their On Enter abilities give us seven cards each."],
   dealt: ["Both players have seven cards", "Casella", "See Gusty Fan in our hand? Keep that ally in mind while Beatrice plays."],
@@ -40,12 +40,31 @@ const guide: Record<Turn["phase"], Line> = {
   declared: ["Attack declared", "Casella", "Gusty Fan rests to attack. We both pass before retaliation. No damage yet!"],
   retaliation: ["Beatrice can’t retaliate", "Beatrice", "I have no power stat, so I can’t retaliate. My Retainer can’t do it for me."],
   end: ["Beatrice takes 5 damage", "Beatrice", "I take all 5 damage. Gusty Fan takes none, so Chromatic’s 3 prevention points expire unused at turn end."],
-  opponent: ["Beatrice plays Simple Bot", "Beatrice", "I skip materialization and draw to seven. I reserve two for Simple Bot. My six influence lets me draw one into memory."],
-  recollect: ["Recollection", "Casella", "Beatrice passed. Gusty Fan woke up and we skipped materialization. Let’s recollect all three cards."],
-  done: ["Memory returned", "Casella", "We’ve got our two payment cards back, plus the Gusty Fan we drew into memory. Next comes our draw phase."],
+  counterattack: ["Retainer attacks Casella", "Beatrice", "You hit me for 5, but my Retainer survived. I draw for turn and rest it to attack Casella. Chromatic expired last turn."],
+  counterHit: ["Casella takes 2", "Casella", "I have no power to retaliate. The 2 damage stays on me. Beatrice still has her main phase."],
+  defenderDraw: ["Beatrice’s third turn", "Beatrice", "You took out my Retainer. I have no attacker, so I’ll use my draw to set up a defense."],
+  droidReveal: ["Hiemal Disruption Droid", "Beatrice", "I drew this defender for turn. I’ll play it for two reserve."],
+  droidOne: ["Droid · 1 of 2 paid", "Beatrice", "One card in memory. I’ll reserve one more."],
+  droidPaid: ["Droid · 2 of 2 paid", "Beatrice", "We both pass. Now the Droid can enter the field."],
+  opponent: ["A defender is ready", "Beatrice", "I’ll leave my Droid awake. It can intercept an attack aimed at me."],
+  recollect: ["Your third turn", "Casella", "Gusty Fan wakes up. Let’s skip materialization and recollect our three cards."],
+  returned: ["A second Opening Refrain", "Casella", "Our first Melody drew another copy into memory. It’s fast, so we can play it during combat."],
+  thirdDraw: ["Attack before playing a card", "Casella", "We drew Breezy Consonance. Save it for later. Gusty Fan starts at 3 power thanks to the buff counter."],
+  intercept: ["Gusty Fan attacks Beatrice", "Beatrice", "My awake Droid has Intercept. I’ll redirect the attack to it. Redirecting doesn’t rest it."],
+  response: ["Respond before damage", "Casella", "The Droid is defending. Use this opportunity to play Opening Refrain. It’s a fast Melody."],
+  responsePay: ["Pay for Opening Refrain", "Casella", "Choose two cards. We’re keeping Breezy Consonance for our second attack."],
+  fastResolve: ["A Melody during combat", "Casella", "Our Melody brings Gusty Fan to 5 power. Draw into memory. I’ll skip singing because I have no aria left."],
+  trade: ["The Droid retaliates", "Beatrice", "I rest my Droid to retaliate. It will deal 1 damage back. Chromatic won’t protect Gusty Fan this turn."],
+  harmony: ["Gusty Fan survives", "Casella", "The Droid took all 5 and went to the graveyard. Gusty Fan has 1 damage on 4 life. Back in main phase, play Breezy Consonance."],
+  harmonyPay: ["Pay for Breezy Consonance", "Casella", "Reserve two more cards. We played a Melody this turn, so Harmonize can wake our rested Gusty Fan."],
+  awake: ["Gusty Fan wakes up", "Casella", "2 base + 1 buff + 2 from Gusty Fan’s ability + 2 for the next attack. That’s 7 power!"],
+  secondAttack: ["A second attack", "Beatrice", "My Droid is gone. I can’t intercept or retaliate, so all 7 damage will reach me."],
+  done: ["Two attacks in one turn", "Casella", "You cleared the defender and hit Beatrice for 7. We avoided the Retainer’s attack by defeating it last turn."],
 };
 
 export function practiceLine(phase: Turn["phase"], target?: Turn["target"]): Line {
+  if (phase === "done" && target === "beatrice") return ["Two attacks in one turn", "Casella",
+    "We dealt 5 last turn and 7 this turn. That’s 12 damage on Beatrice, but leaving the Retainer alive cost us 2 life."];
   if (target === "retainer") {
     if (phase === "retaliation") return ["DisCorp Retainer retaliates", "Beatrice",
       "I’ll rest my Retainer to retaliate. Both allies deal damage at once, even though mine won’t survive."];

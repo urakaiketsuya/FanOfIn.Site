@@ -4,6 +4,17 @@ import { combatBoard, beatriceMemory, opponentBoard, play, songBoard, start, typ
 
 const select = (turn: Turn, id: CardId) => play(turn, { type: "select", id });
 const advance = (turn: Turn) => play(turn, { type: "advance" });
+function playDroid(turn: Turn) {
+  const draw = turn.phase === "counterattack" ? advance(turn) : turn;
+  const reveal = advance(draw);
+  const paidOne = advance(reveal);
+  const paidTwo = advance(paidOne);
+  assert.deepEqual([draw, reveal, paidOne, paidTwo].map(step => {
+    const board = opponentBoard(step.phase, step.target);
+    return [board.hand, board.memory, board.onStack];
+  }), [[7, 0, false], [6, 0, true], [5, 1, true], [4, 2, true]]);
+  return advance(paidTwo);
+}
 const order = advance(start);
 const spirits = advance(order);
 const dealt = advance(spirits);
@@ -24,7 +35,7 @@ test("both Spirits draw seven, then the second player draws for turn", () => {
   assert.equal(dealt.hand.length, 7);
   assert.equal(opponentBoard(dealt.phase).hand, 7);
   assert.equal(first.hand.length, 8);
-  assert.deepEqual(opponentBoard(first.phase), { hand: 3, memory: 3, leveled: false, retainer: true, onStack: false, bot: false, damage: 0 });
+  assert.deepEqual(opponentBoard(first.phase), { hand: 3, memory: 3, leveled: false, retainer: true, onStack: false, droid: false, damage: 0 });
 });
 
 test("Beatrice moves one card at a time without changing the player’s opening hand", () => {
@@ -178,7 +189,7 @@ test("only the defending Retainer retaliates and Chromatic prevents both points"
     const opponent = advance(end);
     assert.equal(combatBoard(opponent.phase, target).protection, 0);
     assert.deepEqual(songBoard(opponent.phase), { faceUp: true, buff: true, power: 3 });
-    const done = advance(advance(opponent));
+    const done = advance(advance(playDroid(opponent)));
     assert.equal(opponentBoard(done.phase, done.target).retainer, !ally);
     assert.equal(opponentBoard(done.phase, done.target).damage, ally ? 0 : 5);
     assert.equal(combatBoard(done.phase, target).fanRested, false);
@@ -207,12 +218,45 @@ test("each banishment outcome and Melody payment conserves the other cards", () 
         assert.deepEqual(attack.memory, [a, b, "draw"]);
         const end = advance(advance(play(attack, { type: "attack", target: "beatrice" })));
         assert.equal(opponentBoard(end.phase, end.target).damage, 5);
-        const opponent = advance(end);
-        assert.deepEqual(opponentBoard(opponent.phase, opponent.target), { bot: true, retainer: true, onStack: false, leveled: true, hand: 4, memory: 3, damage: 5 });
+        const opponent = playDroid(advance(end));
+        assert.deepEqual(opponentBoard(opponent.phase, opponent.target), { droid: true, retainer: true, onStack: false, leveled: true, hand: 4, memory: 2, damage: 5 });
         const done = advance(advance(opponent));
-        assert.deepEqual(done, { phase: "done", target: "beatrice", hand: [...paid.hand, a, b, "draw"], memory: [], aria: 0, banished, opponentBanishment: 1 });
+        assert.deepEqual(done, { phase: "returned", target: "beatrice", hand: [...paid.hand, a, b, "draw"], memory: [], aria: 0, banished, opponentBanishment: 1 });
         assert.deepEqual(play(done, { type: "restart" }), start);
       }
     }
+  }
+});
+
+test("scripted third draws lead to Intercept, a fast response and a second attack", () => {
+  for (const target of ["retainer", "beatrice"] as const) {
+    const end: Turn = { ...start, phase: "end", target, memory: ["draw", "charm", "finale"], hand: ["vestal", "prelate", "refutation", "discharge"] };
+    const next = advance(end);
+    const direct = target === "beatrice";
+    assert.equal(next.phase, direct ? "counterattack" : "defenderDraw");
+    const opponent = playDroid(next);
+    assert.equal(combatBoard(opponent.phase, target).casellaDamage, direct ? 2 : 0);
+    const drawn = advance(advance(advance(opponent)));
+    assert.equal(drawn.hand.at(-1), "harmony");
+    const response = advance(advance(drawn));
+    assert.equal(response.phase, "response");
+    const pay = select(response, "draw");
+    assert.equal(select(pay, "harmony"), pay);
+    const fast = advance(select(select(pay, "charm"), "finale"));
+    assert.equal(songBoard(fast.phase).power, 5);
+    const harmony = advance(advance(fast));
+    assert.equal(opponentBoard(harmony.phase, target).droid, false);
+    assert.equal(combatBoard(harmony.phase, target).fanDamage, 1);
+    const paying = select(harmony, "harmony");
+    assert.equal(advance(paying), paying);
+    assert.deepEqual(play(paying, { type: "undo" }).memory, ["charm", "finale", "encoreDraw"]);
+    const awake = advance(select(select(paying, "vestal"), "prelate"));
+    assert.equal(awake.memory.length, 5);
+    assert.equal(songBoard(awake.phase).power, 7);
+    assert.equal(combatBoard(awake.phase, target).fanRested, false);
+    const result = advance(advance(awake));
+    assert.equal(result.phase, "done");
+    assert.equal(opponentBoard(result.phase, target).damage, direct ? 12 : 7);
+    assert.deepEqual(play(result, { type: "restart" }), start);
   }
 });
