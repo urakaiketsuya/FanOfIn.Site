@@ -511,7 +511,11 @@ export async function eventBinderChecks(base: Env) {
     assert.deepEqual(await read(chicago), beforeImport);
   } finally { globalThis.fetch = originalFetch; }
   // Countered two-way handoff. A retry by either actor must never transfer a second copy.
-  await partner(chicago, "PUT", ben);
+  const ownerWant = alice.entries[1].listingId, partnerWant = ben.entries[1].listingId;
+  await db.prepare("UPDATE binder_items SET quantity=3, wishlist_priority='high' WHERE id=?").bind(partnerWant).run();
+  await db.prepare("UPDATE binder_items SET condition='Near mint', language='Japanese' WHERE id IN (?,?)")
+    .bind(ownerWant, b.listingId).run();
+  await partner(chicago, "PUT", { ...ben, entries: [b, { listingId: partnerWant, quantity: 3 }] });
   const both = [a,b].map(item => ({ binderItemId: item.listingId, quantity: 1 }));
   const exchange = await owner<{ id: string }>("trades", "POST", { event, lines: both }, 201);
   const exchangePath = "trades/" + exchange.id;
@@ -528,6 +532,8 @@ export async function eventBinderChecks(base: Env) {
   const originalCopies = await copies();
   const wants = async () => (await db.prepare("SELECT id,quantity FROM binder_items WHERE kind='wanted' AND user_id IN ('event-owner','event-partner') ORDER BY id").all()).results;
   const originalWants = await wants();
+  const received = (await exchangeFor(owner)).currentRevision.lines.find(line => line.binderItemId === b.listingId)!;
+  assert.deepEqual([received.condition, received.language], ["Near mint", "Japanese"]);
   assert.ok((await Promise.all([confirm(partner), confirm(partner)])).every(result => !result.completed));
   assert.equal((await exchangeFor(owner)).status, "accepted");
   assert.deepEqual((await exchangeFor(owner)).inPerson, { mine: false, partner: true });
@@ -535,6 +541,7 @@ export async function eventBinderChecks(base: Env) {
   assert.doesNotMatch(JSON.stringify(await visitor(directory)), /inPerson|in_person_confirmed/);
   assert.equal(await transactions(), 0);
   assert.deepEqual(await copies(), originalCopies);
+  assert.deepEqual(await wants(), originalWants);
   assert.equal(await db.prepare("SELECT sum(quantity) n FROM trade_card_reservations").first("n"), 2);
   await owner(exchangePath, "PATCH", { status: "sent" }, 409);
   await owner(exchangePath, "PATCH", { status: "completed" }, 400);
@@ -553,8 +560,36 @@ export async function eventBinderChecks(base: Env) {
   assert.equal(await db.prepare("SELECT count(*) n FROM trade_card_reservations").first("n"), 0);
   assert.equal(await db.prepare("SELECT quantity FROM binder_items WHERE id=?").bind(a.listingId).first("quantity"), 1);
   assert.equal(await db.prepare("SELECT quantity FROM binder_items WHERE id=?").bind(b.listingId).first("quantity"), null);
-  assert.deepEqual(await wants(), originalWants);
+  assert.deepEqual(await wants(), originalWants.filter(w => w.id !== ownerWant)
+    .map(w => w.id === partnerWant ? { ...w, quantity: 2 } : w));
+  assert.equal(await db.prepare("SELECT count(*) n FROM event_binder_entries WHERE listing_id=?").bind(ownerWant).first("n"), 0);
+  const cap = async (path: string) => (await partner<{ binder: OwnerEventBinder }>(path)).binder.entries
+    .find(entry => entry.listingId === partnerWant)?.quantity;
+  assert.deepEqual([await cap(chicago), await cap(auckland)], [2, 1]);
+  assert.equal((await partner<typeof ownerView>("binder")).priorities[partnerWant], "high");
   assert.equal(await db.prepare("SELECT count(*) n FROM trade_events WHERE trade_id=? AND event_type='in_person_confirmed'").bind(exchange.id).first("n"), 2);
   assert.equal(await db.prepare("SELECT count(*) n FROM trade_events WHERE trade_id=? AND event_type='completed'").bind(exchange.id).first("n"), 1);
+  // General shipping uses the server-side listing snapshot, never attributes supplied by a proposer.
+  const strict = await partner<{ id: string }>("binder/items", "POST", {
+    cardUuid: "card", cardName: "card", kind: "wanted", quantity: 1, finish: "foil", language: "Japanese",
+  }, 201);
+  const shipped = await owner<{ id: string }>("trades", "POST", {
+    recipientProfileSlug: "event-partner", lines: [{ binderItemId: a.listingId, quantity: 1, language: "Japanese" }],
+  }, 201);
+  const ship = "trades/" + shipped.id;
+  const general = (await partner<{ trades: Trade[] }>("trades")).trades.find(t => t.id === shipped.id)!;
+  assert.equal(general.currentRevision.lines[0].language, "Any");
+  await partner(ship, "PATCH", { status: "accepted" });
+  await owner(ship, "PATCH", { status: "sent" });
+  await partner(ship, "PATCH", { status: "sent" });
+  const priorWants = await wants();
+  await partner(ship, "PATCH", { status: "received" });
+  await partner(ship, "PATCH", { status: "received" });
+  assert.deepEqual(await wants(), priorWants);
+  await Promise.all([owner(ship, "PATCH", { status: "received" }), owner(ship, "PATCH", { status: "received" })]);
+  await partner(ship, "PATCH", { status: "received" });
+  assert.deepEqual(await wants(), priorWants.map(w => w.id === partnerWant ? { ...w, quantity: 1 } : w));
+  assert.equal((await wants()).find(w => w.id === strict.id)?.quantity, 1);
+  assert.deepEqual([await cap(chicago), await cap(auckland)], [1, 1]);
   console.log("Event binders: Chicago and Auckland shared one foil, 1 -> 0 -> 1 on acceptance and cancellation.");
 }

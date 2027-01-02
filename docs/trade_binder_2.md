@@ -569,9 +569,19 @@ After `0049_wishlist_priority.sql`, apply `0050_event_coordination.sql` before d
 
 ### In-person exchanges
 
-From **Trades**, either participant in an accepted general or event trade can review the agreed cards, exchange them and choose **Confirm exchange**. The first confirmation keeps the cards reserved. The waiting trader can use **Check exchange** to refresh. The second participant's confirmation updates both collections, listing quantities and transaction histories together. Cancelling before completion releases reservations. Reporting a problem retains them. Private outcomes never confirm a handoff, and wishlists remain unchanged.
+From **Trades**, either participant in an accepted general or event trade can review the agreed cards, exchange them and choose **Confirm exchange**. The first confirmation keeps the cards reserved. The waiting trader can use **Check exchange** to refresh. The second participant's confirmation updates both collections, listing quantities and transaction histories together. Cancelling before completion releases reservations. Reporting a problem retains them. Private outcomes never confirm a handoff or reduce a wishlist.
 
 - `PUT /v1/me/trades/:id/in-person` takes the accepted `revision` number. The authenticated account supplies the participant identity. The response includes `completed`. Trade reads and account exports expose `inPerson.mine` and `inPerson.partner`. Existing accepted exchanges remain fulfillable if the event directory is disabled.
 - The first confirmation and starting shipment exclude each other. Shipped trades still require both receipt confirmations. The Worker records revision-specific confirmations in `trade_events`. The final confirmation shares the guarded D1 batch that completes the trade. Retrying a lost response cannot create a second transfer.
 - Deploy the account Worker to enable the new controls. Phase 4 adds no migration and retains schema `0050`. Before rolling back to an older Worker, resolve pending handoffs or pause trade mutations, since an older Worker cannot enforce the shipping lock.
 - Run the account D1 suite and both browser journeys with Vite on port 5173. Use `node --import tsx scripts/check-trade-binder.mjs --coordination` for a two-account event exchange with a dropped completion response. Omit the flag for general shipping.
+
+### Automatic wishlist fulfillment
+
+Completing an in-person exchange or confirming both shipped receipts reduces each recipient’s compatible wants. A first confirmation, private outcome, cancellation or dispute leaves wants unchanged. The same rule applies to general and event trades, even when event discovery is disabled. Previously completed trades are never replayed.
+
+- Each incoming copy counts once. More specific wants are filled first, using the number of required attributes and then listing ID. Compatible copies can be reassigned to satisfy overlapping requests. Private priority remains an owner sorting preference.
+- The card UUID must match. A strict printing requires the same edition UUID. Allowing alternative printings relaxes only that requirement. A specified finish, condition or language requires an exact match. New proposals and counters capture these attributes from the offered listings. Missing attributes on legacy revisions cannot prove a strict match.
+- Partial fulfillment keeps the listing, preferences and priority. Event caps above the remaining quantity shrink to that quantity. Smaller caps stay intact. Fully satisfied wants and their linked event selections are removed.
+- The completion claim protects both collections, listings, wishlist changes and history in one D1 batch. A concurrent edit to relevant wants invalidates the claim. Refresh and retry against the new preferences. A retry of an already completed exchange has no effect.
+- The account Worker uses the existing revision JSON and schema `0050`. No new migration or backfill is required.

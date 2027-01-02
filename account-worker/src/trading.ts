@@ -5,6 +5,7 @@ import type { BinderMerge, EventContext, WishlistPriority } from "@gatcg/shared"
 import { resolveProfileAddress } from "./profile-address";
 import type { AuthUser, Env } from "./auth";
 import type { BinderItem, BinderItemKind, BinderSettings, PublicBinder, Trade, TradeLine, TradeMethod, TradeStatus } from "@gatcg/shared";
+import { planWishlistReceipt } from "./wishlist";
 import { effectiveBinderItems, binderItemsMatch, tradeAvailability, isCardFinish, type CardFinish } from "@gatcg/shared";
 import { listCollectionTracking } from "./collectionTracking";
 import { ApiError, badRequest } from "./errors";
@@ -185,7 +186,8 @@ async function snapshotLines(env: Env, senderId: string, recipientId: string, ra
     const effective = cached.get(ownerId)!.find(item=>item.id===row.id);
     const free = (effective?.quantity ?? 0) - (reserved.get(String(row.id)) ?? 0);
     if (request.quantity > free) throw badRequest(`${String(row.card_name)} no longer has enough available copies`);
-    lines.push({ direction: String(row.user_id) === senderId ? "sender_gives" : "recipient_gives", binderItemId: String(row.id), cardUuid: String(row.card_uuid), cardName: String(row.card_name), editionUuid: row.edition_uuid ? String(row.edition_uuid) : null, finish: (row.finish ?? "unspecified") as CardFinish, setPrefix: row.set_prefix ? String(row.set_prefix) : null, collectorNumber: row.collector_number ? String(row.collector_number) : null, quantity: request.quantity });
+    lines.push({ direction: String(row.user_id) === senderId ? "sender_gives" : "recipient_gives", binderItemId: String(row.id), cardUuid: String(row.card_uuid), cardName: String(row.card_name), editionUuid: row.edition_uuid ? String(row.edition_uuid) : null, finish: (row.finish ?? "unspecified") as CardFinish, setPrefix: row.set_prefix ? String(row.set_prefix) : null, collectorNumber: row.collector_number ? String(row.collector_number) : null,
+      condition: String(row.condition), language: String(row.language), quantity: request.quantity });
   }
   return lines;
 }
@@ -389,7 +391,13 @@ export async function updateTradeStatus(env: Env, user: AuthUser, id: string, ne
     }
     const original = JSON.parse(revision!.lines_json) as TradeLine[];
     const fresh = await revisionLines(env, trade, original);
-    if (fresh.some((line,index)=>line.cardUuid!==original[index].cardUuid || line.editionUuid!==original[index].editionUuid || (line.finish ?? "unspecified") !== (original[index].finish ?? "unspecified") || line.direction!==original[index].direction)) throw badRequest("An offered printing changed. Create a new offer.");
+    if (fresh.some((line, index) => {
+      const prior = original[index];
+      return line.cardUuid !== prior.cardUuid || line.editionUuid !== prior.editionUuid || line.direction !== prior.direction
+        || (line.finish ?? "unspecified") !== (prior.finish ?? "unspecified")
+        || (prior.condition !== undefined && prior.condition !== line.condition)
+        || (prior.language !== undefined && prior.language !== line.language);
+    })) throw badRequest("An offered printing, condition or language changed. Create a new offer.");
   }
   const now = new Date().toISOString();
   if (status === "completed") { await applyCompletedTrade(env, trade, user.id, now, "shipping"); return; }
@@ -407,10 +415,15 @@ async function applyCompletedTrade(env: Env, trade: Record<string, unknown>, act
   const revision = await env.ACCOUNT_DB.prepare("SELECT lines_json FROM trade_revisions WHERE trade_id=? AND revision_number=?").bind(trade.id, trade.current_revision).first<{ lines_json: string }>();
   if (!revision) throw badRequest("Trade revision is unavailable");
   const lines = JSON.parse(revision.lines_json) as TradeLine[];
+  const receipts = new Map<string, TradeLine[]>();
   const balances = new Map<string, { userId: string; line: TradeLine; incoming: number; outgoing: number }>();
   for (const line of lines) {
     const giver = line.direction === "sender_gives" ? String(trade.sender_user_id) : String(trade.recipient_user_id);
     const receiver = line.direction === "sender_gives" ? String(trade.recipient_user_id) : String(trade.sender_user_id);
+    // Keep lines separate even when the inventory pool combines prints with
+    // different languages or conditions, or both traders give the same card.
+    if (!receipts.has(receiver)) receipts.set(receiver, []);
+    receipts.get(receiver)!.push(line);
     for (const userId of [giver, receiver]) {
       const key = JSON.stringify([userId, line.editionUuid ? "printing" : "canonical", line.editionUuid ?? line.cardUuid, line.finish ?? "unspecified"]);
       const balance = balances.get(key) ?? { userId, line, incoming: 0, outgoing: 0 };
@@ -470,6 +483,11 @@ async function applyCompletedTrade(env: Env, trade: Record<string, unknown>, act
       ? env.ACCOUNT_DB.prepare(`DELETE FROM binder_items WHERE id=? AND ${claimed}`).bind(line.binderItemId, eventId)
       : env.ACCOUNT_DB.prepare(`UPDATE binder_items SET quantity=quantity-?, updated_at=? WHERE id=? AND ${claimed}`).bind(line.quantity, now, line.binderItemId, eventId));
   }
+  for (const [userId, received] of receipts) {
+    const { guard, writes } = await planWishlistReceipt(env.ACCOUNT_DB, userId, received, eventId, now);
+    guards.push(guard);
+    statements.push(...writes);
+  }
   for (const [userId, userChanges] of changes) statements.push(env.ACCOUNT_DB.prepare(`INSERT INTO collection_transactions (id, user_id, source, changes_json, created_at)
     SELECT ?, ?, ?, ?, ? WHERE ${claimed}`).bind(crypto.randomUUID(), userId, `Completed trade ${String(trade.id).slice(0, 8)}`, JSON.stringify(userChanges), now, eventId));
   const sender = actorUserId === trade.sender_user_id;
@@ -494,7 +512,7 @@ async function applyCompletedTrade(env: Env, trade: Record<string, unknown>, act
     ...statements,
   ]);
   if (result[guards.length + 1].meta.changes !== 1 && (await tradeFor(env, { id: actorUserId } as AuthUser, String(trade.id))).status !== "completed") {
-    throw new ApiError("Trade or inventory changed. Refresh and retry confirmation.", 409, "trade_inventory_changed");
+    throw new ApiError("Trade, wishlist or inventory changed. Refresh and retry confirmation.", 409, "trade_inventory_changed");
   }
 }
 

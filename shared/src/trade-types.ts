@@ -37,6 +37,9 @@ export interface PublicBinder {
 export interface TradeLine {
   direction: "sender_gives" | "recipient_gives";
   binderItemId: string;
+  /** Older revisions did not record these. Missing details cannot meet strict wants. */
+  condition?: string;
+  language?: string;
   cardUuid: string;
   cardName: string;
   editionUuid: string | null;
