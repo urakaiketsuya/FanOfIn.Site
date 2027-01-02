@@ -4,7 +4,7 @@
 export const MIN_TEMPLATE_LENGTH = 15;
 export const NUMBER_WORD_RE = /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)\b/gi;
 
-function normalizeEffectTemplate(effectRaw: string | null): string {
+export function normalizeEffectTemplate(effectRaw: string | null): string {
   if (!effectRaw) return "";
   return effectRaw
     .replace(/\*\*/g, "")

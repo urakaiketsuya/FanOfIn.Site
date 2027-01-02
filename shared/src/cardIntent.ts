@@ -4,8 +4,15 @@ export { benefitsFromEmpower, extractsEmpowerGrant };
 import type { Card } from "./api-types.js";
 
 const TOKEN_QUANTITY = "(?:a|an|\\d+|one|two|three|four|five|six|any number of|any amount of|that many)";
-const SUMMON_TOKEN_RE = new RegExp(`\\*\\*summon\\*\\*\\s+${TOKEN_QUANTITY}\\s+([a-z][a-z ]*?)\\s+tokens?\\b`, "gi");
+const NAMED_TOKEN = `\\s+${TOKEN_QUANTITY}\\s+([a-z][a-z ]*?)\\s+tokens?\\b`;
+const SUMMON_TOKEN_RE = new RegExp("\\*\\*summon\\*\\*" + NAMED_TOKEN, "gi");
+const PLAIN_SUMMON_RE = new RegExp("\\bsummons?" + NAMED_TOKEN, "gi");
 const SACRIFICE_TOKEN_RE = new RegExp(`\\bsacrifice\\s+${TOKEN_QUANTITY}\\s+([a-z][a-z ]*?)\\b`, "gi");
+
+/** Plain rules may have a keyword grouped with a trigger under the same bold markers. */
+export function summonedTokenNames(plainRules: string): string[] {
+  return Array.from(plainRules.matchAll(PLAIN_SUMMON_RE), (match) => match[1].trim().toLowerCase());
+}
 
 /**
  * Token names are discovered dynamically from free effect text with no canonical list to check

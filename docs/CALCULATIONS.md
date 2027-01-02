@@ -8908,3 +8908,94 @@ At 60 or more Main cards, Improve Deck considers one-copy swaps in suggestion or
 Each incoming card must cover every tracked role of the outgoing copy. Defense includes reviewed responses, prevention, recovery, Intercept and returning opposing allies. Hand draw, memory draw and deck-to-hand access are separate. Payment roles distinguish memory, reserve and discounts. Named resources such as Glimpse and champion counters must match individually. Compare Imbue enabler counts after the whole swap so a replacement can supply the same reveal. Leave an addition unpaired if no safe cut exists.
 
 These checks preserve recognized printed sources. They do not estimate effect strength, timing or the probability that a conditional ability resolves.
+
+## Similar cards — concept ranking
+
+When template, core and linked mechanic searches all return no peers, cards without rules text use printed attributes. Cards with rules text use the following fallback. The fallback list sorts by descending shared concept count. For ties,
+`app/src/lib/cardSimilarity.ts` adds the following points.
+
+- Up to 10 for shared rules phrases. Each card contributes a set of adjacent word
+  pairs after removing formatted reminders, quantities, and common boilerplate.
+  Points equal 20 times the intersection size divided by the sum of the set
+  sizes, or zero when both sets are empty.
+- 3 for matching the full type set.
+- 3 for sharing at least one specific rule in `SHARED_RULES`, counted once.
+- 1 each for a shared class, matching element, and equal numeric cost in the
+  same currency.
+
+Remaining ties sort by name and then UUID. These weights are heuristics for
+ordering comparisons. They do not measure card strength.
+
+Card pages extract concepts from rules text after removing formatted reminders.
+For example, Floating Memory matches the named mechanic without adding banish
+and graveyard from its reminder. When no text, core, or standard concept match
+exists, one shared named mechanic can qualify across card types.
+
+For lists above 12 concept candidates, the page computes a relevance score
+using the points above plus 2 per shared concept beyond the first. It keeps
+scores at least 70% of the highest score, then uses the normal sort order.
+The threshold is a discovery heuristic. Equally strong matches stay together
+even when they fill more than one page.
+
+Budget replacements use the broader original concept search, including
+reminder language, with no relative cutoff. Eligibility and price checks
+then decide which candidates can serve as replacements.
+
+If more than 12 focused candidates remain, the card page checks for a more
+specific shared action. Distinctive effects such as each player drawing or
+adding a named counter can bring in peers from across the catalog. Counter
+placement distinguishes the source itself, multiple targets, allies, and
+other recipients. The source, exact matches, and core matches stay excluded.
+
+If no distinctive peer exists, the page looks within the existing results
+for shared details such as the damage target or the zone a card is banished
+from. The first nonempty group keeps its other shared concept labels and
+goes through the same ranking and relative cutoff once more. If neither
+pass finds a peer, the original list stands. There is no fixed result cap.
+
+If more than 12 peers remain, card pages compare conditions on power bonuses,
+cost reductions, Floating Memory, and draws into memory. Each sentence or
+line is checked separately. The first applicable condition in
+`MODIFIER_CONDITIONS` represents that clause, so a level requirement takes
+precedence over a generic class bonus. Power comparisons distinguish
+end-of-turn effects. Cost comparisons distinguish card and ability discounts
+and activation versus materialization. Floating Memory references, payments,
+and grants are separated from the standalone keyword.
+
+The page keeps peers sharing a condition and prefers those that also share
+another action, such as removing counters. If the list still exceeds 12,
+it prefers the same bonus amount, discount, or memory draw level, then
+the same element if still crowded. Each refinement preserves the previous
+list when no peer qualifies. These checks preserve relative ranking and do
+not affect the budget replacement search.
+
+If more than 12 results remain, focused comparisons check how each card
+deals damage, draws, banishes, or places counters. For example, damage to
+one ally differs from damage to all allies, drawing into memory differs
+from drawing into hand, and banishing a card as a cost differs from
+banishing it as an effect. Counter placement considers the recipient,
+counter kind, and whether the card also removes that kind of counter.
+
+The model keeps peers with the greatest number of matching action roles.
+It breaks ties using details of those same roles, including triggers and
+fixed versus variable amounts. A trigger alone cannot qualify a card.
+Remaining ties retain their existing order. If no role matches, the
+previous results stand.
+
+Draw restrictions, damage to the attacker, standalone self-banish effects,
+and effects that replace graveyard entry with banishment also qualify for
+the earlier search across card types.
+
+For lists still above 12 after action comparisons, the page checks for
+specific shared effects across the catalog. It distinguishes summoning a
+named token from copying an object, moving cards into a graveyard from
+returning them to hand or field, and combat damage prevention from
+non-combat damage prevention. Token names come from plain rules with
+formatted reminder text removed. The separate deck intent lookup continues
+to read the formatted summon keyword.
+
+If more than 12 peers remain, the page compares prevention recipients,
+who becomes distant, life bonus targets, and printed keywords with their
+conditions and numeric values. It preserves tied results and keeps the
+previous list when no stronger evidence exists. These final checks leave
+shorter lists and the budget replacement search unchanged.
