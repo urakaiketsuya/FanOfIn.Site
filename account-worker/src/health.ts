@@ -55,6 +55,7 @@ export async function serviceHealth(env: Env): Promise<ServiceHealth> {
       env.ACCOUNT_DB.prepare("SELECT user_id,reference,trade_id,binder_id,outcome,updated_at FROM private_trade_outcomes LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT user_id,request_id,payload,applied FROM binder_merge_receipts LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT visit, visited, signed_in, started, created, published, proposed FROM chicago_funnel LIMIT 0"),
+      env.ACCOUNT_DB.prepare("SELECT id, trade_id, actor_user_id, event_type, details_json, created_at FROM trade_events LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT event_context, sender_meeting_note, recipient_meeting_note FROM trades LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT binder_id, listing_id, user_id, quantity FROM event_binder_entries LIMIT 0"),
       env.ACCOUNT_DB.prepare("SELECT id, status, current_revision, sender_received, recipient_received FROM trades LIMIT 0"),

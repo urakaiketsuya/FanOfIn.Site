@@ -42,12 +42,18 @@ async function openBinder(browser, env, id, index, width) {
   const page = await browser.newPage({ viewport: { width, height: 850 }, reducedMotion: 'reduce' });
   let loseDraft = !process.argv.includes('--wishlist');
   let loseImport = process.argv.includes('--wishlist');
+  let loseExchange = process.argv.includes('--coordination') && id === 'bruno';
   let loseMerge = process.argv.includes('--shortcuts');
   await page.route(endpoint + '/v1/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname.slice('/v1/'.length) + url.search;
     const response = await call(path, request.method(), request.postDataJSON());
+    if (loseExchange && path.endsWith('/in-person') && response.ok) {
+      loseExchange = false;
+      await route.abort('connectionclosed');
+      return;
+    }
     if (loseImport && path === 'me/binder/deck-wants' && response.ok) {
       loseImport = false;
       await route.abort('connectionclosed');
@@ -522,6 +528,65 @@ async function coordination(env, alice, bruno) {
     await see(page, 'Event day is closed');
     assert.equal(await page.getByText('Table 7').count(), 0);
     console.log('Verified tournament, event day, filters and participant notes passed at', page.viewportSize().width);
+  }
+
+  const offers = origin + '/looking-for?offers=ascent-chicago-2027';
+  async function inventory(player, expected) {
+    const { entries } = await (await player.call('me/collection')).json();
+    const { items } = await (await player.call('me/binder')).json();
+    const available = items.find(item => item.kind === 'available');
+    assert.deepEqual(entries.map(item => item.ownedQuantity).sort(), expected);
+    assert.equal(available.reservedQuantity, expected.length === 1 ? 1 : 0);
+    assert.equal(available.quantity, expected.length === 1 ? 3 : 2);
+  }
+  for (const page of [a, b]) {
+    await page.goto(offers + (page === b ? '&status=accepted' : ''));
+    const review = button(page, 'Review in-person exchange');
+    await review.waitFor();
+    if (page === a) {
+      await button(page, 'Cancel trade').press('Enter');
+      await button(page, 'Cancel and release cards').waitFor();
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    } else {
+      await see(page, 'alice confirmed the exchange');
+      assert.equal(await button(page, 'Mark my cards sent').count(), 0);
+    }
+    await layout(page, [review, button(page, 'Cancel trade')]);
+    await review.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'In-person exchange' });
+    await see(sheet, 'You give × 1');
+    await see(sheet, 'You receive × 1');
+    await see(sheet, cards[0].name);
+    await see(sheet, cards[1].name);
+    assert.ok(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth));
+    const confirm = button(sheet, 'Confirm exchange');
+    await layout(page, [confirm]);
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+    assert.ok(await review.evaluate(el => document.activeElement === el));
+    await review.press('Enter');
+    await confirm.press('Enter');
+    if (page === b) {
+      // The response was lost after both collections committed.
+      await see(sheet, 'Failed to fetch');
+      await confirm.press('Enter');
+      await see(page, 'In-person trade completed');
+      await see(page, 'No offers match these filters');
+    } else {
+      await see(page, 'You confirmed. Waiting for bruno');
+      assert.equal(await button(page, 'Mark my cards sent').count(), 0);
+      await layout(page, [button(page, 'Check exchange')]);
+      for (const player of [alice, bruno]) await inventory(player, [3]);
+    }
+  }
+  await button(a, 'Check exchange').press('Enter');
+  await b.goto(offers);
+  for (const player of [alice, bruno]) {
+    await see(player.page, 'Both traders confirmed in person');
+    assert.equal(await button(player.page, 'Review in-person exchange').count(), 0);
+    await inventory(player, [1, 2]);
+    console.log('In-person confirmation and exactly-once transfer passed at', player.page.viewportSize().width);
   }
 }
 

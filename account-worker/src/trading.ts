@@ -264,12 +264,23 @@ export async function saveMeetingNote(env: Env, user: AuthUser, id: string, valu
   if (!result.meta.changes) throw new ApiError("Meeting note or trade changed. Refresh before editing.", 409, "trade_conflict");
 }
 
+// The event log also holds the durable per-participant confirmation receipts.
+// A receipt belongs to one accepted revision and never counts as a shipping receipt.
+function confirmedBy(role: "sender" | "recipient") {
+  return `EXISTS (SELECT 1 FROM trade_events c WHERE c.trade_id=t.id
+    AND c.event_type='in_person_confirmed' AND c.actor_user_id=t.${role}_user_id
+    AND json_extract(c.details_json,'$.revision')=t.current_revision)`;
+}
+
+const confirmations = `${confirmedBy("sender")} sender_confirmed, ${confirmedBy("recipient")} recipient_confirmed`;
+const noHandoff = "NOT EXISTS (SELECT 1 FROM trade_events c WHERE c.trade_id=t.id AND c.event_type='in_person_confirmed')";
+
 export async function listTrades(env: Env, user: AuthUser, options: { event?: string | null; exporting?: boolean } = {}): Promise<Trade[]> {
   const slug = options.event;
   if (slug != null && !/^[a-zA-Z0-9_-]+$/.test(slug)) throw badRequest("Invalid event filter");
   const share = !options.exporting && env.EVENT_BINDERS_ENABLED === "true";
   const rows = await env.ACCOUNT_DB.prepare(`SELECT t.*, su.display_name sender_name, su.profile_slug sender_slug, ru.display_name recipient_name, ru.profile_slug recipient_slug,
-    ${share ? canShare : "0"} can_share,
+    ${share ? canShare : "0"} can_share, ${confirmations},
     r.proposer_user_id, r.message, r.lines_json, r.created_at revision_created, pu.profile_slug proposer_slug
     FROM trades t JOIN users su ON su.id=t.sender_user_id JOIN users ru ON ru.id=t.recipient_user_id
     JOIN trade_revisions r ON r.trade_id=t.id AND r.revision_number=t.current_revision JOIN users pu ON pu.id=r.proposer_user_id
@@ -283,6 +294,10 @@ export async function listTrades(env: Env, user: AuthUser, options: { event?: st
     const status = row.status as TradeStatus;
     return {
       id: String(row.id), event: row.event_context ? JSON.parse(String(row.event_context)) : undefined, status,
+      inPerson: status === "accepted" || row.sender_confirmed || row.recipient_confirmed ? {
+        mine: !!(sender ? row.sender_confirmed : row.recipient_confirmed),
+        partner: !!(sender ? row.recipient_confirmed : row.sender_confirmed),
+      } : undefined,
       meetingNotes: row.event_context && (options.exporting || share && (row.can_share || mine)) ? {
         mine, partner: row.can_share ? partner : undefined,
         editable: !!row.can_share && ["sent", "countered", "accepted"].includes(status),
@@ -310,6 +325,38 @@ export async function counterTrade(env: Env, user: AuthUser, id: string, value: 
     env.ACCOUNT_DB.prepare("INSERT INTO trade_events (id, trade_id, actor_user_id, event_type, created_at) SELECT ?, ?, ?, 'countered', ? WHERE changes()=1").bind(crypto.randomUUID(), id, user.id, now),
   ]);
   if (!changed[1].meta.changes) throw new ApiError("Trade changed; reload before retrying", 409, "trade_conflict");
+}
+
+export async function confirmInPerson(env: Env, user: AuthUser, id: string, value: unknown): Promise<boolean> {
+  const revision = (value as { revision?: unknown } | null)?.revision;
+  if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) throw badRequest("Trade revision required");
+  const db = env.ACCOUNT_DB;
+  const now = new Date().toISOString();
+  // Only the first participant can insert here. Concurrent calls see that receipt
+  // in their own transaction before deciding whether they can finish the trade.
+  const [first, , current] = await db.batch<Record<string, unknown>>([
+    db.prepare(`INSERT INTO trade_events (id,trade_id,actor_user_id,event_type,details_json,created_at)
+      SELECT ?,t.id,?,'in_person_confirmed',json_object('revision',t.current_revision),? FROM trades t
+      WHERE t.id=? AND t.status='accepted' AND t.current_revision=?
+        AND (t.sender_user_id=? OR t.recipient_user_id=?) AND ${noHandoff}`)
+      .bind(crypto.randomUUID(), user.id, now, id, revision, user.id, user.id),
+    db.prepare("UPDATE trades SET updated_at=? WHERE id=? AND changes()=1").bind(now, id),
+    db.prepare(`SELECT t.*, ${confirmations} FROM trades t WHERE t.id=? AND (t.sender_user_id=? OR t.recipient_user_id=?)`)
+      .bind(id, user.id, user.id),
+  ]);
+  if (first.meta.changes) return false;
+  const trade = current.results[0];
+  if (!trade) throw new ApiError("Trade not found", 404, "trade_not_found");
+  const sender = trade.sender_user_id === user.id;
+  const mine = sender ? trade.sender_confirmed : trade.recipient_confirmed;
+  const other = sender ? trade.recipient_confirmed : trade.sender_confirmed;
+  if (trade.current_revision !== revision || (trade.status !== "accepted" && !(trade.status === "completed" && mine && other))) {
+    throw new ApiError("This trade is no longer awaiting an in-person exchange. Refresh your trades.", 409, "trade_conflict");
+  }
+  if (mine) return trade.status === "completed";
+  if (!other) throw new ApiError("Trade changed. Refresh your trades.", 409, "trade_conflict");
+  await applyCompletedTrade(env, trade, user.id, now, "in_person");
+  return true;
 }
 
 export async function updateTradeStatus(env: Env, user: AuthUser, id: string, next: unknown): Promise<void> {
@@ -345,15 +392,18 @@ export async function updateTradeStatus(env: Env, user: AuthUser, id: string, ne
     if (fresh.some((line,index)=>line.cardUuid!==original[index].cardUuid || line.editionUuid!==original[index].editionUuid || (line.finish ?? "unspecified") !== (original[index].finish ?? "unspecified") || line.direction!==original[index].direction)) throw badRequest("An offered printing changed. Create a new offer.");
   }
   const now = new Date().toISOString();
-  if (status === "completed") { await applyCompletedTrade(env, trade, user.id, now); return; }
+  if (status === "completed") { await applyCompletedTrade(env, trade, user.id, now, "shipping"); return; }
   const changed = await env.ACCOUNT_DB.batch([
-    env.ACCOUNT_DB.prepare("UPDATE trades SET status=?, updated_at=? WHERE id=? AND status=? AND current_revision=?").bind(status, now, id, current, trade.current_revision),
+    // Starting shipment and starting an in-person handoff are mutually exclusive, even from a stale client.
+    env.ACCOUNT_DB.prepare(`UPDATE trades AS t SET status=?, updated_at=? WHERE id=? AND status=? AND current_revision=?
+      ${next === "sent" ? "AND " + noHandoff : ""}`).bind(status, now, id, current, trade.current_revision),
     env.ACCOUNT_DB.prepare("INSERT INTO trade_events (id, trade_id, actor_user_id, event_type, created_at) SELECT ?, ?, ?, ?, ? WHERE changes()=1").bind(crypto.randomUUID(), id, user.id, status, now),
   ]);
   if (!changed[0].meta.changes) throw new ApiError("Trade changed; reload before retrying",409,"trade_conflict");
 }
 
-async function applyCompletedTrade(env: Env, trade: Record<string, unknown>, actorUserId: string, now: string): Promise<void> {
+async function applyCompletedTrade(env: Env, trade: Record<string, unknown>, actorUserId: string, now: string,
+  method: "shipping" | "in_person"): Promise<void> {
   const revision = await env.ACCOUNT_DB.prepare("SELECT lines_json FROM trade_revisions WHERE trade_id=? AND revision_number=?").bind(trade.id, trade.current_revision).first<{ lines_json: string }>();
   if (!revision) throw badRequest("Trade revision is unavailable");
   const lines = JSON.parse(revision.lines_json) as TradeLine[];
@@ -422,11 +472,21 @@ async function applyCompletedTrade(env: Env, trade: Record<string, unknown>, act
   }
   for (const [userId, userChanges] of changes) statements.push(env.ACCOUNT_DB.prepare(`INSERT INTO collection_transactions (id, user_id, source, changes_json, created_at)
     SELECT ?, ?, ?, ?, ? WHERE ${claimed}`).bind(crypto.randomUUID(), userId, `Completed trade ${String(trade.id).slice(0, 8)}`, JSON.stringify(userChanges), now, eventId));
+  const sender = actorUserId === trade.sender_user_id;
+  const ready = method === "shipping"
+    ? "t.status='both_sent' AND t.sender_received=1 AND t.recipient_received=1"
+    : `t.status='accepted' AND ${confirmedBy(sender ? "recipient" : "sender")} AND NOT ${confirmedBy(sender ? "sender" : "recipient")}`;
+  if (method === "in_person") {
+    // The second receipt survives only if the claim, both collections and all history commit.
+    statements.push(env.ACCOUNT_DB.prepare(`INSERT INTO trade_events (id,trade_id,actor_user_id,event_type,details_json,created_at)
+      SELECT ?,?,?,'in_person_confirmed',json_object('revision',?),? WHERE ${claimed}`)
+      .bind(crypto.randomUUID(), trade.id, actorUserId, trade.current_revision, now, eventId));
+  }
   const result = await env.ACCOUNT_DB.batch([
     env.ACCOUNT_DB.prepare(`INSERT INTO trade_events (id, trade_id, actor_user_id, event_type, created_at)
-      SELECT ?, id, ?, 'completed', ? FROM trades WHERE id=? AND status='both_sent'
-      AND current_revision=? AND sender_received=1 AND recipient_received=1`)
-      .bind(eventId, actorUserId, now, trade.id, trade.current_revision),
+      SELECT ?, t.id, ?, 'completed', ? FROM trades t WHERE t.id=? AND t.current_revision=?
+        AND t.${sender ? "sender" : "recipient"}_user_id=? AND ${ready}`)
+      .bind(eventId, actorUserId, now, trade.id, trade.current_revision, actorUserId),
     // Separate guards keep every statement within D1's bound-parameter limit.
     ...guards,
     env.ACCOUNT_DB.prepare(`UPDATE trades SET status='completed', updated_at=? WHERE id=? AND ${claimed}`)
@@ -434,7 +494,7 @@ async function applyCompletedTrade(env: Env, trade: Record<string, unknown>, act
     ...statements,
   ]);
   if (result[guards.length + 1].meta.changes !== 1 && (await tradeFor(env, { id: actorUserId } as AuthUser, String(trade.id))).status !== "completed") {
-    throw new ApiError("Trade inventory changed; retry receipt confirmation", 409, "trade_inventory_changed");
+    throw new ApiError("Trade or inventory changed. Refresh and retry confirmation.", 409, "trade_inventory_changed");
   }
 }
 

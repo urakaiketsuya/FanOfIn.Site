@@ -5,6 +5,7 @@ import { adminSiteHealth } from '../src/admin-site-health';
 import { metricOperation, recordOperation } from '../src/operation-metrics';
 
 test('operation routes are allowlisted and never include private identifiers', () => {
+  assert.equal(metricOperation('PUT', '/v1/me/trades/private-id/in-person'), 'trade');
   assert.equal(metricOperation('PATCH', '/v1/me/decks/private-id'), 'deck-save');
   assert.equal(metricOperation('POST', '/v1/me/decks/id/versions/v/restore'), 'deck-save');
   assert.equal(metricOperation('POST', '/v1/me/collection/transactions/id/undo'), 'collection');

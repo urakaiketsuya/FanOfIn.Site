@@ -11,6 +11,7 @@ import CardQueryInput from "../../components/CardQueryInput";
 import { searchCardPool } from "../cards/filters";
 import { useCallback, useEffect, useState } from "react";
 import MeetingNotes from "./MeetingNotes";
+import HandoffReview from "./HandoffReview";
 import { filterOffers, GENERAL_OFFERS } from "./eventTrading";
 import { Link, useSearchParams } from "react-router-dom";
 import { WISHLIST_PRIORITIES, type WishlistPriority, collectionEntryKey, effectiveBinderItems, finishLabel, binderItemsMatch } from "@gatcg/shared";
@@ -79,13 +80,28 @@ function ItemRow({ cards, item, owner }: {
   </CardResult>;
 }
 
-function TradeCard({ trade, me, refresh, cards }: { cards: Card[]; trade: Trade; me: AccountUser; refresh: () => Promise<void> }) {
+function TradeCard({ trade, me, refresh, cards }: { cards: Card[]; trade: Trade; me: AccountUser; refresh: (handoffId?: string) => Promise<void> }) {
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState<string | null>(null);
   const mine = trade.sender.profileSlug === me.profileSlug;
   const proposed = trade.currentRevision.proposerProfileSlug === me.profileSlug;
   const sent = trade.status === (mine ? "sender_sent" : "recipient_sent");
   const partner = mine ? trade.recipient : trade.sender;
   const act = async (status: TradeStatus | "sent" | "received") => { setBusy(true); setNotice(null); try { await accountApi.updateTradeStatus(trade.id, status); await refresh(); } catch (error) { setNotice(error instanceof Error ? error.message : "Trade could not be updated"); } finally { setBusy(false); } };
+  const [review, setReview] = useState<"exchange" | "cancel">();
+  const handoff = trade.inPerson;
+  const started = handoff?.mine || handoff?.partner;
+  async function handoffAction(action: "exchange" | "cancel" | "refresh") {
+    setBusy(true);
+    setNotice(null);
+    try {
+      if (action === "exchange") await accountApi.confirmInPerson(trade.id, trade.currentRevision.number);
+      if (action === "cancel") await accountApi.updateTradeStatus(trade.id, "cancelled");
+      await refresh(trade.id);
+      setReview(undefined);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not update the exchange. Try again.");
+    } finally { setBusy(false); }
+  }
   const [counterOpen, setCounterOpen] = useState(false);
   const [counterMessage, setCounterMessage] = useState(trade.currentRevision.message);
   const [counterLines, setCounterLines] = useState(trade.currentRevision.lines);
@@ -96,6 +112,21 @@ function TradeCard({ trade, me, refresh, cards }: { cards: Card[]; trade: Trade;
     {trade.event && <Link className="inline-flex min-h-12 items-center text-ctp-blue underline" to={"/trade/events/" + trade.event.slug}>{trade.event.slug}</Link>}
     <div className="mt-3 grid gap-2 sm:grid-cols-2">{(["sender_gives", "recipient_gives"] as const).map((direction) => <div key={direction} className="rounded-lg bg-ctp-surface0 p-3"><p className="text-xs font-semibold text-ctp-subtext1">{direction === "sender_gives" ? `${trade.sender.displayName} gives` : `${trade.recipient.displayName} gives`}</p>{trade.currentRevision.lines.filter((line) => line.direction === direction).map((line) => <div key={line.binderItemId} className="mt-2 flex items-center gap-2"><div className="w-16 shrink-0"><CardArtTile card={cards.find(card=>card.uuid===line.cardUuid)} name={line.cardName}/></div><p className="text-sm">{line.quantity}× {line.cardName} · {finishLabel(line.finish)}</p></div>)}</div>)}</div>
     {trade.meetingNotes && <MeetingNotes id={trade.id} notes={trade.meetingNotes} partner={partner.displayName} refresh={refresh} />}
+    {trade.status === "accepted" && handoff && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm [overflow-wrap:anywhere]">
+      {handoff.mine ? <>
+        <p role="status">You confirmed. Waiting for {partner.displayName}. Cards remain reserved.</p>
+        <Button disabled={busy} onClick={() => void handoffAction("refresh")}>{busy ? "Checking…" : "Check exchange"}</Button>
+      </> : <>
+        {handoff.partner && <p role="status">{partner.displayName} confirmed the exchange. Cards remain reserved.</p>}
+        <Button disabled={busy} variant={handoff.partner ? "primary" : "secondary"}
+          onClick={() => { setNotice(null); setReview("exchange"); }}>Review in-person exchange</Button>
+      </>}
+      {review && <HandoffReview action={review} partner={partner.displayName} sender={mine} lines={trade.currentRevision.lines}
+        cards={cards} busy={busy} error={notice} onDismiss={() => { setReview(undefined); setNotice(null); }}
+        onConfirm={() => void handoffAction(review)} />}
+    </div>}
+    {trade.status === "completed" && handoff?.mine && handoff.partner &&
+      <p className="mt-3 text-sm" role="status">Both traders confirmed in person. Collections updated.</p>}
     <PrivateOutcomeSheet target={{ tradeId: trade.id }} />
     {trade.currentRevision.message && <p className="mt-3 text-sm text-ctp-subtext1">“{trade.currentRevision.message}”</p>}
     {counterOpen && <DialogSheet title="Counteroffer" onDismiss={() => setCounterOpen(false)} dirty={counterMessage !== trade.currentRevision.message || JSON.stringify(counterLines) !== JSON.stringify(trade.currentRevision.lines)} dismissible={!busy} footer={<>{notice && <p role="alert">{notice}</p>}<Button disabled={busy || !counterLines.some(line => line.quantity > 0) || counterLines.some(line => !Number.isInteger(line.quantity) || line.quantity < 0 || line.quantity > 999)} onClick={() => void counter()}>Send counteroffer</Button></>}>
@@ -116,11 +147,13 @@ function TradeCard({ trade, me, refresh, cards }: { cards: Card[]; trade: Trade;
         <Button disabled={busy} onClick={() => void act("declined")}>Decline</Button>
       </>)}
       {sent && <p role="status" className="text-sm">Waiting for the other trader to send</p>}
-      {active && !sent && trade.status !== "both_sent" && <Button disabled={busy} onClick={() => void act("sent")}>Mark my cards sent</Button>}
+      {active && !started && !sent && trade.status !== "both_sent" && <Button disabled={busy} onClick={() => void act("sent")}>Mark my cards sent</Button>}
       {trade.status === "both_sent" && <Button disabled={busy} onClick={() => void act("received")}>Confirm received</Button>}
+      {trade.status === "accepted" && handoff && <Button disabled={busy}
+        onClick={() => { setNotice(null); setReview("cancel"); }}>Cancel trade</Button>}
       {active && <Button disabled={busy} onClick={() => void act("disputed")}>Report a problem</Button>}
     </div>
-    {notice && <p role="alert" className="mt-2 text-xs text-ctp-yellow">{notice}</p>}
+    {!review && notice && <p role="alert" className="mt-2 text-xs text-ctp-yellow">{notice}</p>}
   </Panel>;
 }
 
@@ -240,7 +273,23 @@ function MyBinder() {
     }
   }
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState<string | null>(null);
-  const refresh = useCallback(async () => { const [binder, tradeResult, inventory, locations] = await Promise.all([accountApi.binder(), accountApi.trades(), accountApi.collection(), accountApi.collectionTracking()]);setCollection(inventory.entries);setTracking(locations.cards); setSettings(binder.settings); setItems(binder.items); setPriorities(binder.priorities); setTrades(tradeResult.trades); }, []);
+  const refresh = useCallback(async (handoffId?: string) => {
+    const [binder, tradeResult, inventory, locations] = await Promise.all([
+      accountApi.binder(), accountApi.trades(), accountApi.collection({ fresh: !!handoffId }), accountApi.collectionTracking(),
+    ]);
+    setCollection(inventory.entries);
+    setTracking(locations.cards);
+    setSettings(binder.settings);
+    setItems(binder.items);
+    setPriorities(binder.priorities);
+    setTrades(tradeResult.trades);
+    // A completed or cancelled exchange may disappear from an accepted-only filter.
+    if (handoffId) {
+      const status = tradeResult.trades.find(t => t.id === handoffId)?.status;
+      setNotice(status === "completed" ? "In-person trade completed. Collections updated."
+        : status === "cancelled" ? "Trade cancelled. Reservations released." : null);
+    }
+  }, []);
   useEffect(() => { void accountApi.session().then(async ({ user: result }) => { setUser(result); if (result) { await refresh(); } }).catch(error => setLoadError(error instanceof Error ? error.message : "Could not load your binder.")).finally(() => setLoading(false)); }, [refresh]);
   const act = async (action: () => Promise<unknown>, success: string) => { setBusy(true); setNotice(null); try { await action(); setNotice(success); try { await refresh(); } catch { setNotice(`${success} Refresh failed. Reload to see the latest changes.`); } return true; } catch (error) { setNotice(error instanceof Error ? error.message : "Action failed"); return false; } finally { setBusy(false); } };
   if (loadError) return <Panel className="mt-6"><p role="alert">{loadError}</p><Button className="mt-3" disabled={loading} onClick={() => { setLoading(true); void accountApi.session().then(async ({user: result}) => { setUser(result); if(result) await refresh(); setLoadError(null); }).catch(error => setLoadError(error instanceof Error ? error.message : "Could not load your binder.")).finally(() => setLoading(false)); }}>Retry</Button></Panel>;

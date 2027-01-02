@@ -37,7 +37,7 @@ import { listOfficialProductFavorites, parseOfficialProductFavorite, setOfficial
 import { deleteMatchLogRecord, listMatchLog, upsertMatchLog } from "./match-log";
 import { getAnalysisProfile, listAnalysisProfiles, upsertAnalysisProfile } from "./analysis-profiles";
 import { createComment, deleteComment, editComment, getComments, parseCommentTarget, reportComment, setBlock, setThreadLocked } from "./comments";
-import { mergeBinderItem, binderMatches, counterTrade, createBinderItem, createTrade, deleteBinderItem, listTrades, saveMeetingNote, myBinder, publicBinder, saveBinderSettings, updateBinderItem, updateTradeStatus } from "./trading";
+import { mergeBinderItem, binderMatches, confirmInPerson, counterTrade, createBinderItem, createTrade, deleteBinderItem, listTrades, saveMeetingNote, myBinder, publicBinder, saveBinderSettings, updateBinderItem, updateTradeStatus } from "./trading";
 
 function response(env: Env, request: Request, body: unknown, status = 200, extra: HeadersInit = {}): Response {
   const origin = request.headers.get("Origin");
@@ -400,6 +400,12 @@ const handler = {
       if (url.pathname === "/v1/me/binder/matches" && request.method === "GET") return response(env, request, { binders: await binderMatches(env, user) });
       if (url.pathname === "/v1/me/trades" && request.method === "GET") return response(env, request, { trades: await listTrades(env, user, { event: url.searchParams.get("event") }) });
       if (url.pathname === "/v1/me/trades" && request.method === "POST") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); return response(env, request, await createTrade(env, user, await jsonBody(request)), 201); }
+      const handoff = url.pathname.match(/^\/v1\/me\/trades\/([^/]+)\/in-person$/);
+      if (handoff && request.method === "PUT") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        const completed = await confirmInPerson(env, user, handoff[1], await jsonBody(request));
+        return response(env, request, { success: true, completed });
+      }
       const noteMatch = url.pathname.match(/^\/v1\/me\/trades\/([^/]+)\/meeting-note$/);
       if (noteMatch && request.method === "PUT") {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);

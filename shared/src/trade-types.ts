@@ -56,6 +56,8 @@ export interface TradeRevision {
 
 export interface Trade {
   event?: EventContext;
+  /** Present on accepted trades supported by the Worker and on recorded handoffs. */
+  inPerson?: { mine: boolean; partner: boolean };
   meetingNotes?: { mine: string; partner?: string; editable: boolean };
   id: string;
   status: TradeStatus;

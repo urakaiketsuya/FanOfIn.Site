@@ -159,7 +159,10 @@ export const accountApi = {
   createCollectionLocation: (input: CollectionLocation) => accountRequest<{location: CollectionLocation}>("/v1/me/collection/locations", {method: "POST", body: JSON.stringify(input)}),
   collectionTracking: () => accountRequest<{cards: CollectionCardTracking[]}>("/v1/me/collection/tracking"),
   saveCollectionTracking: (cardUuid: string, input: CollectionCardTrackingUpdate) => inventoryRequest<{card: CollectionCardTracking}>(`/v1/me/collection/tracking/${encodeURIComponent(cardUuid)}`, {method: "PATCH", body: JSON.stringify(input)}),
-  collection: () => accountRequest<{ entries: CollectionEntry[]; transactions: CollectionTransaction[] }>("/v1/me/collection"),
+  collection: (options?: { fresh?: boolean }) => {
+    if (options?.fresh) collectionReads.clear();
+    return accountRequest<{ entries: CollectionEntry[]; transactions: CollectionTransaction[] }>("/v1/me/collection");
+  },
   updateCollection: (input: { mode: CollectionUpdateMode; source: string; lines: CollectionUpdateLine[]; requestId?: string }) => inventoryRequest<{ transactionId: string; changed: number }>("/v1/me/collection", { method: "POST", body: JSON.stringify(input), signal: AbortSignal.timeout(30_000) }),
   undoCollectionTransaction: (id: string) => inventoryRequest<{ success: true }>(`/v1/me/collection/transactions/${encodeURIComponent(id)}/undo`, { method: "POST", body: "{}" }),
   sharedCardWatches: () => accountRequest<{ cards: SharedCardWatch[] }>("/v1/me/collection/shared-cards"),
@@ -203,6 +206,11 @@ export const accountApi = {
   saveMeetingNote: (id: string, draft: { note: string; previous: string }) =>
     accountRequest<{ success: true }>(`/v1/me/trades/${encodeURIComponent(id)}/meeting-note`, { method: "PUT", body: JSON.stringify(draft) }),
   counterTrade: (id: string, lines: Pick<TradeLine, "binderItemId" | "quantity">[], message = "") => accountRequest<{ success: true }>(`/v1/me/trades/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ lines, message }) }),
+  confirmInPerson: async (id: string, revision: number) => {
+    const result = await accountRequest<{ success: true; completed: boolean }>(
+      `/v1/me/trades/${encodeURIComponent(id)}/in-person`, { method: "PUT", body: JSON.stringify({ revision }) });
+    if (result.completed) publishCollectionChange();
+  },
   updateTradeStatus: (id: string, status: TradeStatus | "sent" | "received") => inventoryRequest<{ success: true }>(`/v1/me/trades/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) }),
   deckVersion: (id: string, versionId: string) => accountRequest<{ version: SavedDeckVersion }>(`/v1/me/decks/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`),
   deckHistory: (id: string, before: number) => accountRequest<{ versions: SavedDeckVersion[]; nextBefore: number | null }>(`/v1/me/decks/${encodeURIComponent(id)}/versions?before=${before}`),
