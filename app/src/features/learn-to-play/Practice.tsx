@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
 import { examples } from "./cards";
-import { beatriceMemory, cards, isSecondTurn, opponentBoard, play, reserveCost, songBoard, start, type CardId, type Turn } from "./practiceTurn";
+import { beatriceMemory, cards, combatBoard, type AttackTarget, isSecondTurn, opponentBoard, play, reserveCost, songBoard, start, type CardId, type Turn } from "./practiceTurn";
 
 const guide = {
   roll: ["Roll for first turn", "High roll goes first. This example uses a preset roll so you can practice going second."],
@@ -39,8 +39,10 @@ const guide = {
   chromatic: ["Pay for Chromatic", "The two pips on Casella’s die are your two aria counters. Remove both to activate the copy targeting Gusty Fan."],
   premiere: ["Chromatic’s Premiere", "The original Song is now face up. Its first activation lets you put a buff counter on Gusty Fan, your Wind ally."],
   protect: ["Resolve Chromatic", "The buff raises Gusty Fan to 5 power. Resolve the copy to prevent the next 3 damage to Gusty Fan this turn."],
-  attack: ["Attack with Gusty Fan", "Gusty Fan has 2 printed power, +2 from the Melody and +1 from its buff counter. Rest it to attack Beatrice."],
-  end: ["5 damage dealt", "Beatrice takes 5 damage. The Melody bonus and protection end this turn. The buff counter stays."],
+  attack: ["Choose Gusty Fan’s target", "Gusty Fan has 5 power. Attack the champion to deal damage directly, or attack the ally to see Chromatic prevent retaliation damage."],
+  declared: ["Attack declared", "Gusty Fan rests to attack. Both players pass before retaliation. No damage has been dealt yet."],
+  retaliation: ["Beatrice can’t retaliate", "Beatrice has no power stat. DisCorp Retainer isn’t defending this attack, so it can’t retaliate for her."],
+  end: ["Beatrice takes 5 damage", "Gusty Fan took no damage. All 3 points of Chromatic’s prevention expire at the end of this turn."],
   opponent: ["Beatrice plays Simple Bot", "Beatrice skips materialization and draws to seven. She reserves two for Simple Bot. With six cards in hand and memory combined, she draws one more into memory."],
   recollect: ["Recollection", "Beatrice ends her turn. Gusty Fan woke up and you skipped materialization. Return all three cards to your hand."],
   done: ["Memory returned", "You got both payment cards back, plus another Gusty Fan from Opening Refrain. Your draw phase is next."],
@@ -178,10 +180,10 @@ function Opening({ phase, hand, advance }: {
   </div>;
 }
 
-function Opponent({ phase, opponentBanishment }: Pick<Turn, "phase" | "opponentBanishment">) {
+function Opponent({ phase, opponentBanishment, target }: Pick<Turn, "phase" | "opponentBanishment" | "target">) {
   const banished = opponentBanishment === undefined ? undefined : beatriceMemory[opponentBanishment];
   const pendingChampion = phase === "reveal" || phase === "paid";
-  const board = opponentBoard(phase);
+  const board = opponentBoard(phase, target);
   const expanded = isSecondTurn(phase) || phase === "firstTurn" || board.onStack || phase === "entered";
   const field = [board.leveled ? beatrice : water];
   if (board.retainer) field.push(retainer);
@@ -196,7 +198,13 @@ function Opponent({ phase, opponentBanishment }: Pick<Turn, "phase" | "opponentB
     </div>
     <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_4rem] items-center gap-1 sm:grid-cols-[7rem_minmax(0,1fr)_7rem]">
       <div className="flex flex-col items-center gap-1">
-        <div className="rounded border border-dashed border-ctp-overlay0 p-1">Graveyard</div>
+        <div className="rounded border border-dashed border-ctp-overlay0 p-1">
+          Graveyard
+          {combatBoard(phase, target).defeated && <>
+            <div className="mx-auto w-12"><Face card={retainer} /></div>
+            <Details card={retainer} />
+          </>}
+        </div>
         <div data-main className="w-8"><Back label="Beatrice’s main deck" /></div>
         Main deck
         <div className="w-full rounded border border-dashed border-ctp-overlay0 py-1">
@@ -231,8 +239,49 @@ function Opponent({ phase, opponentBanishment }: Pick<Turn, "phase" | "opponentB
   </section>;
 }
 
+function Combat({ phase, target, choose }: Pick<Turn, "phase" | "target"> & { choose: (target: AttackTarget) => void }) {
+  const combat = combatBoard(phase, target);
+  const rested = "rotate-90 scale-[0.7] motion-safe:transition-transform";
+  return <section aria-label="Combat" className="rounded-xl border border-ctp-teal/40 bg-ctp-mantle p-3 text-center text-sm">
+    <div className="flex items-start justify-evenly gap-2">
+      <div className="min-w-0 flex-1">
+        <p className="mb-2 font-semibold text-ctp-teal">Attacker</p>
+        <div className="relative mx-auto max-w-20 sm:max-w-28">
+          <div className={combat.fanRested ? rested : ""}><Face card={examples.ally} /></div>
+          <CounterDie value={1} />
+        </div>
+        <Details card={examples.ally} />
+        <p>5 power</p>
+        <p>{combat.fanRested ? "Rested" : "Awake"}</p>
+      </div>
+      {(["beatrice", "retainer"] as const).map(id => {
+        if (target && target !== id) return null;
+        const ally = id === "retainer";
+        const card = ally ? retainer : beatrice;
+        const label = ally ? "DisCorp Retainer" : "Beatrice";
+        return <div key={id} className="min-w-0 flex-1">
+          <p className="mb-2 font-semibold text-ctp-mauve">{combat.defeated ? "Graveyard" : ally ? "Ally" : "Champion"}</p>
+          <div className="mx-auto max-w-20 sm:max-w-28">
+            <div className={combat.incoming && !combat.defeated ? rested : ""}><Face card={card} /></div>
+          </div>
+          <Details card={card} />
+          <p>{ally ? "2 power · 3 life" : "19 life"}</p>
+          {!target ? <Button className="mt-2 w-full" size="sm" aria-label={`Attack ${label}`} onClick={() => choose(id)}>Attack {label}</Button>
+            : <p>{combat.defeated ? "Defeated" : combat.incoming ? "Rested" : ally ? "Awake" : `${combat.championDamage} damage`}</p>}
+        </div>;
+      })}
+    </div>
+    <div className="mt-3 rounded-lg bg-ctp-base p-2">
+      {combat.incoming > 0 && <p className="font-semibold">{phase === "end"
+        ? `2 incoming − ${combat.prevented} prevented = ${combat.fanDamage} damage to Gusty Fan`
+        : "5 damage to Retainer · 2 back to Gusty Fan"}</p>}
+      <p>Chromatic · {combat.protection} prevention left</p>
+    </div>
+  </section>;
+}
+
 export default function Practice() {
-  const [{ phase, hand, memory, banished, opponentBanishment, aria }, dispatch] = useReducer(play, start);
+  const [{ phase, hand, memory, banished, opponentBanishment, aria, target }, dispatch] = useReducer(play, start);
   const opponent = useRef<HTMLDivElement>(null);
   const mat = useRef<HTMLDivElement>(null);
   const handRow = useRef<HTMLDivElement>(null);
@@ -241,7 +290,12 @@ export default function Practice() {
   const origin = useRef<DOMRect | null>(null);
   const cardMoves = useRef<{ from: DOMRect; target: string }[]>([]);
   const lastPhase = useRef(phase);
-  const [title, hint] = guide[phase];
+  const combat = combatBoard(phase, target);
+  const [title, hint] = target === "retainer" && phase === "retaliation"
+    ? ["DisCorp Retainer retaliates", "Beatrice chooses to rest her awake ally. Both units will deal damage at the same time, even though 5 damage will defeat the Retainer."]
+    : target === "retainer" && phase === "end"
+      ? ["Chromatic prevents 2 damage", "Gusty Fan dealt 5 damage to the 3-life Retainer. It goes to the graveyard. Beatrice takes no damage and Gusty Fan keeps 1 point of prevention until turn end."]
+      : guide[phase];
   const song = songBoard(phase);
   const copy = phase === "chromatic" || phase === "premiere" || phase === "protect";
   const resolvingMelody = phase === "resolve" || phase === "sing" || phase === "songs";
@@ -277,7 +331,7 @@ export default function Practice() {
     }
     if (lastPhase.current !== phase || from) {
       heading.current?.focus({ preventScroll: true });
-      const target = isSecondTurn(phase) || opponentBoard(phase).onStack || ["firstTurn", "entered", "attack", "end", "opponent"].includes(phase) ? opponent.current : mat.current;
+      const target = isSecondTurn(phase) || opponentBoard(phase).onStack || ["firstTurn", "entered", "attack", "declared", "retaliation", "end", "opponent"].includes(phase) ? opponent.current : mat.current;
       const bounds = target?.getBoundingClientRect();
       if (bounds && (bounds.top < 80 || bounds.bottom > window.innerHeight)) target?.scrollIntoView({ block: "start" });
     }
@@ -359,7 +413,7 @@ export default function Practice() {
   }
 
   return <div ref={opponent} className="scroll-mt-20 space-y-2">
-    <Opponent phase={phase} opponentBanishment={opponentBanishment} />
+    {!combat.active && <Opponent phase={phase} opponentBanishment={opponentBanishment} target={target} />}
     <div ref={mat} className="scroll-mt-20 space-y-3">
       {!guideByHand && instructions}
       {earlyAction && <Button variant="primary" onClick={advance}>{earlyAction}</Button>}
@@ -368,8 +422,13 @@ export default function Practice() {
         <Button variant="primary" onClick={() => dispatch({ type: "payAria" })}>Remove 2 aria counters</Button>
         <Button onClick={() => dispatch({ type: "undo" })}>Back to Songs</Button>
       </div>}
-      {phase === "attack" && <Button variant="primary" onClick={advance}>Attack with Gusty Fan</Button>}
-      {phase === "end" && <Button variant="primary" onClick={advance}>End turn</Button>}
+      {combat.active && <Combat phase={phase} target={target} choose={id => dispatch({ type: "attack", target: id })} />}
+      {phase === "declared" && <Button variant="primary" onClick={advance}>Check retaliation</Button>}
+      {phase === "retaliation" && <Button variant="primary" onClick={advance}>Resolve damage</Button>}
+      {phase === "end" && <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={advance}>End turn</Button>
+        <Button onClick={() => dispatch({ type: "retryCombat" })}>Replay combat</Button>
+      </div>}
       {phase === "opponent" && <Button variant="primary" onClick={advance}>Start my turn</Button>}
       <div className="rounded-2xl border border-ctp-teal/40 bg-gradient-to-br from-ctp-teal/15 via-ctp-mantle to-ctp-blue/10 p-2 sm:px-4">
         <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-start gap-x-1 gap-y-2 text-center text-xs font-semibold sm:grid-cols-[7rem_minmax(0,1fr)_7rem] sm:gap-x-4">
@@ -400,13 +459,13 @@ export default function Practice() {
               </div>
               {allyInPlay && <div className="min-w-0 max-w-24 flex-1">
                 <div className="relative">
-                  <div className={phase === "end" || phase === "opponent" ? "rotate-90 scale-[0.7] motion-safe:transition-transform" : ""}><Face card={examples.ally} /></div>
+                  <div className={combat.fanRested ? "rotate-90 scale-[0.7] motion-safe:transition-transform" : ""}><Face card={examples.ally} /></div>
                   {song.buff && <CounterDie value={1} />}
                 </div>
                 <Details card={examples.ally} />
                 <p>{song.power} power</p>
                 {song.buff && <p>1 buff counter</p>}
-                {(phase === "end" || phase === "opponent") && <p>Rested</p>}
+                {combat.fanRested && <p>Rested</p>}
               </div>}
             </div>
             {phase === "chromatic" && <div className="flex items-center justify-center gap-2 border-t border-ctp-teal/30 pt-2">
