@@ -8,7 +8,12 @@ import { cards, opponentBoard, play, reserveCost, start, type CardId, type Turn 
 const guide = {
   spirits: ["Reveal your Spirits", "You start with Spirit of Wind. Beatrice starts with Spirit of Water and goes first. Both level 0 champions draw seven cards on entry."],
   dealt: ["Your opening seven", "Beatrice drew seven first. Your cards are face up below. Find Gusty Fan, your first ally."],
-  firstTurn: ["Beatrice plays DisCorp Retainer", "Going first, Beatrice skips her draw. She reserves three cards and passes. You go second, so you draw one."],
+  firstTurn: ["Beatrice’s first turn", "Beatrice goes first, so she skips her draw and starts her main phase with seven cards."],
+  announce: ["DisCorp Retainer · 0 of 3 paid", "Beatrice reveals her ally. The yellow 3 means she must reserve three other cards from her hand."],
+  reserveOne: ["DisCorp Retainer · 1 of 3 paid", "The first card moves face down into memory. Five cards remain in her hand."],
+  reserveTwo: ["DisCorp Retainer · 2 of 3 paid", "The second card joins the first in memory. She still owes one reserve."],
+  reserveThree: ["DisCorp Retainer · 3 of 3 paid", "The cost is paid. Both players pass without responding, so the ally can resolve."],
+  entered: ["DisCorp Retainer enters", "Her ally is on the field. The three payment cards stay in memory. Beatrice ends her turn and you draw one."],
   ally: ["Play Gusty Fan", "Spirit of Wind lets you play Wind cards. Select Gusty Fan from your hand."],
   allyPay: ["Pay 3 reserve", "Choose three other cards. One will be banished at random when you level up next turn."],
   pass: ["Gusty Fan enters", "Leave your ally awake and pass. Your three payment cards stay in memory."],
@@ -46,11 +51,11 @@ const retainer = { name: "DisCorp Retainer", slug: "discorp-retainer" };
 const beatrice = { name: "Beatrice, Program Architect", slug: "beatrice-program-architect" };
 const bot = { name: "Simple Bot", slug: "simple-bot" };
 
-function HiddenCards({ count, zone }: { count: number; zone: string }) {
+function HiddenCards({ count, zone, expanded }: { count: number; zone: string; expanded: boolean }) {
   return <div className="flex items-center gap-2">
     {zone} · {count}
-    <div className="flex -space-x-2">
-      {Array.from({ length: count }, (_, i) => <div className="w-5" key={i}>
+    <div data-zone={zone} className={expanded ? "flex min-h-11 gap-1" : "flex -space-x-2"}>
+      {Array.from({ length: count }, (_, i) => <div className={expanded ? "w-7 sm:w-9" : "w-5"} key={i}>
         <Back label={`Beatrice’s ${zone} card ${i + 1}`} />
       </div>)}
     </div>
@@ -59,16 +64,17 @@ function HiddenCards({ count, zone }: { count: number; zone: string }) {
 
 function Opponent({ phase }: { phase: Turn["phase"] }) {
   const board = opponentBoard(phase);
+  const expanded = phase === "firstTurn" || board.onStack || phase === "entered";
   const field = [board.leveled ? beatrice : water];
   if (board.retainer) field.push(retainer);
   if (board.bot) field.push(bot);
   return <section aria-label="Opponent’s playmat" className="rounded-xl border border-ctp-mauve/40 bg-ctp-mauve/10 p-2 text-center text-xs font-semibold">
-    <div className="flex items-center justify-between gap-1">
+    <div className={expanded ? "flex flex-col items-center gap-1" : "flex items-center justify-between gap-1"}>
       <span className="text-ctp-mauve">Beatrice · Re:Collection</span>
-      <HiddenCards zone="Hand" count={board.hand} />
+      <HiddenCards expanded={expanded} zone="Hand" count={board.hand} />
     </div>
     <div className="my-1 flex justify-center rounded-md border border-dashed border-ctp-mauve/50 py-1">
-      <HiddenCards zone="Memory" count={board.memory} />
+      <HiddenCards expanded={expanded} zone="Memory" count={board.memory} />
     </div>
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-center gap-1 sm:grid-cols-[7rem_minmax(0,1fr)_7rem]">
       <div className="flex flex-col items-center gap-1">
@@ -78,9 +84,10 @@ function Opponent({ phase }: { phase: Turn["phase"] }) {
         <div className="rounded border border-dashed border-ctp-overlay0 px-0.5 py-1">Banishment{board.leveled && " · 1"}</div>
       </div>
       <div>
+        {expanded && <p className="mb-1 text-ctp-mauve">Field</p>}
         <div className="flex flex-wrap justify-center gap-1">
           {field.map(card => <div key={card.slug} className="min-w-0 max-w-20 basis-[47%] sm:flex-1">
-            <div className="mx-auto max-w-14"><Face card={card} /></div>
+            <div data-entered={card === retainer || undefined} className="mx-auto max-w-14"><Face card={card} /></div>
             <Details card={card} />
           </div>)}
         </div>
@@ -88,6 +95,10 @@ function Opponent({ phase }: { phase: Turn["phase"] }) {
       </div>
       <div><div className="mx-auto mb-1 w-8"><Back label="Beatrice’s material deck" /></div>Material deck</div>
     </div>
+    {board.onStack && <div className="mt-2 flex items-center justify-center gap-3 rounded-lg border border-ctp-mauve/50 bg-ctp-base/60 p-2">
+      <div data-announced className="w-16"><Face card={retainer} /></div>
+      <div><p className="text-ctp-mauve">Stack</p><Details card={retainer} /></div>
+    </div>}
   </section>;
 }
 
@@ -99,6 +110,7 @@ export default function Practice() {
   const deck = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const origin = useRef<DOMRect | null>(null);
+  const opponentMove = useRef<{ from: DOMRect; target: string } | null>(null);
   const lastPhase = useRef(phase);
   const [title, hint] = guide[phase];
   const resolved = ["attack", "end", "opponent", "recollect", "done"].includes(phase);
@@ -109,7 +121,9 @@ export default function Practice() {
   const allyInPlay = !!banished || phase === "pass" || phase === "level";
   const stack = phase === "allyPay" ? examples.ally : examples.action;
   const earlyActions: Partial<Record<Turn["phase"], string>> = {
-    firstTurn: "Draw 1 card",
+    firstTurn: "Reveal DisCorp Retainer", announce: "Reserve first card",
+    reserveOne: "Reserve second card", reserveTwo: "Reserve third card",
+    reserveThree: "Resolve DisCorp Retainer", entered: "Draw 1 card",
     pass: "Pass to Beatrice", return: "Recollect 2 and draw 1",
   };
   const earlyAction = earlyActions[phase];
@@ -127,9 +141,22 @@ export default function Practice() {
     }
     if (lastPhase.current !== phase || from) {
       heading.current?.focus({ preventScroll: true });
-      const target = ["spirits", "firstTurn", "level", "attack", "end", "opponent"].includes(phase) ? opponent.current : mat.current;
+      const target = opponentBoard(phase).onStack || ["spirits", "firstTurn", "entered", "level", "attack", "end", "opponent"].includes(phase) ? opponent.current : mat.current;
       const bounds = target?.getBoundingClientRect();
       if (bounds && (bounds.top < 80 || bounds.bottom > window.innerHeight)) target?.scrollIntoView({ block: "start" });
+    }
+    const move = opponentMove.current;
+    opponentMove.current = null;
+    if (move && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const card = opponent.current?.querySelector<HTMLElement>(move.target);
+      if (card) {
+        const to = card.getBoundingClientRect();
+        const { left, top, width } = move.from;
+        card.animate([
+          { transformOrigin: "top left", transform: `translate(${left - to.left}px, ${top - to.top}px) scale(${width / to.width})` },
+          { transform: "none" },
+        ], { duration: 480, easing: "ease-out" });
+      }
     }
     if ((phase === "allyPay" || phase === "reserve" || phase === "play") && handRow.current) {
       handRow.current.scrollIntoView({ block: "nearest" });
@@ -155,7 +182,16 @@ export default function Practice() {
     dispatch({ type: "select", id });
   }
 
-  const advance = () => dispatch({ type: "advance" });
+  function advance() {
+    if (phase === "firstTurn" || opponentBoard(phase).onStack) {
+      const resolving = phase === "reserveThree";
+      const source = resolving ? "[data-announced]" : '[data-zone="Hand"] > :last-child';
+      const target = resolving ? "[data-entered]" : phase === "firstTurn" ? "[data-announced]" : '[data-zone="Memory"] > :last-child';
+      const from = opponent.current?.querySelector(source)?.getBoundingClientRect();
+      if (from) opponentMove.current = { from, target };
+    }
+    dispatch({ type: "advance" });
+  }
   return <div ref={opponent} className="scroll-mt-20 space-y-2">
     <Opponent phase={phase} />
     <div ref={mat} className="scroll-mt-20 space-y-3">
