@@ -25,6 +25,7 @@ export * from "./match-log-types.js";
 export * from "./analysis-profile-types.js";
 export * from "./social-types.js";
 export * from "./trade-types.js";
+export * from "./tradeEventWindow.js";
 export * from "./costModifiers.js";
 export * from "./packageConfidence.js";
 export * from "./packageSeeds.js";

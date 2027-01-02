@@ -427,6 +427,104 @@ async function wishlistJourney({ page, call }, index) {
   console.log('Wishlist import, private priority and event draft passed at', page.viewportSize().width);
 }
 
+async function coordination(env, alice, bruno) {
+  const event = '/trade/events/ascent-chicago-2027';
+  const now = Date.now();
+  // A disposable mapping to an existing tournament fixture. Never seed this in a migration.
+  await env.ACCOUNT_DB.prepare("UPDATE trade_event_catalog SET verified_omnidex_id=68510,starts_at=?,ends_at=? WHERE id='2027-03'")
+    .bind(new Date(now-60000).toISOString(), new Date(now+3600000).toISOString()).run();
+  async function layout(page, controls) {
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), page.viewportSize().width);
+    for (const control of controls) {
+      const box = await control.boundingBox();
+      assert.ok(box.height >= 48 && box.width >= 48);
+    }
+  }
+  for (const { page, call } of [alice, bruno]) {
+    const { items } = await (await call('me/binder')).json();
+    const extra = await call('me/binder/items', 'POST', {
+      kind: 'wanted', cardUuid: cards[2].uuid, cardName: cards[2].name, quantity: 1, finish: 'unspecified',
+    });
+    assert.equal(extra.status, 201);
+    assert.equal((await call('me/event-binders/2027-03', 'PUT', {
+      visibility: 'public', entries: items.map(item => ({ listingId: item.id, quantity: 1 })),
+    })).status, 200);
+    console.log('Checking mapped tournament at', page.viewportSize().width);
+    await page.goto(origin + '/events/68510', { timeout: 60000 });
+    const link = page.getByRole('link', { name: 'Trade at this event' });
+    await link.waitFor({ timeout: 60000 });
+    assert.equal(await link.getAttribute('href'), event);
+    await link.press('Enter');
+    const day = page.getByRole('link', { name: 'Event day' });
+    await day.waitFor();
+    await layout(page, [day]);
+    await day.press('Enter');
+    await see(page, 'I have (1)');
+    await see(page, 'I want (1)');
+    await see(page, cards[0].name);
+    await see(page, cards[1].name);
+    assert.equal(await page.getByText(cards[2].name, { exact: true }).count(), 0);
+    const offers = page.getByRole('link', { name: 'My event offers' });
+    await layout(page, [offers]);
+    await offers.press('Enter');
+    await see(page, 'No offers match these filters');
+    assert.equal(await page.getByRole('combobox', { name: 'Trade event', exact: true }).inputValue(), 'ascent-chicago-2027');
+  }
+  const a = alice.page, b = bruno.page;
+  console.log('Starting event counteroffer');
+  await a.goto(origin + event + '?matches=1');
+  await button(a, 'Build offer').press('Enter');
+  await button(a, 'Send offer').click();
+  await see(a, 'Offer sent');
+  await a.getByRole('status').getByRole('link', { name: 'My event offers' }).press('Enter');
+  await see(a, 'Waiting for a response');
+  await b.reload();
+  await button(b, 'Counter').click();
+  await button(b, 'Send counteroffer').click();
+  await see(b, 'Waiting for a response');
+  await a.reload();
+  await button(a, 'Accept').click();
+  await button(a, 'Mark my cards sent').waitFor();
+  await b.reload();
+  for (const [page, note] of [[a, 'Table 7'], [b, 'After round 2']]) {
+    console.log('Checking meeting notes at', page.viewportSize().width);
+    const add = button(page, 'Add meeting note');
+    await add.waitFor();
+    const select = page.getByRole('combobox', { name: 'Trade event', exact: true });
+    const status = page.getByRole('combobox', { name: 'Trade status', exact: true });
+    await layout(page, [select, status, add]);
+    await select.selectOption('~');
+    await see(page, 'No offers match these filters');
+    await select.selectOption('ascent-chicago-2027');
+    await add.waitFor();
+    await status.selectOption('accepted');
+    await page.waitForURL('**/looking-for?offers=ascent-chicago-2027&status=accepted');
+    await add.press('Enter');
+    const sheet = page.getByRole('dialog');
+    const field = sheet.getByLabel(/Shared with/);
+    const save = button(sheet, 'Save note');
+    await field.fill('Sh1t');
+    await layout(page, [field, save]);
+    await save.click();
+    await see(sheet, 'blocked language');
+    assert.equal(await field.inputValue(), 'Sh1t');
+    await field.fill(note);
+    await save.press('Enter');
+    await sheet.waitFor({ state: 'hidden' });
+    await see(page, note);
+  }
+  for (const page of [a, b]) {
+    await page.reload();
+    await see(page, 'Table 7');
+    await see(page, 'After round 2');
+    await layout(page, [button(page, 'Edit meeting note')]);
+    await page.goto(origin + '/trade/events/ascent-auckland-2027?day=1');
+    await see(page, 'Event day is closed');
+    assert.equal(await page.getByText('Table 7').count(), 0);
+    console.log('Verified tournament, event day, filters and participant notes passed at', page.viewportSize().width);
+  }
+}
+
 async function journey(browser, env) {
   await env.ACCOUNT_DB.prepare("UPDATE trade_event_catalog SET publication_state='published' WHERE city IN ('Chicago','Auckland')").run();
   const alice = await openBinder(browser, env, 'alice', 0, 360);
@@ -443,6 +541,7 @@ async function journey(browser, env) {
     return;
   }
   if (process.argv.includes("--shortcuts")) return shortcuts(env, [alice, bruno]);
+  if (process.argv.includes("--coordination")) return coordination(env, alice, bruno);
   await eventJourney(alice);
   await eventJourney(bruno);
   const chicago = (await (await alice.call('me/event-binders/2027-03')).json()).binder;
@@ -545,7 +644,7 @@ async function journey(browser, env) {
   await button(b, 'Confirm received').click();
   await trades(a);
   await button(a, 'Confirm received').click();
-  await see(a, 'completed');
+  await a.locator('p').filter({ hasText: /^completed$/i }).first().waitFor();
   for (const { call } of [alice, bruno]) {
     const inventory = await (await call('me/collection')).json();
     assert.deepEqual(inventory.entries.map(entry => entry.ownedQuantity).sort(), [1, 2]);

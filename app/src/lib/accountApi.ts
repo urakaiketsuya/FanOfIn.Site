@@ -200,6 +200,8 @@ export const accountApi = {
   binderMatches: () => accountRequest<{ binders: PublicBinder[] }>("/v1/me/binder/matches"),
   trades: () => accountRequest<{ trades: Trade[] }>("/v1/me/trades"),
   createTrade: (partner: string | EventContext, lines: Pick<TradeLine, "binderItemId" | "quantity">[], message = "") => accountRequest<{ id: string }>("/v1/me/trades", { method: "POST", body: JSON.stringify({ ...(typeof partner === "string" ? { recipientProfileSlug: partner } : { event: partner, ...(partner.slug === "ascent-chicago-2027" ? chicagoAttribution() : {}) }), lines, message }) }),
+  saveMeetingNote: (id: string, draft: { note: string; previous: string }) =>
+    accountRequest<{ success: true }>(`/v1/me/trades/${encodeURIComponent(id)}/meeting-note`, { method: "PUT", body: JSON.stringify(draft) }),
   counterTrade: (id: string, lines: Pick<TradeLine, "binderItemId" | "quantity">[], message = "") => accountRequest<{ success: true }>(`/v1/me/trades/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ lines, message }) }),
   updateTradeStatus: (id: string, status: TradeStatus | "sent" | "received") => inventoryRequest<{ success: true }>(`/v1/me/trades/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) }),
   deckVersion: (id: string, versionId: string) => accountRequest<{ version: SavedDeckVersion }>(`/v1/me/decks/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`),

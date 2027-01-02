@@ -1,7 +1,7 @@
 import { eventDirectory } from "../../src/eventDirectory";
 import type { AuthUser } from "../../src/auth";
 import assert from "node:assert/strict";
-import type { EventDirectory, PublicTradeEvent, OwnerEventBinder, TradeEventSummary } from "@gatcg/shared";
+import type { Trade, EventDirectory, PublicTradeEvent, OwnerEventBinder, TradeEventSummary } from "@gatcg/shared";
 import { createSessionForUser, type Env } from "../../src/auth";
 import worker from "../../src/index";
 
@@ -76,6 +76,27 @@ export async function eventBinderChecks(base: Env) {
   const direct = directory + "/binders/" + first.id;
   const counts = async (get: typeof partner) => (await get<{ events: PublicTradeEvent[] }>(index)).events.map(event => event.binderCount);
   assert.deepEqual(await counts(visitor), [0, 1]);
+  const dayPath = directory + "?day=1";
+  const closed = await owner<EventDirectory>(dayPath);
+  assert.equal(closed.event.verifiedOmnidexId, null);
+  assert.equal(closed.event.dayActive, false);
+  assert.equal(closed.dayBinder, undefined);
+  const now = Date.now();
+  await db.prepare("UPDATE trade_event_catalog SET verified_omnidex_id=12345, starts_at=?, ends_at=? WHERE id='2027-03'")
+    .bind(new Date(now - 60000).toISOString(), new Date(now + 3600000).toISOString()).run();
+  await assert.rejects(db.prepare("UPDATE trade_event_catalog SET verified_omnidex_id=12345 WHERE id='2027-01'").run());
+  await assert.rejects(db.prepare("UPDATE trade_event_catalog SET verified_omnidex_id=0 WHERE id='2027-01'").run());
+  const mapped = (await visitor<{ events: PublicTradeEvent[] }>(index)).events;
+  assert.deepEqual(mapped.map(e => [e.verifiedOmnidexId, e.dayActive]), [[null, false], [12345, true]]);
+  const day = await owner<EventDirectory>(dayPath);
+  assert.deepEqual(day.dayBinder?.items.map(item => [item.cardName, item.quantity]), [["Card", 1]]);
+  assert.doesNotMatch(JSON.stringify(day.dayBinder), /listingId|reservedQuantity|user_id|private/i);
+  assert.equal((await visitor<EventDirectory>(dayPath)).dayBinder, undefined);
+  assert.equal((await partner<EventDirectory>(dayPath)).dayBinder, undefined);
+  assert.equal((await owner<EventDirectory>(index + "/ascent-auckland-2027?day=1")).dayBinder, undefined);
+  await db.prepare("UPDATE trade_event_catalog SET starts_at=?, ends_at=? WHERE id='2027-03'")
+    .bind(new Date(now - 120000).toISOString(), new Date(now - 60000).toISOString()).run();
+  assert.equal((await owner<EventDirectory>(dayPath)).dayBinder, undefined);
   await visitor(index + "/ascent-auckland-2027/binders/" + first.id, "GET", undefined, 404);
   await visitor(index + "/ascent-auckland-2027/binders/" + (await read(auckland)).id, "GET", undefined, 404);
   await owner("binder/items", "POST", { cardUuid: "secret", cardName: "Private Want", kind: "wanted", quantity: 2 }, 201);
@@ -293,6 +314,49 @@ export async function eventBinderChecks(base: Env) {
   await owner("trades", "POST", { ...offer, message: "Sh1t" }, 400);
   await owner("trade/chicago-interaction", "POST", { chicagoVisit: offer.chicagoVisit, stage: "visit" });
   const send = () => owner<{id:string}>("trades", "POST", offer, 201);
+  const coordinated = await owner<{id:string}>("trades", "POST", {
+    ...offer, event: { ...event, slug: event.slug.toUpperCase() },
+  }, 201);
+  const path = "trades/" + coordinated.id;
+  const notePath = path + "/meeting-note";
+  const write = { note: "  Table 17  ", previous: "", recipient_meeting_note: "forged" };
+  const outsider = await client("trader-01");
+  await visitor(notePath, "PUT", write, 401);
+  await outsider(notePath, "PUT", write, 404);
+  await owner("trades/" + id + "/meeting-note", "PUT", write, 404);
+  for (const note of ["Sh1t", "x".repeat(241), 1, undefined]) await owner(notePath, "PUT", { note, previous: "" }, 400);
+  const filtered = "trades?event=" + event.slug;
+  const loadTrade = async (who: typeof owner) => (await who<{ trades: Trade[] }>(filtered)).trades[0];
+  assert.deepEqual(await owner("trades?event=ascent-auckland-2027"), { trades: [] });
+  assert.deepEqual(await outsider(filtered), { trades: [] });
+  assert.deepEqual((await owner<{trades: Trade[]}>(filtered)).trades.map(t => t.id), [coordinated.id]);
+  assert.ok((await owner<{trades: Trade[]}>("trades")).trades.some(t => t.id === id && !t.meetingNotes));
+  await owner(notePath, "PUT", write);
+  assert.deepEqual((await loadTrade(partner)).meetingNotes, { mine: "", partner: "Table 17", editable: true });
+  await partner(path, "PUT", { lines: offer.lines });
+  await owner(path, "PATCH", { status: "accepted" });
+  const acceptedTrade = await loadTrade(owner);
+  assert.deepEqual(acceptedTrade.event, event);
+  assert.equal(acceptedTrade.currentRevision.number, 2);
+  assert.equal(acceptedTrade.status, "accepted");
+  await Promise.all([owner(notePath, "PUT", { note: "Table 18", previous: "Table 17" }),
+    partner(notePath, "PUT", { note: "After round 4", previous: "" })]);
+  await partner(notePath, "PUT", { note: "After round 4", previous: "" });
+  await owner(notePath, "PUT", write, 409);
+  assert.deepEqual((await loadTrade(owner)).meetingNotes, { mine: "Table 18", partner: "After round 4", editable: true });
+  assert.deepEqual((await loadTrade(partner)).meetingNotes, { mine: "After round 4", partner: "Table 18", editable: true });
+  assert.equal((await loadTrade(partner)).updatedAt, acceptedTrade.updatedAt);
+  assert.doesNotMatch(JSON.stringify(await visitor(directory)), /Table 18|After round 4|meetingNotes/);
+  await db.prepare("INSERT INTO user_blocks(blocker_user_id,blocked_user_id,created_at) VALUES ('event-owner','event-partner','now')").run();
+  assert.equal((await loadTrade(owner)).meetingNotes?.partner, undefined);
+  assert.equal((await loadTrade(partner)).meetingNotes?.partner, undefined);
+  await partner(notePath, "PUT", { note: "Outside", previous: "After round 4" }, 409);
+  await db.prepare("DELETE FROM user_blocks WHERE blocker_user_id='event-owner'").run();
+  await owner(notePath, "PUT", { note: "", previous: "Table 18" });
+  assert.equal((await loadTrade(partner)).meetingNotes?.partner, "");
+  await owner(notePath, "PUT", write);
+  await owner(path, "PATCH", { status: "cancelled" });
+  await owner(notePath, "PUT", { note: "New note", previous: "Table 17" }, 409);
   const offers = await Promise.all([send(), send()]);
   assert.equal(await db.prepare("SELECT count(proposed) n FROM chicago_funnel").first("n"), 1);
   const responses = await Promise.all(offers.map(async offer => {
@@ -336,6 +400,8 @@ export async function eventBinderChecks(base: Env) {
   env.EVENT_BINDERS_ENABLED = "false";
   await visitor(direct, "GET", undefined, 404);
   await owner("trades", "POST", offer, 409);
+  await owner(notePath, "PUT", write, 404);
+  assert.doesNotMatch(JSON.stringify(await owner(filtered)), /Table 17|After round 4/);
   // Account portability remains available when public event access is switched off.
   const exported = await owner<{
     eventBinders: { id: string; visibility: string; entries: typeof draft.entries }[];
@@ -347,6 +413,10 @@ export async function eventBinderChecks(base: Env) {
   assert.equal(exported.privateTradeOutcomes.find(o => o.reference === record.reference)?.binderId, event.recipientBinder);
   assert.equal(exported.privateTradeOutcomes.find(o => o.tradeId === accepted.id)?.outcome, "none");
   const partnerExport = await partner<typeof exported>("export");
+  assert.match(JSON.stringify(exported), /Table 17/);
+  assert.doesNotMatch(JSON.stringify(exported), /After round 4/);
+  assert.match(JSON.stringify(partnerExport), /After round 4/);
+  assert.doesNotMatch(JSON.stringify(partnerExport), /Table 17/);
   assert.deepEqual(partnerExport.privateTradeOutcomes.map(o => o.outcome), ["partial"]);
   assert.ok(partnerExport.eventBinders.every(e => e.id !== event.senderBinder));
   await partner("trades/" + accepted.id, "PATCH", { status: "cancelled" });
@@ -357,6 +427,7 @@ export async function eventBinderChecks(base: Env) {
   await owner("trades", "POST", offer, 409);
   await partner("trades/" + pending.id, "PATCH", { status: "accepted" }, 409);
   await owner(meeting, "GET", undefined, 404);
+  assert.doesNotMatch(JSON.stringify(await owner(filtered)), /After round 4/);
   const merge = "binder/merge";
   const row = { requestId: crypto.randomUUID(), previous: 0, listingId: null, public: false,
     item: { kind: "wanted", cardUuid: "unique", cardName: "Unique", quantity: 1, finish: "foil" },

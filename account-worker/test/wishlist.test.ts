@@ -15,6 +15,8 @@ test("priority migration preserves existing listings, guards health and follows 
     VALUES('entry','u','wanted','a','Card A',2,'then')`);
   assert.equal((await serviceHealth(env)).schema.ready, false);
   db.exec(readFileSync(new URL("../migrations/0049_wishlist_priority.sql", import.meta.url), "utf8"));
+  assert.equal((await serviceHealth(env)).schema.ready, false);
+  db.exec(readFileSync(new URL("../migrations/0050_event_coordination.sql", import.meta.url), "utf8"));
   assert.equal((await serviceHealth(env)).schema.ready, true);
   const owner = { id: "u" } as AuthUser;
   const read = () => myBinder(env, owner);

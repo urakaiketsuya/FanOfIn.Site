@@ -7,7 +7,7 @@ const quote = value => `"${value.replaceAll('"', '""')}"`;
 
 // Derive the recovery contract from all migrations, so new features cannot be
 // silently omitted from the drill. Queries return counts, never account data.
-const pilotFiles = ['0045_event_binders.sql', '0046_trade_event_context.sql', '0047_binder_shortcuts.sql'];
+const pilotFiles = ['0045_event_binders.sql', '0046_trade_event_context.sql', '0047_binder_shortcuts.sql', '0050_event_coordination.sql'];
 
 export function restoreChecks(beforePilot = false) {
   const db = new DatabaseSync(':memory:');

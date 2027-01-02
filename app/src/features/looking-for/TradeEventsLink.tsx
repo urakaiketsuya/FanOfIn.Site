@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { PublicTradeEvent } from "@gatcg/shared";
+import { verifiedTradeEvent } from "./eventTrading";
 import { accountApi } from "../../lib/accountApi";
 
-export default function TradeEventsLink({ name, date }: { name?: string; date?: Date }) {
+export default function TradeEventsLink({ omnidexId }: { omnidexId?: number }) {
   const [events, setEvents] = useState<PublicTradeEvent[]>([]);
   useEffect(() => {
     let active = true;
@@ -13,10 +14,8 @@ export default function TradeEventsLink({ name, date }: { name?: string; date?: 
     return () => { active = false; };
   }, []);
   if (!events.length) return null;
-  const matches = events.filter(event => event.name.toLowerCase() === name?.trim().toLowerCase()
-    && event.season === date?.getUTCFullYear() && event.month === date.getUTCMonth() + 1);
-  const target = matches.length === 1 ? matches[0] : null;
-  if (name && !target) return null;
+  const target = omnidexId === undefined ? undefined : verifiedTradeEvent(events, omnidexId);
+  if (omnidexId !== undefined && !target) return null;
   return <Link className="inline-flex min-h-12 items-center px-3 text-sm font-semibold text-ctp-blue underline"
     to={target ? `/trade/events/${target.slug}` : "/trade/events"}>{target ? "Trade at this event" : "Trade events"}</Link>;
 }

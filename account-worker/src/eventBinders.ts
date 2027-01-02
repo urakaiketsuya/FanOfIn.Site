@@ -10,7 +10,7 @@ const changed = () => new ApiError("Event or listings changed. Refresh and try a
 
 export async function listBinderEvents(env: Env, user: AuthUser): Promise<TradeEventSummary[]> {
   const rows = await env.ACCOUNT_DB.prepare(`
-    SELECT e.id, e.slug, e.name, e.season, e.region, e.city, e.month, e.starts_at startsAt,
+    SELECT e.id, e.slug, e.name, e.season, e.region, e.city, e.month, e.verified_omnidex_id verifiedOmnidexId, e.starts_at startsAt,
       e.ends_at endsAt, e.timezone, e.publication_state publicationState, b.visibility binderVisibility
     FROM trade_event_catalog e LEFT JOIN event_binders b ON b.event_id=e.id AND b.user_id=?
     WHERE e.publication_state='published' OR (e.publication_state='archived' AND b.id IS NOT NULL)
