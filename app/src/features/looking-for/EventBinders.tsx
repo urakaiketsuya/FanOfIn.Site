@@ -1,3 +1,4 @@
+import { unselectedWants } from "./wishlist";
 import { startChicago } from "../../lib/chicagoFunnel";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -128,6 +129,7 @@ function EventBinderEditor({ cards, items, collection, generalPublic, discoverab
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const wants = unselectedWants(items, quantities);
   const selected = items.filter(item => Object.hasOwn(quantities, item.id));
   const invalid = selected.some(item => {
     const count = Number(quantities[item.id]);
@@ -208,7 +210,15 @@ function EventBinderEditor({ cards, items, collection, generalPublic, discoverab
       </div>
       {step === "choose" && <>
         <label className="block text-sm">Search listings<input type="search" className={field} value={query} onChange={e => setQuery(e.target.value)} /></label>
-        <Button disabled={busy} onClick={() => setAdding(true)}>Add to general binder</Button>
+        <div className="flex flex-wrap gap-2">
+          {!!wants.length && <Button disabled={busy} onClick={() => {
+            setQuantities(current => ({ ...Object.fromEntries(wants), ...current }));
+            setDirty(true);
+            setError("");
+            setStep("review");
+          }}>Review all wants ({wants.length})</Button>}
+          <Button disabled={busy} onClick={() => setAdding(true)}>Add to general binder</Button>
+        </div>
         {generalPublic && <p className="text-sm">New general listings are public.</p>}
         {!rows.length && <p role="status">{items.length ? "No matching listings." : "No listings yet. Add an available or wanted card."}</p>}
       </>}

@@ -1,7 +1,7 @@
 import { chicagoOutcome } from "./chicagoFunnel";
 import { assertAllowedText } from "./content-policy";
 import { eventPartner } from "./eventDirectory";
-import type { BinderMerge, EventContext } from "@gatcg/shared";
+import type { BinderMerge, EventContext, WishlistPriority } from "@gatcg/shared";
 import { resolveProfileAddress } from "./profile-address";
 import type { AuthUser, Env } from "./auth";
 import type { BinderItem, BinderItemKind, BinderSettings, PublicBinder, Trade, TradeLine, TradeMethod, TradeStatus } from "@gatcg/shared";
@@ -32,7 +32,7 @@ async function inventory(env: Env, userId: string) {
   return rows.results.map(row=>({cardUuid:row.card_uuid,cardName:row.card_name,ownedQuantity:row.owned_quantity,proxyQuantity:row.proxy_quantity,editionUuid:row.edition_uuid ?? undefined,finish:row.finish,updatedAt:""}));
 }
 
-async function itemsForUser(env: Env, userId: string, effective = false): Promise<BinderItem[]> {
+async function listingRows(env: Env, userId: string) {
   const rows = await env.ACCOUNT_DB.prepare(`
     SELECT b.*, COALESCE(r.reserved, 0) reserved
     FROM binder_items b LEFT JOIN (
@@ -41,7 +41,12 @@ async function itemsForUser(env: Env, userId: string, effective = false): Promis
     ) r ON r.binder_item_id=b.id
     WHERE b.user_id=? ORDER BY b.kind, b.card_name COLLATE NOCASE`)
     .bind(userId, userId).all<Record<string, unknown>>();
-  const items = rows.results.map(row => mapItem(row, Number(row.reserved)));
+  return rows.results;
+}
+
+async function itemsForUser(env: Env, userId: string, effective = false): Promise<BinderItem[]> {
+  const rows = await listingRows(env, userId);
+  const items = rows.map(row => mapItem(row, Number(row.reserved)));
   if (!effective) return items;
   return effectiveBinderItems(await inventory(env,userId),await listCollectionTracking(env,{id:userId} as AuthUser),items);
 }
@@ -50,9 +55,12 @@ export function effectiveItemsForUser(env: Env, user: AuthUser): Promise<BinderI
   return itemsForUser(env, user.id, true);
 }
 
-export async function myBinder(env: Env, user: AuthUser): Promise<{ settings: BinderSettings; items: BinderItem[] }> {
+export async function myBinder(env: Env, user: AuthUser) {
   const row = await env.ACCOUNT_DB.prepare("SELECT * FROM binder_settings WHERE user_id = ?").bind(user.id).first<Record<string, unknown>>();
-  return { settings: settings(row), items: await itemsForUser(env, user.id) };
+  const rows = await listingRows(env, user.id);
+  const priorities: Record<string, WishlistPriority> = {};
+  for (const item of rows) if (item.kind === "wanted") priorities[String(item.id)] = item.wishlist_priority as WishlistPriority;
+  return { settings: settings(row), items: rows.map(item => mapItem(item, Number(item.reserved))), priorities };
 }
 
 export async function publicBinder(env: Env, profileSlug: string): Promise<PublicBinder | null> {
@@ -118,7 +126,8 @@ export async function updateBinderItem(env: Env, user: AuthUser, id: string, val
   // including while the event feature is temporarily disabled. IS compares nullable printing fields.
   const result = await db.prepare(`UPDATE binder_items SET
       (kind, card_uuid, card_name, edition_uuid, set_prefix, collector_number, finish, condition, language, accepts_alternatives)
-        = (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), quantity = ?, updated_at = ?
+        = (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), quantity = ?, updated_at = ?,
+      wishlist_priority = CASE WHEN kind=? AND card_uuid=? THEN wishlist_priority ELSE 'normal' END
     WHERE id = ? AND user_id = ? AND (
       (kind, card_uuid, card_name, edition_uuid, set_prefix, collector_number, finish, condition, language, accepts_alternatives)
         IS (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -129,7 +138,7 @@ export async function updateBinderItem(env: Env, user: AuthUser, id: string, val
         WHERE x.user_id=binder_items.user_id AND x.listing_id=binder_items.id
           AND b.visibility='public' AND e.publication_state='published'
       )
-    )`).bind(...identity, item.quantity, new Date().toISOString(), id, user.id, ...identity).run();
+    )`).bind(...identity, item.quantity, new Date().toISOString(), item.kind, item.cardUuid, id, user.id, ...identity).run();
   if (result.meta.changes) return;
   if (!await db.prepare("SELECT 1 FROM binder_items WHERE id=? AND user_id=?").bind(id, user.id).first()) {
     throw new ApiError("Binder item not found", 404, "binder_item_not_found");

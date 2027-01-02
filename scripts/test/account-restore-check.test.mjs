@@ -15,7 +15,7 @@ const verify = db => checks.flatMap(sql => db.prepare(sql).all()).every(row => r
 
 test('current migration schema passes all recovery checks', () => {
   const db = fixture();
-  try { assert.equal(verify(db), true); } finally { db.close(); }
+  try { assert.equal(verify(db), true); assert.match(checks.join('\n'), /wishlist_priority/); } finally { db.close(); }
 });
 for (const table of ['profile_showcases', 'collection_progress_goals', 'merchandise_collections', 'trade_card_reservations']) {
   test(`missing ${table} fails recovery`, () => {

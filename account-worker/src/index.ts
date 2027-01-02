@@ -1,3 +1,4 @@
+import { importDeckWants, setWishlistPriority } from "./wishlist";
 import { chicagoInteraction } from "./chicagoFunnel";
 import { batchPersonalTags } from "./tag-batches";
 import { listPersonalTags, writePersonalTag } from "./personal-tags";
@@ -375,6 +376,11 @@ const handler = {
         const outcomes = await privateOutcomes(env, user, url.searchParams, request.method === "PUT" ? await jsonBody(request) : undefined);
         return response(env, request, { outcomes });
       }
+      if (url.pathname === "/v1/me/binder/deck-wants" && request.method === "PUT") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        await importDeckWants(env, user, await jsonBody(request));
+        return response(env, request, { success: true });
+      }
       if (url.pathname === "/v1/me/binder/merge" && request.method === "PUT") {
         if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
         await mergeBinderItem(env, user, await jsonBody(request));
@@ -384,6 +390,11 @@ const handler = {
       if (url.pathname === "/v1/me/binder/settings" && request.method === "PUT") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); return response(env, request, { settings: await saveBinderSettings(env, user, await jsonBody(request)) }); }
       if (url.pathname === "/v1/me/binder/items" && request.method === "POST") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); return response(env, request, await createBinderItem(env, user, await jsonBody(request)), 201); }
       const binderItemMatch = url.pathname.match(/^\/v1\/me\/binder\/items\/([^/]+)$/);
+      if (binderItemMatch && request.method === "PATCH") {
+        if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request);
+        await setWishlistPriority(env, user, binderItemMatch[1], await jsonBody(request));
+        return response(env, request, { success: true });
+      }
       if (binderItemMatch && request.method === "PUT") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); await updateBinderItem(env, user, binderItemMatch[1], await jsonBody(request)); return response(env, request, { success: true }); }
       if (binderItemMatch && request.method === "DELETE") { if (await rateLimited(env.WRITE_RATE_LIMITER, user.id)) return tooManyRequests(env, request); await deleteBinderItem(env, user, binderItemMatch[1]); return response(env, request, { success: true }); }
       if (url.pathname === "/v1/me/binder/matches" && request.method === "GET") return response(env, request, { binders: await binderMatches(env, user) });

@@ -1,3 +1,5 @@
+import DeckWantImportSheet from "./DeckWantImportSheet";
+import { priorityRank } from "./wishlist";
 import PrivateOutcomeSheet from "./PrivateOutcomeSheet";
 import OfferComposer from "./OfferComposer";
 import TradeEventsLink from "./TradeEventsLink";
@@ -9,7 +11,7 @@ import CardQueryInput from "../../components/CardQueryInput";
 import { searchCardPool } from "../cards/filters";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { collectionEntryKey, effectiveBinderItems, finishLabel, binderItemsMatch } from "@gatcg/shared";
+import { WISHLIST_PRIORITIES, type WishlistPriority, collectionEntryKey, effectiveBinderItems, finishLabel, binderItemsMatch } from "@gatcg/shared";
 import CardArtTile from "../../components/CardArtTile";
 import BinderSettingsSheet from "./BinderSettingsSheet";
 import ListingQuantity, { type QuantityDraft } from "./ListingQuantity";
@@ -36,6 +38,8 @@ function ItemRow({ cards, item, owner }: {
     onDraft: (draft?: QuantityDraft) => void;
     onSave: (quantity: number) => void;
     disabled: boolean;
+    priority?: WishlistPriority;
+    onPriority: (value: WishlistPriority) => void;
     onDelete: () => void;
     onEdit: () => void;
   };
@@ -57,6 +61,13 @@ function ItemRow({ cards, item, owner }: {
       </p>}
     </> : <p className="mt-2 text-sm">{available} {item.kind === "wanted" ? "wanted" : "available"}{reserved ? ` · ${item.reservedQuantity} reserved` : ""}</p>}
     {owner && <>
+      {owner.priority && item.kind === "wanted" && <label className="mt-2 block text-sm">Private priority
+        <select className="mt-1 min-h-12 w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-2 text-base"
+          disabled={owner.disabled} aria-label={`Private priority for ${identity}`} value={owner.priority}
+          onChange={e => owner.onPriority(e.target.value as WishlistPriority)}>
+          {WISHLIST_PRIORITIES.map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
+        </select>
+      </label>}
       <ListingQuantity listing={owner.listing} draft={owner.draft} onChange={owner.onDraft} onSave={owner.onSave} />
       {!owner.draft && <>
         <Button aria-label={`Edit listing for ${identity}`} className="mt-2 w-full" disabled={owner.disabled} onClick={owner.onEdit}>Edit listing</Button>
@@ -171,7 +182,19 @@ function MyBinder() {
   const [partner, setPartner] = useState<PublicBinder | null>(null);
   const loadMatches = async () => { setMatchLoading(true); setMatchError(""); try { setMatches((await accountApi.binderMatches()).binders); } catch (error) { setMatchError(error instanceof Error ? error.message : "Could not load matches."); } finally { setMatchLoading(false); } };
 
-  const [sheet, setSheet] = useState<"settings" | "preview" | null>(null);
+  const [sheet, setSheet] = useState<"settings" | "preview" | "import" | null>(null);
+  const [priorities, setPriorities] = useState<Record<string, WishlistPriority>>();
+  async function setPriority(item: BinderItem, priority: WishlistPriority) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await accountApi.setWishlistPriority(item.id, priority);
+      setPriorities(current => ({ ...current, [item.id]: priority }));
+      setNotice(`${item.cardName} priority saved.`);
+    } catch (reason) {
+      setNotice(reason instanceof Error ? reason.message : "Could not save priority.");
+    } finally { setBusy(false); }
+  }
   const [drafts, setDrafts] = useState<Record<string, QuantityDraft | undefined>>({});
   function updateDraft(id: string, draft?: QuantityDraft) {
     setDrafts(current => ({ ...current, [id]: draft }));
@@ -191,7 +214,7 @@ function MyBinder() {
     }
   }
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState<string | null>(null);
-  const refresh = useCallback(async () => { const [binder, tradeResult, inventory, locations] = await Promise.all([accountApi.binder(), accountApi.trades(), accountApi.collection(), accountApi.collectionTracking()]);setCollection(inventory.entries);setTracking(locations.cards); setSettings(binder.settings); setItems(binder.items); setTrades(tradeResult.trades); }, []);
+  const refresh = useCallback(async () => { const [binder, tradeResult, inventory, locations] = await Promise.all([accountApi.binder(), accountApi.trades(), accountApi.collection(), accountApi.collectionTracking()]);setCollection(inventory.entries);setTracking(locations.cards); setSettings(binder.settings); setItems(binder.items); setPriorities(binder.priorities); setTrades(tradeResult.trades); }, []);
   useEffect(() => { void accountApi.session().then(async ({ user: result }) => { setUser(result); if (result) { await refresh(); } }).catch(error => setLoadError(error instanceof Error ? error.message : "Could not load your binder.")).finally(() => setLoading(false)); }, [refresh]);
   const act = async (action: () => Promise<unknown>, success: string) => { setBusy(true); setNotice(null); try { await action(); setNotice(success); try { await refresh(); } catch { setNotice(`${success} Refresh failed. Reload to see the latest changes.`); } return true; } catch (error) { setNotice(error instanceof Error ? error.message : "Action failed"); return false; } finally { setBusy(false); } };
   if (loadError) return <Panel className="mt-6"><p role="alert">{loadError}</p><Button className="mt-3" disabled={loading} onClick={() => { setLoading(true); void accountApi.session().then(async ({user: result}) => { setUser(result); if(result) await refresh(); setLoadError(null); }).catch(error => setLoadError(error instanceof Error ? error.message : "Could not load your binder.")).finally(() => setLoading(false)); }}>Retry</Button></Panel>;
@@ -228,6 +251,7 @@ function MyBinder() {
     <TabPanel baseId="trading" tab="binder" active={tab} className="mt-5 space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" onClick={() => setEditor("new")}>Add card</Button>
+        {priorities && <Button disabled={busy} onClick={() => setSheet("import")}>Import deck wants</Button>}
         <Link to="/collection" className="inline-flex min-h-control items-center rounded-lg px-2 text-sm text-ctp-blue">Browse collection</Link>
       </div>
 
@@ -239,6 +263,12 @@ function MyBinder() {
         <EventBinders cards={cards} items={visibleItems} collection={collection} refresh={refresh}
           generalPublic={settings.public && user.profileDiscoverable} discoverable={user.profileDiscoverable} />
       </div>
+      {sheet === "import" && <DeckWantImportSheet cards={cards} collection={collection} items={items}
+        published={settings.public} refresh={refresh} onDismiss={() => setSheet(null)} onSaved={count => {
+          setSheet(null);
+          setNotice(`Added ${count} ${count === 1 ? "copy" : "copies"} to wants.`);
+          void refresh().catch(() => setNotice("Wants saved. Reload to see them."));
+        }} />}
       {sheet === "settings" && <BinderSettingsSheet initial={settings} discoverable={user.profileDiscoverable}
         onDismiss={() => setSheet(null)} onSaved={saved => {
           setSettings(saved);
@@ -252,6 +282,9 @@ function MyBinder() {
       <CardRarityControls value={rarityControls} onChange={setRarityControls} />
       {(["available", "wanted"] as const).map(group => {
         const rows = matchingItems.filter(item => item.kind === group);
+        if (group === "wanted" && priorities && !rarityControls.sort) {
+          rows.sort((a, b) => priorityRank(priorities[a.id]) - priorityRank(priorities[b.id]));
+        }
         return <div key={group}>
           <h2 className="text-lg font-semibold capitalize">{group} ({visibleItems.filter(item => item.kind === group).length})</h2>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -260,6 +293,8 @@ function MyBinder() {
               return <ItemRow cards={cards} key={item.id} item={item} owner={{
                 owned: ownedByPool.get(collectionEntryKey(item)) ?? 0,
                 listing,
+                priority: priorities?.[item.id],
+                onPriority: priority => void setPriority(item, priority),
                 draft: drafts[item.id],
                 onDraft: draft => updateDraft(item.id, draft),
                 onSave: quantity => void saveQuantity(listing, quantity),

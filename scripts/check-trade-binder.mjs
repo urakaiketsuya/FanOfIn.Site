@@ -40,13 +40,19 @@ async function openBinder(browser, env, id, index, width) {
   }
 
   const page = await browser.newPage({ viewport: { width, height: 850 }, reducedMotion: 'reduce' });
-  let loseDraft = true;
+  let loseDraft = !process.argv.includes('--wishlist');
+  let loseImport = process.argv.includes('--wishlist');
   let loseMerge = process.argv.includes('--shortcuts');
   await page.route(endpoint + '/v1/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname.slice('/v1/'.length) + url.search;
     const response = await call(path, request.method(), request.postDataJSON());
+    if (loseImport && path === 'me/binder/deck-wants' && response.ok) {
+      loseImport = false;
+      await route.abort('connectionclosed');
+      return;
+    }
     if (loseDraft && path === 'me/event-binders/2027-03' && request.method() === 'PUT' && response.ok) {
       loseDraft = false;
       await route.abort('connectionclosed');
@@ -344,10 +350,98 @@ async function shortcuts(env, players) {
   }
 }
 
+async function wishlistJourney({ page, call }, index) {
+  const dialog = page.getByRole('dialog');
+  const open = button(page, 'Import deck wants');
+  const want = cards[1 - index];
+  const layout = async () => {
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && [...el.querySelectorAll('button,select,input:not([type=checkbox])')]
+      .filter(n => n.offsetWidth).every(n => n.offsetHeight >= 48 && n.offsetWidth >= 48)));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), page.viewportSize().width);
+  };
+  const priority = page.getByRole('combobox', { name: /Private priority/ }).first();
+  await priority.selectOption('high');
+  await see(page, 'priority saved');
+  await page.reload();
+  assert.equal(await priority.inputValue(), 'high');
+  await open.press('Enter');
+  await see(dialog, 'No saved decks');
+  await layout();
+  await tab(dialog, 'Paste list').press('Enter');
+  await dialog.getByLabel('Deck list').fill('5 ' + want.name + '\nSideboard\n1 ' + cards[3].name);
+  await button(dialog, 'Review missing cards').click();
+  await see(dialog, '2 to add');
+  assert.equal(await dialog.locator('article').count(), 1);
+  await layout();
+  const field = dialog.getByRole('spinbutton');
+  await field.fill('3');
+  assert.ok(await button(dialog, 'Add to wants').isDisabled());
+  await field.fill('2');
+  await button(dialog, 'Add to wants').click();
+  await button(dialog, 'Retry save').waitFor();
+  assert.equal(await field.inputValue(), '2');
+  await button(dialog, 'Retry save').click();
+  await dialog.waitFor({ state: 'hidden' });
+  await see(page, 'Added 2 copies');
+  const binder = (await (await call('me/binder')).json());
+  const wanted = binder.items.filter(row => row.kind === 'wanted');
+  assert.deepEqual(wanted.map(row => row.quantity), [5]);
+  assert.equal(binder.priorities[wanted[0].id], 'high');
+  const decksUrl = endpoint + '/v1/me/decks';
+  // StrictMode can request the library twice. Hold both reads until the loading state is visible.
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route(decksUrl, async route => {
+    await pending;
+    await route.fulfill({ status: 503, json: { error: 'Offline' } });
+  });
+  await open.click();
+  await see(dialog, 'Loading decks');
+  release();
+  await button(dialog, 'Retry').waitFor();
+  await page.route(decksUrl, route => route.fulfill({ json: { decks: [{ id: 'test', title: 'Long title '.repeat(16),
+    decklist: { main: [{ card: want.name, quantity: 5 }], material: [], sideboard: [] } }] } }));
+  await button(dialog, 'Retry').click();
+  await dialog.getByLabel('Saved deck').selectOption('test');
+  await layout();
+  await button(dialog, 'Review missing cards').click();
+  await see(dialog, 'No missing copies');
+  await page.keyboard.press('Escape');
+  await button(dialog, 'Discard changes').click();
+  await dialog.waitFor({ state: 'hidden' });
+  await button(page, 'Create event binder').press('Enter');
+  await button(dialog, /Ascent Chicago/).click();
+  await button(dialog, /Review all wants/).press('Enter');
+  await layout();
+  assert.equal(await dialog.locator('article').count(), 1);
+  assert.equal(await field.inputValue(), '5');
+  const path = 'me/event-binders/2027-03';
+  assert.equal((await call(path)).status, 404);
+  await field.fill('2');
+  await button(dialog, 'Save privately').click();
+  await dialog.waitFor({ state: 'hidden' });
+  await call('me/binder/items', 'POST', { kind: 'wanted', cardUuid: cards[3].uuid, cardName: cards[3].name, quantity: 1 });
+  const event = (await (await call(path)).json()).binder;
+  assert.equal(event.visibility, 'private');
+  assert.deepEqual(event.entries, [{ listingId: wanted[0].id, quantity: 2 }]);
+  console.log('Wishlist import, private priority and event draft passed at', page.viewportSize().width);
+}
+
 async function journey(browser, env) {
   await env.ACCOUNT_DB.prepare("UPDATE trade_event_catalog SET publication_state='published' WHERE city IN ('Chicago','Auckland')").run();
   const alice = await openBinder(browser, env, 'alice', 0, 360);
   const bruno = await openBinder(browser, env, 'bruno', 1, 1280);
+  if (process.argv.includes("--wishlist")) {
+    const original = globalThis.fetch;
+    env.ASSET_BASE_URL = 'https://catalog.example.test';
+    globalThis.fetch = (url, init) => String(url) === env.ASSET_BASE_URL + '/data/card-printings.json'
+      ? Promise.resolve(new Response(readFileSync(new URL('../data/card-printings.json', import.meta.url)))) : original(url, init);
+    try {
+      await wishlistJourney(alice, 0);
+      await wishlistJourney(bruno, 1);
+    } finally { globalThis.fetch = original; }
+    return;
+  }
   if (process.argv.includes("--shortcuts")) return shortcuts(env, [alice, bruno]);
   await eventJourney(alice);
   await eventJourney(bruno);

@@ -162,3 +162,21 @@ export interface BinderMerge {
   public: boolean;
   event?: { id: string; visibility: "private" | "public"; previous: number };
 }
+
+// Keep owner preferences outside BinderItem, which is also used for public matches.
+export const WISHLIST_PRIORITIES = ["high", "normal", "low"] as const;
+export type WishlistPriority = typeof WISHLIST_PRIORITIES[number];
+
+export interface DeckWantLine {
+  cardUuid: string;
+  required: number;
+  owned: number;
+  wanted: number;
+  quantity: number;
+}
+
+export interface DeckWantImport {
+  requestId: string;
+  public: boolean;
+  lines: DeckWantLine[];
+}
