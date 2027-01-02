@@ -31,6 +31,7 @@ jobs:
   build:
     permissions:
       contents: read
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,6 +49,7 @@ jobs:
       - name: Verify release candidate and Pages artifact size
         run: npm run release:check
         env:
+          PAGES_SIZE_REPORT: ${{ runner.temp }}/pages-size.json
           VITE_GOOGLE_CLIENT_ID: 33283325780-takrrvtrs2qb8pshdkukog52le87b76k.apps.googleusercontent.com
           VITE_ACCOUNT_API_URL: https://accounts.fanofin.site/api
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
@@ -57,9 +59,27 @@ jobs:
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - id: pages
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: app/dist
+
+      - name: Compare Pages upload with successful deployments
+        run: node scripts/pages-size-history.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages.outputs.artifact_id }}
+          PAGES_SIZE_REPORT: ${{ runner.temp }}/pages-size.json
+
+      - name: Retain Pages size history
+        continue-on-error: true
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: pages-size
+          path: ${{ runner.temp }}/pages-size.json
+          retention-days: 90
+          overwrite: true
+          if-no-files-found: error
 
   deploy:
     needs: build
