@@ -276,7 +276,9 @@ async function shortcuts(env, players) {
     };
     try {
       await page.goto(origin + '/cards/' + card.slug + '?edition=' + edition.uuid, { timeout: 60000 });
-      const finish = page.getByLabel('Trade finish');
+      const collection = page.getByRole('region', { name: 'Your collection' });
+      await collection.getByText('Trade & wants', { exact: true }).press('Enter');
+      const finish = collection.getByLabel('Trade finish');
       await finish.selectOption('nonfoil');
       assert.ok(await button(page, 'Offer for trade').isDisabled());
       await button(page, 'Add to wants').click();
@@ -295,8 +297,9 @@ async function shortcuts(env, players) {
       await see(sheet, 'Saved to binder');
       await button(sheet, 'Done').click();
       await page.goto(origin + '/collection?collection-q=' + encodeURIComponent(card.name), { timeout: 60000 });
-      const add = page.locator('article').filter({ hasText: card.name }).getByRole('button', { name: 'Add to trade binder' }).first();
-      await add.scrollIntoViewIfNeeded();
+      const listed = page.locator('article').filter({ hasText: card.name }).filter({ hasText: '1 listed for trade' });
+      const add = listed.getByRole('button', { name: 'Add to trade binder' });
+      await add.click({ trial: true });
       const position = await page.evaluate(() => [location.href, scrollY]);
       await add.press('Enter');
       await see(sheet, 'Already listed');
