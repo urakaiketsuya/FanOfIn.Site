@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { DefinitionCards } from "./TutorialCards";
+import { mentionedCards, type TutorialCard } from "./cardMentions";
 import DialogSheet from "../../components/ui/DialogSheet";
 import { additionalKeywordLessons } from "../learn/keywordLessons";
 
@@ -31,6 +33,7 @@ add("Buff counter", "Each buff counter gives a unit +1 power and +1 life.", "buf
 add("Copy", "Make a duplicate of a card or effect. When Casella copies a Song, the original stays in her Song deck.");
 add("Element", "The symbol at the top right tells you the card’s element. You normally need access to that element to play it.");
 add("Fast", "You can activate a fast card on either player’s turn whenever you have the opportunity to act.");
+add("Harmonize", "This bonus applies if you’ve already activated a Melody this turn. Breezy Consonance can then wake the unit it targets when you have the class bonus.");
 add("Influence", "Count the cards in your hand and memory together. Four in hand and two in memory give you six influence.");
 add("Level up", "Put the next champion card on top of your current champion. The cards underneath form its lineage.");
 add("Opportunity", "Your chance to take a legal action or pass. Players can respond to a card before it resolves.");
@@ -42,7 +45,7 @@ add("Reveal", "Show the card to all players. Revealing a card alone doesn’t ch
 const phrases = [...definitions.keys()].sort((a, b) => b.length - a.length).join("|");
 const pattern = new RegExp(String.raw`\b(${phrases})\b`, "gi");
 
-export default function RuleText({ children }: { children: string }) {
+export default function RuleText({ children, cards = [] }: { children: string; cards?: TutorialCard[] }) {
   const [selected, select] = useState<Definition>();
   return <>
     {children.split(pattern).map((part, i, parts) => {
@@ -58,6 +61,7 @@ export default function RuleText({ children }: { children: string }) {
     })}
     {selected && <DialogSheet compact title={selected.title} onDismiss={() => select(undefined)}>
       <p className="p-1 leading-relaxed">{selected.meaning}</p>
+      <DefinitionCards cards={mentionedCards(selected.meaning, cards)} />
     </DialogSheet>}
   </>;
 }

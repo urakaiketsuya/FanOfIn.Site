@@ -1,5 +1,6 @@
 import { examples } from "./cards";
 
+const breezy = { name: "Breezy Consonance", slug: "breezy-consonance", printing: "/cards/images/zS09QNdnwc.jpg" };
 export const cards = {
   fan: examples.ally,
   prelate: { name: "Dielectric Prelate", slug: "dielectric-prelate" },
@@ -8,12 +9,15 @@ export const cards = {
   charm: { name: "ChannelTech Charm S", slug: "channeltech-charm-s" },
   refutation: { name: "Stifling Refutation", slug: "stifling-refutation" },
   vestal: { name: "Tailwind Vestal", slug: "tailwind-vestal" },
-  secondCharm: { name: "ChannelTech Charm S", slug: "channeltech-charm-s" },
+  openingHarmony: breezy,
   melody: examples.action,
-  draw: examples.ally,
+  // Opening Refrain draws its second copy into memory. Turn three draws the Harmony.
+  draw: examples.action,
+  harmony: breezy,
+  encoreDraw: examples.ally,
 };
 export type CardId = keyof typeof cards;
-const openingHand: CardId[] = ["fan", "prelate", "finale", "discharge", "charm", "refutation", "vestal"];
+const openingHand: CardId[] = ["fan", "prelate", "finale", "discharge", "charm", "openingHarmony", "vestal"];
 const retainerPayments = ["announce", "reserveOne", "reserveTwo", "reserveThree"] as const;
 export const beatriceMemory = [
   { name: "Hiemal Droid", slug: "hiemal-droid" },
@@ -35,10 +39,16 @@ export function isSecondTurn(phase: Phase): phase is keyof typeof secondTurn {
 }
 
 export type AttackTarget = "beatrice" | "retainer";
+const firstCombat = ["pass", "boosted", "openingDeclared", "openingDefense", "openingDamage"] as const;
 const combatPhases = ["attack", "declared", "retaliation", "end"] as const;
-type Phase = keyof typeof secondTurn | "roll" | "order" | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "pass" | "level" |
+const droidPayments = ["droidReveal", "droidOne", "droidPaid"] as const;
+const thirdTurn = ["counterattack", "counterHit", "defenderDraw", ...droidPayments, "opponent", "recollect", "returned", "thirdDraw", "intercept", "response", "responsePay", "fastResolve", "trade", "harmony", "harmonyPay", "awake", "secondAttack", "done"] as const;
+export function isThirdTurn(phase: Phase) {
+  return thirdTurn.some(step => step === phase);
+}
+type Phase = keyof typeof secondTurn | "roll" | "order" | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "boostPay" | typeof firstCombat[number] | "level" |
   "casellaReveal" | "casellaPaid" | "casellaEntered" | "casellaAria" | "casellaRecollected" |
-  "play" | "reserve" | "resolve" | "sing" | "songs" | "chromatic" | "premiere" | "protect" | typeof combatPhases[number] | "opponent" | "recollect" | "done";
+  "play" | "reserve" | "resolve" | "sing" | "songs" | "chromatic" | "premiere" | "protect" | typeof combatPhases[number] | typeof thirdTurn[number];
 export interface Turn {
   phase: Phase;
   hand: CardId[];
@@ -46,13 +56,33 @@ export interface Turn {
   aria: 0 | 2;
   banished?: CardId;
   opponentBanishment?: number;
+  opening?: { boosted: boolean; target?: AttackTarget };
   target?: AttackTarget;
 }
 export const start: Turn = { phase: "roll", hand: [], memory: [], aria: 0 };
 type Move = { type: "attack"; target: AttackTarget } | { type: "retryCombat" } | { type: "chooseChromatic" | "payAria" } | { type: "select"; id: CardId } | { type: "undo" | "advance" | "restart" } | { type: "level"; index: number };
 
 export function reserveCost(phase: Phase) {
-  return phase === "allyPay" ? 3 : phase === "reserve" ? 2 : 0;
+  return phase === "allyPay" ? 3 : ["boostPay", "reserve", "responsePay", "harmonyPay"].includes(phase) ? 2 : 0;
+}
+
+export function paidCount(phase: Phase, memory: CardId[]) {
+  return memory.length - (["boostPay", "harmonyPay"].includes(phase) ? 3 : 0);
+}
+
+export function suggestedReserves(phase: Phase, hand: CardId[], count: number) {
+  if (phase !== "allyPay" && phase !== "boostPay") return [];
+  const order: CardId[] = ["finale", "vestal", "prelate", "charm", "discharge", "refutation"];
+  return order.filter(id => hand.includes(id)).slice(0, reserveCost(phase) - count);
+}
+
+export function selectableCard(phase: Phase, id: CardId, count: number) {
+  if (phase === "pass") return id === "openingHarmony";
+  if (phase === "ally") return id === "fan";
+  if (phase === "play") return id === "melody";
+  if (phase === "response") return id === "draw";
+  if (phase === "harmony") return id === "harmony";
+  return count < reserveCost(phase) && !(phase === "responsePay" && id === "harmony");
 }
 
 export function play(turn: Turn, move: Move): Turn {
@@ -60,6 +90,10 @@ export function play(turn: Turn, move: Move): Turn {
   const cost = reserveCost(phase);
   if (move.type === "restart") return start;
   if (move.type === "attack") {
+    if (phase === "pass" || phase === "boosted") {
+      return { ...turn, phase: "openingDeclared", opening: { boosted: phase === "boosted", target: move.target } };
+    }
+    if (turn.opening?.boosted && turn.opening.target === "retainer" && move.target === "retainer") return turn;
     return phase === "attack" ? { ...turn, phase: "declared", target: move.target } : turn;
   }
   if (move.type === "retryCombat") {
@@ -81,18 +115,24 @@ export function play(turn: Turn, move: Move): Turn {
     return { ...turn, phase: "casellaPaid", banished: memory[move.index], memory: memory.filter((_, i) => i !== move.index) };
   }
   if (move.type === "select") {
-    if (!hand.includes(move.id)) return turn;
+    if (!hand.includes(move.id) || !selectableCard(phase, move.id, paidCount(phase, memory))) return turn;
     const remaining = hand.filter(id => id !== move.id);
     if (phase === "ally" && move.id === "fan") return { ...turn, phase: "allyPay", hand: remaining };
     if (phase === "play" && move.id === "melody") return { ...turn, phase: "reserve", hand: remaining };
-    if (memory.length < cost) return { ...turn, hand: remaining, memory: [...memory, move.id] };
+    if (phase === "pass") return { ...turn, phase: "boostPay", hand: remaining };
+    if (phase === "response") return { ...turn, phase: "responsePay", hand: remaining };
+    if (phase === "harmony") return { ...turn, phase: "harmonyPay", hand: remaining };
+    if (paidCount(phase, memory) < cost) return { ...turn, hand: remaining, memory: [...memory, move.id] };
     return turn;
   }
   if (move.type === "undo") {
     if (phase === "chromatic") return { ...turn, phase: "songs" };
     if (!cost) return turn;
     const ally = phase === "allyPay";
-    const id = memory.at(-1);
+    const id = paidCount(phase, memory) ? memory.at(-1) : undefined;
+    if (!id && phase === "boostPay") return { ...turn, phase: "pass", hand: [...hand, "openingHarmony"] };
+    if (!id && phase === "responsePay") return { ...turn, phase: "response", hand: [...hand, "draw"] };
+    if (!id && phase === "harmonyPay") return { ...turn, phase: "harmony", hand: [...hand, "harmony"] };
     if (!id) return { ...turn, phase: ally ? "ally" : "play", hand: [...hand, ally ? "fan" : "melody"] };
     return { ...turn, hand: [...hand, id], memory: memory.slice(0, -1) };
   }
@@ -106,8 +146,13 @@ export function play(turn: Turn, move: Move): Turn {
     case "reserveOne": return { ...turn, phase: "reserveTwo" };
     case "reserveTwo": return { ...turn, phase: "reserveThree" };
     case "reserveThree": return { ...turn, phase: "entered" };
-    case "entered": return { ...turn, phase: "ally", hand: [...hand, "secondCharm"] };
+    case "entered": return { ...turn, phase: "ally", hand: [...hand, "refutation"] };
     case "allyPay": return memory.length === cost ? { ...turn, phase: "pass" } : turn;
+    case "boostPay": return paidCount(phase, memory) === cost ? { ...turn, phase: "boosted", opening: { boosted: true } } : turn;
+    case "openingDeclared": return { ...turn, phase: "openingDefense" };
+    case "openingDefense": return { ...turn, phase: "openingDamage" };
+    case "openingDamage":
+    case "boosted":
     case "pass": return { ...turn, phase: "wake" };
     case "wake": return { ...turn, phase: "reveal" };
     case "paid": return { ...turn, phase: "leveled" };
@@ -126,52 +171,90 @@ export function play(turn: Turn, move: Move): Turn {
     case "protect": return { ...turn, phase: "attack" };
     case "declared": return { ...turn, phase: "retaliation" };
     case "retaliation": return { ...turn, phase: "end" };
-    case "end": return { ...turn, phase: "opponent" };
+    case "end": return { ...turn, phase: turn.target === "beatrice" && !openingKill(turn.opening) ? "counterattack" : "defenderDraw" };
+    case "counterattack": return { ...turn, phase: "counterHit" };
+    case "defenderDraw":
+    case "counterHit": return { ...turn, phase: "droidReveal" };
+    case "droidReveal": return { ...turn, phase: "droidOne" };
+    case "droidOne": return { ...turn, phase: "droidPaid" };
+    case "droidPaid": return { ...turn, phase: "opponent" };
     case "opponent": return { ...turn, phase: "recollect" };
-    case "recollect": return { ...turn, phase: "done", hand: [...hand, ...memory], memory: [] };
+    case "recollect": return { ...turn, phase: "returned", hand: [...hand, ...memory], memory: [] };
+    case "returned": return { ...turn, phase: "thirdDraw", hand: [...hand, "harmony"] };
+    case "thirdDraw": return { ...turn, phase: "intercept" };
+    case "intercept": return { ...turn, phase: "response" };
+    case "responsePay": return memory.length === 2 ? { ...turn, phase: "fastResolve" } : turn;
+    case "fastResolve": return { ...turn, phase: "trade", memory: [...memory, "encoreDraw"] };
+    case "trade": return { ...turn, phase: "harmony" };
+    case "harmonyPay": return paidCount(phase, memory) === cost ? { ...turn, phase: "awake" } : turn;
+    case "awake": return { ...turn, phase: "secondAttack" };
+    case "secondAttack": return { ...turn, phase: "done" };
     default: return turn;
   }
 }
 
 export function songBoard(phase: Phase) {
-  const faceUp = ["premiere", "protect", ...combatPhases, "opponent", "recollect", "done"].includes(phase);
+  const faceUp = ["premiere", "protect", ...combatPhases, ...thirdTurn].includes(phase);
   const buff = faceUp && phase !== "premiere";
-  const melody = ["resolve", "sing", "songs", "chromatic", "premiere", "protect", ...combatPhases].includes(phase);
-  return { faceUp, buff, power: 2 + (melody ? 2 : 0) + (buff ? 1 : 0) };
+  const melody = ["resolve", "sing", "songs", "chromatic", "premiere", "protect", ...combatPhases, "fastResolve", "trade", "harmony", "harmonyPay", "awake", "secondAttack", "done"].includes(phase);
+  const bonus = phase === "awake" || phase === "secondAttack" ? 2 : 0;
+  return { faceUp, buff, power: 2 + (melody ? 2 : 0) + (buff ? 1 : 0) + bonus };
 }
 
 // Both attacks resolve in one damage step. In this lesson the awake
 // Retainer always chooses to retaliate when it is the defending unit.
-export function combatBoard(phase: Phase, target?: AttackTarget) {
+function openingKill(opening: Turn["opening"]) {
+  return !!opening?.boosted && opening.target === "retainer";
+}
+
+export function combatBoard(phase: Phase, target?: AttackTarget, opening?: Turn["opening"]) {
+  const early = firstCombat.some(step => step === phase);
+  const earlyPower = opening?.boosted ? 6 : 2;
+  const openingDealt = !early || phase === "openingDamage";
+  const previousDamage = openingDealt && opening?.target === "beatrice" ? earlyPower : 0;
+  const cleared = openingDealt && openingKill(opening);
+  const earlyTrade = early && opening?.target === "retainer" && (phase === "openingDefense" || openingDealt);
   const active = combatPhases.some(step => step === phase);
-  const dealt = ["end", "opponent", "recollect", "done"].includes(phase);
+  const dealt = phase === "end" || isThirdTurn(phase);
   const retaliating = target === "retainer" && (phase === "retaliation" || dealt);
   const incoming = retaliating ? 2 : 0;
   const prevented = dealt ? Math.min(3, incoming) : 0;
   const damage = dealt && target ? songBoard("attack").power : 0;
+  const counter = phase === "counterattack" || phase === "counterHit";
+  const droidDefeated = ["harmony", "harmonyPay", "awake", "secondAttack", "done"].includes(phase);
   return {
-    active, incoming, prevented, protection: active ? 3 - prevented : 0,
-    fanRested: (active && phase !== "attack") || phase === "opponent",
-    fanDamage: dealt ? incoming - prevented : 0,
-    championDamage: target === "beatrice" ? damage : 0,
-    defeated: target === "retainer" && damage >= 3,
+    counter, droidDefeated,
+    casellaDamage: !cleared && target === "beatrice" && isThirdTurn(phase) && phase !== "counterattack" ? 2 : 0,
+    early, earlyPower, cleared,
+    active: active || early, incoming: earlyTrade ? 2 : incoming, prevented, protection: active ? 3 - prevented : 0,
+    fanRested: (!!opening?.target && (early || isSecondTurn(phase))) || (active && phase !== "attack") || counter || ["defenderDraw", ...droidPayments, "opponent", "intercept", "response", "responsePay", "fastResolve", "trade", "harmony", "harmonyPay", "secondAttack", "done"].includes(phase),
+    fanDamage: earlyTrade && openingDealt ? 2 : droidDefeated ? 1 : dealt ? incoming - prevented : 0,
+    championDamage: previousDamage + (target === "beatrice" ? damage : 0) + (phase === "done" ? 7 : 0),
+    defeated: cleared || (target === "retainer" && damage >= 3),
   };
 }
 
-export function opponentBoard(phase: Phase, target?: AttackTarget) {
+export function opponentBoard(phase: Phase, target?: AttackTarget, opening?: Turn["opening"]) {
+  const combat = combatBoard(phase, target, opening);
   if (isSecondTurn(phase)) {
-    return { ...secondTurn[phase], retainer: true, bot: false, onStack: false, damage: 0 };
+    return { ...secondTurn[phase], retainer: !combat.cleared, droid: false, onStack: false, damage: combat.championDamage };
   }
   const payment = retainerPayments.findIndex(step => step === phase);
   const onStack = payment >= 0;
   const beforeDraw = phase === "roll" || phase === "order" || phase === "spirits";
-  const combat = combatBoard(phase, target);
+
   const retainer = !onStack && !beforeDraw && phase !== "dealt" && phase !== "firstTurn";
-  const leveled = retainer && !["entered", "ally", "allyPay", "pass"].includes(phase);
-  const bot = ["opponent", "recollect", "done"].includes(phase);
+  const leveled = retainer && !combat.early && phase !== "boostPay" && !["entered", "ally", "allyPay", "pass"].includes(phase);
+  const paid = droidPayments.findIndex(step => step === phase);
+  if (phase === "defenderDraw" || paid >= 0) {
+    return { droid: false, retainer: !combat.defeated, onStack: paid >= 0, leveled,
+      hand: 6 - paid, memory: Math.max(0, paid), damage: combat.championDamage };
+  }
+  const played = isThirdTurn(phase) && !combat.counter;
+  const droid = played && !combat.droidDefeated;
   // Retainer costs three. Leveling banishes one, then two return and one is drawn.
-  // The following turn adds a draw before Simple Bot costs two and draws into memory.
-  if (onStack) return { bot, retainer, onStack, leveled, hand: 6 - payment, memory: payment, damage: 0 };
-  const hand = !retainer ? (beforeDraw ? 0 : 7) : !leveled ? 3 : bot ? 4 : 6;
-  return { bot, retainer: retainer && !combat.defeated, onStack, leveled, hand, memory: (retainer && !leveled) || bot ? 3 : 0, damage: combat.championDamage };
+  // The third draw is the Droid. Activating it leaves four in hand and two in memory.
+  if (onStack) return { droid, retainer, onStack, leveled, hand: 6 - payment, memory: payment, damage: 0 };
+  const hand = !retainer ? (beforeDraw ? 0 : 7) : !leveled ? 3 : played ? 4 : combat.counter ? 7 : 6;
+  return { droid, retainer: retainer && !combat.defeated, onStack, leveled, hand, memory: played ? 2 : retainer && !leveled ? 3 : 0, damage: combat.championDamage };
 }
