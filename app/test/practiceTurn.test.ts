@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { play, start, type CardId, type Turn } from "../src/features/learn-to-play/practiceTurn";
+import { opponentBoard, play, start, type CardId, type Turn } from "../src/features/learn-to-play/practiceTurn";
 
 const select = (turn: Turn, id: CardId) => play(turn, { type: "select", id });
 const advance = (turn: Turn) => play(turn, { type: "advance" });
@@ -31,7 +31,11 @@ test("every choice preserves the kept card and recollects the two payments plus 
       assert.deepEqual(attack.memory, [first, second, "draw"]);
       const end = advance(attack);
       assert.equal(end.phase, "end");
-      const recollect = advance(end);
+      assert.equal(opponentBoard(end.phase).damage, 4);
+      const opponent = advance(end);
+      assert.equal(opponent.phase, "opponent");
+      assert.deepEqual(opponentBoard(opponent.phase), { bot: true, hand: 3, memory: 3, damage: 4 });
+      const recollect = advance(opponent);
       assert.deepEqual(recollect.memory, attack.memory);
       const done = advance(recollect);
       assert.deepEqual(done, { phase: "done", hand: [...attack.hand, first, second, "draw"], memory: [] });

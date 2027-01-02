@@ -9,7 +9,7 @@ export const cards = {
 };
 export type CardId = keyof typeof cards;
 const openingHand: CardId[] = ["melody", "prelate", "finale", "discharge"];
-type Phase = "play" | "reserve" | "resolve" | "attack" | "end" | "recollect" | "done";
+type Phase = "play" | "reserve" | "resolve" | "attack" | "end" | "opponent" | "recollect" | "done";
 export interface Turn {
   phase: Phase;
   hand: CardId[];
@@ -38,8 +38,16 @@ export function play(turn: Turn, move: Move): Turn {
     case "reserve": return memory.length === 2 ? { ...turn, phase: "resolve" } : turn;
     case "resolve": return { phase: "attack", hand, memory: [...memory, "draw"] };
     case "attack": return { ...turn, phase: "end" };
-    case "end": return { ...turn, phase: "recollect" };
+    case "end": return { ...turn, phase: "opponent" };
+    case "opponent": return { ...turn, phase: "recollect" };
     case "recollect": return { phase: "done", hand: [...hand, ...memory], memory: [] };
     default: return turn;
   }
+}
+
+// Beatrice skips materialization, draws to six, plays Simple Bot and
+// reserves two. At five influence its On Enter draws one into memory.
+export function opponentBoard(phase: Phase) {
+  const bot = phase === "opponent" || phase === "recollect" || phase === "done";
+  return { bot, hand: bot ? 3 : 5, memory: bot ? 3 : 0, damage: phase === "end" || bot ? 4 : 0 };
 }
