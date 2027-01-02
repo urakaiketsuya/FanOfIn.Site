@@ -627,6 +627,8 @@ async function journey(browser, env) {
   await button(a, 'Mark my cards sent').waitFor();
 
   await tab(a, 'My binder').click();
+  // Wait for the offers URL transition to commit before sampling the binder.
+  await a.getByRole('tabpanel', { name: 'My binder' }).waitFor();
   assert.deepEqual(await a.locator('article dl dd').allTextContents(), ['3', '3', '1', '2']);
   assert.ok(await button(a, /Remove .*available/).isDisabled());
   const input = a.getByRole('spinbutton', { name: /Listed quantity/ });
