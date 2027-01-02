@@ -71,6 +71,7 @@ test("health verifies the latest required account schema without exposing data",
   assert.ok(queries.some(query => query.includes("FROM art_tag_directory")));
   assert.ok(queries.some(query => query.includes("card_order_json FROM deck_versions")));
 
+  assert.ok(queries.some(query => query.includes("wishlist_priority FROM binder_items")));
   const missingSchema = {
     prepare() { return { async all() { throw new Error("no such column"); } }; },
   } as unknown as D1Database;

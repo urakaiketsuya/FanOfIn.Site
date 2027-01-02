@@ -275,6 +275,7 @@ test("a rejected quantity can be corrected and retried without changing ownershi
 
 function migrateEventBinders(db: DatabaseSync) {
   db.exec(readFileSync(new URL("../migrations/0045_event_binders.sql", import.meta.url), "utf8"));
+  db.exec(readFileSync(new URL("../migrations/0049_wishlist_priority.sql", import.meta.url), "utf8"));
 }
 
 function eventFixture(copies: number) {

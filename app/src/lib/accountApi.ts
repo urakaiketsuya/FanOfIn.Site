@@ -1,5 +1,5 @@
 import { chicagoAttribution } from "./chicagoFunnel";
-import type { OutcomeTarget, PrivateOutcome, BinderMerge, EventContext, PublicTradeEvent, EventDirectory, TradeEventSummary, EventBinderInput, OwnerEventBinder } from "@gatcg/shared";
+import type { DeckWantImport, WishlistPriority, OutcomeTarget, PrivateOutcome, BinderMerge, EventContext, PublicTradeEvent, EventDirectory, TradeEventSummary, EventBinderInput, OwnerEventBinder } from "@gatcg/shared";
 import type { SignatureSlots } from "@gatcg/shared";
 import type { PersonalTagBatch, PersonalTagLibrary, PersonalTagInput } from "@gatcg/shared";
 import type { CollectionLocation } from "@gatcg/shared";
@@ -188,7 +188,10 @@ export const accountApi = {
     `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "PATCH", body: JSON.stringify({ visibility }) }),
   leaveEventBinder: (eventId: string) => accountRequest<{ success: true }>(
     `/v1/me/event-binders/${encodeURIComponent(eventId)}`, { method: "DELETE" }),
-  binder: () => accountRequest<{ settings: BinderSettings; items: BinderItem[] }>("/v1/me/binder"),
+  importDeckWants: (input: DeckWantImport) => accountRequest("/v1/me/binder/deck-wants", { method: "PUT", body: JSON.stringify(input) }),
+  setWishlistPriority: (id: string, priority: WishlistPriority) =>
+    accountRequest(`/v1/me/binder/items/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ priority }) }),
+  binder: () => accountRequest<{ settings: BinderSettings; items: BinderItem[]; priorities?: Record<string, WishlistPriority> }>("/v1/me/binder"),
   publicBinder: (profileSlug: string) => accountRequest<{ binder: PublicBinder }>(`/v1/binders/${encodeURIComponent(profileSlug)}`),
   saveBinderSettings: (settings: BinderSettings) => accountRequest<{ settings: BinderSettings }>("/v1/me/binder/settings", { method: "PUT", body: JSON.stringify(settings) }),
   addBinderItem: (item: Omit<BinderItem, "id" | "reservedQuantity" | "updatedAt">) => accountRequest<{ id: string }>("/v1/me/binder/items", { method: "POST", body: JSON.stringify(item) }),

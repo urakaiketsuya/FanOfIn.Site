@@ -544,3 +544,15 @@ The reporting window ends 24 hours after the Chicago switch went live at 2026-12
 - A signed-in interaction or attributed authenticated action marks that browser signed in. Opening the new Chicago binder editor records a start. Successful private or public inserts count once, including retry races. An edit alone never earns creation credit. Publication counts creators who subsequently publish or start public. Proposals count engaged browsers sending an event trade, including existing traders.
 - Stages may be skipped. Multiple devices can count separately and shared browsers can merge visitors. Attribution is best effort and a failed measurement never invalidates a trade. Report actual current binder and trader totals separately.
 - The funnel table holds only the random key and first stage timestamps. New visits prune rows older than 48 hours. Do not output raw keys. No funnel data goes to third-party analytics.
+
+### Wishlist imports and event drafts
+
+On **My binder**, choose **Import deck wants** to review a saved deck or pasted list. The review combines main, material and song by card, with sideboard opt-in. It counts saved physical copies across finishes and printings, including assigned or lent copies. Proxies do not count. Existing wants for the card reduce the proposed addition even when they request a particular printing. New requests accept any printing, finish, condition and language. An unrestricted want can grow. A stricter listing keeps its original quantity and preferences.
+
+Set a proposed addition to zero to skip it. Saving changes the general binder at its displayed visibility. Each review uses one merge receipt. If ownership, total wants or visibility changes, refresh the review before retrying. Saving never changes inventory or event caps.
+
+**Private priority** applies to an individual wanted listing. High, normal and low sort the owner's list unless the owner selects a rarity sort. Only the owner binder and account export include priorities. Changing a priority leaves public timestamps and match ranking unchanged.
+
+In the event editor, **Review all wants** copies the current unselected wants into the local review. Existing quantities and offers stay intact. Remove cards or change quantities before saving privately or previewing publication. Later general listings are never selected automatically.
+
+Apply `0049_wishlist_priority.sql` before releasing the account Worker, following [account service operations](ACCOUNT_SERVICE_OPERATIONS.md). The readiness probe requires version `0049` and the new column. The client hides deck imports and priority controls until the owner response includes priorities. Run `node --import tsx scripts/check-trade-binder.mjs --wishlist` with Vite on localhost port 5173 for mobile and desktop acceptance.

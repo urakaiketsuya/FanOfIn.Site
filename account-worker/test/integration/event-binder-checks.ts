@@ -13,7 +13,7 @@ export async function eventBinderChecks(base: Env) {
   async function client(id?: string) {
     const cookie = id ? (await createSessionForUser(env, id)).cookie.split(";")[0] : "";
     return async function request<T = unknown>(path: string, method = "GET", data?: unknown, status: number | ((code: number) => void) = 200) {
-      const response = await worker.fetch(new Request("http://localhost:8788/v1/" + (path.startsWith("trade/") ? path : "me/" + path), {
+      const response = await worker.fetch(new Request("http://localhost:8788/v1/" + (path.startsWith("trade/") || path.startsWith("binders/") ? path : "me/" + path), {
         method, headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/json" },
         ...(data === undefined ? {} : { body: JSON.stringify(data) }),
       }), env);
@@ -375,5 +375,57 @@ export async function eventBinderChecks(base: Env) {
   await owner(merge, "PUT", row);
   assert.equal((await saved()).results[0].quantity, 2);
   assert.equal((await read(chicago)).entries.find(e => e.listingId === increase.listingId)?.quantity, 2);
+  // Owner-only priorities survive ordinary edits and export, without changing any public projection.
+  const want = "binder/items/" + increase.listingId;
+  await partner(want, "PATCH", { priority: "low" }, 404);
+  await owner("binder/items/" + a.listingId, "PATCH", { priority: "high" }, 404);
+  await owner(want, "PATCH", { priority: "urgent" }, 400);
+  const eventView = await visitor(directory + "/binders/" + event.senderBinder);
+  await owner(want, "PATCH", { priority: "high" });
+  await owner(want, "PATCH", { priority: "high" });
+  assert.deepEqual(await visitor(directory + "/binders/" + event.senderBinder), eventView);
+  const ownerView = await owner<{ priorities: Record<string, string> }>("binder");
+  assert.equal(ownerView.priorities[increase.listingId], "high");
+  await owner(want, "PUT", { ...increase.item, quantity: 3 });
+  assert.equal((await owner<{ binder: typeof ownerView }>("export")).binder.priorities[increase.listingId], "high");
+  await owner("binder/settings", "PUT", { public: true, tradeMethod: "either" });
+  assert.doesNotMatch(JSON.stringify(await visitor("binders/event-owner")), /priorit/i);
+  assert.doesNotMatch(JSON.stringify(await partner("binder/matches")), /priorit/i);
+
+  const originalFetch = globalThis.fetch;
+  env.ASSET_BASE_URL = "https://catalog.example.test";
+  globalThis.fetch = async (input, init) => input instanceof URL && input.origin === env.ASSET_BASE_URL
+    ? Response.json({ one: ["need", "Needed"], two: ["extra", "Extra"] }) : originalFetch(input, init);
+  try {
+    await db.prepare(`INSERT INTO collection_printing_entries(user_id,card_uuid,card_name,edition_uuid,owned_quantity,proxy_quantity,updated_at)
+      VALUES('event-owner','need','Needed','one',1,2,'now')`).run();
+    const exact = await owner<{ id: string }>("binder/items", "POST", {
+      kind: "wanted", cardUuid: "need", cardName: "Needed", quantity: 1, language: "Japanese", finish: "foil",
+    }, 201);
+    const beforeImport = await read(chicago);
+    const path = "binder/deck-wants";
+    const need = { cardUuid: "need", required: 4, owned: 1, wanted: 1, quantity: 2 };
+    const extra = { cardUuid: "extra", required: 1, owned: 0, wanted: 0, quantity: 1 };
+    const request = { requestId: crypto.randomUUID(), public: true, lines: [extra, need] };
+    const savedWants = async () => (await db.prepare(`SELECT id,card_uuid,quantity,language,finish FROM binder_items
+      WHERE user_id='event-owner' AND card_uuid IN ('need','extra') ORDER BY card_uuid, quantity`).all()).results;
+    const original = await savedWants();
+    await owner(path, "PUT", { ...request, lines: [need, need] }, 400);
+    await owner(path, "PUT", { ...request, public: false }, 409);
+    await owner(path, "PUT", { ...request, lines: [extra, { ...need, owned: 0 }] }, 409);
+    assert.deepEqual(await savedWants(), original);
+    await Promise.all([owner(path, "PUT", request), owner(path, "PUT", request)]);
+    await owner(path, "PUT", request);
+    await owner(path, "PUT", { ...request, lines: [extra] }, 409);
+    await owner(path, "PUT", { ...request, requestId: crypto.randomUUID() }, 409);
+    const saved = await savedWants();
+    assert.deepEqual(saved.map(x => [x.card_uuid, x.quantity]), [["extra", 1], ["need", 1], ["need", 2]]);
+    assert.equal(saved[1].id, exact.id);
+    assert.deepEqual(saved[1], original[0]);
+    assert.deepEqual([saved[2].language, saved[2].finish], ["Any", "unspecified"]);
+    await owner(path, "PUT", { ...request, requestId: crypto.randomUUID(), lines: [{ ...extra, required: 2, wanted: 1 }] });
+    assert.deepEqual((await savedWants())[0], { ...saved[0], quantity: 2 });
+    assert.deepEqual(await read(chicago), beforeImport);
+  } finally { globalThis.fetch = originalFetch; }
   console.log("Event binders: Chicago and Auckland shared one foil, 1 -> 0 -> 1 on acceptance and cancellation.");
 }
