@@ -1,48 +1,63 @@
-// Section IDs from the official glossary. Keep longest phrases ahead of shorter matches.
-const keywords = `active-memory aenean-progression aethercalling agility-n ambush brew bulwark cascade
-casella-sings champion-bonus class-bonus class-locked cleave critical command commanded-will-n
-divine-relic efficiency element-bonus elysian-aura empower-n ephemerate exalted-resonance
-fast-activation first-boon floating-memory foster hindered interdiction imbue immortality
-inherited-effect intercept kindle-n level-locked-n level-restriction lineage-keyword lineage-release
-link link-shield memory-n multistrike-n omnishroud on-attack on-banish on-charge-n on-death
-on-enter on-foster on-hit on-kill on-leave on-premiere prepare preserve pride ranged renewable
-reservable retort-n spellshroud spirit-dissonance starcalling steadfast stealth taunt true-sight
-unblockable vigor`;
+import { useState } from "react";
+import DialogSheet from "../../components/ui/DialogSheet";
+import { additionalKeywordLessons } from "../learn/keywordLessons";
 
-const definitions = new Map<string, string>();
-function add(section: string, id: string, ...terms: string[]) {
-  for (const term of terms) definitions.set(term, `https://rules.gatcg.com/glossary/${section}#${id}`);
+type Definition = { title: string; meaning: string };
+const definitions = new Map<string, Definition>();
+function add(title: string, meaning: string, ...aliases: string[]) {
+  const definition = { title, meaning };
+  for (const term of [...title.replace(/ N\+?$/, "").split(" / "), ...aliases]) {
+    definitions.set(term.toLowerCase(), definition);
+  }
 }
-const abilities = "keywords-and-abilities";
-for (const id of keywords.split(/\s+/)) {
-  add(abilities, id, id.replace(/-(n|keyword)$/, "").replaceAll("-", " "));
-}
-add(abilities, "casella-sings", "sing", "singing");
-add(abilities, "on-premiere", "premiere");
-add(abilities, "preserve", "preserved");
 
-const terms = "game-terms";
-for (const id of ["awake", "banish", "copy", "element", "fast", "influence", "level-up", "reserve", "reveal"]) {
-  add(terms, id, id.replaceAll("-", " "));
+for (const { title, teaching } of additionalKeywordLessons) {
+  if (teaching) add(title, teaching);
 }
-add(terms, "activate-activating", "activate", "activating");
-add(terms, "buff-counters", "buff counter", "buff counters");
-add(terms, "rest-rested", "rest", "rests", "rested");
-add(terms, "retaliate-retaliation", "retaliate", "retaliates", "retaliation");
-add(terms, "opportunity-term", "opportunity");
-add(terms, "banish", "banished");
-add(terms, "reserve", "reserved");
 
-const pattern = new RegExp(String.raw`\b(${[...definitions.keys()].sort((a, b) => b.length - a.length).join("|")})\b`, "gi");
+// Additional entries from the Grand Archive Keywords and Abilities and Game Terms glossaries.
+add("Active Memory", "Before banishing random cards from memory, you may sacrifice this object to pay 1 memory.");
+add("Casella Sings", "Choose a Song from your Song deck. You may activate a copy by paying its cost. If you do, turn the original Song face up.", "sing", "singing");
+add("Exalted Resonance", "If another player has enabled the Exalted element, you can ignore this card’s Exalted requirement.");
+add("Floating Memory", "Before banishing random cards from memory, you may banish this card from your graveyard to pay 1 memory.");
+add("Intercept", "When your champion is attacked, you may redirect the attack to this awake ally if it obeys you and is a legal target.");
+add("On Premiere", "This ability triggers the first time you activate a Song with this name during the game.", "premiere");
+add("Spirit Dissonance", "At the start of the game’s first main phase, each player puts one card from hand or memory on the bottom of their deck. This happens only once.");
+add("Vigor", "This unit wakes up at the start of your end phase when Vigor resolves.");
+add("Activate", "Announce the card or ability, make any required choices and pay its costs. It goes on the stack so players can respond before it resolves.", "activating");
+add("Awake", "An upright unit is awake. You can rest it to attack or retaliate if the rules allow it.");
+add("Banish", "Move the card to its owner’s banishment zone. It stays there unless an effect moves it.", "banished");
+add("Buff counter", "Each buff counter gives a unit +1 power and +1 life.", "buff counters");
+add("Copy", "Make a duplicate of a card or effect. When Casella copies a Song, the original stays in her Song deck.");
+add("Element", "The symbol at the top right tells you the card’s element. You normally need access to that element to play it.");
+add("Fast", "You can activate a fast card on either player’s turn whenever you have the opportunity to act.");
+add("Influence", "Count the cards in your hand and memory together. Four in hand and two in memory give you six influence.");
+add("Level up", "Put the next champion card on top of your current champion. The cards underneath form its lineage.");
+add("Opportunity", "Your chance to take a legal action or pass. Players can respond to a card before it resolves.");
+add("Reserve", "To pay a reserve cost, move that many other cards from your hand face down into memory.", "reserved");
+add("Rest", "Turn an awake card sideways. It stays rested until it wakes up.", "rests", "rested");
+add("Retaliation", "An awake defending unit with power can rest to deal damage back to its attacker. Both deal damage at the same time.", "retaliate", "retaliates");
+add("Reveal", "Show the card to all players. Revealing a card alone doesn’t change its zone.");
+
+const phrases = [...definitions.keys()].sort((a, b) => b.length - a.length).join("|");
+const pattern = new RegExp(String.raw`\b(${phrases})\b`, "gi");
 
 export default function RuleText({ children }: { children: string }) {
-  return children.split(pattern).map((part, i, parts) => {
-    // Plain memory is a zone. Memory N+ is a conditional keyword.
-    if (i % 2 === 0 || (part.toLowerCase() === "memory" && !/^\s+\d+\+/.test(parts[i + 1]))) return part;
-    return <a key={i} href={definitions.get(part.toLowerCase())} target="_blank" rel="noopener noreferrer"
-      aria-label={`${part} definition (opens in a new tab)`}
-      className="relative inline-block rounded font-semibold after:absolute after:left-1/2 after:top-1/2 after:h-12 after:w-full after:min-w-12 after:-translate-x-1/2 after:-translate-y-1/2 text-ctp-blue underline decoration-dotted underline-offset-4 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-2">
-      {part}
-    </a>;
-  });
+  const [selected, select] = useState<Definition>();
+  return <>
+    {children.split(pattern).map((part, i, parts) => {
+      // Plain memory is a zone. Memory N+ is a conditional keyword.
+      if (i % 2 === 0 || (part.toLowerCase() === "memory" && !/^\s+\d+\+/.test(parts[i + 1]))) return part;
+      const definition = definitions.get(part.toLowerCase());
+      if (!definition) return part;
+      return <button key={i} type="button" aria-haspopup="dialog" aria-label={`${part} definition`}
+        onClick={() => select(definition)}
+        className="inline-block min-h-12 min-w-12 cursor-pointer rounded font-semibold sm:pointer-fine:min-h-0 sm:pointer-fine:min-w-0 text-ctp-blue underline decoration-dotted underline-offset-4 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-2">
+        {part}
+      </button>;
+    })}
+    {selected && <DialogSheet compact title={selected.title} onDismiss={() => select(undefined)}>
+      <p className="p-1 leading-relaxed">{selected.meaning}</p>
+    </DialogSheet>}
+  </>;
 }

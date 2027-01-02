@@ -363,7 +363,7 @@ export default function Practice() {
   const setup = phase === "roll" || phase === "order" || phase === "spirits" || phase === "dealt";
   const action = setup ? setupActions[phase] : earlyAction;
   const instructions = <div data-component="ChampionMessage"
-    className="relative z-10 mx-auto w-[96%] max-w-2xl rounded-xl border border-amber-200/50 bg-slate-950/90 px-3 py-3 text-slate-50 shadow-[0_12px_32px_#0008] backdrop-blur-md [&_a]:text-sky-200 sm:px-6">
+    className="relative z-10 mx-auto w-[96%] max-w-2xl rounded-xl border border-amber-200/50 bg-slate-950/90 px-3 py-3 text-slate-50 shadow-[0_12px_32px_#0008] backdrop-blur-md [&_[aria-haspopup=dialog]]:text-sky-200 sm:px-6">
     <div aria-live="polite" aria-atomic="true">
       <div className="flex items-center gap-3">
         <div className="rounded-full ring-2 ring-amber-200 ring-offset-2 ring-offset-slate-950">
