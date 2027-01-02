@@ -1,8 +1,9 @@
+import { challengeGoal, challengeHint } from "./challenge";
 import { isFinish, plans } from "./finish";
 import RuleText from "./RuleText";
 import { Portrait } from "../../components/ChampionMessage";
 import { practiceLine } from "./practiceDialogue";
-import { type ReactNode, useLayoutEffect, useReducer, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Face, MentionedCards } from "./TutorialCards";
 import { mentionedCards, aggression, wind, water, retainer, beatrice, droid, chromatic } from "./cardMentions";
@@ -31,12 +32,12 @@ function CounterDie({ value }: { value: 1 | 2 | 3 }) {
   </span>;
 }
 
-function SongDeck({ choose }: { choose: () => void }) {
+function SongDeck({ choose, challenge }: { choose: (correct: boolean) => void; challenge: boolean }) {
   return <section aria-label="Song deck" className="rounded-xl border border-ctp-mauve/40 bg-ctp-mauve/10 p-2">
     <h3 className="mb-2 text-sm font-semibold">Song deck · 4 face down</h3>
     <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4">
       {songs.map(song => <div key={song.slug} className="mx-auto w-full max-w-32 text-center">
-        {song === chromatic ? <Button variant="primary" onClick={choose} aria-label="Choose Chromatic" className="block w-full !p-1">
+        {challenge || song === chromatic ? <Button variant={challenge ? "secondary" : "primary"} onClick={() => choose(song === chromatic)} aria-label={`Choose ${song.name}`} className="block w-full !p-1">
           <Face card={song} /><span className="block py-1">Choose · {song.cost} aria</span>
         </Button> : <><Face card={song} /><p className="mt-1 text-sm">{song.cost} aria</p></>}
         <Details card={song} />
@@ -75,7 +76,8 @@ const setupActions = {
   dealt: "Begin Beatrice’s turn",
 };
 
-function Opening({ phase, hand, children }: {
+function Opening({ phase, hand, children, challenge }: {
+  challenge: boolean;
   phase: keyof typeof setupActions;
   hand: CardId[];
   children: ReactNode;
@@ -125,7 +127,7 @@ function Opening({ phase, hand, children }: {
       </div>
       <h3 className="text-sm font-semibold">Your hand · {hand.length}</h3>
       <div data-opening-hand className="pb-9 grid grid-cols-4 gap-1 sm:grid-cols-7 sm:gap-2">
-        {hand.map(id => <div key={id} className={id === "fan" || id === "openingHarmony" ? "rounded-lg ring-2 ring-ctp-yellow" : ""}><Face card={cards[id]} /><Details card={cards[id]} /></div>)}
+        {hand.map(id => <div key={id} className={!challenge && (id === "fan" || id === "openingHarmony") ? "rounded-lg ring-2 ring-ctp-yellow" : ""}><Face card={cards[id]} /><Details card={cards[id]} /></div>)}
       </div>
     </>}
     {children}
@@ -304,7 +306,28 @@ function FinalCombat({ board, casellaDamage, victory }: {
   </section>;
 }
 
-export default function Practice() {
+function AskCasella({ hint, title, onAsk }: { hint: string; title: string; onAsk: () => void }) {
+  const [open, setOpen] = useState(false);
+  const references = mentionedCards(title + " " + hint);
+  return <>
+    <Button size="sm" aria-expanded={open} onClick={() => { if (!open) onAsk(); setOpen(!open); }}
+      className="inline-flex shrink-0 items-center gap-2 !border-amber-200/50 !px-2 !text-amber-200 hover:!bg-white/10">
+      {open ? "Hide hint" : "Ask Casella"}
+    </Button>
+    {open && <div className="w-full border-t border-white/20 pt-2">
+      <div className="flex gap-3">
+        <Portrait speaker="Casella" src={`/images/spoilers/${examples.champion.slug}.webp`} />
+        <div><p className="text-xs font-bold uppercase tracking-widest text-amber-200">Casella</p>
+          <p className="text-sm leading-relaxed"><RuleText cards={references}>{hint}</RuleText></p>
+        </div>
+      </div>
+      <MentionedCards cards={references} />
+    </div>}
+  </>;
+}
+
+export default function Practice({ challenge = false }: { challenge?: boolean }) {
+  const [miss, setMiss] = useState("");
   const [{ phase, hand, memory, banished, opponentBanishment, aria, target, opening, attempt }, dispatch] = useReducer(play, start);
   const opponent = useRef<HTMLDivElement>(null);
   const mat = useRef<HTMLDivElement>(null);
@@ -391,6 +414,14 @@ export default function Practice() {
   }, [phase, memory, guideByHand, showBotMat]);
 
   function select(id: CardId, button: HTMLButtonElement) {
+    // Copies have distinct IDs in the scripted deck, but either copy plays identically.
+    if (id === "openingHarmony" && phase === "harmony") id = "harmony";
+    if (id === "openingHarmony" && phase === "lastHarmony") id = "lastBreeze";
+    if (!selectableCard(phase, id, count)) {
+      setMiss(`${cards[id].name} doesn’t fit this play. Try another card.`);
+      return;
+    }
+    setMiss("");
     if (cost) origin.current = button.getBoundingClientRect();
     dispatch({ type: "select", id });
   }
@@ -402,6 +433,7 @@ export default function Practice() {
   }
 
   function advance() {
+    setMiss("");
     if (phase === "botWake") {
       track('[data-zone="Memory"] > :first-child', '[data-zone="Hand"] > :nth-last-child(2)');
       track('[data-zone="Memory"] > :last-child', '[data-zone="Hand"] > :last-child');
@@ -448,8 +480,21 @@ export default function Practice() {
   const action = setup ? setupActions[phase] : earlyAction;
   const message = cost > 0 && paid ? "That covers our cost. Confirm payment, or undo your last pick." : hint;
   const references = mentionedCards(title + " " + message);
-  const instructions = <div data-component="ChampionMessage"
+  const solo = challenge && phase !== "victory";
+  const help = cost > 0 && (paid || (phase === "allyPay" && !hand.includes("openingHarmony")))
+    ? message : challengeHint(phase, speaker, message, suggested, final?.plan);
+  const prompt = challengeGoal(phase, title, cost);
+  const picking = ["ally", "play", "response", "harmony", "lastMelody", "lastHarmony"].includes(phase);
+  const instructions = <div data-component={solo ? "Challenge" : "ChampionMessage"}
     className="relative z-10 mx-auto w-[96%] max-w-2xl rounded-xl border border-amber-200/50 bg-slate-950/90 px-3 py-3 text-slate-50 shadow-[0_12px_32px_#0008] backdrop-blur-md [&_[aria-haspopup=dialog]]:text-sky-200 sm:px-6">
+    {solo ? <div className="flex flex-wrap items-center justify-between gap-2">
+      <div aria-live="polite" className="min-w-0 flex-1">
+        <p className="text-xs font-bold uppercase tracking-widest text-amber-200">Challenge</p>
+        <h2 ref={heading} tabIndex={-1} className="text-sm font-bold sm:text-lg">{prompt}{cost > 0 && ` · ${count}/${cost}`}</h2>
+      </div>
+      <AskCasella title={title} key={`${phase}-${count}-${attempt}`} hint={help} onAsk={() => setMiss("")} />
+      {miss && <p role="status" className="w-full text-sm text-amber-200">{miss}</p>}
+    </div> : <>
     <div aria-live="polite" aria-atomic="true">
       <div className="flex items-center gap-3">
         <div className="rounded-full ring-2 ring-amber-200 ring-offset-2 ring-offset-slate-950">
@@ -463,6 +508,7 @@ export default function Practice() {
       <p className="mt-2 text-sm leading-relaxed sm:text-base"><RuleText cards={references}>{message}</RuleText></p>
     </div>
     <MentionedCards cards={references} />
+    </>}
     {phase === "findLethal" && final && <div className="mt-3 space-y-2">
       <div role="group" aria-label="Choose a winning play" className="grid grid-cols-2 gap-2">
         {plans.map(plan => <Button key={plan.damage} size="sm" aria-pressed={attempt === plan.damage}
@@ -471,7 +517,7 @@ export default function Practice() {
           {plan.name}<span className="block text-amber-200">{plan.cost} reserve</span>
         </Button>)}
       </div>
-      {attempt && <p role="status" className="text-sm text-amber-200">{attempt < final.needed
+      {attempt && <p role="status" className="text-sm text-amber-200">{solo ? "Try another play." : attempt < final.needed
         ? `That deals ${attempt}. We’d still need ${final.needed - attempt} more damage. Try again.`
         : `That wins for ${attempt} damage, but we can spend less reserve. Try again.`}</p>}
     </div>}
@@ -492,7 +538,7 @@ export default function Practice() {
 
   if (setup) {
     return <div ref={mat} className="scroll-mt-20 space-y-3">
-      <Opening phase={phase} hand={hand}><div className="-mt-10">{instructions}</div></Opening>
+      <Opening phase={phase} hand={hand} challenge={challenge}><div className="-mt-10">{instructions}</div></Opening>
     </div>;
   }
 
@@ -502,7 +548,11 @@ export default function Practice() {
       {final && !showBotMat && !guideByHand && <FinalCombat board={final} casellaDamage={combat.casellaDamage} victory={phase === "victory"} />}
       {scene && <ThirdCombat phase={phase} target={target} opening={opening} />}
       {!guideByHand && !combat.active && <div className="relative -mb-9">{instructions}</div>}
-      {phase === "songs" && <div className="pt-10"><SongDeck choose={() => dispatch({ type: "chooseChromatic" })} /></div>}
+      {phase === "songs" && <div className="pt-10"><SongDeck challenge={challenge} choose={correct => {
+        if (!correct) { setMiss("That Song doesn’t prevent damage. Try again."); return; }
+        setMiss("");
+        dispatch({ type: "chooseChromatic" });
+      }} /></div>}
       {phase === "chromatic" && <div className="pt-10 flex flex-wrap gap-2">
         <Button variant="primary" onClick={() => dispatch({ type: "payAria" })}>Remove 2 aria counters</Button>
         <Button onClick={() => dispatch({ type: "undo" })}>Back to Songs</Button>
@@ -608,13 +658,13 @@ export default function Practice() {
       <div ref={handRow} className="flex flex-wrap justify-center gap-2">
         {hand.map(id => {
           const card = cards[id];
-          const selectable = phase !== "pass" && selectableCard(phase, id, count);
+          const selectable = (challenge && picking) || (phase !== "pass" && selectableCard(phase, id, count));
           const verb = cost ? "Reserve" : "Play";
           return <div key={id} data-hand-card={id} className="w-[calc(25%-6px)] max-w-28">
             {selectable ? <Button size="sm" aria-label={`${verb} ${card.name}`} onClick={event => select(id, event.currentTarget)}
-              className="block w-full ring-2 ring-ctp-yellow border-ctp-blue bg-ctp-blue/10 !p-0 text-ctp-blue">
+              className={`block w-full !p-0 text-ctp-blue ${challenge ? "" : "ring-2 ring-ctp-yellow border-ctp-blue bg-ctp-blue/10"}`}>
               <Face card={card} /><span className="block py-1">{verb}</span>
-              {suggested.includes(id) && <span className="block bg-ctp-yellow py-1 text-[10px] text-ctp-base">Suggested</span>}
+              {!challenge && suggested.includes(id) && <span className="block bg-ctp-yellow py-1 text-[10px] text-ctp-base">Suggested</span>}
             </Button> : <Face card={card} />}
             <Details card={card} />
           </div>;
