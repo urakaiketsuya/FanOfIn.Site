@@ -23,7 +23,7 @@ for (const workspace of ['shared', 'pipeline', 'worker', 'account-worker', 'acco
   run(`${workspace} typecheck`, 'npx', ['--no-install', 'tsc', '--noEmit', '-p', '.'], workspace);
 }
 run('release tooling tests', process.execPath, ['--import', 'tsx', '--test', 'scripts/test/audit-dependencies.test.mjs', 'scripts/test/smoke-release.test.mjs', 'scripts/test/refresh-simulator-analytics.test.mjs', 'scripts/test/account-restore-check.test.mjs', 'scripts/test/build-deck-pages.test.mjs', 'scripts/test/build-artist-pages.test.mjs', 'scripts/test/build-card-pages.test.mjs', 'scripts/test/build-timeline-pages.test.mjs', 'scripts/test/build-discovery-pages.test.mjs', 'scripts/test/build-public-pages.test.mjs', 'scripts/test/check-indexing.test.mjs', 'scripts/test/artist-social-images.test.mjs', 'scripts/test/deck-edge.test.mjs']);
-run('Pages packaging tests', process.execPath, ['--test', 'scripts/test/prepare-pages.test.mjs']);
+run('Pages packaging tests', process.execPath, ['--test', 'scripts/test/prepare-pages.test.mjs', 'scripts/test/pages-size.test.mjs']);
 run('dependency audit', process.execPath, ['scripts/audit-dependencies.mjs']);
 run('app lint', 'npm', ['run', 'lint', '-w', 'app']);
 tests('app', 'test', { TSX_TSCONFIG_PATH: 'tsconfig.app.json' });
