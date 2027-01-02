@@ -78,29 +78,52 @@ export default function Practice() {
         <span>Opposing champion</span>
         <strong>{["end", "recollect", "done"].includes(phase) ? 4 : 0} damage</strong>
       </div>
-      <div className="grid grid-cols-4 gap-2 sm:gap-4">
-        <div className="mx-auto w-full max-w-20">
-          <Face card={examples.champion} /><Details card={examples.champion} />
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-start gap-x-1 gap-y-2 text-center text-xs font-semibold sm:grid-cols-[7rem_minmax(0,1fr)_7rem] sm:gap-x-4">
+        <div className="col-start-1 row-start-2">
+          <div className="mx-auto mb-2 w-12 shadow-[2px_3px_0_#445273,4px_6px_0_#19243b] sm:w-14">
+            <Back label="Face-down material deck" />
+          </div>
+          Material deck
         </div>
-        <div className="mx-auto w-full max-w-20">
-          <div className={phase === "end" ? "rotate-90 scale-[0.7] motion-safe:transition-transform" : ""}><Face card={examples.ally} /></div>
-          <Details card={examples.ally} />
-          <p className="text-center text-xs font-bold">{phase === "end" ? "Rested" : boosted ? "4 power" : "2 power"}</p>
+        <section aria-label="Field" className="col-start-2 row-span-3 row-start-1 flex h-full min-w-0 flex-col justify-center gap-2 rounded-xl border border-ctp-teal/30 bg-ctp-base/30 px-1 py-2">
+          <h3 className="uppercase tracking-widest text-ctp-teal">Field</h3>
+          <div className="flex justify-center gap-2 sm:gap-6">
+            <div className="min-w-0 max-w-24 flex-1">
+              <Face card={examples.champion} /><Details card={examples.champion} />
+            </div>
+            <div className="min-w-0 max-w-24 flex-1">
+              <div className={phase === "end" ? "rotate-90 scale-[0.7] motion-safe:transition-transform" : ""}><Face card={examples.ally} /></div>
+              <Details card={examples.ally} />
+              <p>{phase === "end" ? "Rested" : boosted ? "4 power" : "2 power"}</p>
+            </div>
+          </div>
+          {(phase === "reserve" || phase === "resolve") && <div className="flex items-center justify-center gap-2 border-t border-ctp-teal/30 pt-2">
+            <div className="w-12 shrink-0"><Face card={examples.action} /></div>
+            <div>Stack<Details card={examples.action} /></div>
+          </div>}
+        </section>
+        <div className="col-start-3 row-start-1">
+          <div className="mx-auto mb-1 aspect-[7/5] w-full max-w-20 rounded-md border border-dashed border-ctp-overlay0 bg-ctp-base/40" />
+          Banishment
         </div>
-        <div className="mx-auto w-full max-w-20 text-center text-xs">
-          <div ref={deck} className="relative mb-2 shadow-[2px_3px_0_#445273,4px_6px_0_#19243b]"><Back label="Face-down main deck" /></div>
+        <div className="col-start-3 row-start-2">
+          <div ref={deck} className="mx-auto mb-2 w-12 shadow-[2px_3px_0_#445273,4px_6px_0_#19243b] sm:w-14">
+            <Back label="Face-down main deck" />
+          </div>
           Main deck
         </div>
-        <div className="mx-auto w-full max-w-20 text-center text-xs">
-          {phase === "play" ? <div className="mb-2 aspect-[5/7] rounded-md border border-dashed border-ctp-overlay0" /> : <Face card={examples.action} />}
-          <p className="mt-1 font-semibold">{resolved ? "Graveyard" : "Stack"}</p>
-          {phase !== "play" && <Details card={examples.action} />}
+        <div className="col-start-3 row-start-3">
+          <div className="mx-auto mb-1 aspect-[5/7] w-12 rounded-md border border-dashed border-ctp-overlay0 bg-ctp-base/40 sm:w-14">
+            {resolved && <Face card={examples.action} />}
+          </div>
+          Graveyard
+          {resolved && <Details card={examples.action} />}
         </div>
       </div>
       <div className="mt-2 flex min-h-24 items-center gap-3 rounded-xl border border-dashed border-ctp-teal/50 bg-ctp-base/50 p-2">
         <h3 className="text-sm font-semibold">Memory · {memory.length}</h3>
         <div className="flex flex-1 gap-2">
-          {memory.map((id, index) => <div data-memory key={id} className="w-full max-w-14 sm:max-w-14">
+          {memory.map((id, index) => <div data-memory key={id} className="w-full max-w-14">
             <Back label={`Face-down memory card ${index + 1}`} />
           </div>)}
         </div>
