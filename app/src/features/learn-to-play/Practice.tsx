@@ -23,9 +23,13 @@ const guide = {
   leveled: ["Beatrice reaches level 1", "Beatrice covers Spirit of Water. She chooses not to compile any Programs. Now she can recollect both remaining cards."],
   recollected: ["Two cards returned", "Recollection brought her hand from three to five. Her draw for the turn is still to come."],
   drawn: ["Six cards in hand", "Beatrice drew one from her main deck. She passes through her main and end phases without attacking."],
-  level: ["Level up into Casella", "Your turn. Banish one random card from your memory to pay Casella’s cost."],
-  return: ["Recollect and draw", "Casella takes two aria counters instead of Empower 2. Return your remaining memory to hand, then draw one card."],
-  play: ["Play Opening Refrain", "It’s your main phase. Choose the Melody in your hand."],
+  level: ["Your second turn", "Spirit of Wind and Gusty Fan are awake. The three cards you reserved for Gusty Fan are still in memory."],
+  casellaReveal: ["Materialize Casella", "The blue 1 on Casella means you must banish one random card from memory to level up."],
+  casellaPaid: ["Memory cost paid", "Your banished card is face up. Two cards remain in memory. Both players pass, so Casella can enter."],
+  casellaEntered: ["Casella reaches level 1", "Casella enters over Spirit of Wind. Her On Enter ability gives you Empower 2. Use her inherited ability to take two aria counters instead."],
+  casellaAria: ["Two aria counters", "The counters stay on Casella. Recollect the two cards left in memory to bring your hand from four to six."],
+  casellaRecollected: ["Six cards in hand", "Both cards returned from memory. Now draw one new card from your main deck."],
+  play: ["You drew Opening Refrain", "Your hand is back to seven. Play Opening Refrain in your main phase."],
   reserve: ["Pay 2 reserve", "Choose two cards from your hand to place face down in memory."],
   resolve: ["Resolve Opening Refrain", "The Melody gives Gusty Fan +2 power. Draw directly into memory and skip the optional Song."],
   attack: ["Attack with Gusty Fan", "Your ally has been here since last turn. Rest it to attack Beatrice."],
@@ -122,32 +126,35 @@ function Opponent({ phase, opponentBanishment }: Pick<Turn, "phase" | "opponentB
 }
 
 export default function Practice() {
-  const [{ phase, hand, memory, banished, opponentBanishment }, dispatch] = useReducer(play, start);
+  const [{ phase, hand, memory, banished, opponentBanishment, aria }, dispatch] = useReducer(play, start);
   const opponent = useRef<HTMLDivElement>(null);
   const mat = useRef<HTMLDivElement>(null);
   const handRow = useRef<HTMLDivElement>(null);
   const deck = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const origin = useRef<DOMRect | null>(null);
-  const opponentMoves = useRef<{ from: DOMRect; target: string }[]>([]);
+  const cardMoves = useRef<{ from: DOMRect; target: string }[]>([]);
   const lastPhase = useRef(phase);
   const [title, hint] = guide[phase];
   const resolved = ["attack", "end", "opponent", "recollect", "done"].includes(phase);
   const boosted = ["resolve", "attack", "end"].includes(phase);
   const cost = reserveCost(phase);
   const paid = memory.length === cost;
-  const champion = banished ? examples.champion : wind;
-  const allyInPlay = isSecondTurn(phase) || !!banished || phase === "pass" || phase === "level";
-  const stack = phase === "allyPay" ? examples.ally : examples.action;
+  const pendingCasella = phase === "casellaReveal" || phase === "casellaPaid";
+  const champion = banished && !pendingCasella ? examples.champion : wind;
+  const allyInPlay = pendingCasella || isSecondTurn(phase) || !!banished || phase === "pass" || phase === "level";
+  const stack = pendingCasella ? examples.champion : phase === "allyPay" ? examples.ally : examples.action;
   const earlyActions: Partial<Record<Turn["phase"], string>> = {
     firstTurn: "Reveal DisCorp Retainer", announce: "Reserve first card",
     reserveOne: "Reserve second card", reserveTwo: "Reserve third card",
     reserveThree: "Resolve DisCorp Retainer", entered: "Draw 1 card",
     wake: "Reveal Beatrice", reveal: "Banish 1 at random", paid: "Level up Beatrice",
     leveled: "Recollect 2 cards", recollected: "Draw for turn", drawn: "Start my second turn",
-    pass: "Pass to Beatrice", return: "Recollect 2 and draw 1",
+    pass: "Pass to Beatrice", level: "Reveal Casella", casellaReveal: "Banish 1 at random",
+    casellaPaid: "Level up Casella", casellaEntered: "Place 2 aria counters",
   };
   const earlyAction = earlyActions[phase];
+  const guideByHand = phase === "casellaRecollected" || phase === "play";
 
   useLayoutEffect(() => {
     const from = origin.current;
@@ -162,24 +169,25 @@ export default function Practice() {
     }
     if (lastPhase.current !== phase || from) {
       heading.current?.focus({ preventScroll: true });
-      const target = isSecondTurn(phase) || opponentBoard(phase).onStack || ["spirits", "firstTurn", "entered", "level", "attack", "end", "opponent"].includes(phase) ? opponent.current : mat.current;
+      const target = isSecondTurn(phase) || opponentBoard(phase).onStack || ["spirits", "firstTurn", "entered", "attack", "end", "opponent"].includes(phase) ? opponent.current : mat.current;
       const bounds = target?.getBoundingClientRect();
       if (bounds && (bounds.top < 80 || bounds.bottom > window.innerHeight)) target?.scrollIntoView({ block: "start" });
     }
-    const moves = opponentMoves.current;
-    opponentMoves.current = [];
+    if (guideByHand) handRow.current?.scrollIntoView({ block: "nearest" });
+    const moves = cardMoves.current;
+    cardMoves.current = [];
     for (const move of moves) {
       const card = opponent.current?.querySelector<HTMLElement>(move.target);
       if (card) {
         const to = card.getBoundingClientRect();
-        const { left, top, width } = move.from;
+        const { left, top, width } = phase === "play" && deck.current ? deck.current.getBoundingClientRect() : move.from;
         card.animate([
           { transformOrigin: "top left", transform: `translate(${left - to.left}px, ${top - to.top}px) scale(${width / to.width})` },
           { transform: "none" },
         ], { duration: 480, easing: "ease-out" });
       }
     }
-    if ((phase === "allyPay" || phase === "reserve" || phase === "play") && handRow.current) {
+    if ((phase === "allyPay" || phase === "reserve") && handRow.current) {
       handRow.current.scrollIntoView({ block: "nearest" });
     }
     if (phase === "dealt" && lastPhase.current === "spirits" && handRow.current && deck.current) {
@@ -196,7 +204,7 @@ export default function Practice() {
       }
     }
     lastPhase.current = phase;
-  }, [phase, memory]);
+  }, [phase, memory, guideByHand]);
 
   function select(id: CardId, button: HTMLButtonElement) {
     if (cost) origin.current = button.getBoundingClientRect();
@@ -206,10 +214,22 @@ export default function Practice() {
   function track(source: string, target: string) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const from = opponent.current?.querySelector(source)?.getBoundingClientRect();
-    if (from) opponentMoves.current.push({ from, target });
+    if (from) cardMoves.current.push({ from, target });
   }
 
   function advance() {
+    if (phase === "level") track("[data-player-material]", "[data-player-stack]");
+    if (phase === "casellaReveal") {
+      const index = Math.floor(Math.random() * memory.length);
+      track(`[data-memory]:nth-child(${index + 1})`, "[data-player-banished]");
+      dispatch({ type: "level", index });
+      return;
+    }
+    if (phase === "casellaPaid") track("[data-player-stack]", "[data-player-champion]");
+    if (phase === "casellaAria") {
+      memory.forEach((id, i) => track(`[data-memory]:nth-child(${i + 1})`, `[data-hand-card="${id}"]`));
+    }
+    if (phase === "casellaRecollected") track("[data-player-deck]", '[data-hand-card="melody"]');
     if (phase === "wake") track("[data-material]", "[data-announced]");
     if (phase === "reveal") {
       const index = Math.floor(Math.random() * beatriceMemory.length);
@@ -231,22 +251,23 @@ export default function Practice() {
     }
     dispatch({ type: "advance" });
   }
+  const instructions = <div aria-live="polite" aria-atomic="true">
+    <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">{title}{cost > 0 && ` · ${memory.length}/${cost}`}</h2>
+    <p className="text-sm leading-5 text-ctp-subtext1">{cost > 0 && paid ? "Confirm payment or undo your last pick." : hint}</p>
+  </div>;
+
   return <div ref={opponent} className="scroll-mt-20 space-y-2">
     <Opponent phase={phase} opponentBanishment={opponentBanishment} />
     <div ref={mat} className="scroll-mt-20 space-y-3">
-      <div aria-live="polite" aria-atomic="true">
-        <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">{title}{cost > 0 && ` · ${memory.length}/${cost}`}</h2>
-        <p className="text-sm leading-5 text-ctp-subtext1">{cost > 0 && paid ? "Confirm payment or undo your last pick." : hint}</p>
-      </div>
+      {!guideByHand && instructions}
       {earlyAction && <Button variant="primary" onClick={advance}>{earlyAction}</Button>}
-      {phase === "level" && <Button variant="primary" onClick={() => dispatch({ type: "level", index: Math.floor(Math.random() * memory.length) })}>Banish 1 at random</Button>}
       {phase === "attack" && <Button variant="primary" onClick={advance}>Attack with Gusty Fan</Button>}
       {phase === "end" && <Button variant="primary" onClick={advance}>End turn</Button>}
       {phase === "opponent" && <Button variant="primary" onClick={advance}>Start my turn</Button>}
       <div className="rounded-2xl border border-ctp-teal/40 bg-gradient-to-br from-ctp-teal/15 via-ctp-mantle to-ctp-blue/10 p-2 sm:px-4">
         <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-start gap-x-1 gap-y-2 text-center text-xs font-semibold sm:grid-cols-[7rem_minmax(0,1fr)_7rem] sm:gap-x-4">
           <div className="col-start-1 row-start-2">
-            <div className="mx-auto mb-2 w-12 shadow-[2px_3px_0_#445273,4px_6px_0_#19243b] sm:w-14">
+            <div data-player-material className="mx-auto mb-2 w-12 shadow-[2px_3px_0_#445273,4px_6px_0_#19243b] sm:w-14">
               <Back label="Face-down material deck" />
             </div>
             Material deck
@@ -255,8 +276,15 @@ export default function Practice() {
             <h3 className="uppercase tracking-widest text-ctp-teal">Field</h3>
             <div className="flex justify-center gap-2 sm:gap-6">
               <div className="min-w-0 max-w-24 flex-1">
-                <Face card={champion} /><Details card={champion} />
-                {banished && <p>2 aria</p>}
+                <div className="relative">
+                  {champion !== wind && <div aria-hidden="true" className="absolute -left-1 -top-1 w-full"><Face card={wind} /></div>}
+                  <div data-player-champion className="relative"><Face card={champion} /></div>
+                  {aria > 0 && <div aria-hidden="true" className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center gap-1">
+                    {Array.from({ length: aria }, (_, i) => <span key={i} className="grid size-6 place-items-center rounded-full border-2 border-white bg-violet-700 text-base text-white shadow-md">♪</span>)}
+                  </div>}
+                </div>
+                <Details card={champion} />
+                {champion !== wind && <p>{aria} aria counters</p>}
               </div>
               {allyInPlay && <div className="min-w-0 max-w-24 flex-1">
                 <div className={phase === "end" || phase === "opponent" ? "rotate-90 scale-[0.7] motion-safe:transition-transform" : ""}><Face card={examples.ally} /></div>
@@ -264,20 +292,20 @@ export default function Practice() {
                 <p>{phase === "end" || phase === "opponent" ? "Rested" : boosted ? "4 power" : "2 power"}</p>
               </div>}
             </div>
-            {(cost > 0 || phase === "resolve") && <div className="flex items-center justify-center gap-2 border-t border-ctp-teal/30 pt-2">
-              <div className="w-12 shrink-0"><Face card={stack} /></div>
-              <div>Stack<Details card={stack} /></div>
+            {(pendingCasella || cost > 0 || phase === "resolve") && <div className="flex items-center justify-center gap-2 border-t border-ctp-teal/30 pt-2">
+              <div data-player-stack className="w-12 shrink-0"><Face card={stack} /></div>
+              <div>{phase === "casellaReveal" ? "Material deck" : "Stack"}<Details card={stack} /></div>
             </div>}
           </section>
           <div className="col-start-3 row-start-1">
-            <div className="mx-auto mb-1 aspect-[7/5] w-full max-w-20 rounded-md border border-dashed border-ctp-overlay0 bg-ctp-base/40">
-              {banished && <div className="mx-auto w-[71.43%] origin-center -translate-y-[14.28%] rotate-90"><Face card={cards[banished]} /></div>}
+            <div data-player-banished className="relative mx-auto mb-1 aspect-[7/5] w-full max-w-20 rounded-md border border-dashed border-ctp-overlay0 bg-ctp-base/40">
+              {banished && <div className="absolute left-1/2 top-1/2 w-[71.43%] -translate-x-1/2 -translate-y-1/2 rotate-90"><Face card={cards[banished]} /></div>}
             </div>
             Banishment
             {banished && <Details card={cards[banished]} />}
           </div>
           <div className="col-start-3 row-start-2">
-            <div ref={deck} className="mx-auto mb-2 w-12 shadow-[2px_3px_0_#445273,4px_6px_0_#19243b] sm:w-14">
+            <div data-player-deck ref={deck} className="mx-auto mb-2 w-12 shadow-[2px_3px_0_#445273,4px_6px_0_#19243b] sm:w-14">
               <Back label="Face-down main deck" />
             </div>
             Main deck
@@ -299,9 +327,12 @@ export default function Practice() {
           </div>
         </div>
       </div>
+      {guideByHand && instructions}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Your hand · {hand.length}</h3>
         <div className="flex flex-wrap gap-2">
+          {phase === "casellaAria" && <Button variant="primary" onClick={advance}>Recollect 2 cards</Button>}
+          {phase === "casellaRecollected" && <Button variant="primary" onClick={advance}>Draw for turn</Button>}
           {phase === "spirits" && <Button variant="primary" onClick={advance}>Draw 7 cards</Button>}
           {phase === "dealt" && <Button variant="primary" onClick={advance}>Begin Beatrice’s turn</Button>}
           {cost > 0 && <Button onClick={() => dispatch({ type: "undo" })}>{memory.length ? "Undo" : "Cancel"}</Button>}
@@ -319,7 +350,7 @@ export default function Practice() {
           const card = cards[id];
           const selectable = phase === "ally" ? id === "fan" : phase === "play" ? id === "melody" : cost > 0 && !paid;
           const verb = cost ? "Reserve" : "Play";
-          return <div key={id} className="w-[calc(25%-6px)] max-w-28">
+          return <div key={id} data-hand-card={id} className="w-[calc(25%-6px)] max-w-28">
             {selectable ? <Button size="sm" aria-label={`${verb} ${card.name}`} onClick={event => select(id, event.currentTarget)}
               className="block w-full border-ctp-blue bg-ctp-blue/10 !p-0 text-ctp-blue">
               <Face card={card} /><span className="block py-1">{verb}</span>
