@@ -86,13 +86,43 @@ test("Beatrice pays from her own memory, levels, recollects two and draws separa
   }
 });
 
+const beatricePaid = play(reveal, { type: "level", index: 1 });
+const second = advance(advance(advance(advance(beatricePaid))));
+const casellaReveal = advance(second);
+
+test("Casella pays before entering, places aria, recollects and draws separately", () => {
+  assert.equal(second.phase, "level");
+  assert.equal(casellaReveal.phase, "casellaReveal");
+  assert.equal(advance(casellaReveal), casellaReveal);
+  assert.equal(play(casellaReveal, { type: "level", index: 3 }), casellaReveal);
+  for (const [index, card] of second.memory.entries()) {
+    const paid = play(casellaReveal, { type: "level", index });
+    const entered = advance(paid);
+    const aria = advance(entered);
+    const returned = advance(aria);
+    const drawn = advance(returned);
+    const remaining = second.memory.filter(id => id !== card);
+    assert.equal(play(paid, { type: "level", index }), paid);
+    for (const turn of [paid, entered, aria, returned, drawn]) {
+      assert.equal(turn.banished, card);
+      assert.equal(turn.opponentBanishment, second.opponentBanishment);
+      assert.deepEqual(opponentBoard(turn.phase), opponentBoard(second.phase));
+    }
+    assert.deepEqual([paid, entered, aria, returned, drawn].map(turn =>
+      [turn.phase, turn.aria, turn.hand, turn.memory]), [
+      ["casellaPaid", 0, second.hand, remaining],
+      ["casellaEntered", 0, second.hand, remaining],
+      ["casellaAria", 2, second.hand, remaining],
+      ["casellaRecollected", 2, [...second.hand, ...remaining], []],
+      ["play", 2, [...second.hand, ...remaining, "melody"], []],
+    ]);
+  }
+});
+
 test("each banishment outcome and Melody payment conserves the other cards", () => {
-  const paid = play(reveal, { type: "level", index: 1 });
-  const level = advance(advance(advance(advance(paid))));
-  assert.equal(level.phase, "level");
-  assert.equal(play(level, { type: "level", index: 3 }), level);
-  for (const [index, banished] of level.memory.entries()) {
-    const main = advance(play(level, { type: "level", index }));
+  for (const [index, banished] of second.memory.entries()) {
+    const payment = play(casellaReveal, { type: "level", index });
+    const main = advance(advance(advance(advance(payment))));
     assert.equal(main.banished, banished);
     assert.equal(main.hand.length, 7);
     assert.ok(!main.hand.includes(banished));
@@ -111,7 +141,7 @@ test("each banishment outcome and Melody payment conserves the other cards", () 
         const opponent = advance(end);
         assert.deepEqual(opponentBoard(opponent.phase), { bot: true, retainer: true, onStack: false, leveled: true, hand: 4, memory: 3, damage: 4 });
         const done = advance(advance(opponent));
-        assert.deepEqual(done, { phase: "done", hand: [...paid.hand, a, b, "draw"], memory: [], banished, opponentBanishment: 1 });
+        assert.deepEqual(done, { phase: "done", hand: [...paid.hand, a, b, "draw"], memory: [], aria: 2, banished, opponentBanishment: 1 });
         assert.deepEqual(play(done, { type: "restart" }), start);
       }
     }

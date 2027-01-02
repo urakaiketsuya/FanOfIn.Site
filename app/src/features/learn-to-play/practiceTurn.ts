@@ -34,16 +34,18 @@ export function isSecondTurn(phase: Phase): phase is keyof typeof secondTurn {
   return phase in secondTurn;
 }
 
-type Phase = keyof typeof secondTurn | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "pass" | "level" | "return" |
+type Phase = keyof typeof secondTurn | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "pass" | "level" |
+  "casellaReveal" | "casellaPaid" | "casellaEntered" | "casellaAria" | "casellaRecollected" |
   "play" | "reserve" | "resolve" | "attack" | "end" | "opponent" | "recollect" | "done";
 export interface Turn {
   phase: Phase;
   hand: CardId[];
   memory: CardId[];
+  aria: 0 | 2;
   banished?: CardId;
   opponentBanishment?: number;
 }
-export const start: Turn = { phase: "spirits", hand: [], memory: [] };
+export const start: Turn = { phase: "spirits", hand: [], memory: [], aria: 0 };
 type Move = { type: "select"; id: CardId } | { type: "undo" | "advance" | "restart" } | { type: "level"; index: number };
 
 export function reserveCost(phase: Phase) {
@@ -58,8 +60,8 @@ export function play(turn: Turn, move: Move): Turn {
     if (phase === "reveal" && beatriceMemory[move.index]) {
       return { ...turn, phase: "paid", opponentBanishment: move.index };
     }
-    if (phase !== "level" || !memory[move.index]) return turn;
-    return { ...turn, phase: "return", banished: memory[move.index], memory: memory.filter((_, i) => i !== move.index) };
+    if (phase !== "casellaReveal" || !memory[move.index]) return turn;
+    return { ...turn, phase: "casellaPaid", banished: memory[move.index], memory: memory.filter((_, i) => i !== move.index) };
   }
   if (move.type === "select") {
     if (!hand.includes(move.id)) return turn;
@@ -92,7 +94,11 @@ export function play(turn: Turn, move: Move): Turn {
     case "leveled": return { ...turn, phase: "recollected" };
     case "recollected": return { ...turn, phase: "drawn" };
     case "drawn": return { ...turn, phase: "level" };
-    case "return": return { ...turn, phase: "play", hand: [...hand, ...memory, "melody"], memory: [] };
+    case "level": return { ...turn, phase: "casellaReveal" };
+    case "casellaPaid": return { ...turn, phase: "casellaEntered" };
+    case "casellaEntered": return { ...turn, phase: "casellaAria", aria: 2 };
+    case "casellaAria": return { ...turn, phase: "casellaRecollected", hand: [...hand, ...memory], memory: [] };
+    case "casellaRecollected": return { ...turn, phase: "play", hand: [...hand, "melody"] };
     case "reserve": return memory.length === cost ? { ...turn, phase: "resolve" } : turn;
     case "resolve": return { ...turn, phase: "attack", memory: [...memory, "draw"] };
     case "attack": return { ...turn, phase: "end" };
