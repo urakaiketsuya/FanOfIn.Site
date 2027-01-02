@@ -1,13 +1,14 @@
+import { isFinish, plans } from "./finish";
 import RuleText from "./RuleText";
 import { Portrait } from "../../components/ChampionMessage";
 import { practiceLine } from "./practiceDialogue";
 import { type ReactNode, useLayoutEffect, useReducer, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Face, MentionedCards } from "./TutorialCards";
-import { mentionedCards, wind, water, retainer, beatrice, droid, chromatic } from "./cardMentions";
+import { mentionedCards, aggression, wind, water, retainer, beatrice, droid, chromatic } from "./cardMentions";
 import Button from "../../components/ui/Button";
 import { examples } from "./cards";
-import { beatriceMemory, cards, combatBoard, type AttackTarget, isSecondTurn, isThirdTurn, paidCount, suggestedReserves, selectableCard, opponentBoard, play, reserveCost, songBoard, start, type CardId, type Turn } from "./practiceTurn";
+import { finalState, beatriceMemory, cards, combatBoard, type AttackTarget, isSecondTurn, isThirdTurn, paidCount, suggestedReserves, selectableCard, opponentBoard, play, reserveCost, songBoard, start, type CardId, type Turn } from "./practiceTurn";
 
 const songs = [
   chromatic,
@@ -24,7 +25,7 @@ function Die({ value, tone }: { value: 1 | 2 | 3 | 5; tone: "violet" | "green" }
   </span>;
 }
 
-function CounterDie({ value }: { value: 1 | 2 }) {
+function CounterDie({ value }: { value: 1 | 2 | 3 }) {
   return <span className="absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2">
     <Die value={value} tone={value === 2 ? "violet" : "green"} />
   </span>;
@@ -136,10 +137,14 @@ function Opponent({ phase, opponentBanishment, target, opening }: Pick<Turn, "ph
   const pendingChampion = phase === "reveal" || phase === "paid";
   const board = opponentBoard(phase, target, opening);
   const expanded = isSecondTurn(phase) || phase === "firstTurn" || board.onStack || phase === "entered";
-  const announced = pendingChampion ? beatrice : isThirdTurn(phase) ? droid : retainer;
+  const final = isFinish(phase) ? finalState({ phase, target, opening }) : undefined;
+  const armaton = beatriceMemory[2];
+  const announced = final ? (final.hasAlly ? aggression : armaton) : pendingChampion ? beatrice : isThirdTurn(phase) ? droid : retainer;
   const field = [board.leveled ? beatrice : water];
   if (board.retainer) field.push(retainer);
   if (board.droid) field.push(droid);
+  if (final?.hasAlly && !board.retainer) field.push(armaton);
+  if (final?.linked) field.push(aggression);
   const combat = combatBoard(phase, target, opening);
   return <section aria-label="Opponent’s playmat" className="rounded-xl border border-ctp-mauve/40 bg-ctp-mauve/10 p-2 text-center text-xs font-semibold">
     <div className={expanded ? "flex flex-col items-center gap-1" : "flex items-center justify-between gap-1"}>
@@ -178,11 +183,13 @@ function Opponent({ phase, opponentBanishment, target, opening }: Pick<Turn, "ph
         {expanded && <p className="mb-1 text-ctp-mauve">Field</p>}
         <div className="flex flex-wrap justify-center gap-1">
           {field.map(card => <div key={card.slug} className="min-w-0 max-w-20 basis-[47%] sm:flex-1">
-            <div data-entered={card === (isThirdTurn(phase) ? droid : retainer) || undefined} data-leveled={card === beatrice || undefined} className="relative mx-auto max-w-14">
+            <div data-entered={card === (final ? final.linked ? aggression : armaton : isThirdTurn(phase) ? droid : retainer) || undefined} data-leveled={card === beatrice || undefined} className="relative mx-auto max-w-14">
               {card === beatrice && <div aria-hidden="true" className="absolute -left-1 -top-1 w-full"><Face card={water} /></div>}
-              <div className={(card === retainer && isThirdTurn(phase)) || (card === droid && phase === "trade") ? "rotate-90 scale-[0.7]" : ""}><Face card={card} /></div>
+              <div className={((card === retainer || card === armaton) && (isThirdTurn(phase) || final?.botRested)) || (card === droid && phase === "trade") ? "rotate-90 scale-[0.7]" : ""}><Face card={card} /></div>
             </div>
             <Details card={card} />
+            {final && (card === retainer || card === armaton) && <p>{final.linked ? final.botHit ? 3 : 5 : 2} power · {final.botRested ? "Rested" : "Awake"}</p>}
+            {card === aggression && <p>Linked</p>}
           </div>)}
         </div>
         <p>{board.damage} damage · {board.leveled ? 19 : 15} life</p>
@@ -268,8 +275,37 @@ function ThirdCombat({ phase, target, opening }: Pick<Turn, "phase" | "target" |
   </section>;
 }
 
+function FinalCombat({ board, casellaDamage, victory }: {
+  board: ReturnType<typeof finalState>;
+  casellaDamage: number;
+  victory: boolean;
+}) {
+  const attacker = board.botTurn ? (board.retainer ? retainer : beatriceMemory[2]) : examples.ally;
+  const defender = board.botTurn ? examples.champion : beatrice;
+  const rested = board.botTurn ? board.botRested : board.fanRested;
+  const power = board.botTurn ? 5 : board.fanPower;
+  const damage = board.botTurn ? casellaDamage : board.damage;
+  const hit = victory ? board.finalPower : board.botTurn && board.botHit ? 5 : 0;
+  return <section aria-label="Final combat" className={`grid grid-cols-2 gap-3 rounded-xl border p-3 text-center text-sm ${victory ? "border-ctp-yellow bg-ctp-yellow/10" : "border-ctp-teal/50 bg-ctp-mantle"}`}>
+    <div>
+      <div className="relative mx-auto w-20">
+        <div className={rested ? "rotate-90 scale-[0.7]" : ""}><Face card={attacker} /></div>
+        {!board.botTurn && <CounterDie value={1} />}
+      </div>
+      <Details card={attacker} />
+      <p>{hit ? `${hit} dealt` : `${power} power`} · {rested ? "Rested" : "Awake"}</p>
+    </div>
+    <div>
+      <div className="mx-auto w-20"><Face card={defender} /></div>
+      <Details card={defender} />
+      <p>{damage} damage · 19 life</p>
+      <p className="font-bold text-ctp-peach">{victory ? "Defeated" : board.botTurn ? `${19 - damage} life left` : `${19 - damage} to lethal`}</p>
+    </div>
+  </section>;
+}
+
 export default function Practice() {
-  const [{ phase, hand, memory, banished, opponentBanishment, aria, target, opening }, dispatch] = useReducer(play, start);
+  const [{ phase, hand, memory, banished, opponentBanishment, aria, target, opening, attempt }, dispatch] = useReducer(play, start);
   const opponent = useRef<HTMLDivElement>(null);
   const mat = useRef<HTMLDivElement>(null);
   const handRow = useRef<HTMLDivElement>(null);
@@ -279,23 +315,27 @@ export default function Practice() {
   const cardMoves = useRef<{ from: DOMRect; target: string }[]>([]);
   const lastPhase = useRef(phase);
   const combat = combatBoard(phase, target, opening);
-  const [title, speaker, hint] = practiceLine(phase, target, opening, hand.includes("openingHarmony"));
+  const [title, speaker, hint, finishAction] = practiceLine(phase, target, opening, hand.includes("openingHarmony"));
   const portrait = speaker === "Beatrice" ? beatrice : examples.champion;
   const song = songBoard(phase);
   const copy = phase === "chromatic" || phase === "premiere" || phase === "protect";
   const resolvingMelody = phase === "resolve" || phase === "sing" || phase === "songs";
   const cost = reserveCost(phase);
-  const count = paidCount(phase, memory);
+  const final = isFinish(phase) ? finalState({ phase, target, opening }) : undefined;
+  const showBotMat = final?.botTurn && !final.linked;
+  const count = paidCount(phase, memory, attempt);
   const paid = count === cost;
   const suggested = suggestedReserves(phase, hand, count);
   const scene = combat.counter || ["thirdDraw", "intercept", "fastResolve", "trade", "awake", "secondAttack", "done"].includes(phase);
   const earlyGrave = opening?.boosted && !song.faceUp;
-  const harmonyPlayed = ["awake", "secondAttack", "done"].includes(phase);
+  const harmonyPlayed = !!final || ["awake", "secondAttack", "done"].includes(phase);
+  const topGrave = final?.melodyUsed && !final.harmonyUsed ? cards.encoreDraw : earlyGrave || harmonyPlayed ? cards.harmony : examples.action;
   const pendingCasella = phase === "casellaReveal" || phase === "casellaPaid";
   const champion = banished && !pendingCasella ? examples.champion : wind;
   const allyInPlay = pendingCasella || isSecondTurn(phase) || !!banished || combat.early || phase === "boostPay" || phase === "level";
-  const stack = phase === "harmonyPay" || phase === "boostPay" ? cards.harmony : copy ? chromatic : pendingCasella ? examples.champion : phase === "allyPay" ? examples.ally : examples.action;
+  const stack = phase === "payMelody" ? cards.encoreDraw : phase === "payHarmony" || phase === "harmonyPay" || phase === "boostPay" ? cards.harmony : copy ? chromatic : pendingCasella ? examples.champion : phase === "allyPay" ? examples.ally : examples.action;
   const earlyActions: Partial<Record<Turn["phase"], string>> = {
+    done: "End turn",
     defenderDraw: "Play Hiemal Disruption Droid", droidReveal: "Reserve first card", droidOne: "Reserve second card",
     droidPaid: "Resolve Hiemal Disruption Droid",
     counterattack: "Resolve Retainer’s attack", counterHit: "Play Hiemal Disruption Droid",
@@ -310,8 +350,8 @@ export default function Practice() {
     openingDamage: "Pass to Beatrice", openingDeclared: "Check retaliation", openingDefense: "Resolve damage", level: "Reveal Casella", casellaReveal: "Banish 1 at random",
     casellaPaid: "Level up Casella", casellaEntered: "Place 2 aria counters",
   };
-  const earlyAction = earlyActions[phase];
-  const guideByHand = phase === "casellaRecollected" || phase === "play" || phase === "ally" || phase === "returned" || phase === "response" || phase === "harmony" || cost > 0;
+  const earlyAction = finishAction ?? earlyActions[phase];
+  const guideByHand = phase === "lastMelody" || phase === "lastHarmony" || phase === "casellaRecollected" || phase === "play" || phase === "ally" || phase === "returned" || phase === "response" || phase === "harmony" || cost > 0;
 
   useLayoutEffect(() => {
     const from = origin.current;
@@ -326,7 +366,7 @@ export default function Practice() {
     }
     if (lastPhase.current !== phase || from) {
       heading.current?.focus({ preventScroll: true });
-      const target = isSecondTurn(phase) || opponentBoard(phase).onStack || ["firstTurn", "entered", "attack", "declared", "retaliation", "end", "opponent", "defenderDraw"].includes(phase) ? opponent.current : mat.current;
+      const target = showBotMat || isSecondTurn(phase) || opponentBoard(phase).onStack || ["firstTurn", "entered", "attack", "declared", "retaliation", "end", "opponent", "defenderDraw"].includes(phase) ? opponent.current : mat.current;
       const bounds = target?.getBoundingClientRect();
       if (bounds && (bounds.top < 80 || bounds.bottom > window.innerHeight)) target?.scrollIntoView({ block: "start" });
     }
@@ -348,7 +388,7 @@ export default function Practice() {
       handRow.current.scrollIntoView({ block: "nearest" });
     }
     lastPhase.current = phase;
-  }, [phase, memory, guideByHand]);
+  }, [phase, memory, guideByHand, showBotMat]);
 
   function select(id: CardId, button: HTMLButtonElement) {
     if (cost) origin.current = button.getBoundingClientRect();
@@ -362,6 +402,12 @@ export default function Practice() {
   }
 
   function advance() {
+    if (phase === "botWake") {
+      track('[data-zone="Memory"] > :first-child', '[data-zone="Hand"] > :nth-last-child(2)');
+      track('[data-zone="Memory"] > :last-child', '[data-zone="Hand"] > :last-child');
+    }
+    if (phase === "botRecollect") track("[data-main]", '[data-zone="Hand"] > :last-child');
+    if (phase === "lastRecollect") track("[data-player-deck]", '[data-hand-card="lastBreeze"]');
     if (phase === "returned") track("[data-player-deck]", '[data-hand-card="harmony"]');
     if (phase === "fastResolve") track("[data-player-deck]", "[data-memory]:last-child");
     if (phase === "level") track("[data-player-material]", "[data-player-stack]");
@@ -372,7 +418,7 @@ export default function Practice() {
       return;
     }
     if (phase === "casellaPaid") track("[data-player-stack]", "[data-player-champion]");
-    if (phase === "casellaAria" || phase === "recollect") {
+    if (phase === "casellaAria" || phase === "recollect" || phase === "lastWake") {
       memory.forEach((id, i) => track(`[data-memory]:nth-child(${i + 1})`, `[data-hand-card="${id}"]`));
     }
     if (phase === "casellaRecollected") track("[data-player-deck]", '[data-hand-card="melody"]');
@@ -389,9 +435,9 @@ export default function Practice() {
       track('[data-zone="Memory"] > :last-child', '[data-zone="Hand"] > :last-child');
     }
     if (phase === "recollected") track("[data-main]", '[data-zone="Hand"] > :last-child');
-    const announcing = phase === "firstTurn" || phase === "counterHit" || phase === "defenderDraw";
+    const announcing = phase === "botDraw" || phase === "firstTurn" || phase === "counterHit" || phase === "defenderDraw";
     if (announcing || opponentBoard(phase).onStack) {
-      const resolving = phase === "reserveThree" || phase === "droidPaid";
+      const resolving = phase === "armatonTwo" || phase === "linkPaid" || phase === "reserveThree" || phase === "droidPaid";
       const source = resolving ? "[data-announced]" : '[data-zone="Hand"] > :last-child';
       const target = resolving ? "[data-entered]" : announcing ? "[data-announced]" : '[data-zone="Memory"] > :last-child';
       track(source, target);
@@ -417,6 +463,18 @@ export default function Practice() {
       <p className="mt-2 text-sm leading-relaxed sm:text-base"><RuleText cards={references}>{message}</RuleText></p>
     </div>
     <MentionedCards cards={references} />
+    {phase === "findLethal" && final && <div className="mt-3 space-y-2">
+      <div role="group" aria-label="Choose a winning play" className="grid grid-cols-2 gap-2">
+        {plans.map(plan => <Button key={plan.damage} size="sm" aria-pressed={attempt === plan.damage}
+          className="!text-white aria-pressed:border-amber-200 hover:!bg-white/10"
+          onClick={() => dispatch({ type: "plan", damage: plan.damage })}>
+          {plan.name}<span className="block text-amber-200">{plan.cost} reserve</span>
+        </Button>)}
+      </div>
+      {attempt && <p role="status" className="text-sm text-amber-200">{attempt < final.needed
+        ? `That deals ${attempt}. We’d still need ${final.needed - attempt} more damage. Try again.`
+        : `That wins for ${attempt} damage, but we can spend less reserve. Try again.`}</p>}
+    </div>}
     <div className="mt-2 flex flex-wrap justify-end gap-2 empty:hidden [&_button]:bg-amber-200 [&_button]:text-slate-950">
       {phase === "pass" && hand.includes("openingHarmony") && <Button variant="primary" onClick={() => dispatch({ type: "select", id: "openingHarmony" })}>Play Breezy Consonance</Button>}
       {(phase === "pass" || phase === "boosted") && <Button className="!bg-transparent !text-white" onClick={advance}>Pass to Beatrice</Button>}
@@ -427,7 +485,7 @@ export default function Practice() {
         <Button variant="primary" onClick={advance}>End turn</Button>
         <Button onClick={() => dispatch({ type: "retryCombat" })}>Replay combat</Button>
       </div>}
-      {phase === "done" && <Button variant="primary" onClick={() => dispatch({ type: "restart" })}>Play again</Button>}
+      {phase === "victory" && <Button variant="primary" onClick={() => dispatch({ type: "restart" })}>Play again</Button>}
       {phase === "opponent" && <Button variant="primary" onClick={advance}>Start my turn</Button>}
     </div>
   </div>;
@@ -441,6 +499,7 @@ export default function Practice() {
   return <div ref={opponent} className="scroll-mt-20 space-y-2">
     {!combat.active && <Opponent phase={phase} opponentBanishment={opponentBanishment} target={target} opening={opening} />}
     <div ref={mat} className="scroll-mt-20 space-y-3">
+      {final && !showBotMat && !guideByHand && <FinalCombat board={final} casellaDamage={combat.casellaDamage} victory={phase === "victory"} />}
       {scene && <ThirdCombat phase={phase} target={target} opening={opening} />}
       {!guideByHand && !combat.active && <div className="relative -mb-9">{instructions}</div>}
       {phase === "songs" && <div className="pt-10"><SongDeck choose={() => dispatch({ type: "chooseChromatic" })} /></div>}
@@ -472,7 +531,7 @@ export default function Practice() {
                 <div className="relative">
                   {champion !== wind && <div aria-hidden="true" className="absolute -left-1 -top-1 w-full"><Face card={wind} /></div>}
                   <div data-player-champion className="relative"><Face card={champion} /></div>
-                  {aria === 2 && <CounterDie value={aria} />}
+                  {aria !== 0 && <CounterDie value={aria} />}
                 </div>
                 <Details card={champion} />
                 {combat.casellaDamage > 0 && <p>{combat.casellaDamage} damage · 19 life</p>}
@@ -484,7 +543,7 @@ export default function Practice() {
                   {song.buff && <CounterDie value={1} />}
                 </div>
                 <Details card={examples.ally} />
-                <p>{phase === "openingDamage" ? opening?.boosted ? 4 : 2 : combat.early ? combat.earlyPower : song.power} power</p>
+                <p>{phase === "openingDamage" ? opening?.boosted ? 4 : 2 : combat.early ? combat.earlyPower : final?.fanPower ?? song.power} power</p>
                 {song.buff && <p>1 buff counter</p>}
                 {combat.fanDamage > 0 && <p>{combat.fanDamage} damage · {song.buff ? 4 : 3} life</p>}
                 {combat.fanRested && <p>Rested</p>}
@@ -514,11 +573,11 @@ export default function Practice() {
           </div>
           <div className="col-start-3 row-start-3">
             <div className="mx-auto mb-1 aspect-[5/7] w-12 rounded-md border border-dashed border-ctp-overlay0 bg-ctp-base/40 sm:w-14">
-              {(song.faceUp || earlyGrave) && <Face card={earlyGrave || harmonyPlayed ? cards.harmony : examples.action} />}
+              {(song.faceUp || earlyGrave) && <Face card={topGrave} />}
             </div>
             Graveyard
-            {(song.faceUp || earlyGrave) && <Details card={earlyGrave || harmonyPlayed ? cards.harmony : examples.action} />}
-            {harmonyPlayed && <p>{opening?.boosted ? 4 : 3} cards</p>}
+            {(song.faceUp || earlyGrave) && <Details card={topGrave} />}
+            {harmonyPlayed && <p>{(opening?.boosted ? 4 : 3) + Number(!!final?.melodyUsed) + Number(!!final?.harmonyUsed)} cards</p>}
           </div>
         </div>
         <div className="mt-2 mb-6 flex min-h-24 items-center gap-3 rounded-xl border border-dashed border-ctp-teal/50 bg-ctp-base/50 p-2">

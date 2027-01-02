@@ -309,3 +309,70 @@ test("turn two supports passing, attacking immediately, or reserving for a six-p
     assert.equal(opponentBoard("done", "beatrice", opening).damage, target === "retainer" ? 12 : 18);
   }
 });
+
+test("every route finishes with the least-cost lethal play and keeps the opponent's payments", () => {
+  for (const [base, target, damage, plan] of [
+    [6, "beatrice", 18, 3], [2, "beatrice", 14, 5], [0, "beatrice", 12, 7],
+    [6, "retainer", 13, 7], [2, "retainer", 9, 12], [0, "retainer", 7, 12],
+  ] as const) {
+    let turn: Turn = { ...start, phase: "done", target, opening: base ? { boosted: base === 6, target: "beatrice" } : undefined,
+      hand: ["prelate"], memory: ["vestal", "charm", "refutation", "encoreDraw", "finale"] };
+    const board = () => opponentBoard(turn.phase, turn.target, turn.opening);
+    turn = advance(turn);
+    assert.equal(board().damage, damage);
+    assert.equal(combatBoard(turn.phase, target, turn.opening).fanDamage, 0);
+    turn = advance(advance(turn));
+    assert.equal(board().hand, 7);
+    assert.equal(board().memory, 0);
+    if (target === "retainer") {
+      turn = advance(advance(advance(turn)));
+      assert.equal(board().hand, 4);
+      assert.equal(board().memory, 2);
+    }
+    turn = advance(advance(advance(turn)));
+    assert.equal(turn.phase, "linked");
+    assert.equal(board().hand, target === "retainer" ? 2 : 5);
+    assert.equal(board().memory, target === "retainer" ? 3 : 1);
+    turn = advance(advance(turn));
+    assert.equal(combatBoard(turn.phase, target, turn.opening).casellaDamage, target === "retainer" ? 5 : 7);
+    turn = advance(advance(advance(turn)));
+    assert.equal(turn.phase, "findLethal");
+    assert.equal(turn.hand.length, 7);
+    assert.deepEqual(turn.memory, []);
+    for (const guess of [3, 5, 7, 12] as const) {
+      if (guess !== plan) assert.deepEqual(play(turn, { type: "plan", damage: guess }), { ...turn, attempt: guess });
+    }
+    turn = play(turn, { type: "plan", damage: plan });
+    if (plan === 5 || plan === 12) {
+      turn = select(turn, "encoreDraw");
+      assert.equal(advance(turn), turn);
+      assert.equal(select(turn, "lastBreeze"), turn);
+      turn = advance(select(turn, "charm"));
+      assert.equal(turn.aria, 3);
+      turn = advance(turn);
+      if (plan === 12) {
+        turn = advance(turn);
+        assert.equal(board().damage, damage + 5);
+        assert.equal(combatBoard(turn.phase, target, turn.opening).fanRested, true);
+      }
+    }
+    if (plan === 7 || plan === 12) {
+      const paying = select(turn, "lastBreeze");
+      assert.deepEqual(play(paying, { type: "undo" }).memory, turn.memory);
+      turn = select(paying, "vestal");
+      assert.equal(advance(turn), turn);
+      turn = advance(select(turn, "finale"));
+      assert.equal(combatBoard(turn.phase, target, turn.opening).fanRested, false);
+      turn = advance(turn);
+    }
+    if (plan === 3) turn = advance(turn);
+    assert.equal(turn.phase, "winningSwing");
+    assert.ok(board().damage < 19);
+    turn = advance(turn);
+    assert.equal(turn.phase, "victory");
+    assert.equal(board().damage, damage + plan);
+    assert.ok(board().damage >= 19);
+    assert.equal(advance(turn), turn);
+    assert.equal(play(turn, { type: "restart" }), start);
+  }
+});
