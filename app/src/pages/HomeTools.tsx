@@ -11,7 +11,7 @@ const groups = [
   { key: "play", label: "Play", links: [
     ["Life tracker", "/life-tracker"], ["Match log", "/match-log"],
     ["Upcoming events", "/events/upcoming"], ["Find stores", "/stores"],
-    ["Learn to play", "/learn"], ["Ban list", "/cards/banlist"],
+    ["Learn to play", "/learn-to-play"], ["Learning path", "/learn"], ["Ban list", "/cards/banlist"],
   ] },
   { key: "cards", label: "Cards", links: [
     ["Browse cards", "/cards"], ["Card discovery", "/card-discovery"],
