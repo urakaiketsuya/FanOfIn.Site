@@ -8,7 +8,7 @@ export function metricOperation(method: string, path: string): string | null {
   if (/^\/v1\/me\/combos(?:\/[^/]+)?$/.test(path)) return 'combo';
   if (/^\/v1\/me\/match-log(?:\/[^/]+)?$/.test(path)) return 'match-log';
   if (/^\/v1\/me\/analysis-profiles(?:\/[^/]+)?$/.test(path)) return 'analysis';
-  if (/^\/v1\/me\/trades(?:\/[^/]+(?:\/meeting-note)?)?$/.test(path)) return 'trade';
+  if (/^\/v1\/me\/trades(?:\/[^/]+(?:\/(?:meeting-note|in-person))?)?$/.test(path)) return 'trade';
   return null;
 }
 

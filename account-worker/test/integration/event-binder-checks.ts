@@ -333,7 +333,10 @@ export async function eventBinderChecks(base: Env) {
   assert.ok((await owner<{trades: Trade[]}>("trades")).trades.some(t => t.id === id && !t.meetingNotes));
   await owner(notePath, "PUT", write);
   assert.deepEqual((await loadTrade(partner)).meetingNotes, { mine: "", partner: "Table 17", editable: true });
+  const handoff = path + "/in-person";
+  await owner(handoff, "PUT", { revision: 1 }, 409);
   await partner(path, "PUT", { lines: offer.lines });
+  await owner(handoff, "PUT", { revision: 2 }, 409);
   await owner(path, "PATCH", { status: "accepted" });
   const acceptedTrade = await loadTrade(owner);
   assert.deepEqual(acceptedTrade.event, event);
@@ -355,7 +358,16 @@ export async function eventBinderChecks(base: Env) {
   await owner(notePath, "PUT", { note: "", previous: "Table 18" });
   assert.equal((await loadTrade(partner)).meetingNotes?.partner, "");
   await owner(notePath, "PUT", write);
+  await visitor(handoff, "PUT", { revision: 2 }, 401);
+  await outsider(handoff, "PUT", { revision: 2 }, 404);
+  await owner(handoff, "PUT", {}, 400);
+  await owner(handoff, "PUT", { revision: 1 }, 409);
+  assert.deepEqual((await loadTrade(owner)).inPerson, { mine: false, partner: false });
+  await owner(handoff, "PUT", { revision: 2, actor: "event-partner", partner: true });
+  assert.deepEqual((await loadTrade(partner)).inPerson, { mine: false, partner: true });
   await owner(path, "PATCH", { status: "cancelled" });
+  await partner(handoff, "PUT", { revision: 2 }, 409);
+  assert.equal(await db.prepare("SELECT count(*) n FROM trade_card_reservations").first("n"), 0);
   await owner(notePath, "PUT", { note: "New note", previous: "Table 17" }, 409);
   const offers = await Promise.all([send(), send()]);
   assert.equal(await db.prepare("SELECT count(proposed) n FROM chicago_funnel").first("n"), 1);
@@ -498,5 +510,51 @@ export async function eventBinderChecks(base: Env) {
     assert.deepEqual((await savedWants())[0], { ...saved[0], quantity: 2 });
     assert.deepEqual(await read(chicago), beforeImport);
   } finally { globalThis.fetch = originalFetch; }
+  // Countered two-way handoff. A retry by either actor must never transfer a second copy.
+  await partner(chicago, "PUT", ben);
+  const both = [a,b].map(item => ({ binderItemId: item.listingId, quantity: 1 }));
+  const exchange = await owner<{ id: string }>("trades", "POST", { event, lines: both }, 201);
+  const exchangePath = "trades/" + exchange.id;
+  const confirm = (who: typeof owner) => who<{ completed: boolean }>(exchangePath + "/in-person", "PUT", { revision: 2 });
+  await partner(exchangePath, "PUT", { lines: both });
+  await owner(exchangePath, "PATCH", { status: "accepted" });
+  const exchangeFor = async (who: typeof owner, resource = filtered) =>
+    (await who<{ trades: Trade[] }>(resource)).trades.find(t => t.id === exchange.id)!;
+  const copies = async () => (await db.prepare(`SELECT user_id,card_uuid,owned_quantity FROM collection_entries
+    WHERE user_id IN ('event-owner','event-partner') AND card_uuid IN ('card','b') AND finish='foil'
+    ORDER BY user_id,card_uuid`).all()).results.map(r => [r.user_id, r.card_uuid, r.owned_quantity]);
+  const transactions = () => db.prepare("SELECT count(*) n FROM collection_transactions WHERE source=?")
+    .bind("Completed trade " + exchange.id.slice(0, 8)).first("n");
+  const originalCopies = await copies();
+  const wants = async () => (await db.prepare("SELECT id,quantity FROM binder_items WHERE kind='wanted' AND user_id IN ('event-owner','event-partner') ORDER BY id").all()).results;
+  const originalWants = await wants();
+  assert.ok((await Promise.all([confirm(partner), confirm(partner)])).every(result => !result.completed));
+  assert.equal((await exchangeFor(owner)).status, "accepted");
+  assert.deepEqual((await exchangeFor(owner)).inPerson, { mine: false, partner: true });
+  assert.deepEqual((await exchangeFor(partner, "export")).inPerson, { mine: true, partner: false });
+  assert.doesNotMatch(JSON.stringify(await visitor(directory)), /inPerson|in_person_confirmed/);
+  assert.equal(await transactions(), 0);
+  assert.deepEqual(await copies(), originalCopies);
+  assert.equal(await db.prepare("SELECT sum(quantity) n FROM trade_card_reservations").first("n"), 2);
+  await owner(exchangePath, "PATCH", { status: "sent" }, 409);
+  await owner(exchangePath, "PATCH", { status: "completed" }, 400);
+  env.EVENT_BINDERS_ENABLED = "false";
+  await Promise.all([confirm(owner), confirm(owner), confirm(partner)]);
+  assert.equal((await confirm(owner)).completed, true);
+  env.EVENT_BINDERS_ENABLED = "true";
+  for (const who of [owner, partner]) {
+    const done = await exchangeFor(who);
+    assert.deepEqual(done.event, event);
+    assert.equal(done.status, "completed");
+    assert.deepEqual(done.inPerson, { mine: true, partner: true });
+  }
+  assert.deepEqual(await copies(), [["event-owner","b",1], ["event-owner","card",1], ["event-partner","b",0], ["event-partner","card",1]]);
+  assert.equal(await transactions(), 2);
+  assert.equal(await db.prepare("SELECT count(*) n FROM trade_card_reservations").first("n"), 0);
+  assert.equal(await db.prepare("SELECT quantity FROM binder_items WHERE id=?").bind(a.listingId).first("quantity"), 1);
+  assert.equal(await db.prepare("SELECT quantity FROM binder_items WHERE id=?").bind(b.listingId).first("quantity"), null);
+  assert.deepEqual(await wants(), originalWants);
+  assert.equal(await db.prepare("SELECT count(*) n FROM trade_events WHERE trade_id=? AND event_type='in_person_confirmed'").bind(exchange.id).first("n"), 2);
+  assert.equal(await db.prepare("SELECT count(*) n FROM trade_events WHERE trade_id=? AND event_type='completed'").bind(exchange.id).first("n"), 1);
   console.log("Event binders: Chicago and Auckland shared one foil, 1 -> 0 -> 1 on acceptance and cancellation.");
 }

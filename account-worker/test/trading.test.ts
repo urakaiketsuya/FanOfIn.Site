@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { myBinder, publicBinder, saveBinderSettings, counterTrade, updateTradeStatus, createBinderItem, updateBinderItem } from "../src/trading";
+import { myBinder, publicBinder, saveBinderSettings, counterTrade, confirmInPerson, updateTradeStatus, createBinderItem, updateBinderItem } from "../src/trading";
 import type { Env, AuthUser } from "../src/auth";
 
 function fixture(printing = false, copies = 4, binderCount = 2, finish = "unspecified") {
@@ -20,7 +20,12 @@ function fixture(printing = false, copies = 4, binderCount = 2, finish = "unspec
       bind(...values: typeof args) { args = values; return this; },
       async first() { return db.prepare(sql).get(...args) ?? null; },
       async all() { return { results: db.prepare(sql).all(...args) }; },
-      run() { return { meta: db.prepare(sql).run(...args) }; },
+      run() {
+        const statement = db.prepare(sql);
+        return statement.columns().length
+          ? { results: statement.all(...args), meta: { changes: 0 } }
+          : { results: [], meta: statement.run(...args) };
+      },
     };
   };
   const env = { ACCOUNT_DB: { prepare, async batch(statements: ReturnType<typeof prepare>[]) {
@@ -38,6 +43,8 @@ function fixture(printing = false, copies = 4, binderCount = 2, finish = "unspec
   for (const line of lines) db.prepare("INSERT INTO binder_items(id,user_id,kind,card_uuid,card_name,edition_uuid,quantity,updated_at,finish) VALUES(?,'a','available','card','Card',?,?,'now',?)").run(line.binderItemId, line.editionUuid, Math.floor(copies / binderCount), finish);
   db.prepare("INSERT INTO trade_revisions VALUES('t',1,'a','',?,'now')").run(JSON.stringify(lines));
   return { db, env, table, beforeBatch(hook: () => void) { beforeBatch = hook; },
+    confirm: (id: string) => confirmInPerson(env, { id } as AuthUser, "t", { revision: 1 }),
+    receipts: () => db.prepare("SELECT actor_user_id FROM trade_events WHERE event_type='in_person_confirmed' ORDER BY actor_user_id").all().map(row => row.actor_user_id),
     receive: (id: string) => updateTradeStatus(env, { id } as AuthUser, "t", "received"),
     quantities: () => db.prepare(`SELECT owned_quantity FROM ${table} ORDER BY user_id`).all().map(row => row.owned_quantity),
     count: (tableName: string) => Number(db.prepare(`SELECT count(*) n FROM ${tableName}`).get()!.n),
@@ -75,6 +82,101 @@ test("event rollout preserves a legacy trade and applies old-client receipts onc
     assert.deepEqual(f.quantities(), [3, 1]);
     assert.equal(f.count("collection_transactions"), 2);
     assert.equal(f.count("private_trade_outcomes"), 0);
+  } finally { f.db.close(); }
+});
+
+for (const printing of [false, true]) test(`in-person ${printing ? "printing" : "canonical"} exchange requires distinct participants and preserves finish and proxies`, async () => {
+  const f = fixture(printing, 4, 2, "foil");
+  try {
+    f.db.exec("UPDATE trades SET status='accepted'");
+    await Promise.all([f.confirm("a"), f.confirm("a")]);
+    assert.deepEqual(f.receipts(), ["a"]);
+    assert.deepEqual(f.quantities(), [4]);
+    assert.equal(f.count("collection_transactions"), 0);
+    assert.equal(f.count("trade_card_reservations"), 2);
+    assert.equal(f.db.prepare("SELECT sum(quantity) n FROM binder_items").get()!.n, 4);
+    await assert.rejects(f.receive("b"), /not available/);
+    await assert.rejects(updateTradeStatus(f.env, { id: "b" } as AuthUser, "t", "sent"), /Trade changed/);
+    await Promise.all([f.confirm("b"), f.confirm("b"), f.confirm("a")]);
+    await f.confirm("b");
+    assert.deepEqual(f.receipts(), ["a", "b"]);
+    assert.deepEqual(f.quantities(), [2, 2]);
+    assert.equal(f.count("trade_card_reservations"), 0);
+    assert.equal(f.count("collection_transactions"), 2);
+    assert.equal(f.db.prepare("SELECT sum(quantity) n FROM binder_items").get()!.n, 2);
+    assert.equal(f.db.prepare(`SELECT proxy_quantity FROM ${f.table} WHERE user_id='a'`).get()!.proxy_quantity, 2);
+    assert.equal(f.db.prepare(`SELECT finish FROM ${f.table} WHERE user_id='b'`).get()!.finish, "foil");
+    assert.equal(f.db.prepare("SELECT count(*) n FROM trade_events WHERE event_type='completed'").get()!.n, 1);
+    assert.equal(f.db.prepare("SELECT sender_received + recipient_received n FROM trades").get()!.n, 0);
+  } finally { f.db.close(); }
+});
+
+test("simultaneous first confirmations finish once even when all listings are exhausted", async () => {
+  const f = fixture(false, 2, 2);
+  try {
+    f.db.exec("UPDATE trades SET status='accepted'");
+    await Promise.all([f.confirm("b"), f.confirm("a"), f.confirm("b"), f.confirm("a")]);
+    assert.deepEqual(f.receipts(), ["a", "b"]);
+    assert.deepEqual(f.quantities(), [0, 2]);
+    assert.equal(f.count("binder_items"), 0);
+    assert.equal(f.count("collection_transactions"), 2);
+  } finally { f.db.close(); }
+});
+
+test("a shipment cannot be completed using in-person confirmations", async () => {
+  const f = fixture();
+  try {
+    f.db.exec("UPDATE trades SET status='accepted'");
+    await updateTradeStatus(f.env, { id: "b" } as AuthUser, "t", "sent");
+    await assert.rejects(f.confirm("a"), /no longer/);
+    await updateTradeStatus(f.env, { id: "a" } as AuthUser, "t", "sent");
+    await f.receive("a");
+    await assert.rejects(f.confirm("b"), /no longer/);
+    assert.deepEqual(f.quantities(), [4]);
+    await f.receive("b");
+    await assert.rejects(f.confirm("b"), /no longer/);
+    assert.deepEqual(f.receipts(), []);
+    assert.deepEqual(f.quantities(), [2, 2]);
+  } finally { f.db.close(); }
+});
+
+for (const status of ["cancelled", "disputed"]) test(`${status} wins a race against the second handoff confirmation`, async () => {
+  const f = fixture();
+  try {
+    f.db.exec("UPDATE trades SET status='accepted'");
+    await f.confirm("b");
+    // Interleave after participant validation but before the inventory claim.
+    f.beforeBatch(() => f.beforeBatch(() => f.db.prepare("UPDATE trades SET status=?").run(status)));
+    await assert.rejects(f.confirm("a"), /inventory changed/);
+    await assert.rejects(f.confirm("a"), /no longer/);
+    assert.deepEqual(f.receipts(), ["b"]);
+    assert.equal(f.count("trade_card_reservations"), status === "disputed" ? 2 : 0);
+    assert.deepEqual(f.quantities(), [4]);
+    assert.equal(f.count("collection_transactions"), 0);
+  } finally { f.db.close(); }
+});
+
+test("inventory conflicts and late failures roll back the second confirmation and both accounts", async () => {
+  const f = fixture();
+  try {
+    f.db.exec("UPDATE trades SET status='accepted'");
+    await f.confirm("a");
+    f.beforeBatch(() => f.beforeBatch(() => f.db.exec("UPDATE collection_entries SET owned_quantity=5 WHERE user_id='a'")));
+    await assert.rejects(f.confirm("b"), /inventory changed/);
+    assert.deepEqual(f.receipts(), ["a"]);
+    f.db.exec(`CREATE TRIGGER fail_last BEFORE INSERT ON trade_events WHEN NEW.event_type='in_person_confirmed'
+      BEGIN SELECT RAISE(ABORT, 'failed confirmation'); END;`);
+    await assert.rejects(f.confirm("b"), /failed confirmation/);
+    assert.deepEqual(f.receipts(), ["a"]);
+    assert.equal(f.count("trade_events"), 1);
+    assert.equal(f.count("collection_transactions"), 0);
+    assert.equal(f.count("trade_card_reservations"), 2);
+    assert.deepEqual(f.quantities(), [5]);
+    assert.equal(f.db.prepare("SELECT sum(quantity) n FROM binder_items").get()!.n, 4);
+    f.db.exec("DROP TRIGGER fail_last");
+    await f.confirm("b");
+    assert.deepEqual(f.quantities(), [3, 2]);
+    assert.deepEqual(f.receipts(), ["a", "b"]);
   } finally { f.db.close(); }
 });
 
