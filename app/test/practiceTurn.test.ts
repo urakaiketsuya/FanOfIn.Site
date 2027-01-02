@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { opponentBoard, play, start, type CardId, type Turn } from "../src/features/learn-to-play/practiceTurn";
+import { beatriceMemory, opponentBoard, play, start, type CardId, type Turn } from "../src/features/learn-to-play/practiceTurn";
 
 const select = (turn: Turn, id: CardId) => play(turn, { type: "select", id });
 const advance = (turn: Turn) => play(turn, { type: "advance" });
@@ -52,8 +52,43 @@ test("payments are reversible and require distinct cards", () => {
   assert.equal(play(paid, { type: "undo" }), paid);
 });
 
+const wake = advance(advance(select(select(select(announced, "prelate"), "charm"), "vestal")));
+const reveal = advance(wake);
+
+test("Beatrice pays from her own memory, levels, recollects two and draws separately", () => {
+  assert.equal(wake.phase, "wake");
+  assert.equal(reveal.phase, "reveal");
+  assert.equal(advance(reveal), reveal);
+  assert.equal(play(reveal, { type: "level", index: 3 }), reveal);
+  for (const index of beatriceMemory.keys()) {
+    const paid = play(reveal, { type: "level", index });
+    assert.equal(paid.opponentBanishment, index);
+    assert.equal(play(paid, { type: "level", index }), paid);
+    const leveled = advance(paid);
+    const recollected = advance(leveled);
+    const drawn = advance(recollected);
+    const steps = [wake, reveal, paid, leveled, recollected, drawn];
+    assert.deepEqual(steps.map(turn => {
+      assert.deepEqual(turn.memory, wake.memory);
+      assert.deepEqual(turn.hand, wake.hand);
+      const board = opponentBoard(turn.phase);
+      assert.ok(board.retainer);
+      return [turn.phase, board.leveled, board.hand, board.memory, turn.opponentBanishment];
+    }), [
+      ["wake", false, 3, 3, undefined],
+      ["reveal", false, 3, 3, undefined],
+      ["paid", false, 3, 2, index],
+      ["leveled", true, 3, 2, index],
+      ["recollected", true, 5, 0, index],
+      ["drawn", true, 6, 0, index],
+    ]);
+    assert.equal(advance(drawn).phase, "level");
+  }
+});
+
 test("each banishment outcome and Melody payment conserves the other cards", () => {
-  const level = advance(advance(select(select(select(announced, "prelate"), "charm"), "vestal")));
+  const paid = play(reveal, { type: "level", index: 1 });
+  const level = advance(advance(advance(advance(paid))));
   assert.equal(level.phase, "level");
   assert.equal(play(level, { type: "level", index: 3 }), level);
   for (const [index, banished] of level.memory.entries()) {
@@ -76,7 +111,7 @@ test("each banishment outcome and Melody payment conserves the other cards", () 
         const opponent = advance(end);
         assert.deepEqual(opponentBoard(opponent.phase), { bot: true, retainer: true, onStack: false, leveled: true, hand: 4, memory: 3, damage: 4 });
         const done = advance(advance(opponent));
-        assert.deepEqual(done, { phase: "done", hand: [...paid.hand, a, b, "draw"], memory: [], banished });
+        assert.deepEqual(done, { phase: "done", hand: [...paid.hand, a, b, "draw"], memory: [], banished, opponentBanishment: 1 });
         assert.deepEqual(play(done, { type: "restart" }), start);
       }
     }

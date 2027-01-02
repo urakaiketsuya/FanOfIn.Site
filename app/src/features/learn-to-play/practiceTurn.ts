@@ -15,13 +15,33 @@ export const cards = {
 export type CardId = keyof typeof cards;
 const openingHand: CardId[] = ["fan", "prelate", "finale", "discharge", "charm", "refutation", "vestal"];
 const retainerPayments = ["announce", "reserveOne", "reserveTwo", "reserveThree"] as const;
-type Phase = "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "pass" | "level" | "return" |
+export const beatriceMemory = [
+  { name: "Hiemal Droid", slug: "hiemal-droid" },
+  { name: "Hypothermic Biroid", slug: "hypothermic-biroid" },
+  { name: "Modular Armaton", slug: "modular-armaton" },
+] as const;
+
+const secondTurn = {
+  wake: { hand: 3, memory: 3, leveled: false },
+  reveal: { hand: 3, memory: 3, leveled: false },
+  paid: { hand: 3, memory: 2, leveled: false },
+  leveled: { hand: 3, memory: 2, leveled: true },
+  recollected: { hand: 5, memory: 0, leveled: true },
+  drawn: { hand: 6, memory: 0, leveled: true },
+};
+
+export function isSecondTurn(phase: Phase): phase is keyof typeof secondTurn {
+  return phase in secondTurn;
+}
+
+type Phase = keyof typeof secondTurn | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "pass" | "level" | "return" |
   "play" | "reserve" | "resolve" | "attack" | "end" | "opponent" | "recollect" | "done";
 export interface Turn {
   phase: Phase;
   hand: CardId[];
   memory: CardId[];
   banished?: CardId;
+  opponentBanishment?: number;
 }
 export const start: Turn = { phase: "spirits", hand: [], memory: [] };
 type Move = { type: "select"; id: CardId } | { type: "undo" | "advance" | "restart" } | { type: "level"; index: number };
@@ -35,6 +55,9 @@ export function play(turn: Turn, move: Move): Turn {
   const cost = reserveCost(phase);
   if (move.type === "restart") return start;
   if (move.type === "level") {
+    if (phase === "reveal" && beatriceMemory[move.index]) {
+      return { ...turn, phase: "paid", opponentBanishment: move.index };
+    }
     if (phase !== "level" || !memory[move.index]) return turn;
     return { ...turn, phase: "return", banished: memory[move.index], memory: memory.filter((_, i) => i !== move.index) };
   }
@@ -63,7 +86,12 @@ export function play(turn: Turn, move: Move): Turn {
     case "reserveThree": return { ...turn, phase: "entered" };
     case "entered": return { ...turn, phase: "ally", hand: [...hand, "secondCharm"] };
     case "allyPay": return memory.length === cost ? { ...turn, phase: "pass" } : turn;
-    case "pass": return { ...turn, phase: "level" };
+    case "pass": return { ...turn, phase: "wake" };
+    case "wake": return { ...turn, phase: "reveal" };
+    case "paid": return { ...turn, phase: "leveled" };
+    case "leveled": return { ...turn, phase: "recollected" };
+    case "recollected": return { ...turn, phase: "drawn" };
+    case "drawn": return { ...turn, phase: "level" };
     case "return": return { ...turn, phase: "play", hand: [...hand, ...memory, "melody"], memory: [] };
     case "reserve": return memory.length === cost ? { ...turn, phase: "resolve" } : turn;
     case "resolve": return { ...turn, phase: "attack", memory: [...memory, "draw"] };
@@ -76,6 +104,9 @@ export function play(turn: Turn, move: Move): Turn {
 }
 
 export function opponentBoard(phase: Phase) {
+  if (isSecondTurn(phase)) {
+    return { ...secondTurn[phase], retainer: true, bot: false, onStack: false, damage: 0 };
+  }
   const payment = retainerPayments.findIndex(step => step === phase);
   const onStack = payment >= 0;
   const retainer = !onStack && !["spirits", "dealt", "firstTurn"].includes(phase);
