@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import CardArtTile from "../../components/CardArtTile";
 import Button from "../../components/ui/Button";
 import { examples } from "./cards";
-import { beatriceMemory, cards, isSecondTurn, opponentBoard, play, reserveCost, start, type CardId, type Turn } from "./practiceTurn";
+import { beatriceMemory, cards, isSecondTurn, opponentBoard, play, reserveCost, songBoard, start, type CardId, type Turn } from "./practiceTurn";
 
 const guide = {
   spirits: ["Reveal your Spirits", "You start with Spirit of Wind. Beatrice starts with Spirit of Water and goes first. Both level 0 champions draw seven cards on entry."],
@@ -31,17 +31,53 @@ const guide = {
   casellaRecollected: ["Six cards in hand", "Both cards returned from memory. Now draw one new card from your main deck."],
   play: ["You drew Opening Refrain", "Your hand is back to seven. Play Opening Refrain in your main phase."],
   reserve: ["Pay 2 reserve", "Choose two cards from your hand to place face down in memory."],
-  resolve: ["Resolve Opening Refrain", "The Melody gives Gusty Fan +2 power. Draw directly into memory and skip the optional Song."],
-  attack: ["Attack with Gusty Fan", "Your ally has been here since last turn. Rest it to attack Beatrice."],
-  end: ["4 damage dealt", "Beatrice takes 4 damage. Gusty Fan’s bonus ends this turn."],
+  resolve: ["Resolve Opening Refrain", "Activating this Melody gave Gusty Fan +2 power. First, draw the top card of your main deck into memory."],
+  sing: ["Casella sings", "Opening Refrain’s Casella bonus lets you copy a Song and activate the copy. You have two aria counters."],
+  songs: ["Choose Chromatic", "Look through your private Song deck. For this turn, choose Chromatic to help Gusty Fan."],
+  chromatic: ["Pay for Chromatic", "The two pips on Casella’s die are your two aria counters. Remove both to activate the copy targeting Gusty Fan."],
+  premiere: ["Chromatic’s Premiere", "The original Song is now face up. Its first activation lets you put a buff counter on Gusty Fan, your Wind ally."],
+  protect: ["Resolve Chromatic", "The buff raises Gusty Fan to 5 power. Resolve the copy to prevent the next 3 damage to Gusty Fan this turn."],
+  attack: ["Attack with Gusty Fan", "Gusty Fan has 2 printed power, +2 from the Melody and +1 from its buff counter. Rest it to attack Beatrice."],
+  end: ["5 damage dealt", "Beatrice takes 5 damage. The Melody bonus and protection end this turn. The buff counter stays."],
   opponent: ["Beatrice plays Simple Bot", "Beatrice skips materialization and draws to seven. She reserves two for Simple Bot. With six cards in hand and memory combined, she draws one more into memory."],
   recollect: ["Recollection", "Beatrice ends her turn. Gusty Fan woke up and you skipped materialization. Return all three cards to your hand."],
   done: ["Memory returned", "You got both payment cards back, plus another Gusty Fan from Opening Refrain. Your draw phase is next."],
 };
 
-function Face({ card }: { card: { name: string; slug: string } }) {
+const chromatic = { name: "Chromatic", slug: "chromatic", cost: 2 };
+const songs = [
+  chromatic,
+  { name: "Skyward Requiem", slug: "skyward-requiem", cost: 1 },
+  { name: "Let My Thunder Be Heard", slug: "let-my-thunder-be-heard", cost: 3, image: "let-my-thunder-be-heard-rec-sky.jpg" },
+  { name: "Aiss Yustera", slug: "aiss-yustera", cost: 5 },
+];
+
+function CounterDie({ value }: { value: 1 | 2 }) {
+  return <span aria-hidden="true" className={`absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-white shadow-[0_3px_0_#17172b,0_5px_8px_#0008] ${value === 2 ? "bg-violet-700" : "bg-emerald-800"}`}>
+    {value === 1 ? <span className="absolute inset-0 m-auto size-2 rounded-full bg-white" /> : <>
+      <span className="absolute left-1 top-1 size-2 rounded-full bg-white" />
+      <span className="absolute bottom-1 right-1 size-2 rounded-full bg-white" />
+    </>}
+  </span>;
+}
+
+function SongDeck({ choose }: { choose: () => void }) {
+  return <section aria-label="Song deck" className="rounded-xl border border-ctp-mauve/40 bg-ctp-mauve/10 p-2">
+    <h3 className="mb-2 text-sm font-semibold">Song deck · 4 face down</h3>
+    <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4">
+      {songs.map(song => <div key={song.slug} className="mx-auto w-full max-w-32 text-center">
+        {song === chromatic ? <Button variant="primary" onClick={choose} aria-label="Choose Chromatic" className="block w-full !p-1">
+          <Face card={song} /><span className="block py-1">Choose · {song.cost} aria</span>
+        </Button> : <><Face card={song} /><p className="mt-1 text-sm">{song.cost} aria</p></>}
+        <Details card={song} />
+      </div>)}
+    </div>
+  </section>;
+}
+
+function Face({ card }: { card: { name: string; slug: string; image?: string } }) {
   return <div className="pointer-events-none">
-    <CardArtTile card={undefined} name={card.name} imagePath={`/images/spoilers/${card.slug}.webp`} loading="eager" />
+    <CardArtTile card={undefined} name={card.name} imagePath={`/images/spoilers/${card.image ?? card.slug + ".webp"}`} loading="eager" />
   </div>;
 }
 
@@ -136,20 +172,22 @@ export default function Practice() {
   const cardMoves = useRef<{ from: DOMRect; target: string }[]>([]);
   const lastPhase = useRef(phase);
   const [title, hint] = guide[phase];
-  const resolved = ["attack", "end", "opponent", "recollect", "done"].includes(phase);
-  const boosted = ["resolve", "attack", "end"].includes(phase);
+  const song = songBoard(phase);
+  const copy = phase === "chromatic" || phase === "premiere" || phase === "protect";
+  const resolvingMelody = phase === "resolve" || phase === "sing" || phase === "songs";
   const cost = reserveCost(phase);
   const paid = memory.length === cost;
   const pendingCasella = phase === "casellaReveal" || phase === "casellaPaid";
   const champion = banished && !pendingCasella ? examples.champion : wind;
   const allyInPlay = pendingCasella || isSecondTurn(phase) || !!banished || phase === "pass" || phase === "level";
-  const stack = pendingCasella ? examples.champion : phase === "allyPay" ? examples.ally : examples.action;
+  const stack = copy ? chromatic : pendingCasella ? examples.champion : phase === "allyPay" ? examples.ally : examples.action;
   const earlyActions: Partial<Record<Turn["phase"], string>> = {
     firstTurn: "Reveal DisCorp Retainer", announce: "Reserve first card",
     reserveOne: "Reserve second card", reserveTwo: "Reserve third card",
     reserveThree: "Resolve DisCorp Retainer", entered: "Draw 1 card",
     wake: "Reveal Beatrice", reveal: "Banish 1 at random", paid: "Level up Beatrice",
     leveled: "Recollect 2 cards", recollected: "Draw for turn", drawn: "Start my second turn",
+    sing: "Open Song deck", premiere: "Give Gusty Fan 1 buff counter", protect: "Resolve Chromatic",
     pass: "Pass to Beatrice", level: "Reveal Casella", casellaReveal: "Banish 1 at random",
     casellaPaid: "Level up Casella", casellaEntered: "Place 2 aria counters",
   };
@@ -261,11 +299,23 @@ export default function Practice() {
     <div ref={mat} className="scroll-mt-20 space-y-3">
       {!guideByHand && instructions}
       {earlyAction && <Button variant="primary" onClick={advance}>{earlyAction}</Button>}
+      {phase === "songs" && <SongDeck choose={() => dispatch({ type: "chooseChromatic" })} />}
+      {phase === "chromatic" && <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={() => dispatch({ type: "payAria" })}>Remove 2 aria counters</Button>
+        <Button onClick={() => dispatch({ type: "undo" })}>Back to Songs</Button>
+      </div>}
       {phase === "attack" && <Button variant="primary" onClick={advance}>Attack with Gusty Fan</Button>}
       {phase === "end" && <Button variant="primary" onClick={advance}>End turn</Button>}
       {phase === "opponent" && <Button variant="primary" onClick={advance}>Start my turn</Button>}
       <div className="rounded-2xl border border-ctp-teal/40 bg-gradient-to-br from-ctp-teal/15 via-ctp-mantle to-ctp-blue/10 p-2 sm:px-4">
         <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-start gap-x-1 gap-y-2 text-center text-xs font-semibold sm:grid-cols-[7rem_minmax(0,1fr)_7rem] sm:gap-x-4">
+          {champion !== wind && <div className="col-start-1 row-start-1">
+            <div className="mx-auto mb-1 w-12 sm:w-14">
+              {song.faceUp ? <Face card={chromatic} /> : <Back label="Four face-down Songs" />}
+            </div>
+            Song deck
+            {song.faceUp ? <><Details card={chromatic} /><p>1 face up</p></> : <p>4 face down</p>}
+          </div>}
           <div className="col-start-1 row-start-2">
             <div data-player-material className="mx-auto mb-2 w-12 shadow-[2px_3px_0_#445273,4px_6px_0_#19243b] sm:w-14">
               <Back label="Face-down material deck" />
@@ -279,22 +329,29 @@ export default function Practice() {
                 <div className="relative">
                   {champion !== wind && <div aria-hidden="true" className="absolute -left-1 -top-1 w-full"><Face card={wind} /></div>}
                   <div data-player-champion className="relative"><Face card={champion} /></div>
-                  {aria > 0 && <div aria-hidden="true" className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center gap-1">
-                    {Array.from({ length: aria }, (_, i) => <span key={i} className="grid size-6 place-items-center rounded-full border-2 border-white bg-violet-700 text-base text-white shadow-md">♪</span>)}
-                  </div>}
+                  {aria === 2 && <CounterDie value={aria} />}
                 </div>
                 <Details card={champion} />
                 {champion !== wind && <p>{aria} aria counters</p>}
               </div>
               {allyInPlay && <div className="min-w-0 max-w-24 flex-1">
-                <div className={phase === "end" || phase === "opponent" ? "rotate-90 scale-[0.7] motion-safe:transition-transform" : ""}><Face card={examples.ally} /></div>
+                <div className="relative">
+                  <div className={phase === "end" || phase === "opponent" ? "rotate-90 scale-[0.7] motion-safe:transition-transform" : ""}><Face card={examples.ally} /></div>
+                  {song.buff && <CounterDie value={1} />}
+                </div>
                 <Details card={examples.ally} />
-                <p>{phase === "end" || phase === "opponent" ? "Rested" : boosted ? "4 power" : "2 power"}</p>
+                <p>{song.power} power</p>
+                {song.buff && <p>1 buff counter</p>}
+                {(phase === "end" || phase === "opponent") && <p>Rested</p>}
               </div>}
             </div>
-            {(pendingCasella || cost > 0 || phase === "resolve") && <div className="flex items-center justify-center gap-2 border-t border-ctp-teal/30 pt-2">
+            {phase === "chromatic" && <div className="flex items-center justify-center gap-2 border-t border-ctp-teal/30 pt-2">
+              <div className="w-12 shrink-0"><Face card={examples.action} /></div>
+              <div>Resolving<Details card={examples.action} /></div>
+            </div>}
+            {(pendingCasella || cost > 0 || resolvingMelody || copy) && <div className="flex items-center justify-center gap-2 border-t border-ctp-teal/30 pt-2">
               <div data-player-stack className="w-12 shrink-0"><Face card={stack} /></div>
-              <div>{phase === "casellaReveal" ? "Material deck" : "Stack"}<Details card={stack} /></div>
+              <div>{phase === "casellaReveal" ? "Material deck" : copy ? "Song copy" : "Stack"}<Details card={stack} /></div>
             </div>}
           </section>
           <div className="col-start-3 row-start-1">
@@ -312,10 +369,10 @@ export default function Practice() {
           </div>
           <div className="col-start-3 row-start-3">
             <div className="mx-auto mb-1 aspect-[5/7] w-12 rounded-md border border-dashed border-ctp-overlay0 bg-ctp-base/40 sm:w-14">
-              {resolved && <Face card={examples.action} />}
+              {song.faceUp && <Face card={examples.action} />}
             </div>
             Graveyard
-            {resolved && <Details card={examples.action} />}
+            {song.faceUp && <Details card={examples.action} />}
           </div>
         </div>
         <div className="mt-2 flex min-h-24 items-center gap-3 rounded-xl border border-dashed border-ctp-teal/50 bg-ctp-base/50 p-2">
