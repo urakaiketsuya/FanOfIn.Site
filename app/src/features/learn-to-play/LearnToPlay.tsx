@@ -60,7 +60,7 @@ function Anatomy({ kind, advance }: { kind: Role; advance: () => void }) {
           }}>{label}</Button>)}
       </div>
       <Button variant="primary" className="w-full" onClick={advance}>
-        {kind === "champion" ? "Read an action" : kind === "action" ? "Read an ally" : "Try a turn"}
+        {kind === "champion" ? "Read an action" : kind === "action" ? "Read an ally" : "Try a match"}
       </Button>
     </div>
   </div>;
@@ -70,17 +70,28 @@ export default function LearnToPlay() {
   useDocumentTitle("Learn to play Grand Archive with Casella");
   const [params, setParams] = useSearchParams();
   const active = tabs.find(tab => tab.key === params.get("view"))?.key ?? "champion";
+  const challenge = params.get("mode") === "challenge";
   const top = useRef<HTMLDivElement>(null);
   function change(view: View) {
-    setParams({ view }, { replace: true, preventScrollReset: true });
+    setParams({ view, ...(challenge ? { mode: "challenge" } : {}) }, { replace: true, preventScrollReset: true });
   }
   return <PageLayout width="standard">
     <PageHeader eyebrow="Casella · Re:Collection" title="Learn to play Grand Archive"
-      description="Defeat your opponent’s champion before they defeat yours. Explore the markings on three cards, then use them in a practice turn." />
+      description={active === "practice" ? "Beat Beatrice in a guided match or take the challenge with hints on request." : "Explore the markings on three cards, then play a match against Beatrice."} />
     <div ref={top} className="scroll-mt-20">
       <Tabs baseId="casella" label="Explore cards or practice" wrap tabs={tabs} active={active} onChange={change} />
       {tabs.map(({ key }, i) => <TabPanel key={key} baseId="casella" tab={key} active={active} keepMounted className="mt-4">
-        {key === "practice" ? <Practice /> : <Panel><Anatomy kind={key} advance={() => {
+        {key === "practice" ? <>
+          <div role="group" aria-label="Practice mode" className="mb-3 flex gap-2">
+            {(["Guided", "Challenge"] as const).map(mode => <Button key={mode}
+              aria-pressed={challenge === (mode === "Challenge")}
+              className="flex-1 aria-pressed:border-ctp-teal aria-pressed:bg-ctp-teal/15 aria-pressed:text-ctp-teal sm:max-w-40"
+              onClick={() => setParams({ view: "practice", ...(mode === "Challenge" ? { mode: "challenge" } : {}) }, { replace: true, preventScrollReset: true })}>
+              {mode}
+            </Button>)}
+          </div>
+          <Practice challenge={challenge} />
+        </> : <Panel><Anatomy kind={key} advance={() => {
           change(tabs[i + 1].key);
           top.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[i + 1]?.focus();
           top.current?.scrollIntoView({ block: "start" });
