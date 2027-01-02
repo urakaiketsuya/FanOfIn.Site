@@ -34,9 +34,11 @@ export function isSecondTurn(phase: Phase): phase is keyof typeof secondTurn {
   return phase in secondTurn;
 }
 
+export type AttackTarget = "beatrice" | "retainer";
+const combatPhases = ["attack", "declared", "retaliation", "end"] as const;
 type Phase = keyof typeof secondTurn | "roll" | "order" | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "pass" | "level" |
   "casellaReveal" | "casellaPaid" | "casellaEntered" | "casellaAria" | "casellaRecollected" |
-  "play" | "reserve" | "resolve" | "sing" | "songs" | "chromatic" | "premiere" | "protect" | "attack" | "end" | "opponent" | "recollect" | "done";
+  "play" | "reserve" | "resolve" | "sing" | "songs" | "chromatic" | "premiere" | "protect" | typeof combatPhases[number] | "opponent" | "recollect" | "done";
 export interface Turn {
   phase: Phase;
   hand: CardId[];
@@ -44,9 +46,10 @@ export interface Turn {
   aria: 0 | 2;
   banished?: CardId;
   opponentBanishment?: number;
+  target?: AttackTarget;
 }
 export const start: Turn = { phase: "roll", hand: [], memory: [], aria: 0 };
-type Move = { type: "chooseChromatic" | "payAria" } | { type: "select"; id: CardId } | { type: "undo" | "advance" | "restart" } | { type: "level"; index: number };
+type Move = { type: "attack"; target: AttackTarget } | { type: "retryCombat" } | { type: "chooseChromatic" | "payAria" } | { type: "select"; id: CardId } | { type: "undo" | "advance" | "restart" } | { type: "level"; index: number };
 
 export function reserveCost(phase: Phase) {
   return phase === "allyPay" ? 3 : phase === "reserve" ? 2 : 0;
@@ -56,6 +59,15 @@ export function play(turn: Turn, move: Move): Turn {
   const { phase, hand, memory } = turn;
   const cost = reserveCost(phase);
   if (move.type === "restart") return start;
+  if (move.type === "attack") {
+    return phase === "attack" ? { ...turn, phase: "declared", target: move.target } : turn;
+  }
+  if (move.type === "retryCombat") {
+    if (phase !== "end") return turn;
+    const reset = { ...turn };
+    delete reset.target;
+    return { ...reset, phase: "attack" };
+  }
   if (move.type === "chooseChromatic") return phase === "songs" ? { ...turn, phase: "chromatic" } : turn;
   if (move.type === "payAria") {
     if (phase !== "chromatic" || turn.aria !== 2) return turn;
@@ -112,7 +124,8 @@ export function play(turn: Turn, move: Move): Turn {
     case "sing": return { ...turn, phase: "songs" };
     case "premiere": return { ...turn, phase: "protect" };
     case "protect": return { ...turn, phase: "attack" };
-    case "attack": return { ...turn, phase: "end" };
+    case "declared": return { ...turn, phase: "retaliation" };
+    case "retaliation": return { ...turn, phase: "end" };
     case "end": return { ...turn, phase: "opponent" };
     case "opponent": return { ...turn, phase: "recollect" };
     case "recollect": return { ...turn, phase: "done", hand: [...hand, ...memory], memory: [] };
@@ -121,19 +134,38 @@ export function play(turn: Turn, move: Move): Turn {
 }
 
 export function songBoard(phase: Phase) {
-  const faceUp = ["premiere", "protect", "attack", "end", "opponent", "recollect", "done"].includes(phase);
+  const faceUp = ["premiere", "protect", ...combatPhases, "opponent", "recollect", "done"].includes(phase);
   const buff = faceUp && phase !== "premiere";
-  const melody = ["resolve", "sing", "songs", "chromatic", "premiere", "protect", "attack", "end"].includes(phase);
+  const melody = ["resolve", "sing", "songs", "chromatic", "premiere", "protect", ...combatPhases].includes(phase);
   return { faceUp, buff, power: 2 + (melody ? 2 : 0) + (buff ? 1 : 0) };
 }
 
-export function opponentBoard(phase: Phase) {
+// Both attacks resolve in one damage step. In this lesson the awake
+// Retainer always chooses to retaliate when it is the defending unit.
+export function combatBoard(phase: Phase, target?: AttackTarget) {
+  const active = combatPhases.some(step => step === phase);
+  const dealt = ["end", "opponent", "recollect", "done"].includes(phase);
+  const retaliating = target === "retainer" && (phase === "retaliation" || dealt);
+  const incoming = retaliating ? 2 : 0;
+  const prevented = dealt ? Math.min(3, incoming) : 0;
+  const damage = dealt && target ? songBoard("attack").power : 0;
+  return {
+    active, incoming, prevented, protection: active ? 3 - prevented : 0,
+    fanRested: (active && phase !== "attack") || phase === "opponent",
+    fanDamage: dealt ? incoming - prevented : 0,
+    championDamage: target === "beatrice" ? damage : 0,
+    defeated: target === "retainer" && damage >= 3,
+  };
+}
+
+export function opponentBoard(phase: Phase, target?: AttackTarget) {
   if (isSecondTurn(phase)) {
     return { ...secondTurn[phase], retainer: true, bot: false, onStack: false, damage: 0 };
   }
   const payment = retainerPayments.findIndex(step => step === phase);
   const onStack = payment >= 0;
   const beforeDraw = phase === "roll" || phase === "order" || phase === "spirits";
+  const combat = combatBoard(phase, target);
   const retainer = !onStack && !beforeDraw && phase !== "dealt" && phase !== "firstTurn";
   const leveled = retainer && !["entered", "ally", "allyPay", "pass"].includes(phase);
   const bot = ["opponent", "recollect", "done"].includes(phase);
@@ -141,5 +173,5 @@ export function opponentBoard(phase: Phase) {
   // The following turn adds a draw before Simple Bot costs two and draws into memory.
   if (onStack) return { bot, retainer, onStack, leveled, hand: 6 - payment, memory: payment, damage: 0 };
   const hand = !retainer ? (beforeDraw ? 0 : 7) : !leveled ? 3 : bot ? 4 : 6;
-  return { bot, retainer, onStack, leveled, hand, memory: (retainer && !leveled) || bot ? 3 : 0, damage: phase === "end" || bot ? songBoard("attack").power : 0 };
+  return { bot, retainer: retainer && !combat.defeated, onStack, leveled, hand, memory: (retainer && !leveled) || bot ? 3 : 0, damage: combat.championDamage };
 }

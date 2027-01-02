@@ -20,7 +20,7 @@ const portraits: Record<string, string> = {
 
 type Action = { label: string } & ({ onClick: () => void; disabled?: boolean; expanded?: boolean; controls?: string } | Pick<LinkProps, "to" | "state">);
 
-function Portrait({ speaker, src }: { speaker: string; src?: string }) {
+export function Portrait({ speaker, src }: { speaker: string; src?: string }) {
   const [failed, setFailed] = useState(false);
   return <div aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-ctp-surface2 bg-ctp-surface0 text-xs font-semibold text-ctp-subtext1">
     {src && !failed

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { beatriceMemory, opponentBoard, play, songBoard, start, type CardId, type Turn } from "../src/features/learn-to-play/practiceTurn";
+import { combatBoard, beatriceMemory, opponentBoard, play, songBoard, start, type CardId, type Turn } from "../src/features/learn-to-play/practiceTurn";
 
 const select = (turn: Turn, id: CardId) => play(turn, { type: "select", id });
 const advance = (turn: Turn) => play(turn, { type: "advance" });
@@ -150,7 +150,40 @@ test("singing previews the copy before spending aria and buffing Gusty Fan", () 
   assert.equal(attack.phase, "attack");
   assert.deepEqual(attack.memory, singing.memory);
   assert.deepEqual(attack.hand, resolving.hand);
-  assert.deepEqual(songBoard(advance(advance(attack)).phase), { faceUp: true, buff: true, power: 3 });
+  assert.equal(advance(attack), attack);
+});
+
+test("only the defending Retainer retaliates and Chromatic prevents both points", () => {
+  const attack: Turn = { ...start, phase: "attack", memory: ["prelate", "charm", "draw"] };
+  for (const target of ["beatrice", "retainer"] as const) {
+    const ally = target === "retainer";
+    const declared = play(attack, { type: "attack", target });
+    assert.equal(declared.phase, "declared");
+    assert.equal(play(declared, { type: "attack", target: "beatrice" }), declared);
+    assert.equal(combatBoard(declared.phase, target).fanRested, true);
+    const retaliation = advance(declared);
+    const before = combatBoard(retaliation.phase, target);
+    assert.equal(before.incoming, ally ? 2 : 0);
+    assert.equal(before.protection, 3);
+    assert.equal(before.championDamage, 0);
+    assert.equal(before.defeated, false);
+    const end = advance(retaliation);
+    const after = combatBoard(end.phase, target);
+    assert.equal(after.prevented, ally ? 2 : 0);
+    assert.equal(after.fanDamage, 0);
+    assert.equal(after.protection, ally ? 1 : 3);
+    assert.equal(after.defeated, ally);
+    assert.equal(after.championDamage, ally ? 0 : 5);
+    assert.deepEqual(play(end, { type: "retryCombat" }), attack);
+    const opponent = advance(end);
+    assert.equal(combatBoard(opponent.phase, target).protection, 0);
+    assert.deepEqual(songBoard(opponent.phase), { faceUp: true, buff: true, power: 3 });
+    const done = advance(advance(opponent));
+    assert.equal(opponentBoard(done.phase, done.target).retainer, !ally);
+    assert.equal(opponentBoard(done.phase, done.target).damage, ally ? 0 : 5);
+    assert.equal(combatBoard(done.phase, target).fanRested, false);
+    assert.deepEqual(play(done, { type: "restart" }), start);
+  }
 });
 
 test("each banishment outcome and Melody payment conserves the other cards", () => {
@@ -172,12 +205,12 @@ test("each banishment outcome and Melody payment conserves the other cards", () 
         const preview = play(songs, { type: "chooseChromatic" });
         const attack = advance(advance(play(preview, { type: "payAria" })));
         assert.deepEqual(attack.memory, [a, b, "draw"]);
-        const end = advance(attack);
-        assert.equal(opponentBoard(end.phase).damage, 5);
+        const end = advance(advance(play(attack, { type: "attack", target: "beatrice" })));
+        assert.equal(opponentBoard(end.phase, end.target).damage, 5);
         const opponent = advance(end);
-        assert.deepEqual(opponentBoard(opponent.phase), { bot: true, retainer: true, onStack: false, leveled: true, hand: 4, memory: 3, damage: 5 });
+        assert.deepEqual(opponentBoard(opponent.phase, opponent.target), { bot: true, retainer: true, onStack: false, leveled: true, hand: 4, memory: 3, damage: 5 });
         const done = advance(advance(opponent));
-        assert.deepEqual(done, { phase: "done", hand: [...paid.hand, a, b, "draw"], memory: [], aria: 0, banished, opponentBanishment: 1 });
+        assert.deepEqual(done, { phase: "done", target: "beatrice", hand: [...paid.hand, a, b, "draw"], memory: [], aria: 0, banished, opponentBanishment: 1 });
         assert.deepEqual(play(done, { type: "restart" }), start);
       }
     }
