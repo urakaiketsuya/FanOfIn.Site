@@ -6,8 +6,10 @@ import { examples } from "./cards";
 import { beatriceMemory, cards, isSecondTurn, opponentBoard, play, reserveCost, songBoard, start, type CardId, type Turn } from "./practiceTurn";
 
 const guide = {
-  spirits: ["Reveal your Spirits", "You start with Spirit of Wind. Beatrice starts with Spirit of Water and goes first. Both level 0 champions draw seven cards on entry."],
-  dealt: ["Your opening seven", "Beatrice drew seven first. Your cards are face up below. Find Gusty Fan, your first ally."],
+  roll: ["Roll for first turn", "High roll goes first. This example uses a preset roll so you can practice going second."],
+  order: ["Beatrice goes first", "Beatrice rolled 5 and you rolled 3. Now reveal both level 0 champions together."],
+  spirits: ["Both Spirits enter", "Spirit of Wind and Spirit of Water each say “On Enter: Draw seven cards.”"],
+  dealt: ["Both players have seven cards", "Find Gusty Fan in your hand. Beatrice starts the first turn."],
   firstTurn: ["Beatrice’s first turn", "Beatrice goes first, so she skips her draw and starts her main phase with seven cards."],
   announce: ["DisCorp Retainer · 0 of 3 paid", "Beatrice reveals her ally. The yellow 3 means she must reserve three other cards from her hand."],
   reserveOne: ["DisCorp Retainer · 1 of 3 paid", "The first card moves face down into memory. Five cards remain in her hand."],
@@ -52,12 +54,17 @@ const songs = [
   { name: "Aiss Yustera", slug: "aiss-yustera", cost: 5 },
 ];
 
+function Die({ value, tone }: { value: 1 | 2 | 3 | 5; tone: "violet" | "green" }) {
+  const pips = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 5: [0, 2, 4, 6, 8] }[value];
+  return <span aria-hidden="true" className={`grid size-full grid-cols-3 grid-rows-3 place-items-center rounded-lg border-2 border-white p-0.5 shadow-[0_3px_0_#17172b,0_5px_8px_#0008] ${tone === "violet" ? "bg-violet-700" : "bg-emerald-800"}`}>
+    {pips.map(pip => <span key={pip} className="aspect-square w-4/5 rounded-full bg-white"
+      style={{ gridRow: Math.floor(pip / 3) + 1, gridColumn: pip % 3 + 1 }} />)}
+  </span>;
+}
+
 function CounterDie({ value }: { value: 1 | 2 }) {
-  return <span aria-hidden="true" className={`absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-white shadow-[0_3px_0_#17172b,0_5px_8px_#0008] ${value === 2 ? "bg-violet-700" : "bg-emerald-800"}`}>
-    {value === 1 ? <span className="absolute inset-0 m-auto size-2 rounded-full bg-white" /> : <>
-      <span className="absolute left-1 top-1 size-2 rounded-full bg-white" />
-      <span className="absolute bottom-1 right-1 size-2 rounded-full bg-white" />
-    </>}
+  return <span className="absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2">
+    <Die value={value} tone={value === 2 ? "violet" : "green"} />
   </span>;
 }
 
@@ -105,6 +112,69 @@ function HiddenCards({ count, zone, expanded }: { count: number; zone: string; e
         <Back label={`Beatrice’s ${zone} card ${i + 1}`} />
       </div>)}
     </div>
+  </div>;
+}
+
+const setupActions = {
+  roll: "Roll both dice",
+  order: "Reveal both Spirits",
+  spirits: "Draw 7 cards each",
+  dealt: "Begin Beatrice’s turn",
+};
+
+function Opening({ phase, hand, advance }: {
+  phase: keyof typeof setupActions;
+  hand: CardId[];
+  advance: () => void;
+}) {
+  const board = useRef<HTMLDivElement>(null);
+  const revealed = phase === "spirits" || phase === "dealt";
+  const dealt = phase === "dealt";
+  useLayoutEffect(() => {
+    if (!board.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (phase === "order") {
+      board.current.querySelectorAll("[data-roll]").forEach(die => die.animate([
+        { transform: "translateY(-12px) rotate(-180deg)" }, { transform: "none" },
+      ], { duration: 420, easing: "ease-out" }));
+    }
+    if (phase === "dealt") {
+      // Deal matching positions on both sides on the same beat.
+      board.current.querySelectorAll("[data-opening-hand]").forEach(row => {
+        Array.from(row.children).forEach((card, index) => card.animate([
+          { opacity: 0, transform: "translateY(-12px) scale(.7)" }, { opacity: 1, transform: "none" },
+        ], { duration: 260, delay: 70 * index, fill: "backwards", easing: "ease-out" }));
+      });
+    }
+  }, [phase]);
+
+  return <div ref={board} className="space-y-3 rounded-2xl border border-ctp-surface1 bg-ctp-mantle p-2 sm:p-5">
+    <div className="grid grid-cols-2 gap-3 text-center text-sm font-semibold">
+      {([["You · Casella", wind, 3], ["Beatrice", water, 5]] as const).map(([player, spirit, roll]) =>
+        <div key={player} className="flex flex-col items-center gap-2 rounded-xl bg-ctp-base p-2">
+          <p>{player}</p>
+          {revealed ? <div className={dealt ? "w-16" : "w-28"}>
+            <Face card={spirit} /><Details card={spirit} />
+          </div> : phase === "order" ? <>
+            <div data-roll className="my-3 size-14"><Die value={roll} tone={roll === 3 ? "green" : "violet"} /></div>
+            <p>Rolled {roll}</p>
+          </> : <div className="my-2 w-16"><Back label={player + " · unrevealed Spirit"} /></div>}
+        </div>)}
+    </div>
+    {dealt && <>
+      <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg bg-ctp-mauve/10 p-2">
+        <h3 className="text-sm font-semibold">Beatrice’s hand · 7</h3>
+        <div data-opening-hand className="flex gap-1">
+          {Array.from({ length: opponentBoard(phase).hand }, (_, index) => <div key={index} className="w-5 sm:w-7">
+            <Back label={`Beatrice’s hand card ${index + 1}`} />
+          </div>)}
+        </div>
+      </div>
+      <h3 className="text-sm font-semibold">Your hand · {hand.length}</h3>
+      <div data-opening-hand className="grid grid-cols-4 gap-1 sm:grid-cols-7 sm:gap-2">
+        {hand.map(id => <div key={id}><Face card={cards[id]} /><Details card={cards[id]} /></div>)}
+      </div>
+    </>}
+    <Button className="w-full" variant="primary" onClick={advance}>{setupActions[phase]}</Button>
   </div>;
 }
 
@@ -207,7 +277,7 @@ export default function Practice() {
     }
     if (lastPhase.current !== phase || from) {
       heading.current?.focus({ preventScroll: true });
-      const target = isSecondTurn(phase) || opponentBoard(phase).onStack || ["spirits", "firstTurn", "entered", "attack", "end", "opponent"].includes(phase) ? opponent.current : mat.current;
+      const target = isSecondTurn(phase) || opponentBoard(phase).onStack || ["firstTurn", "entered", "attack", "end", "opponent"].includes(phase) ? opponent.current : mat.current;
       const bounds = target?.getBoundingClientRect();
       if (bounds && (bounds.top < 80 || bounds.bottom > window.innerHeight)) target?.scrollIntoView({ block: "start" });
     }
@@ -227,19 +297,6 @@ export default function Practice() {
     }
     if ((phase === "allyPay" || phase === "reserve") && handRow.current) {
       handRow.current.scrollIntoView({ block: "nearest" });
-    }
-    if (phase === "dealt" && lastPhase.current === "spirits" && handRow.current && deck.current) {
-      handRow.current.scrollIntoView({ block: "nearest" });
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const source = deck.current.getBoundingClientRect();
-        Array.from(handRow.current.children).forEach((card, index) => {
-          const dest = card.getBoundingClientRect();
-          card.animate([
-            { transform: `translate(${source.left - dest.left}px, ${source.top - dest.top}px) scale(0.5)`, opacity: 0 },
-            { transform: "none", opacity: 1 },
-          ], { duration: 320, delay: index * 75, fill: "backwards", easing: "ease-out" });
-        });
-      }
     }
     lastPhase.current = phase;
   }, [phase, memory, guideByHand]);
@@ -293,6 +350,13 @@ export default function Practice() {
     <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">{title}{cost > 0 && ` · ${memory.length}/${cost}`}</h2>
     <p className="text-sm leading-5 text-ctp-subtext1">{cost > 0 && paid ? "Confirm payment or undo your last pick." : hint}</p>
   </div>;
+
+  if (phase === "roll" || phase === "order" || phase === "spirits" || phase === "dealt") {
+    return <div ref={mat} className="scroll-mt-20 space-y-3">
+      {instructions}
+      <Opening phase={phase} hand={hand} advance={advance} />
+    </div>;
+  }
 
   return <div ref={opponent} className="scroll-mt-20 space-y-2">
     <Opponent phase={phase} opponentBanishment={opponentBanishment} />
@@ -390,8 +454,6 @@ export default function Practice() {
         <div className="flex flex-wrap gap-2">
           {phase === "casellaAria" && <Button variant="primary" onClick={advance}>Recollect 2 cards</Button>}
           {phase === "casellaRecollected" && <Button variant="primary" onClick={advance}>Draw for turn</Button>}
-          {phase === "spirits" && <Button variant="primary" onClick={advance}>Draw 7 cards</Button>}
-          {phase === "dealt" && <Button variant="primary" onClick={advance}>Begin Beatrice’s turn</Button>}
           {cost > 0 && <Button onClick={() => dispatch({ type: "undo" })}>{memory.length ? "Undo" : "Cancel"}</Button>}
           {cost > 0 && <Button variant="primary" disabled={!paid} onClick={advance}>Pay {cost} reserve</Button>}
           {phase === "resolve" && <Button variant="primary" onClick={() => {

@@ -34,7 +34,7 @@ export function isSecondTurn(phase: Phase): phase is keyof typeof secondTurn {
   return phase in secondTurn;
 }
 
-type Phase = keyof typeof secondTurn | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "pass" | "level" |
+type Phase = keyof typeof secondTurn | "roll" | "order" | "spirits" | "dealt" | "firstTurn" | typeof retainerPayments[number] | "entered" | "ally" | "allyPay" | "pass" | "level" |
   "casellaReveal" | "casellaPaid" | "casellaEntered" | "casellaAria" | "casellaRecollected" |
   "play" | "reserve" | "resolve" | "sing" | "songs" | "chromatic" | "premiere" | "protect" | "attack" | "end" | "opponent" | "recollect" | "done";
 export interface Turn {
@@ -45,7 +45,7 @@ export interface Turn {
   banished?: CardId;
   opponentBanishment?: number;
 }
-export const start: Turn = { phase: "spirits", hand: [], memory: [], aria: 0 };
+export const start: Turn = { phase: "roll", hand: [], memory: [], aria: 0 };
 type Move = { type: "chooseChromatic" | "payAria" } | { type: "select"; id: CardId } | { type: "undo" | "advance" | "restart" } | { type: "level"; index: number };
 
 export function reserveCost(phase: Phase) {
@@ -85,6 +85,8 @@ export function play(turn: Turn, move: Move): Turn {
     return { ...turn, hand: [...hand, id], memory: memory.slice(0, -1) };
   }
   switch (phase) {
+    case "roll": return { ...turn, phase: "order" };
+    case "order": return { ...turn, phase: "spirits" };
     case "spirits": return { ...turn, phase: "dealt", hand: openingHand };
     case "dealt": return { ...turn, phase: "firstTurn" };
     case "firstTurn": return { ...turn, phase: "announce" };
@@ -131,12 +133,13 @@ export function opponentBoard(phase: Phase) {
   }
   const payment = retainerPayments.findIndex(step => step === phase);
   const onStack = payment >= 0;
-  const retainer = !onStack && !["spirits", "dealt", "firstTurn"].includes(phase);
+  const beforeDraw = phase === "roll" || phase === "order" || phase === "spirits";
+  const retainer = !onStack && !beforeDraw && phase !== "dealt" && phase !== "firstTurn";
   const leveled = retainer && !["entered", "ally", "allyPay", "pass"].includes(phase);
   const bot = ["opponent", "recollect", "done"].includes(phase);
   // Retainer costs three. Leveling banishes one, then two return and one is drawn.
   // The following turn adds a draw before Simple Bot costs two and draws into memory.
   if (onStack) return { bot, retainer, onStack, leveled, hand: 6 - payment, memory: payment, damage: 0 };
-  const hand = !retainer ? (phase === "spirits" ? 0 : 7) : !leveled ? 3 : bot ? 4 : 6;
+  const hand = !retainer ? (beforeDraw ? 0 : 7) : !leveled ? 3 : bot ? 4 : 6;
   return { bot, retainer, onStack, leveled, hand, memory: (retainer && !leveled) || bot ? 3 : 0, damage: phase === "end" || bot ? songBoard("attack").power : 0 };
 }
